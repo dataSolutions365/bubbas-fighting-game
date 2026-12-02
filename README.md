@@ -48,6 +48,28 @@ The opponent's difficulty (Easy, Medium or Hard) is a separate setting.
 
 In the Unity editor you can also use the keyboard: **A/D** move, **J** light, **K** heavy, **L** block (hold), **Space** dodge, **1/2** specials.
 
+## Gorilla Arena (3D test fight)
+
+Open `Assets/Scenes/GorillaArena.unity` and press **Play**. You are the armored
+gorilla on the left; the CPU gorilla is tinted red.
+
+| Key | Move |
+| --- | --- |
+| A / D | Walk |
+| W | Jump slam |
+| J | Punch |
+| K | Staff smash |
+| L or Space | Roll (can't be hit) |
+| S | Step back |
+| 1 | Leap attack (4 second cooldown) |
+| R | Restart |
+
+The model, its 8 moves and its textures are in `game/Assets/Resources/ArmoredGorilla`.
+It came from Hyper3D, was slimmed to 50k triangles in Blender, and the moves were
+renamed (Idle, Walk, Punch, StaffSmash, Roll, Jump, StepBack, Leap) and made to play
+in place so the game code moves the gorilla. If the gorilla faces the wrong way,
+select **Gorilla Arena** in the scene and set **Model Yaw** to 180.
+
 ## 1. Open the game in Unity
 
 1. Install [Unity Hub](https://unity.com/download), then install **Unity 6 LTS** with **Android Build Support** (add **iOS Build Support** if you're on a Mac).
