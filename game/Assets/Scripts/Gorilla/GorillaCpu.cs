@@ -73,7 +73,9 @@ namespace Bubba.Gorilla
                 nextThink = Time.time + thinkEvery * Random.Range(0.6f, 1.5f);
                 if (me.SpecialReady && dist < 3f)
                 {
-                    cmd.special = Random.value < 0.5f ? 0 : 1;
+                    float roll = Random.value;
+                    if (roll < 0.5f && me.signature != GorillaFighter.Signature.None) cmd.signature = true;
+                    else cmd.special = roll < 0.75f ? 0 : 1;
                     return cmd;
                 }
 

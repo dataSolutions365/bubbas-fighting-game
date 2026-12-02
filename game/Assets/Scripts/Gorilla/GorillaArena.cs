@@ -37,6 +37,8 @@ namespace Bubba.Gorilla
             public float walkSpeed = 1.3f;
             [Tooltip("Carries the hammer (the model file has one in its right hand).")]
             public bool hasHammer = true;
+            [Tooltip("Its own special on Q.")]
+            public GorillaFighter.Signature signature = GorillaFighter.Signature.SkyPound;
             [TextArea] public string blurb = "";
         }
 
@@ -44,10 +46,10 @@ namespace Bubba.Gorilla
         public FighterDef[] roster =
         {
             new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.5f, legLength = 1.18f,
-                             maxHealth = 130f, walkSpeed = 1.15f, hasHammer = true,
+                             maxHealth = 130f, walkSpeed = 1.15f, hasHammer = true, signature = GorillaFighter.Signature.SkyPound,
                              blurb = "The boss. Huge, tough and carries a war hammer. Slower, but every hit hurts." },
             new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.7f, legLength = 1f,
-                             maxHealth = 100f, walkSpeed = 1.6f, hasHammer = false,
+                             maxHealth = 100f, walkSpeed = 1.6f, hasHammer = false, signature = GorillaFighter.Signature.DizzyDash,
                              blurb = "Small and quick. Fights with boxing gloves and kicks, and jumps and flips over bigger fighters." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
@@ -169,6 +171,7 @@ namespace Bubba.Gorilla
                     flashBlocked[victim] = blocked;
                 };
                 f.WeaponDropped += OnWeaponDropped;
+                f.Pounded += who => { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.35f; };
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
                 f.UsedSpecial += (who, name) =>
                 {
@@ -330,6 +333,7 @@ namespace Bubba.Gorilla
             f.body = body;
             f.displayName = def.displayName;
             f.fighterId = def.fighterId;
+            f.signature = def.signature;
             f.scale = scale;
             f.ResetFighter(start);
             return f;
@@ -588,7 +592,8 @@ namespace Bubba.Gorilla
             c.lunge = Key(KeyCode.L, true);
             c.pickUp = Key(KeyCode.E, true);
             c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false);
-            if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true) || Key(KeyCode.Q, true)) c.special = 0;
+            c.signature = Key(KeyCode.Q, true);
+            if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true)) c.special = 0;
             if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true)) c.special = 1;
             return c;
         }
@@ -704,7 +709,7 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"WASD move  J hammer (J,J)  K kick (K,K,K)  I flip kick  Space jump attack  L lunge {lunge}  Shift block  E pick up  Q/1/2 special  T taunt  R restart  C change fighters  Right-drag: look around", small);
+                $"WASD move  J hammer (J,J)  K kick (K,K,K)  I flip kick  Space jump attack  L lunge {lunge}  Shift block  E pick up  Q signature  1/2 special  T taunt  R restart  C change fighters  Right-drag: look around", small);
 
             if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {
@@ -712,7 +717,7 @@ namespace Bubba.Gorilla
                 string two = player.specials.Length > 1 && player.specials[1] != null ? player.specials[1].displayName : "";
                 var prompt = new GUIStyle(big) { fontSize = (int)(30 * s) };
                 prompt.normal.textColor = new Color(1f, 0.8f, 0.15f);
-                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), $"SPECIAL READY!   Q or 1 = {one}     2 = {two}", prompt);
+                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), $"SPECIAL READY!   Q = {GorillaFighter.SignatureName(player.signature).ToUpper()}     1 = {one}     2 = {two}", prompt);
             }
 
             if (Time.time < popupUntil && !string.IsNullOrEmpty(popup))
