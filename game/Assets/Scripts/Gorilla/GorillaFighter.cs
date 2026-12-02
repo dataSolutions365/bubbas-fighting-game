@@ -235,6 +235,8 @@ namespace Bubba.Gorilla
         /// The gorilla landed a Sky Pound (for the shockwave).
         public event Action<GorillaFighter> Pounded;
         public bool IsDizzy => Time.time < stunnedUntil;
+        [Tooltip("Seconds the opponent stays dizzy after the Dizzy Dash ends.")]
+        public float dizzySeconds = 3f;
         private bool sigActive;
         private bool sigHit;
         private Vector3 sigStart, sigTarget;
@@ -265,7 +267,7 @@ namespace Bubba.Gorilla
                 anim.Play(dash.clip, true, 3.2f);
                 Vector3 from = transform.position - (opponent != null ? opponent.transform.position : transform.position);
                 sigAngle = Mathf.Atan2(from.z, from.x);
-                if (opponent != null && !opponent.IsKO) opponent.MakeDizzy(moveDuration + 2.5f, 720f);
+                if (opponent != null && !opponent.IsKO) opponent.MakeDizzy(moveDuration + dizzySeconds, 720f);
             }
         }
 
@@ -469,6 +471,7 @@ namespace Bubba.Gorilla
             if (m == null) return null;
             if (cmd.swing && m == moves.swing) return moves.swing2;
             if (cmd.swing && m == moves.punch) return moves.swipe;
+            if (cmd.swing && m == moves.swipe && weapon == null) return moves.punch; // fighters without a hammer can keep punching
             if (cmd.kick && m == moves.kick1) return moves.kick2;
             if (cmd.kick && m == moves.kick2) return moves.kick3;
             return null;

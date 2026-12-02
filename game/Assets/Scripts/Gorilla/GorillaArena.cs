@@ -378,6 +378,10 @@ namespace Bubba.Gorilla
             {
                 // Fights with fists and feet: full damage, and moves the model has instead of the hammer ones.
                 m.unarmedDamage = 1f;
+                // Speedy: fast punches and kicks that chain into each other.
+                m.punch.speed *= 1.7f; m.swipe.speed *= 1.6f;
+                m.kick1.speed *= 1.35f; m.kick2.speed *= 1.35f; m.kick3.speed *= 1.3f;
+                m.comboWindow = 0.6f;
                 m.lunge.clip = "JumpAttack";
                 m.lunge.speed = 2.0f;
                 m.lunge.travel = 1.6f;
