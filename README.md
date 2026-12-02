@@ -56,20 +56,35 @@ gorilla on the left; the CPU gorilla is tinted red.
 | Key | Move |
 | --- | --- |
 | A / D | Walk |
-| W | Jump slam |
-| J | Punch |
-| K | Staff smash |
-| L or Space | Roll (can't be hit) |
-| S | Step back |
-| 1 | Leap attack (4 second cooldown) |
+| J | Hammer swing |
+| K (or W) | Jump slam |
+| L | Lunge (3 second cooldown) |
 | R | Restart |
+
+To change damage, reach, speed or health, click **Gorilla Arena** in the scene and
+open **Moves** in the Inspector. Each attack has **Damage** (health taken),
+**Range** (how close the other gorilla must be) and **Hit At** (when in the swing
+it lands). You can change them while playing; changes made in Play mode are lost
+when you stop, so write down numbers you like.
 
 The model, its 8 moves and its textures are in `game/Assets/Resources/ArmoredGorilla`.
 It carries a war hammer in its right hand, from Quaternius's free (CC0) Medieval Weapons Pack.
-It came from Hyper3D, was slimmed to 50k triangles in Blender, and the moves were
-renamed (Idle, Walk, Punch, StaffSmash, Roll, Jump, StepBack, Leap) and made to play
-in place so the game code moves the gorilla. If the gorilla faces the wrong way,
-select **Gorilla Arena** in the scene and set **Model Yaw** to 180.
+It came from Hyper3D and was slimmed to 50k triangles in Blender. Walk, Jump,
+StepBack and Leap were made to play in place, so the game code moves the gorilla.
+
+Hyper3D's moves don't match their usual names, so the game uses them like this:
+
+| Clip | What it looks like | Used for |
+| --- | --- | --- |
+| StaffSmash | Right-arm swing | Hammer swing (J) |
+| Jump | Leap up and slam down | Jump slam (K) |
+| Leap | Long lunge forward | Lunge (L) |
+| Punch | Head snaps back | Flinch when hit |
+| StepBack | Knocked back a step | Stagger after a big hit |
+| Roll | Getting up off the floor | Start of a round; played backward for a knockout |
+
+The game turns the model to face the way its toes point. If it still faces the
+wrong way, select **Gorilla Arena** and set **Model Yaw** to 180.
 
 ## 1. Open the game in Unity
 

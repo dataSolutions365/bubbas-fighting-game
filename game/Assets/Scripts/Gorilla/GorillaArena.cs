@@ -10,14 +10,17 @@ namespace Bubba.Gorilla
     /// Open Assets/Scenes/GorillaArena.unity and press Play, or add this one
     /// component to an empty GameObject in any scene.
     ///
-    /// Keys: A/D walk, W jump, J punch, K staff smash, L roll, S step back,
-    /// 1 leap attack, R restart.
+    /// Keys: A/D walk, J hammer swing, K jump slam, L lunge, R restart.
+    /// Damage, reach and speed of every move are under "Moves" in the Inspector.
     public class GorillaArena : MonoBehaviour
     {
         [Tooltip("Folder under Resources that holds the model and its textures.")]
         public string modelFolder = "ArmoredGorilla";
-        [Tooltip("Turn the model so its face points along +Z. Change if the gorilla faces the wrong way.")]
+        [Tooltip("Damage, reach, speed and health. Edit here, even while playing.")]
+        public GorillaMoveSet moves = new GorillaMoveSet();
+        [Tooltip("Extra turn for the model, in degrees. The game already turns it to face its feet forward; use 180 if it still faces the wrong way.")]
         public float modelYaw = 0f;
+        public float startDistance = 3f;
         public float gorillaHeight = 1.9f;
         [Tooltip("Height of the model in the file. Move distances (walk, leap...) are measured at this size.")]
         public float sourceHeight = 1.75f;
@@ -34,8 +37,8 @@ namespace Bubba.Gorilla
         private void Awake()
         {
             BuildStage();
-            player = BuildGorilla("You", -2.2f, Color.white);
-            rival = BuildGorilla("Rival", 2.2f, rivalTint);
+            player = BuildGorilla("You", -startDistance / 2f, Color.white);
+            rival = BuildGorilla("Rival", startDistance / 2f, rivalTint);
             if (player == null || rival == null) return;
             player.opponent = rival;
             rival.opponent = player;
@@ -66,10 +69,12 @@ namespace Bubba.Gorilla
             var model = Instantiate(prefab, yaw);
             model.name = "Model";
             model.transform.localPosition = Vector3.zero;
+            yaw.localRotation = Quaternion.Euler(0f, FaceForwardYaw(model, clips) + modelYaw, 0f);
 
             // Same size for every model: scale to gorillaHeight and stand on the floor.
             // Only the gorilla body: the hammer keeps its own materials and is not counted in the height.
-            var renderers = model.GetComponentsInChildren<SkinnedMeshRenderer>();
+            var renderers = model.GetComponentsInChildren<SkinnedMeshRenderer>()
+                .Where(r => !r.name.Contains("Hammer")).ToArray<Renderer>();
             var bounds = renderers[0].bounds;
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
             float scale = gorillaHeight / Mathf.Max(0.01f, bounds.size.y);
@@ -86,11 +91,41 @@ namespace Bubba.Gorilla
             anim.Init(animator, clips);
 
             var f = root.AddComponent<GorillaFighter>();
+            f.moves = moves;
             f.anim = anim;
             f.body = body;
             f.scale = gorillaHeight / sourceHeight;
             f.ResetFighter(x);
             return f;
+        }
+
+        /// Degrees to turn the model so its toes point along +Z (the gorilla faces where its feet point).
+        private static float FaceForwardYaw(GameObject model, AnimationClip[] clips)
+        {
+            var idle = clips.FirstOrDefault(c => c.name.EndsWith("Idle"));
+            if (idle != null) idle.SampleAnimation(model, 0f);
+            Vector3 fwd = Vector3.zero;
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                var foot = FindDeep(model.transform, side + "Foot");
+                var toe = FindDeep(model.transform, side + "ToeBase");
+                if (foot != null && toe != null) fwd += toe.position - foot.position;
+            }
+            fwd = model.transform.InverseTransformDirection(fwd);
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 1e-6f) return 0f;
+            return -Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
+        }
+
+        private static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t)
+            {
+                var hit = FindDeep(c, name);
+                if (hit != null) return hit;
+            }
+            return null;
         }
 
         private void ApplyMaterial(Renderer[] renderers, Color tint)
@@ -188,8 +223,8 @@ namespace Bubba.Gorilla
 
         private void Restart()
         {
-            player.ResetFighter(-2.2f);
-            rival.ResetFighter(2.2f);
+            player.ResetFighter(-startDistance / 2f);
+            rival.ResetFighter(startDistance / 2f);
             banner = "FIGHT!";
             bannerUntil = Time.time + 1.5f;
         }
@@ -199,12 +234,9 @@ namespace Bubba.Gorilla
             var c = new GorillaCommand();
             if (Key(KeyCode.A, false) || Key(KeyCode.LeftArrow, false)) c.move -= 1f;
             if (Key(KeyCode.D, false) || Key(KeyCode.RightArrow, false)) c.move += 1f;
-            c.punch = Key(KeyCode.J, true);
-            c.smash = Key(KeyCode.K, true);
-            c.jump = Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true);
-            c.roll = Key(KeyCode.L, true) || Key(KeyCode.Space, true);
-            c.stepBack = Key(KeyCode.S, true) || Key(KeyCode.DownArrow, true);
-            c.leap = Key(KeyCode.Alpha1, true);
+            c.swing = Key(KeyCode.J, true);
+            c.slam = Key(KeyCode.K, true) || Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true);
+            c.lunge = Key(KeyCode.L, true);
             return c;
         }
 
@@ -245,15 +277,15 @@ namespace Bubba.Gorilla
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             var small = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };
 
-            Bar(new Rect(20 * s, 20 * s, w * 0.4f, 26 * s), player.Health / player.maxHealth, false);
-            Bar(new Rect(w - 20 * s - w * 0.4f, 20 * s, w * 0.4f, 26 * s), rival.Health / rival.maxHealth, true);
+            Bar(new Rect(20 * s, 20 * s, w * 0.4f, 26 * s), player.Health / player.moves.maxHealth, false);
+            Bar(new Rect(w - 20 * s - w * 0.4f, 20 * s, w * 0.4f, 26 * s), rival.Health / rival.moves.maxHealth, true);
             GUI.Label(new Rect(20 * s, 48 * s, 300 * s, 30 * s), "YOU  Armored Gorilla", small);
             var right = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
             GUI.Label(new Rect(w - 320 * s, 48 * s, 300 * s, 30 * s), "Rival Gorilla  CPU", right);
 
-            string leap = player.LeapReadyIn > 0f ? $"(ready in {player.LeapReadyIn:0.0}s)" : "(ready!)";
+            string lunge = player.LungeReadyIn > 0f ? $"(ready in {player.LungeReadyIn:0.0}s)" : "(ready!)";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"A/D walk   W jump   J punch   K staff smash   L roll   S step back   1 leap attack {leap}   R restart", small);
+                $"A/D walk    J hammer swing    K jump slam    L lunge {lunge}    R restart", small);
 
             if (Time.time < bannerUntil)
                 GUI.Label(new Rect(0, Screen.height * 0.3f, w, 80 * s), banner == "K.O.!" ? (player.IsKO ? "K.O.!  Press R" : "YOU WIN!  Press R") : banner,

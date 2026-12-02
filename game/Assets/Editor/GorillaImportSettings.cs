@@ -18,6 +18,7 @@ namespace Bubba.EditorTools
             m.animationType = ModelImporterAnimationType.Generic;
             m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             m.importAnimation = true;
+            m.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             m.importCameras = false;
             m.importLights = false;
         }

@@ -8,50 +8,67 @@ namespace Bubba.Gorilla
     public struct GorillaCommand
     {
         public float move;   // -1 back toward own side ... +1 toward the opponent
-        public bool punch, smash, jump, roll, stepBack, leap;
+        public bool swing, slam, lunge;
+    }
+
+    /// One move: which animation it plays and, for attacks, how much it hurts.
+    [Serializable]
+    public class GorillaMove
+    {
+        [Tooltip("Animation name inside the model file.")]
+        public string clip;
+        [Tooltip("Playback speed. 2 = twice as fast.")]
+        public float speed = 1f;
+        [Tooltip("Metres the gorilla moves forward during the move (negative = backward).")]
+        public float travel;
+        [Tooltip("Health taken from the other gorilla when it lands. 0 = not an attack.")]
+        public float damage;
+        [Tooltip("How close (metres, centre to centre) the other gorilla must be for the hit to land.")]
+        public float range;
+        [Tooltip("When in the move the hit lands: 0 = start, 1 = end.")]
+        [Range(0f, 1f)] public float hitAt = 0.5f;
+        [Tooltip("Seconds before this move can be used again.")]
+        public float cooldown;
+        [Tooltip("Tick to make the other gorilla stagger back instead of just flinching.")]
+        public bool bigHit;
+
+        public GorillaMove(string clip, float speed, float travel = 0f, float damage = 0f, float range = 0f,
+                           float hitAt = 0.5f, float cooldown = 0f, bool bigHit = false)
+        {
+            this.clip = clip; this.speed = speed; this.travel = travel; this.damage = damage;
+            this.range = range; this.hitAt = hitAt; this.cooldown = cooldown; this.bigHit = bigHit;
+        }
+    }
+
+    /// All the numbers for one gorilla. Edit them on the "Gorilla Arena"
+    /// object in the scene (Inspector, "Moves"), even while the game is playing.
+    [Serializable]
+    public class GorillaMoveSet
+    {
+        public float maxHealth = 100f;
+        [Tooltip("1 = the walk animation's own speed.")]
+        public float walkSpeed = 1.2f;
+        [Tooltip("Gorillas can't get closer than this (metres, centre to centre).")]
+        public float minSeparation = 0.9f;
+
+        [Header("Attacks (J, W, K)")]
+        public GorillaMove swing = new GorillaMove("StaffSmash", 1.7f, travel: 0.2f, damage: 8f, range: 1.6f, hitAt: 0.55f);
+        public GorillaMove slam = new GorillaMove("Jump", 1.4f, travel: 1.0f, damage: 14f, range: 1.5f, hitAt: 0.5f, cooldown: 0.5f, bigHit: true);
+        public GorillaMove lunge = new GorillaMove("Leap", 1.0f, travel: 2.2f, damage: 20f, range: 1.6f, hitAt: 0.55f, cooldown: 3f, bigHit: true);
+
+        [Header("Getting hit")]
+        public GorillaMove flinch = new GorillaMove("Punch", 2.0f, travel: -0.15f);
+        public GorillaMove stagger = new GorillaMove("StepBack", 1.6f, travel: -0.65f);
+        [Tooltip("Played backward for a knockout (ends lying down), forward to get up again.")]
+        public GorillaMove getUp = new GorillaMove("Roll", 1.2f);
     }
 
     /// One 3D gorilla on the arena floor (the X axis). Turns commands into
-    /// the moves from the model file and checks whether attacks land.
+    /// moves and checks whether attacks land.
     public class GorillaFighter : MonoBehaviour
     {
-        [Serializable]
-        public class Move
-        {
-            public string clip;
-            public float speed = 1f;
-            /// Metres the gorilla travels forward over the whole move (negative = backward).
-            public float travel;
-            /// 0 = not an attack.
-            public float damage;
-            public float range;
-            /// When the hit lands, as a fraction of the move (0..1).
-            public float hitAt = 0.5f;
-            /// While true the gorilla can't be hit (rolls, the top of a jump).
-            public bool dodges;
-            public float cooldown;
-
-            public Move(string clip, float speed, float travel, float damage = 0f, float range = 0f,
-                        float hitAt = 0.5f, bool dodges = false, float cooldown = 0f)
-            {
-                this.clip = clip; this.speed = speed; this.travel = travel; this.damage = damage;
-                this.range = range; this.hitAt = hitAt; this.dodges = dodges; this.cooldown = cooldown;
-            }
-        }
-
-        // Distances are in the model file's metres; they are scaled with the model.
-        public Move punch = new Move("Punch", 1.6f, 0f, damage: 7f, range: 1.7f, hitAt: 0.42f);
-        public Move smash = new Move("StaffSmash", 1.4f, 0.3f, damage: 13f, range: 2.3f, hitAt: 0.5f);
-        public Move jump = new Move("Jump", 1.3f, 1.0f, damage: 11f, range: 1.6f, hitAt: 0.72f);
-        public Move roll = new Move("Roll", 1.5f, -0.4f, dodges: true);
-        public Move stepBack = new Move("StepBack", 1.6f, -0.65f);
-        public Move leap = new Move("Leap", 1.0f, 2.55f, damage: 20f, range: 1.8f, hitAt: 0.8f, cooldown: 4f);
-        public Move hurt = new Move("StepBack", 2.4f, -0.45f);
-
-        public float walkSpeedScale = 1.2f;
-        public float maxHealth = 100f;
+        public GorillaMoveSet moves = new GorillaMoveSet();
         public float arenaHalfWidth = 7f;
-        public float minSeparation = 1.1f;
 
         public GorillaFighter opponent;
         public GorillaAnimator anim;
@@ -62,29 +79,30 @@ namespace Bubba.Gorilla
 
         public float Health { get; private set; }
         public bool IsKO => Health <= 0f;
-        public Move Current { get; private set; }
-        public bool IsDodging => Current != null && Current.dodges && Progress > 0.1f && Progress < 0.85f;
-        public float LeapReadyIn => Mathf.Max(0f, leapReadyAt - Time.time);
+        public GorillaMove Current { get; private set; }
+        public float LungeReadyIn => Mathf.Max(0f, lungeReadyAt - Time.time);
         public int Facing => opponent == null || opponent.transform.position.x >= transform.position.x ? 1 : -1;
         public float Distance => opponent == null ? 99f : Mathf.Abs(opponent.transform.position.x - transform.position.x);
 
+        /// victim, damage
         public event Action<GorillaFighter, float> GotHit;
 
         private float moveStart;
         private float moveDuration;
         private bool hitDone;
-        private float leapReadyAt;
+        private float lungeReadyAt;
+        private float slamReadyAt;
         private float Progress => moveDuration <= 0f ? 1f : (Time.time - moveStart) / moveDuration;
-
-        private void Awake() => Health = maxHealth;
 
         public void ResetFighter(float x)
         {
-            Health = maxHealth;
-            Current = null;
-            leapReadyAt = 0f;
+            Health = moves.maxHealth;
+            lungeReadyAt = slamReadyAt = 0f;
             transform.position = new Vector3(x, 0f, 0f);
-            anim.Play("Idle", true);
+            if (body != null) body.localRotation = Quaternion.Euler(0f, Facing > 0 ? 90f : -90f, 0f);
+            Current = null;
+            if (anim.Has(moves.getUp.clip)) Begin(moves.getUp);
+            else anim.Play("Idle", true);
         }
 
         public void Tick(GorillaCommand cmd)
@@ -97,12 +115,9 @@ namespace Bubba.Gorilla
                 return;
             }
 
-            if (cmd.leap && Time.time >= leapReadyAt) Begin(leap);
-            else if (cmd.smash) Begin(smash);
-            else if (cmd.punch) Begin(punch);
-            else if (cmd.jump) Begin(jump);
-            else if (cmd.roll) Begin(roll);
-            else if (cmd.stepBack) Begin(stepBack);
+            if (cmd.lunge && Time.time >= lungeReadyAt) Begin(moves.lunge);
+            else if (cmd.slam && Time.time >= slamReadyAt) Begin(moves.slam);
+            else if (cmd.swing) Begin(moves.swing);
             else Walk(cmd.move);
             FaceOpponent();
         }
@@ -114,13 +129,13 @@ namespace Bubba.Gorilla
                 anim.Play("Idle", true, 1f, restart: false);
                 return;
             }
-            // The walk clip covers about 1.06 m per loop.
-            float metresPerSecond = 1.06f / Mathf.Max(0.01f, anim.Length("Walk")) * walkSpeedScale * scale;
-            anim.Play("Walk", true, Mathf.Sign(move) * walkSpeedScale, restart: false);
+            // The walk animation covers about 1.06 m per loop.
+            float metresPerSecond = 1.06f / Mathf.Max(0.01f, anim.Length("Walk")) * moves.walkSpeed * scale;
+            anim.Play("Walk", true, Mathf.Sign(move) * moves.walkSpeed, restart: false);
             Slide(Mathf.Sign(move) * Facing * metresPerSecond * Time.deltaTime);
         }
 
-        private void Begin(Move m)
+        private void Begin(GorillaMove m)
         {
             if (!anim.Has(m.clip)) return;
             FaceOpponent();
@@ -128,7 +143,8 @@ namespace Bubba.Gorilla
             moveStart = Time.time;
             moveDuration = anim.Duration(m.clip, m.speed);
             hitDone = m.damage <= 0f;
-            if (m.cooldown > 0f) leapReadyAt = Time.time + m.cooldown + moveDuration;
+            if (m == moves.lunge) lungeReadyAt = Time.time + moveDuration + m.cooldown;
+            if (m == moves.slam) slamReadyAt = Time.time + moveDuration + m.cooldown;
             anim.Play(m.clip, false, m.speed);
         }
 
@@ -141,8 +157,8 @@ namespace Bubba.Gorilla
             if (!hitDone && p >= Current.hitAt)
             {
                 hitDone = true;
-                if (opponent != null && !opponent.IsKO && !opponent.IsDodging && Distance <= Current.range * scale)
-                    opponent.TakeHit(Current.damage, Facing);
+                if (opponent != null && !opponent.IsKO && Distance <= Current.range * scale)
+                    opponent.TakeHit(Current.damage, Current.bigHit);
             }
             if (p >= 1f)
             {
@@ -151,7 +167,7 @@ namespace Bubba.Gorilla
             }
         }
 
-        public void TakeHit(float damage, int fromFacing)
+        public void TakeHit(float damage, bool big)
         {
             if (IsKO) return;
             Health = Mathf.Max(0f, Health - damage);
@@ -159,10 +175,10 @@ namespace Bubba.Gorilla
             if (IsKO)
             {
                 Current = null;
-                anim.Play("Roll", false, -0.8f); // played backwards it ends lying down
+                anim.Play(moves.getUp.clip, false, -0.8f); // the get-up played backward ends lying down
                 return;
             }
-            Begin(hurt);
+            Begin(big ? moves.stagger : moves.flinch);
         }
 
         /// Moves along X, staying inside the arena and not walking through the other gorilla.
@@ -173,7 +189,7 @@ namespace Bubba.Gorilla
             if (opponent != null)
             {
                 float ox = opponent.transform.position.x;
-                float gap = minSeparation * scale;
+                float gap = moves.minSeparation * scale;
                 if (p.x <= ox && x > ox - gap) x = Mathf.Min(x, Mathf.Max(p.x, ox - gap));
                 if (p.x > ox && x < ox + gap) x = Mathf.Max(x, Mathf.Min(p.x, ox + gap));
             }
