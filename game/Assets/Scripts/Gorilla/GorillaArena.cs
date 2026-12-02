@@ -49,6 +49,51 @@ namespace Bubba.Gorilla
         private bool matchReported;
         private string popup;
         private float popupUntil;
+        private float shakeSize = 0.05f;
+        // Each gorilla's body material, so a hit can make it flash.
+        private readonly System.Collections.Generic.Dictionary<GorillaFighter, Material> flashMats = new System.Collections.Generic.Dictionary<GorillaFighter, Material>();
+        private readonly System.Collections.Generic.Dictionary<GorillaFighter, float> flashUntil = new System.Collections.Generic.Dictionary<GorillaFighter, float>();
+        private readonly System.Collections.Generic.Dictionary<GorillaFighter, bool> flashBlocked = new System.Collections.Generic.Dictionary<GorillaFighter, bool>();
+
+        /// White flash on a clean hit, blue on a blocked one, gold glow while the special is ready.
+        private void UpdateFlashes()
+        {
+            foreach (var kv in flashMats)
+            {
+                var f = kv.Key;
+                if (kv.Value == null || !kv.Value.HasProperty("_EmissionColor")) continue;
+                Color c = Color.black;
+                if (flashUntil.TryGetValue(f, out var until) && Time.time < until)
+                    c = flashBlocked.TryGetValue(f, out var b) && b ? new Color(0.2f, 0.4f, 1f) : new Color(1f, 1f, 1f) * 0.9f;
+                else if (f.SpecialReady)
+                    c = new Color(1f, 0.7f, 0.1f) * (0.25f + 0.2f * Mathf.Sin(Time.time * 8f));
+                kv.Value.SetColor("_EmissionColor", c);
+            }
+        }
+
+        /// An expanding gold ring on the floor for specials like Roar.
+        private void Shockwave(Vector3 at)
+        {
+            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "Shockwave";
+            Destroy(ring.GetComponent<Collider>());
+            ring.transform.position = new Vector3(at.x, 0.05f, at.z);
+            var r = ring.GetComponent<Renderer>();
+            r.material.color = new Color(1f, 0.8f, 0.2f);
+            StartCoroutine(GrowRing(ring.transform, r.material));
+        }
+
+        private System.Collections.IEnumerator GrowRing(Transform ring, Material m)
+        {
+            for (float t = 0f; t < 0.45f; t += Time.deltaTime)
+            {
+                float k = t / 0.45f;
+                ring.localScale = new Vector3(0.5f + 7f * k, 0.02f, 0.5f + 7f * k);
+                m.color = Color.Lerp(new Color(1f, 0.85f, 0.3f), new Color(0.6f, 0.3f, 0f), k);
+                yield return null;
+            }
+            Destroy(ring.gameObject);
+        }
 
         private void Awake()
         {
@@ -63,9 +108,21 @@ namespace Bubba.Gorilla
             rival.opponent = player;
             foreach (var f in new[] { player, rival })
             {
-                f.GotHit += (_, __, blocked) => hitFlashUntil = Time.time + (blocked ? 0.05f : 0.12f);
+                f.GotHit += (victim, dmg, blocked) =>
+                {
+                    hitFlashUntil = Time.time + (blocked ? 0.06f : 0.15f);
+                    shakeSize = blocked ? 0.03f : Mathf.Clamp(dmg * 0.012f, 0.05f, 0.25f);
+                    flashUntil[victim] = Time.time + 0.1f;
+                    flashBlocked[victim] = blocked;
+                };
                 f.WeaponDropped += OnWeaponDropped;
-                f.UsedSpecial += (who, name) => Popup((who == player ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
+                f.UsedSpecial += (who, name) =>
+                {
+                    Popup((who == player ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
+                    Shockwave(who.transform.position);
+                    hitFlashUntil = Time.time + 0.3f;
+                    shakeSize = 0.2f;
+                };
             }
             rival.specials = rivalSpecials.Select(id => abilityLibrary.Find(id)).ToArray();
             StartRound();
@@ -179,7 +236,7 @@ namespace Bubba.Gorilla
             model.transform.localScale *= scale;
             model.transform.localPosition = new Vector3(0f, -(bounds.min.y - root.transform.position.y) * scale, 0f);
 
-            ApplyMaterial(renderers, tint);
+            var bodyMat = ApplyMaterial(renderers, tint);
             foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = true;
 
             var animator = model.GetComponent<Animator>();
@@ -190,6 +247,7 @@ namespace Bubba.Gorilla
 
             var f = root.AddComponent<GorillaFighter>();
             f.moves = moves;
+            flashMats[f] = bodyMat;
             f.weapon = model.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.name.Contains("Hammer"));
             f.anim = anim;
             f.body = body;
@@ -227,7 +285,7 @@ namespace Bubba.Gorilla
             return null;
         }
 
-        private void ApplyMaterial(Renderer[] renderers, Color tint)
+        private Material ApplyMaterial(Renderer[] renderers, Color tint)
         {
             var color = Resources.Load<Texture2D>(modelFolder + "/" + modelFolder + "_Color");
             var normal = Resources.Load<Texture2D>(modelFolder + "/" + modelFolder + "_Normal");
@@ -247,6 +305,9 @@ namespace Bubba.Gorilla
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.25f);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.25f);
             foreach (var r in renderers) r.sharedMaterial = mat;
+            mat.EnableKeyword("_EMISSION");
+            if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", Color.black);
+            return mat;
         }
 
         private void BuildStage()
@@ -299,6 +360,7 @@ namespace Bubba.Gorilla
             if (player == null || rival == null) return;
 
             if (Key(KeyCode.R, true)) Restart();
+            if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
 
             float? pickupX = null;
             foreach (var p in pickups)
@@ -324,7 +386,8 @@ namespace Bubba.Gorilla
             float mid = (player.transform.position.x + rival.transform.position.x) * 0.5f;
             float dist = Mathf.Clamp(Mathf.Abs(player.transform.position.x - rival.transform.position.x) * 1.1f + 5f, 6.5f, 13f);
             Vector3 target = new Vector3(mid, 1.6f, -dist);
-            float shake = Time.time < hitFlashUntil ? 0.05f : 0f;
+            float shake = Time.time < hitFlashUntil ? shakeSize : 0f;
+            UpdateFlashes();
             cam.transform.position = Vector3.Lerp(cam.transform.position, target, 1f - Mathf.Exp(-6f * Time.deltaTime))
                                      + (Vector3)Random.insideUnitCircle * shake;
             cam.transform.rotation = Quaternion.LookRotation(new Vector3(mid, 1.1f, 0f) - cam.transform.position);
@@ -352,8 +415,8 @@ namespace Bubba.Gorilla
             c.lunge = Key(KeyCode.L, true);
             c.pickUp = Key(KeyCode.E, true);
             c.block = Key(KeyCode.S, false) || Key(KeyCode.DownArrow, false);
-            if (Key(KeyCode.Alpha1, true)) c.special = 0;
-            if (Key(KeyCode.Alpha2, true)) c.special = 1;
+            if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true) || Key(KeyCode.Q, true)) c.special = 0;
+            if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true)) c.special = 1;
             return c;
         }
 
@@ -373,7 +436,8 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey,
+                KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
                 KeyCode.UpArrow => k.upArrowKey, KeyCode.DownArrow => k.downArrowKey,
@@ -417,7 +481,16 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"A/D walk   J hammer (J J combo)   K jump slam   L lunge {lunge}   S block   E pick up   1/2 special   R restart", small);
+                $"A/D walk   J hammer (J J combo)   K jump slam   L lunge {lunge}   S block   E pick up   Q/1/2 special   R restart", small);
+
+            if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
+            {
+                string one = player.specials.Length > 0 && player.specials[0] != null ? player.specials[0].displayName : "";
+                string two = player.specials.Length > 1 && player.specials[1] != null ? player.specials[1].displayName : "";
+                var prompt = new GUIStyle(big) { fontSize = (int)(30 * s) };
+                prompt.normal.textColor = new Color(1f, 0.8f, 0.15f);
+                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), $"SPECIAL READY!   Q or 1 = {one}     2 = {two}", prompt);
+            }
 
             if (Time.time < popupUntil && !string.IsNullOrEmpty(popup))
                 GUI.Label(new Rect(0, Screen.height * 0.2f, w, 40 * s), popup, new GUIStyle(big) { normal = { textColor = new Color(1f, 0.85f, 0.2f) } });

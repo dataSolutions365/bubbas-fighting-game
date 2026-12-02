@@ -61,12 +61,13 @@ gorilla on the left; the CPU gorilla is tinted red.
 | L | Lunge (3 second cooldown) |
 | E | Pick up a dropped hammer (stand next to it) |
 | S (hold) | Block: blocked hits do 20% damage and can't knock your hammer away |
-| 1 / 2 | Special ability, once the gold meter is full |
+| Q or 1 / 2 | Special ability, once the gold meter is full (number-pad 1/2 work too) |
+| M | Testing: fill your special meter instantly |
 | R | Restart |
 
 **Special meter.** The gold bar under your health fills when you land hits (and a
 little when you get hit). When it flashes, press 1 or 2 to use one of your two
-equipped specials: Roar stuns, Pounce and Charge are big lunges that always knock
+equipped specials: Roar blows the other gorilla back and dazes it, Pounce and Charge are big lunges that always knock
 the hammer away, Thick Hide halves damage, Chest Beat hits harder, Frenzy is faster.
 
 **Points and the shop.** Winning earns points (100 for a win, 25 for a loss, fights

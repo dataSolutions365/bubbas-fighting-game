@@ -83,9 +83,9 @@ namespace Bubba.Gorilla
         [Header("Special meter (fills when you land hits)")]
         public float specialMax = 100f;
         [Tooltip("Meter gained per point of damage you deal.")]
-        public float specialPerDamageDealt = 3f;
+        public float specialPerDamageDealt = 4f;
         [Tooltip("Meter gained per point of damage you take.")]
-        public float specialPerDamageTaken = 1f;
+        public float specialPerDamageTaken = 1.5f;
         [Tooltip("Special ability damage numbers are made for 1000 health; this shrinks them for gorilla health.")]
         public float abilityDamageScale = 0.2f;
 
@@ -148,7 +148,20 @@ namespace Bubba.Gorilla
         private float buffUntil;
         private string buffName;
         private float damageTakenMul = 1f, powerMul = 1f, speedMul = 1f;
-        private float Progress => moveDuration <= 0f ? 1f : (Time.time - moveStart) / moveDuration;
+        // The move clock stops during hitstop, so a hit freezes both gorillas for a moment.
+        private float moveElapsed;
+        private float hitstopUntil;
+        // Knockback: metres per second pushing this gorilla away from the opponent.
+        private float knockSpeed;
+        // A button pressed while busy is remembered for a moment and used as soon as possible.
+        private GorillaCommand buffered = GorillaCommand.None;
+        private float bufferedUntil;
+        private float Progress => moveDuration <= 0f ? 1f : moveElapsed / moveDuration;
+        public bool InHitstop => Time.time < hitstopUntil;
+
+        /// Freezes this gorilla for a few hundredths of a second (makes hits feel heavy).
+        public void Hitstop(float seconds) => hitstopUntil = Mathf.Max(hitstopUntil, Time.time + seconds);
+        public void Knockback(float metresPerSecond) => knockSpeed = Mathf.Max(knockSpeed, metresPerSecond);
 
         public void ResetFighter(float x)
         {
@@ -171,8 +184,29 @@ namespace Bubba.Gorilla
 
         public void Tick(GorillaCommand cmd)
         {
+            anim.Paused = InHitstop;
+            if (InHitstop) return;
+            if (knockSpeed > 0.01f)
+            {
+                Slide(-Facing * knockSpeed * Time.deltaTime);
+                knockSpeed *= Mathf.Exp(-7f * Time.deltaTime);
+            }
             if (IsKO) return;
             if (Time.time >= buffUntil) damageTakenMul = powerMul = speedMul = 1f;
+
+            // Remember attack and special presses made while busy.
+            if (cmd.swing || cmd.slam || cmd.lunge || cmd.special >= 0)
+            {
+                buffered = cmd;
+                bufferedUntil = Time.time + (cmd.special >= 0 ? 0.9f : 0.35f);
+            }
+            else if (Time.time < bufferedUntil && Current == null)
+            {
+                cmd.swing = buffered.swing;
+                cmd.slam = buffered.slam;
+                cmd.lunge = buffered.lunge;
+                cmd.special = buffered.special;
+            }
 
             if (Current != null)
             {
@@ -195,6 +229,7 @@ namespace Bubba.Gorilla
                 return;
             }
 
+            if (cmd.swing || cmd.slam || cmd.lunge || cmd.special >= 0) bufferedUntil = 0f;
             if (cmd.special >= 0 && SpecialReady && cmd.special < specials.Length && specials[cmd.special] != null)
                 UseSpecial(specials[cmd.special]);
             else if (cmd.lunge && Time.time >= lungeReadyAt) Begin(moves.lunge);
@@ -230,6 +265,7 @@ namespace Bubba.Gorilla
             Current = m;
             float speed = m.speed * (m.damage > 0f ? speedMul : 1f);
             moveStart = Time.time;
+            moveElapsed = 0f;
             moveDuration = anim.Duration(m.clip, speed);
             hitDone = m.damage <= 0f;
             if (m == moves.lunge) lungeReadyAt = Time.time + moveDuration + m.cooldown;
@@ -239,6 +275,7 @@ namespace Bubba.Gorilla
 
         private void RunMove()
         {
+            moveElapsed += Time.deltaTime;
             float p = Progress;
             if (Current.travel != 0f && moveDuration > 0f)
                 Slide(Current.travel * scale * Facing * Time.deltaTime / moveDuration);
@@ -246,10 +283,13 @@ namespace Bubba.Gorilla
             if (!hitDone && p >= Current.hitAt)
             {
                 hitDone = true;
-                if (opponent != null && !opponent.IsKO && Distance <= Current.range * scale)
+                if (opponent != null && !opponent.IsKO && Distance <= (Current.range + 0.25f) * scale)
                 {
                     float dmg = Current.damage * powerMul * (HasWeapon ? 1f : moves.unarmedDamage);
                     float dealt = opponent.TakeHit(dmg, Current.bigHit, HasWeapon ? Current.disarmChance : 0f);
+                    float stop = Current.bigHit ? 0.13f : 0.08f;
+                    Hitstop(stop);
+                    opponent.Hitstop(stop);
                     AddSpecial(dealt * moves.specialPerDamageDealt);
                 }
             }
@@ -261,6 +301,7 @@ namespace Bubba.Gorilla
                 if (comboQueued && lastMove == moves.swing)
                 {
                     comboQueued = false;
+                    bufferedUntil = 0f;
                     Begin(moves.swing2);
                     return;
                 }
@@ -289,10 +330,11 @@ namespace Bubba.Gorilla
             }
             if (blocked)
             {
-                Slide(-Facing * 0.15f * scale); // pushed back a little, guard stays up
+                Knockback(1.5f * scale); // pushed back a little, guard stays up
                 return taken;
             }
             if (UnityEngine.Random.value < disarmChance) DropWeapon();
+            Knockback((big ? 5f : 2.5f) * scale);
             Begin(big ? moves.stagger : moves.flinch);
             return taken;
         }
@@ -305,6 +347,8 @@ namespace Bubba.Gorilla
         }
 
         private void AddSpecial(float amount) => Special = Mathf.Min(moves.specialMax, Special + amount);
+        /// Testing shortcut: fill the meter right away.
+        public void FillSpecial() => Special = moves.specialMax;
 
         private void UseSpecial(AbilityDefinition a)
         {
@@ -322,13 +366,16 @@ namespace Bubba.Gorilla
                     Begin(strike);
                     break;
                 case AbilityEffect.Stagger:
-                    // Ground pound: anyone close is stunned.
-                    var pound = moves.slam.Copy();
-                    pound.damage = 0f;
-                    pound.travel = 0f;
-                    Begin(pound);
-                    if (opponent != null && Distance <= a.range * scale && !opponent.IsKO)
+                    // Roar: arms up, and anyone close is blown back and dazed.
+                    var roar = moves.block.Copy();
+                    roar.speed = 1.5f;
+                    Begin(roar);
+                    if (opponent != null && Distance <= Mathf.Max(a.range, 3.5f) * scale && !opponent.IsKO)
+                    {
+                        opponent.TakeHit(5f, true, 0.5f);
+                        opponent.Knockback(9f * scale);
                         opponent.Stun(a.duration);
+                    }
                     break;
                 default:
                     // Armor, PowerBuff and Haste: flex, then the buff lasts a few seconds.
@@ -350,6 +397,7 @@ namespace Bubba.Gorilla
             IsBlocking = false;
             Begin(moves.stagger);
             stunnedUntil = Time.time + moveDuration + seconds;
+            bufferedUntil = 0f;
         }
 
         /// Moves along X, staying inside the arena and not walking through the other gorilla.
