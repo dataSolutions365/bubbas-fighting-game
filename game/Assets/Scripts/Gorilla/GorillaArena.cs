@@ -68,7 +68,8 @@ namespace Bubba.Gorilla
             model.transform.localPosition = Vector3.zero;
 
             // Same size for every model: scale to gorillaHeight and stand on the floor.
-            var renderers = model.GetComponentsInChildren<Renderer>();
+            // Only the gorilla body: the hammer keeps its own materials and is not counted in the height.
+            var renderers = model.GetComponentsInChildren<SkinnedMeshRenderer>();
             var bounds = renderers[0].bounds;
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
             float scale = gorillaHeight / Mathf.Max(0.01f, bounds.size.y);

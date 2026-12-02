@@ -65,6 +65,7 @@ gorilla on the left; the CPU gorilla is tinted red.
 | R | Restart |
 
 The model, its 8 moves and its textures are in `game/Assets/Resources/ArmoredGorilla`.
+It carries a war hammer in its right hand, from Quaternius's free (CC0) Medieval Weapons Pack.
 It came from Hyper3D, was slimmed to 50k triangles in Blender, and the moves were
 renamed (Idle, Walk, Punch, StaffSmash, Roll, Jump, StepBack, Leap) and made to play
 in place so the game code moves the gorilla. If the gorilla faces the wrong way,

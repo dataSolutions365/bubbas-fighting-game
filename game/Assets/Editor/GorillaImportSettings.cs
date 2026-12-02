@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Bubba.EditorTools
 {
     /// Import settings for the 3D gorillas in Resources, so they work the
-    /// moment Unity sees the files: animated (Generic rig), no extra
-    /// materials, and the normal map marked as a normal map.
+    /// moment Unity sees the files: animated (Generic rig), the hammer
+    /// keeps its own colours, and the normal map marked as a normal map.
     public class GorillaImportSettings : AssetPostprocessor
     {
         private bool IsGorilla => assetPath.Contains("/Resources/ArmoredGorilla/");
@@ -18,7 +18,6 @@ namespace Bubba.EditorTools
             m.animationType = ModelImporterAnimationType.Generic;
             m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             m.importAnimation = true;
-            m.materialImportMode = ModelImporterMaterialImportMode.None;
             m.importCameras = false;
             m.importLights = false;
         }
