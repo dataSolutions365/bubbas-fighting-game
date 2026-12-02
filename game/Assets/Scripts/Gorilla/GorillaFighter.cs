@@ -43,6 +43,8 @@ namespace Bubba.Gorilla
         [Range(0f, 1f)] public float disarmChance;
         [Tooltip("Tick for moves that go up and over: the gorilla can pass through (over) the other one.")]
         public bool passThrough;
+        [Tooltip("End the move early (0 to 1), e.g. to skip a fall at the end of the animation.")]
+        [Range(0.1f, 1f)] public float endAt = 1f;
 
         public GorillaMove(string clip, float speed, float travel = 0f, float damage = 0f, float range = 0f,
                            float hitAt = 0.5f, float cooldown = 0f, bool bigHit = false, float disarmChance = 0f)
@@ -86,7 +88,7 @@ namespace Bubba.Gorilla
         public GorillaMove kick2 = new GorillaMove("KickFront", 1.5f, travel: 0.15f, damage: 7f, range: 1.6f, hitAt: 0.44f);
         public GorillaMove kick3 = new GorillaMove("KickBack", 1.4f, travel: 0.3f, damage: 10f, range: 1.7f, hitAt: 0.48f, bigHit: true, disarmChance: 0.3f);
         [Header("Big moves (I, W, L)")]
-        public GorillaMove flipKick = new GorillaMove("FlipKick", 1.4f, travel: 0.8f, damage: 14f, range: 1.7f, hitAt: 0.49f, cooldown: 1.5f, bigHit: true, disarmChance: 0.4f) { passThrough = true };
+        public GorillaMove flipKick = new GorillaMove("FlipKick", 1.4f, travel: 0.8f, damage: 14f, range: 1.7f, hitAt: 0.49f, cooldown: 1.5f, bigHit: true, disarmChance: 0.4f) { passThrough = true, endAt = 0.72f };
         public GorillaMove slam = new GorillaMove("JumpAttack", 1.6f, travel: 1.05f, damage: 14f, range: 1.6f, hitAt: 0.5f, cooldown: 1f, bigHit: true, disarmChance: 0.35f) { passThrough = true };
         public GorillaMove lunge = new GorillaMove("Leap", 1.0f, travel: 2.2f, damage: 18f, range: 1.6f, hitAt: 0.55f, cooldown: 3f, bigHit: true, disarmChance: 0.5f) { passThrough = true };
         [Tooltip("Hammer and claw attacks do this much damage without the hammer (kicks are unaffected).")]
@@ -145,6 +147,8 @@ namespace Bubba.Gorilla
         public Renderer weapon;
         /// How much bigger the gorilla is in the game than in its model file.
         public float scale = 1f;
+        public string displayName = "Gorilla";
+        public string fighterId = "gorilla";
 
         public float Health { get; private set; }
         public float Special { get; private set; }
@@ -152,7 +156,7 @@ namespace Bubba.Gorilla
         public bool IsKO => Health <= 0f;
         public bool IsBlocking { get; private set; }
         public bool IsDown => Current == moves.knockdown || Current == moves.getUp;
-        public bool HasWeapon => weapon == null || weapon.enabled;
+        public bool HasWeapon => weapon != null && weapon.enabled;
         public GorillaMove Current { get; private set; }
         public bool IsAttacking => Current != null && Current.damage > 0f && !hitDone;
         /// In the air over the other gorilla (jump attack, flip kick, lunge).
@@ -415,7 +419,7 @@ namespace Bubba.Gorilla
                     opponent.Hitstop(stop);
                 }
             }
-            if (p >= 1f)
+            if (p >= Current.endAt)
             {
                 var finished = Current;
                 lastMove = finished;

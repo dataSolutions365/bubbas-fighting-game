@@ -20,22 +20,52 @@ namespace Bubba.Gorilla
     /// GameSession, the same as the rest of the game) to buy more specials.
     public class GorillaArena : MonoBehaviour
     {
-        [Tooltip("Folder under Resources that holds the model and its textures.")]
-        public string modelFolder = "ArmoredGorilla";
-        [Tooltip("Damage, reach, speed and health. Edit here, even while playing.")]
-        public GorillaMoveSet moves = new GorillaMoveSet();
-        [Tooltip("Extra turn for the model, in degrees. The game already turns it to face its feet forward; use 180 if it still faces the wrong way.")]
-        public float modelYaw = 0f;
-        public float startDistance = 3f;
-        [Tooltip("Half the width of the square ring the gorillas fight in.")]
-        public float ringHalfWidth = 6.3f;
-        public float gorillaHeight = 1.9f;
-        [Tooltip("Height of the model in the file. Move distances (walk, leap...) are measured at this size.")]
-        public float sourceHeight = 1.75f;
-        public Color rivalTint = new Color(1f, 0.55f, 0.45f);
+        /// One character on the Choose Your Fighter screen.
+        [System.Serializable]
+        public class FighterDef
+        {
+            public string displayName = "Armored Gorilla";
+            [Tooltip("Folder under Resources with <folder>.fbx, <folder>_Color.png and <folder>_Normal.png.")]
+            public string folder = "ArmoredGorilla";
+            [Tooltip("Fighter id for points and which special abilities it may equip.")]
+            public string fighterId = "gorilla";
+            [Tooltip("Height in metres.")]
+            public float height = 1.9f;
+            [Tooltip("1 = the model's own legs. 1.2 = thighs 20% longer.")]
+            public float legLength = 1f;
+            public float maxHealth = 100f;
+            public float walkSpeed = 1.3f;
+            [Tooltip("Carries the hammer (the model file has one in its right hand).")]
+            public bool hasHammer = true;
+            [TextArea] public string blurb = "";
+        }
 
-        [Tooltip("Fighter id used for points and which abilities the gorilla may equip.")]
-        public string fighterId = "gorilla";
+        [Tooltip("The fighters you can pick. Add more here as characters are ready.")]
+        public FighterDef[] roster =
+        {
+            new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.5f, legLength = 1.18f,
+                             maxHealth = 130f, walkSpeed = 1.15f, hasHammer = true,
+                             blurb = "The boss. Huge, tough and carries a war hammer. Slower, but every hit hurts." },
+            new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.7f, legLength = 1f,
+                             maxHealth = 100f, walkSpeed = 1.6f, hasHammer = false,
+                             blurb = "Small and quick. Fights with boxing gloves and kicks, and jumps and flips over bigger fighters." },
+        };
+        [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
+        public GorillaMoveSet moves = new GorillaMoveSet();
+        [Tooltip("Extra turn for the models, in degrees. The game already turns them to face their feet forward; use 180 if they still face the wrong way.")]
+        public float modelYaw = 0f;
+        public float startDistance = 3.5f;
+        [Tooltip("Half the width of the square ring the fighters fight in.")]
+        public float ringHalfWidth = 6.3f;
+        [Tooltip("Tint for the CPU when both players pick the same fighter.")]
+        public Color rivalTint = new Color(1f, 0.55f, 0.45f);
+        [Tooltip("The hammer that flies off when it's knocked out of a hand.")]
+        public string hammerProp = "ArmoredGorilla/HammerProp";
+
+        private bool selecting = true;
+        private int playerPick = 0;
+        private int rivalPick = 1;
+
         [Tooltip("Specials the CPU uses.")]
         public string[] rivalSpecials = { "roar", "pounce" };
 
@@ -104,10 +134,28 @@ namespace Bubba.Gorilla
         {
             if (GameSession.Instance == null) new GameObject("GameSession").AddComponent<GameSession>();
             abilityLibrary = AbilityLibrary.CreateDefaults();
-
             BuildStage();
-            player = BuildGorilla("You", PlayerStart, Color.white);
-            rival = BuildGorilla("Rival", RivalStart, rivalTint);
+            selecting = true; // the Choose Your Fighter screen comes first
+        }
+
+        /// Builds both fighters from the picks on the select screen and starts the fight.
+        private void StartFight()
+        {
+            selecting = false;
+            foreach (var f in new[] { player, rival })
+            {
+                if (f != null) Destroy(f.gameObject);
+            }
+            foreach (var p in pickups)
+            {
+                if (p != null) Destroy(p.gameObject);
+            }
+            pickups.Clear();
+            flashMats.Clear();
+            var me = roster[Mathf.Clamp(playerPick, 0, roster.Length - 1)];
+            var them = roster[Mathf.Clamp(rivalPick, 0, roster.Length - 1)];
+            player = BuildGorilla(me, "You", PlayerStart, Color.white);
+            rival = BuildGorilla(them, "Rival", RivalStart, playerPick == rivalPick ? rivalTint : Color.white);
             if (player == null || rival == null) return;
             player.opponent = rival;
             rival.opponent = player;
@@ -146,10 +194,10 @@ namespace Bubba.Gorilla
             var session = GameSession.Instance;
             while (session != null && !session.Ready) await System.Threading.Tasks.Task.Yield();
             if (session == null || this == null) return;
-            if (session.Profile.selectedFighter != fighterId) await session.SelectFighter(fighterId);
+            if (session.Profile.selectedFighter != player.fighterId) await session.SelectFighter(player.fighterId);
             var equipped = session.Profile.equippedAbilities.Select(id => abilityLibrary.Find(id)).Where(a => a != null).ToArray();
             if (equipped.Length > 0) player.specials = equipped;
-            matchId = await session.StartMatch(fighterId, fighterId);
+            matchId = await session.StartMatch(player.fighterId, rival.fighterId);
         }
 
         private async void ReportMatch(MatchResult result)
@@ -169,11 +217,11 @@ namespace Bubba.Gorilla
 
         private void OnWeaponDropped(GorillaFighter who)
         {
-            var prefab = Resources.Load<GameObject>(modelFolder + "/HammerProp");
+            var prefab = Resources.Load<GameObject>(hammerProp);
             if (prefab == null) return;
             var go = Instantiate(prefab);
             go.name = "Dropped Hammer";
-            go.transform.localScale = Vector3.one * (gorillaHeight / sourceHeight);
+            go.transform.localScale = Vector3.one * who.scale;
             var pickup = go.AddComponent<GorillaWeaponPickup>();
             pickups.Add(pickup);
             pickup.arenaHalfWidth = who.arenaHalfWidth;
@@ -184,7 +232,7 @@ namespace Bubba.Gorilla
         /// The dropped hammer a gorilla with empty hands is standing next to, or null.
         private GorillaWeaponPickup PickupNear(GorillaFighter f)
         {
-            if (f.HasWeapon || f.IsKO || f.Current != null) return null;
+            if (f.weapon == null || f.HasWeapon || f.IsKO || f.Current != null) return null;
             foreach (var p in pickups)
             {
                 if (!p.Landed) continue;
@@ -213,14 +261,15 @@ namespace Bubba.Gorilla
         private Vector3 PlayerStart => new Vector3(-startDistance / 2f, 0f, 0f);
         private Vector3 RivalStart => new Vector3(startDistance / 2f, 0f, 0f);
 
-        private GorillaFighter BuildGorilla(string label, Vector3 start, Color tint)
+        private GorillaFighter BuildGorilla(FighterDef def, string label, Vector3 start, Color tint)
         {
-            var prefab = Resources.Load<GameObject>(modelFolder + "/" + modelFolder);
-            var clips = Resources.LoadAll<AnimationClip>(modelFolder)
+            string folder = def.folder;
+            var prefab = Resources.Load<GameObject>(folder + "/" + folder);
+            var clips = Resources.LoadAll<AnimationClip>(folder)
                 .Where(c => !c.name.StartsWith("__preview__")).ToArray();
             if (prefab == null || clips.Length == 0)
             {
-                Debug.LogError($"GorillaArena: couldn't find the model or its moves in Resources/{modelFolder}.");
+                Debug.LogError($"GorillaArena: couldn't find the model or its moves in Resources/{folder}.");
                 return null;
             }
 
@@ -243,11 +292,27 @@ namespace Bubba.Gorilla
                 .Where(r => !r.name.Contains("Hammer")).ToArray<Renderer>();
             var bounds = renderers[0].bounds;
             foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            float scale = gorillaHeight / Mathf.Max(0.01f, bounds.size.y);
+            float scale = def.height / Mathf.Max(0.01f, bounds.size.y);
             model.transform.localScale *= scale;
             model.transform.localPosition = new Vector3(0f, -(bounds.min.y - root.transform.position.y) * scale, 0f);
 
-            var bodyMat = ApplyMaterial(renderers, tint);
+            // Longer legs: stretch the thighs, and lift the body so the feet stay on the floor.
+            if (Mathf.Abs(def.legLength - 1f) > 0.01f)
+            {
+                var hips = FindDeep(model.transform, "Hips");
+                var foot = FindDeep(model.transform, "LeftFoot");
+                var thighs = new[] { FindDeep(model.transform, "LeftUpLeg"), FindDeep(model.transform, "RightUpLeg") }.Where(t => t != null).ToArray();
+                if (hips != null && foot != null && thighs.Length == 2)
+                {
+                    float legLen = hips.position.y - foot.position.y;
+                    model.transform.localPosition += Vector3.up * legLen * (def.legLength - 1f);
+                    var legs = model.AddComponent<GorillaLegs>();
+                    legs.thighs = thighs;
+                    legs.stretch = def.legLength;
+                }
+            }
+
+            var bodyMat = ApplyMaterial(folder, renderers, tint);
             foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = true;
 
             var animator = model.GetComponent<Animator>();
@@ -257,13 +322,15 @@ namespace Bubba.Gorilla
             anim.Init(animator, clips);
 
             var f = root.AddComponent<GorillaFighter>();
-            f.moves = moves;
+            f.moves = MovesFor(def);
             f.arenaHalfWidth = ringHalfWidth;
             flashMats[f] = bodyMat;
             f.weapon = model.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.name.Contains("Hammer"));
             f.anim = anim;
             f.body = body;
-            f.scale = gorillaHeight / sourceHeight;
+            f.displayName = def.displayName;
+            f.fighterId = def.fighterId;
+            f.scale = scale;
             f.ResetFighter(start);
             return f;
         }
@@ -297,10 +364,30 @@ namespace Bubba.Gorilla
             return null;
         }
 
-        private Material ApplyMaterial(Renderer[] renderers, Color tint)
+        /// A copy of the shared move numbers, adjusted for this fighter.
+        private GorillaMoveSet MovesFor(FighterDef def)
         {
-            var color = Resources.Load<Texture2D>(modelFolder + "/" + modelFolder + "_Color");
-            var normal = Resources.Load<Texture2D>(modelFolder + "/" + modelFolder + "_Normal");
+            var m = JsonUtility.FromJson<GorillaMoveSet>(JsonUtility.ToJson(moves));
+            m.maxHealth = def.maxHealth;
+            m.walkSpeed = def.walkSpeed;
+            if (!def.hasHammer)
+            {
+                // Fights with fists and feet: full damage, and moves the model has instead of the hammer ones.
+                m.unarmedDamage = 1f;
+                m.lunge.clip = "JumpAttack";
+                m.lunge.speed = 2.0f;
+                m.lunge.travel = 1.6f;
+                m.lunge.hitAt = 0.5f;
+                m.getUp.clip = "HitBody"; // played backward: getting up off the floor
+                m.getUp.speed = -1.4f;
+            }
+            return m;
+        }
+
+        private Material ApplyMaterial(string folder, Renderer[] renderers, Color tint)
+        {
+            var color = Resources.Load<Texture2D>(folder + "/" + folder + "_Color");
+            var normal = Resources.Load<Texture2D>(folder + "/" + folder + "_Normal");
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) shader = Shader.Find("Standard");
             var mat = new Material(shader) { color = tint };
@@ -378,8 +465,20 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (selecting)
+            {
+                // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
+                if (Key(KeyCode.A, true) || Key(KeyCode.LeftArrow, true)) playerPick = (playerPick + roster.Length - 1) % roster.Length;
+                if (Key(KeyCode.D, true) || Key(KeyCode.RightArrow, true)) playerPick = (playerPick + 1) % roster.Length;
+                if (Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)) rivalPick = (rivalPick + roster.Length - 1) % roster.Length;
+                if (Key(KeyCode.S, true) || Key(KeyCode.DownArrow, true)) rivalPick = (rivalPick + 1) % roster.Length;
+                if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) StartFight();
+                OrbitIdleCamera();
+                return;
+            }
             if (player == null || rival == null) return;
 
+            if (Key(KeyCode.C, true)) { selecting = true; return; }
             if (Key(KeyCode.R, true)) Restart();
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
 
@@ -502,7 +601,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.LeftShift => k.leftShiftKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -517,18 +616,76 @@ namespace Bubba.Gorilla
 #endif
         }
 
+        /// Slowly circles the empty ring behind the select screen.
+        private void OrbitIdleCamera()
+        {
+            float a = Time.time * 10f * Mathf.Deg2Rad;
+            cam.transform.position = new Vector3(Mathf.Sin(a) * 11f, 4.5f, -Mathf.Cos(a) * 11f);
+            cam.transform.rotation = Quaternion.LookRotation(Vector3.up * 1f - cam.transform.position);
+        }
+
+        /// Choose Your Fighter: pick yourself and the CPU rival, then FIGHT.
+        private void SelectScreen(float s)
+        {
+            float w = Screen.width, h = Screen.height;
+            var title = new GUIStyle(GUI.skin.label) { fontSize = (int)(40 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            title.normal.textColor = new Color(1f, 0.85f, 0.2f);
+            var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(18 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            var head = new GUIStyle(label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold };
+            var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(20 * s), fontStyle = FontStyle.Bold, wordWrap = true };
+
+            GUI.color = new Color(0f, 0f, 0f, 0.55f);
+            GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(0, h * 0.05f, w, 60 * s), "CHOOSE YOUR FIGHTER", title);
+
+            float colW = Mathf.Min(420 * s, w * 0.42f);
+            for (int side = 0; side < 2; side++)
+            {
+                float x = side == 0 ? w * 0.27f - colW / 2f : w * 0.73f - colW / 2f;
+                float y = h * 0.18f;
+                GUI.Label(new Rect(x, y, colW, 34 * s), side == 0 ? "YOU  (A / D)" : "RIVAL CPU  (W / S)", head);
+                y += 40 * s;
+                for (int i = 0; i < roster.Length; i++)
+                {
+                    bool picked = (side == 0 ? playerPick : rivalPick) == i;
+                    GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
+                    if (GUI.Button(new Rect(x, y, colW, 54 * s), (picked ? "► " : "") + roster[i].displayName, button))
+                    {
+                        if (side == 0) playerPick = i; else rivalPick = i;
+                    }
+                    GUI.backgroundColor = Color.white;
+                    y += 60 * s;
+                }
+                var def = roster[side == 0 ? playerPick : rivalPick];
+                GUI.Label(new Rect(x, y + 6 * s, colW, 90 * s), def.blurb, label);
+                GUI.Label(new Rect(x, y + 96 * s, colW, 30 * s),
+                    $"Health {def.maxHealth:0}   Speed {def.walkSpeed:0.0}   {(def.hasHammer ? "War hammer" : "Fists and feet")}", label);
+            }
+
+            GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
+            if (GUI.Button(new Rect(w / 2f - 130 * s, h * 0.8f, 260 * s, 64 * s), "FIGHT!  (Enter)", new GUIStyle(button) { fontSize = (int)(28 * s) }))
+                StartFight();
+            GUI.backgroundColor = Color.white;
+        }
+
         private void OnGUI()
         {
-            if (player == null || rival == null) return;
             float w = Screen.width, s = Mathf.Max(1f, Screen.height / 720f);
+            if (selecting)
+            {
+                SelectScreen(s);
+                return;
+            }
+            if (player == null || rival == null) return;
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             var small = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };
 
             Bar(new Rect(20 * s, 20 * s, w * 0.4f, 26 * s), player.Health / player.moves.maxHealth, false);
             Bar(new Rect(w - 20 * s - w * 0.4f, 20 * s, w * 0.4f, 26 * s), rival.Health / rival.moves.maxHealth, true);
-            GUI.Label(new Rect(20 * s, 48 * s, 300 * s, 30 * s), "YOU  Armored Gorilla", small);
+            GUI.Label(new Rect(20 * s, 48 * s, 300 * s, 30 * s), "YOU  " + player.displayName, small);
             var right = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
-            GUI.Label(new Rect(w - 320 * s, 48 * s, 300 * s, 30 * s), "Rival Gorilla  CPU", right);
+            GUI.Label(new Rect(w - 320 * s, 48 * s, 300 * s, 30 * s), rival.displayName + "  CPU", right);
 
             // Special meters under the names.
             Meter(new Rect(20 * s, 76 * s, w * 0.25f, 14 * s), player, false);
@@ -547,7 +704,7 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"WASD move  J hammer (J,J)  K kick (K,K,K)  I flip kick  Space jump attack  L lunge {lunge}  Shift block  E pick up  Q/1/2 special  T taunt  R restart  Right-drag: look around", small);
+                $"WASD move  J hammer (J,J)  K kick (K,K,K)  I flip kick  Space jump attack  L lunge {lunge}  Shift block  E pick up  Q/1/2 special  T taunt  R restart  C change fighters  Right-drag: look around", small);
 
             if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {
@@ -571,14 +728,14 @@ namespace Bubba.Gorilla
         /// After a fight: spend points on new specials and pick which two to bring.
         private void Shop(GameSession session, float s)
         {
-            var list = session.Catalog.Where(a => a.UsableBy(fighterId)).ToList();
+            var list = session.Catalog.Where(a => a.UsableBy(player.fighterId)).ToList();
             float rowH = 30 * s, width = 520 * s;
             var box = new Rect((Screen.width - width) / 2f, Screen.height * 0.42f, width, rowH * (list.Count + 2));
             GUI.Box(box, "");
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(14 * s) };
             GUI.Label(new Rect(box.x + 10 * s, box.y + 4 * s, width, rowH),
-                $"SPECIALS SHOP   Points: {session.Profile.fightPoints}   (bring 2, then press R)", new GUIStyle(label) { fontStyle = FontStyle.Bold });
+                $"SPECIALS SHOP   Points: {session.Profile.fightPoints}   (bring 2, then press R, or C to change fighters)", new GUIStyle(label) { fontStyle = FontStyle.Bold });
             GUI.enabled = !session.Busy;
             for (int i = 0; i < list.Count; i++)
             {

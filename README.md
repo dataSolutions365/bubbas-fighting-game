@@ -69,6 +69,12 @@ gorilla on the left; the CPU gorilla is tinted red.
 | R | Restart |
 | Right mouse drag / wheel | Look around / zoom |
 
+**Choose your fighter.** The game starts on a select screen: pick yourself (A/D or click)
+and the CPU rival (W/S), then press Enter. The Armored Gorilla is a 2.5 m boss with longer
+legs, 130 health and the hammer; the Hedgehog is small and quick and fights with gloves
+and kicks. Press C during a fight to go back to the select screen. Fighters are listed
+under **Roster** on the Gorilla Arena object.
+
 **3D ring.** The gorillas fight in a square ring and can walk all the way around each
 other. Jump attacks, flip kicks and lunges can carry a gorilla over or past the other
 one, and a hit on the back does 1.5x damage and can't be blocked.
