@@ -378,6 +378,10 @@ namespace Bubba.Gorilla
             {
                 // Fights with fists and feet: full damage, and moves the model has instead of the hammer ones.
                 m.unarmedDamage = 1f;
+                m.walkLoopDistance = 1.38f; // the hedgehog's legs cover more ground per step for its size
+                m.runClip = "GorillaRun";
+                m.runLoopDistance = 1.51f;
+                m.runSpeed = 1.2f;
                 // Speedy: fast punches and kicks that chain into each other.
                 m.punch.speed *= 1.7f; m.swipe.speed *= 1.6f;
                 m.kick1.speed *= 1.35f; m.kick2.speed *= 1.35f; m.kick3.speed *= 1.3f;

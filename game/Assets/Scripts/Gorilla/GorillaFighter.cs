@@ -73,6 +73,14 @@ namespace Bubba.Gorilla
         public float walkLoopDistance = 1.13f;
         [Tooltip("1 = the walk animation's own speed.")]
         public float walkSpeed = 1.3f;
+        [Tooltip("Run animation, used when far from the other fighter and heading toward it.")]
+        public string runClip = "GorillaRun";
+        [Tooltip("Metres the run animation covers in one loop.")]
+        public float runLoopDistance = 1.24f;
+        public float runSpeed = 1.1f;
+        public float runWhenFartherThan = 3.5f;
+        [Tooltip("Animation while dazed or dizzy.")]
+        public string dizzyClip = "Dizzy";
         [Tooltip("Gorillas can't get closer than this (metres, centre to centre).")]
         public float minSeparation = 0.9f;
         [Tooltip("Seconds after a combo move ends in which pressing the same button again does the next hit.")]
@@ -261,10 +269,11 @@ namespace Bubba.Gorilla
             else
             {
                 // Run rings around the other fighter, so fast it spins and gets dizzy.
-                var dash = new GorillaMove(anim.Has(moves.walkClip) ? moves.walkClip : "Walk", 1f) { passThrough = true };
+                string dashClip = anim.Has("RunArc") ? "RunArc" : anim.Has(moves.runClip) ? moves.runClip : moves.walkClip;
+                var dash = new GorillaMove(dashClip, 1f) { passThrough = true };
                 Begin(dash);
                 moveDuration = 2.4f; // ignore the walk's own length: the dash lasts this long
-                anim.Play(dash.clip, true, 3.2f);
+                anim.Play(dash.clip, true, dashClip == moves.walkClip ? 3.2f : 1.7f);
                 Vector3 from = transform.position - (opponent != null ? opponent.transform.position : transform.position);
                 sigAngle = Mathf.Atan2(from.z, from.x);
                 if (opponent != null && !opponent.IsKO) opponent.MakeDizzy(moveDuration + dizzySeconds, 720f);
@@ -434,7 +443,8 @@ namespace Bubba.Gorilla
             }
             if (Time.time < stunnedUntil)
             {
-                anim.Play(moves.block.clip, true, 0.3f, restart: false); // dazed
+                if (anim.Has(moves.dizzyClip)) anim.Play(moves.dizzyClip, true, 1.2f, restart: false); // dazed
+                else anim.Play(moves.block.clip, true, 0.3f, restart: false);
                 if (Time.time < spinUntil && body != null) body.Rotate(0f, spinSpeed * Time.deltaTime, 0f, Space.World);
                 return;
             }
@@ -491,7 +501,16 @@ namespace Bubba.Gorilla
             Vector3 to = ToOpponent;
             bool backing = Vector3.Dot(wish.normalized, to) < -0.5f;
             float speed = moves.walkSpeed * speedMul;
-            float metresPerSecond = moves.walkLoopDistance / Mathf.Max(0.01f, anim.Length(clip)) * speed * scale * wish.magnitude;
+            float loopDistance = moves.walkLoopDistance;
+            // Far away and heading toward the other fighter: run instead of walking.
+            bool running = !backing && Distance > moves.runWhenFartherThan * scale && Vector3.Dot(wish.normalized, to) > 0.3f && anim.Has(moves.runClip);
+            if (running)
+            {
+                clip = moves.runClip;
+                loopDistance = moves.runLoopDistance;
+                speed = moves.runSpeed * speedMul;
+            }
+            float metresPerSecond = loopDistance / Mathf.Max(0.01f, anim.Length(clip)) * speed * scale * wish.magnitude;
             if (backing)
             {
                 // Back away while still facing the other gorilla.
