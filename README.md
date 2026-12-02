@@ -63,7 +63,8 @@ gorilla on the left; the CPU gorilla is tinted red.
 | L | Lunge |
 | Shift or B (hold) | Block: blocked hits do 20% damage and can't knock your hammer away |
 | E | Pick up a dropped hammer (stand next to it) |
-| Q or 1 / 2 | Special ability, once the gold meter is full |
+| Q | Signature special when the gold meter is full: Gorilla = **Sky Pound** (huge jump that lands on the opponent), Hedgehog = **Dizzy Dash** (runs circles until the opponent spins and gets dizzy) |
+| 1 / 2 | Equipped special abilities (Roar, Pounce...) when the meter is full |
 | T | Taunt |
 | M | Testing: fill your special meter instantly |
 | R | Restart |
