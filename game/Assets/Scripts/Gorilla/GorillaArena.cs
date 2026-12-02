@@ -12,8 +12,9 @@ namespace Bubba.Gorilla
     /// Open Assets/Scenes/GorillaArena.unity and press Play, or add this one
     /// component to an empty GameObject in any scene.
     ///
-    /// Keys: A/D walk, J hammer smash (J again for a side swing), K jump slam,
-    /// L lunge, S block (hold), E pick up a dropped hammer, 1/2 special abilities (when the meter is full), R restart.
+    /// Keys: WASD move anywhere in the ring (camera-relative), J hammer (J again
+    /// for a side swing), K kicks, I flip kick, Space jump attack, L lunge,
+    /// Shift block (hold), E pick up a dropped hammer, Q/1/2 special abilities (when the meter is full), R restart.
     /// Damage, reach and speed of every move are under "Moves" in the Inspector.
     /// Landing hits fills the special meter. A win earns points (through
     /// GameSession, the same as the rest of the game) to buy more specials.
@@ -26,6 +27,8 @@ namespace Bubba.Gorilla
         [Tooltip("Extra turn for the model, in degrees. The game already turns it to face its feet forward; use 180 if it still faces the wrong way.")]
         public float modelYaw = 0f;
         public float startDistance = 3f;
+        [Tooltip("Half the width of the square ring the gorillas fight in.")]
+        public float ringHalfWidth = 6.3f;
         public float gorillaHeight = 1.9f;
         [Tooltip("Height of the model in the file. Move distances (walk, leap...) are measured at this size.")]
         public float sourceHeight = 1.75f;
@@ -50,6 +53,8 @@ namespace Bubba.Gorilla
         private string popup;
         private float popupUntil;
         private float shakeSize = 0.05f;
+        private float orbitYaw;
+        private float zoom = 1f;
         // Each gorilla's body material, so a hit can make it flash.
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, Material> flashMats = new System.Collections.Generic.Dictionary<GorillaFighter, Material>();
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, float> flashUntil = new System.Collections.Generic.Dictionary<GorillaFighter, float>();
@@ -101,8 +106,8 @@ namespace Bubba.Gorilla
             abilityLibrary = AbilityLibrary.CreateDefaults();
 
             BuildStage();
-            player = BuildGorilla("You", -startDistance / 2f, Color.white);
-            rival = BuildGorilla("Rival", startDistance / 2f, rivalTint);
+            player = BuildGorilla("You", PlayerStart, Color.white);
+            rival = BuildGorilla("Rival", RivalStart, rivalTint);
             if (player == null || rival == null) return;
             player.opponent = rival;
             rival.opponent = player;
@@ -116,6 +121,7 @@ namespace Bubba.Gorilla
                     flashBlocked[victim] = blocked;
                 };
                 f.WeaponDropped += OnWeaponDropped;
+                f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
                 f.UsedSpecial += (who, name) =>
                 {
                     Popup((who == player ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
@@ -171,7 +177,7 @@ namespace Bubba.Gorilla
             var pickup = go.AddComponent<GorillaWeaponPickup>();
             pickups.Add(pickup);
             pickup.arenaHalfWidth = who.arenaHalfWidth;
-            pickup.Launch(who.transform.position + Vector3.up * 1.2f, -who.Facing);
+            pickup.Launch(who.transform.position + Vector3.up * 1.2f, -who.ToOpponent + Random.insideUnitSphere * 0.5f);
             Popup(who == player ? "Your hammer got knocked away! Grab it!" : "You knocked the hammer away!");
         }
 
@@ -181,7 +187,9 @@ namespace Bubba.Gorilla
             if (f.HasWeapon || f.IsKO || f.Current != null) return null;
             foreach (var p in pickups)
             {
-                if (p.Landed && Mathf.Abs(f.transform.position.x - p.transform.position.x) <= 1.1f * f.scale) return p;
+                if (!p.Landed) continue;
+                Vector3 d = p.transform.position - f.transform.position; d.y = 0f;
+                if (d.magnitude <= 1.1f * f.scale) return p;
             }
             return null;
         }
@@ -202,7 +210,10 @@ namespace Bubba.Gorilla
             }
         }
 
-        private GorillaFighter BuildGorilla(string label, float x, Color tint)
+        private Vector3 PlayerStart => new Vector3(-startDistance / 2f, 0f, 0f);
+        private Vector3 RivalStart => new Vector3(startDistance / 2f, 0f, 0f);
+
+        private GorillaFighter BuildGorilla(string label, Vector3 start, Color tint)
         {
             var prefab = Resources.Load<GameObject>(modelFolder + "/" + modelFolder);
             var clips = Resources.LoadAll<AnimationClip>(modelFolder)
@@ -214,7 +225,7 @@ namespace Bubba.Gorilla
             }
 
             var root = new GameObject(label);
-            root.transform.position = new Vector3(x, 0f, 0f);
+            root.transform.position = start;
             var body = new GameObject("Body").transform;
             body.SetParent(root.transform, false);
             var yaw = new GameObject("ModelYaw").transform;
@@ -247,12 +258,13 @@ namespace Bubba.Gorilla
 
             var f = root.AddComponent<GorillaFighter>();
             f.moves = moves;
+            f.arenaHalfWidth = ringHalfWidth;
             flashMats[f] = bodyMat;
             f.weapon = model.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.name.Contains("Hammer"));
             f.anim = anim;
             f.body = body;
             f.scale = gorillaHeight / sourceHeight;
-            f.ResetFighter(x);
+            f.ResetFighter(start);
             return f;
         }
 
@@ -333,16 +345,25 @@ namespace Bubba.Gorilla
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
 
-            Block("Ring floor", new Vector3(0f, -0.25f, 0f), new Vector3(17f, 0.5f, 6f), new Color(0.42f, 0.33f, 0.24f));
-            Block("Ring edge", new Vector3(0f, -0.2f, 3.1f), new Vector3(17.4f, 0.5f, 0.3f), new Color(0.6f, 0.08f, 0.08f));
-            Block("Back wall", new Vector3(0f, 3f, 6f), new Vector3(30f, 7f, 0.5f), new Color(0.22f, 0.26f, 0.2f));
+            // A square ring you can walk all the way around, with ropes on every side.
+            float half = ringHalfWidth;
+            float edge = half + 0.4f;
+            Block("Ground", new Vector3(0f, -0.6f, 0f), new Vector3(60f, 0.2f, 60f), new Color(0.12f, 0.13f, 0.16f));
+            Block("Ring floor", new Vector3(0f, -0.25f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.42f, 0.33f, 0.24f));
+            Block("Ring mat", new Vector3(0f, 0.005f, 0f), new Vector3(half * 2f, 0.01f, half * 2f), new Color(0.32f, 0.36f, 0.5f));
+            var postColor = new Color(0.75f, 0.75f, 0.78f);
+            var ropeColor = new Color(0.85f, 0.1f, 0.1f);
             for (int i = -1; i <= 1; i += 2)
-            {
-                Block("Post", new Vector3(8.4f * i, 0.8f, 2.8f), new Vector3(0.3f, 2.1f, 0.3f), new Color(0.75f, 0.75f, 0.78f));
-                Block("Post", new Vector3(8.4f * i, 0.8f, -2.8f), new Vector3(0.3f, 2.1f, 0.3f), new Color(0.75f, 0.75f, 0.78f));
-            }
+            for (int j = -1; j <= 1; j += 2)
+                Block("Post", new Vector3(edge * i, 0.8f, edge * j), new Vector3(0.3f, 2.1f, 0.3f), postColor);
             for (int h = 0; h < 3; h++)
-                Block("Rope", new Vector3(0f, 0.6f + h * 0.5f, 2.8f), new Vector3(16.8f, 0.06f, 0.06f), new Color(0.85f, 0.1f, 0.1f));
+            {
+                float y = 0.6f + h * 0.5f;
+                Block("Rope", new Vector3(0f, y, edge), new Vector3(edge * 2f, 0.06f, 0.06f), ropeColor);
+                Block("Rope", new Vector3(0f, y, -edge), new Vector3(edge * 2f, 0.06f, 0.06f), ropeColor);
+                Block("Rope", new Vector3(edge, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), ropeColor);
+                Block("Rope", new Vector3(-edge, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), ropeColor);
+            }
         }
 
         private static void Block(string name, Vector3 pos, Vector3 size, Color color)
@@ -362,15 +383,15 @@ namespace Bubba.Gorilla
             if (Key(KeyCode.R, true)) Restart();
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
 
-            float? pickupX = null;
+            Vector3? pickupAt = null;
             foreach (var p in pickups)
             {
-                if (p.Landed) { pickupX = p.transform.position.x; break; }
+                if (p.Landed) { pickupAt = p.transform.position; break; }
             }
 
-            var keys = FixDirection(ReadKeys());
+            var keys = ReadKeys();
             player.Tick(keys);
-            if (!player.IsKO) rival.Tick(cpu.Decide(rival, pickupX));
+            if (!player.IsKO) rival.Tick(cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);
             CheckPickup(keys.pickUp);
 
@@ -382,21 +403,64 @@ namespace Bubba.Gorilla
             if ((player.IsKO || rival.IsKO) && !matchReported)
                 ReportMatch(player.IsKO ? MatchResult.Loss : MatchResult.Win);
 
-            // Side-on camera that keeps both gorillas in view.
-            float mid = (player.transform.position.x + rival.transform.position.x) * 0.5f;
-            float dist = Mathf.Clamp(Mathf.Abs(player.transform.position.x - rival.transform.position.x) * 1.1f + 5f, 6.5f, 13f);
-            Vector3 target = new Vector3(mid, 1.6f, -dist);
-            float shake = Time.time < hitFlashUntil ? shakeSize : 0f;
             UpdateFlashes();
-            cam.transform.position = Vector3.Lerp(cam.transform.position, target, 1f - Mathf.Exp(-6f * Time.deltaTime))
-                                     + (Vector3)Random.insideUnitCircle * shake;
-            cam.transform.rotation = Quaternion.LookRotation(new Vector3(mid, 1.1f, 0f) - cam.transform.position);
+            UpdateCamera();
+        }
+
+        /// The camera looks at the fight from the side, and swings around as the
+        /// gorillas circle each other. Hold the right mouse button and drag to look
+        /// around; the mouse wheel zooms.
+        private void UpdateCamera()
+        {
+            Vector3 a = player.transform.position, b = rival.transform.position;
+            Vector3 mid = (a + b) * 0.5f;
+            Vector3 axis = b - a; axis.y = 0f;
+            if (axis.sqrMagnitude < 0.01f) axis = Vector3.right;
+            Vector3 side = Vector3.Cross(Vector3.up, axis.normalized);
+            // Stay on whichever side the camera is already on, so it doesn't flip when they pass each other.
+            Vector3 camFlat = cam.transform.position - mid; camFlat.y = 0f;
+            if (Vector3.Dot(side, Quaternion.Euler(0f, -orbitYaw, 0f) * camFlat) < 0f) side = -side;
+
+            orbitYaw += MouseOrbit();
+            zoom = Mathf.Clamp(zoom - MouseScroll() * 0.1f, 0.6f, 1.6f);
+            Vector3 dir = Quaternion.Euler(0f, orbitYaw, 0f) * side;
+            float dist = Mathf.Clamp(axis.magnitude * 1.1f + 4.5f, 6f, 13f) * zoom;
+            Vector3 target = mid + dir * dist + Vector3.up * (1.8f + dist * 0.12f);
+            float shake = Time.time < hitFlashUntil ? shakeSize : 0f;
+            cam.transform.position = Vector3.Lerp(cam.transform.position, target, 1f - Mathf.Exp(-5f * Time.deltaTime))
+                                     + Random.insideUnitSphere * shake;
+            cam.transform.rotation = Quaternion.LookRotation(mid + Vector3.up * 1.0f - cam.transform.position);
+        }
+
+        private static float MouseOrbit()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var m = Mouse.current;
+            return m != null && m.rightButton.isPressed ? m.delta.ReadValue().x * 0.25f : 0f;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            return UnityEngine.Input.GetMouseButton(1) ? UnityEngine.Input.GetAxis("Mouse X") * 4f : 0f;
+#else
+            return 0f;
+#endif
+        }
+
+        private static float MouseScroll()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var m = Mouse.current;
+            return m != null ? m.scroll.ReadValue().y / 120f : 0f;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            return UnityEngine.Input.mouseScrollDelta.y;
+#else
+            return 0f;
+#endif
         }
 
         private void Restart()
         {
-            player.ResetFighter(-startDistance / 2f);
-            rival.ResetFighter(startDistance / 2f);
+            player.ResetFighter(PlayerStart);
+            rival.ResetFighter(RivalStart);
+            orbitYaw = 0f;
             foreach (var p in pickups)
             {
                 if (p != null) Destroy(p.gameObject);
@@ -405,29 +469,28 @@ namespace Bubba.Gorilla
             StartRound();
         }
 
-        private static GorillaCommand ReadKeys()
+        /// W/A/S/D move the way the camera looks: D is right on screen, W is into the screen.
+        private GorillaCommand ReadKeys()
         {
             var c = GorillaCommand.None;
-            if (Key(KeyCode.A, false) || Key(KeyCode.LeftArrow, false)) c.move -= 1f;
-            if (Key(KeyCode.D, false) || Key(KeyCode.RightArrow, false)) c.move += 1f;
+            float h = 0f, v = 0f;
+            if (Key(KeyCode.A, false) || Key(KeyCode.LeftArrow, false)) h -= 1f;
+            if (Key(KeyCode.D, false) || Key(KeyCode.RightArrow, false)) h += 1f;
+            if (Key(KeyCode.W, false) || Key(KeyCode.UpArrow, false)) v += 1f;
+            if (Key(KeyCode.S, false) || Key(KeyCode.DownArrow, false)) v -= 1f;
+            Vector3 right = cam.transform.right; right.y = 0f; right.Normalize();
+            Vector3 fwd = cam.transform.forward; fwd.y = 0f; fwd.Normalize();
+            c.worldMove = Vector3.ClampMagnitude(right * h + fwd * v, 1f);
             c.swing = Key(KeyCode.J, true);
             c.kick = Key(KeyCode.K, true);
             c.flipKick = Key(KeyCode.I, true);
-            c.slam = Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true);
+            c.slam = Key(KeyCode.Space, true);
             c.taunt = Key(KeyCode.T, true);
             c.lunge = Key(KeyCode.L, true);
             c.pickUp = Key(KeyCode.E, true);
-            c.block = Key(KeyCode.S, false) || Key(KeyCode.DownArrow, false);
+            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false);
             if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true) || Key(KeyCode.Q, true)) c.special = 0;
             if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true)) c.special = 1;
-            return c;
-        }
-
-        /// The player is always on the left at the start, so "right" means toward the rival.
-        /// After a leap the sides can swap, so flip the walk direction to match.
-        private GorillaCommand FixDirection(GorillaCommand c)
-        {
-            c.move *= player.Facing;
             return c;
         }
 
@@ -439,7 +502,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.LeftShift => k.leftShiftKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -484,7 +547,7 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"A/D walk  J hammer (J,J)  K kick (K,K,K)  I flip kick  W jump attack  L lunge {lunge}  S block  E pick up  Q/1/2 special  T taunt  R restart", small);
+                $"WASD move  J hammer (J,J)  K kick (K,K,K)  I flip kick  Space jump attack  L lunge {lunge}  Shift block  E pick up  Q/1/2 special  T taunt  R restart  Right-drag: look around", small);
 
             if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {

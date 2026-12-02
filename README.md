@@ -55,18 +55,23 @@ gorilla on the left; the CPU gorilla is tinted red.
 
 | Key | Move |
 | --- | --- |
-| A / D | Walk (a hunched gorilla walk) |
+| W A S D | Move anywhere in the ring (D = right on screen, W = into the screen). The camera swings around as you circle |
 | J | Hammer smash, J again for a side swing (claw punch and swipe without the hammer) |
 | K | Side kick, K again for a roundhouse, K a third time for a back kick |
-| I | Flip kick |
-| W | Jump attack |
+| I | Flip kick (can carry you over the other gorilla) |
+| Space | Jump attack (can carry you over the other gorilla) |
 | L | Lunge |
-| S (hold) | Block: blocked hits do 20% damage and can't knock your hammer away |
+| Shift or B (hold) | Block: blocked hits do 20% damage and can't knock your hammer away |
 | E | Pick up a dropped hammer (stand next to it) |
 | Q or 1 / 2 | Special ability, once the gold meter is full |
 | T | Taunt |
 | M | Testing: fill your special meter instantly |
 | R | Restart |
+| Right mouse drag / wheel | Look around / zoom |
+
+**3D ring.** The gorillas fight in a square ring and can walk all the way around each
+other. Jump attacks, flip kicks and lunges can carry a gorilla over or past the other
+one, and a hit on the back does 1.5x damage and can't be blocked.
 
 Most moves come from Mixamo (in `art/moves`), moved onto the gorilla's skeleton in
 Blender: the gorilla walk and idle, block, kicks, jump attack, claw attacks, hit

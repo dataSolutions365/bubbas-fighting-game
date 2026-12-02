@@ -8,7 +8,9 @@ namespace Bubba.Gorilla
     /// player, and GorillaCpu fills it for the computer.
     public struct GorillaCommand
     {
-        public float move;   // -1 back toward own side ... +1 toward the opponent
+        /// Which way to walk, in world space (length 0 to 1). The fighter works out
+        /// forward, backward and sideways from where the opponent is.
+        public Vector3 worldMove;
         public bool swing, kick, flipKick, slam, lunge, taunt;
         public bool block;   // held
         public bool pickUp;  // grab a dropped weapon
@@ -39,6 +41,8 @@ namespace Bubba.Gorilla
         public bool bigHit;
         [Tooltip("Chance (0 to 1) that a clean hit knocks the weapon out of the other gorilla's hand.")]
         [Range(0f, 1f)] public float disarmChance;
+        [Tooltip("Tick for moves that go up and over: the gorilla can pass through (over) the other one.")]
+        public bool passThrough;
 
         public GorillaMove(string clip, float speed, float travel = 0f, float damage = 0f, float range = 0f,
                            float hitAt = 0.5f, float cooldown = 0f, bool bigHit = false, float disarmChance = 0f)
@@ -82,9 +86,9 @@ namespace Bubba.Gorilla
         public GorillaMove kick2 = new GorillaMove("KickFront", 1.5f, travel: 0.15f, damage: 7f, range: 1.6f, hitAt: 0.44f);
         public GorillaMove kick3 = new GorillaMove("KickBack", 1.4f, travel: 0.3f, damage: 10f, range: 1.7f, hitAt: 0.48f, bigHit: true, disarmChance: 0.3f);
         [Header("Big moves (I, W, L)")]
-        public GorillaMove flipKick = new GorillaMove("FlipKick", 1.4f, travel: 0.8f, damage: 14f, range: 1.7f, hitAt: 0.49f, cooldown: 1.5f, bigHit: true, disarmChance: 0.4f);
-        public GorillaMove slam = new GorillaMove("JumpAttack", 1.6f, travel: 1.05f, damage: 14f, range: 1.6f, hitAt: 0.5f, cooldown: 1f, bigHit: true, disarmChance: 0.35f);
-        public GorillaMove lunge = new GorillaMove("Leap", 1.0f, travel: 2.2f, damage: 18f, range: 1.6f, hitAt: 0.55f, cooldown: 3f, bigHit: true, disarmChance: 0.5f);
+        public GorillaMove flipKick = new GorillaMove("FlipKick", 1.4f, travel: 0.8f, damage: 14f, range: 1.7f, hitAt: 0.49f, cooldown: 1.5f, bigHit: true, disarmChance: 0.4f) { passThrough = true };
+        public GorillaMove slam = new GorillaMove("JumpAttack", 1.6f, travel: 1.05f, damage: 14f, range: 1.6f, hitAt: 0.5f, cooldown: 1f, bigHit: true, disarmChance: 0.35f) { passThrough = true };
+        public GorillaMove lunge = new GorillaMove("Leap", 1.0f, travel: 2.2f, damage: 18f, range: 1.6f, hitAt: 0.55f, cooldown: 3f, bigHit: true, disarmChance: 0.5f) { passThrough = true };
         [Tooltip("Hammer and claw attacks do this much damage without the hammer (kicks are unaffected).")]
         [Range(0f, 1f)] public float unarmedDamage = 0.6f;
 
@@ -117,18 +121,25 @@ namespace Bubba.Gorilla
         public string[] tauntClips = { "Taunt", "Capoeira" };
     }
 
-    /// One 3D gorilla on the arena floor (the X axis). Turns commands into
-    /// moves, checks whether attacks land, and keeps the special meter.
+
+    /// One 3D gorilla in the ring. It moves anywhere on the floor (X and Z),
+    /// turns to face the other gorilla when it's free, and can be hit from
+    /// behind when it isn't facing the attacker.
     public class GorillaFighter : MonoBehaviour
     {
         public GorillaMoveSet moves = new GorillaMoveSet();
-        public float arenaHalfWidth = 7f;
+        [Tooltip("Half the ring's width: gorillas stay inside -this..+this on X and Z.")]
+        public float arenaHalfWidth = 6.3f;
         /// The two special abilities this gorilla can use when the meter is full.
         public AbilityDefinition[] specials = new AbilityDefinition[2];
+        [Tooltip("Hits on the back do this much more damage and can't be blocked.")]
+        public float backHitMultiplier = 1.5f;
+        [Tooltip("Degrees per second the gorilla turns to face the other one.")]
+        public float turnSpeed = 540f;
 
         public GorillaFighter opponent;
         public GorillaAnimator anim;
-        /// The model's pivot, turned to face left or right.
+        /// The model's pivot, turned to face where the gorilla looks.
         public Transform body;
         /// The hammer in the gorilla's hand (hidden when it gets knocked away).
         public Renderer weapon;
@@ -144,14 +155,45 @@ namespace Bubba.Gorilla
         public bool HasWeapon => weapon == null || weapon.enabled;
         public GorillaMove Current { get; private set; }
         public bool IsAttacking => Current != null && Current.damage > 0f && !hitDone;
+        /// In the air over the other gorilla (jump attack, flip kick, lunge).
+        public bool IsAirborne => Current != null && Current.passThrough && Progress > 0.1f && Progress < 0.85f;
         public float LungeReadyIn => Mathf.Max(0f, ReadyAt(moves.lunge) - Time.time);
         public string BuffText => Time.time < buffUntil ? buffName : null;
-        public int Facing => opponent == null || opponent.transform.position.x >= transform.position.x ? 1 : -1;
-        public float Distance => opponent == null ? 99f : Mathf.Abs(opponent.transform.position.x - transform.position.x);
         public bool InHitstop => Time.time < hitstopUntil;
+        /// Flat direction the gorilla's body faces.
+        public Vector3 Forward
+        {
+            get
+            {
+                if (body == null) return Vector3.forward;
+                var f = body.forward; f.y = 0f;
+                return f.sqrMagnitude > 1e-6f ? f.normalized : Vector3.forward;
+            }
+        }
+        /// Flat direction toward the other gorilla.
+        public Vector3 ToOpponent
+        {
+            get
+            {
+                if (opponent == null) return Forward;
+                var d = opponent.transform.position - transform.position; d.y = 0f;
+                return d.sqrMagnitude > 1e-6f ? d.normalized : Forward;
+            }
+        }
+        public float Distance
+        {
+            get
+            {
+                if (opponent == null) return 99f;
+                var d = opponent.transform.position - transform.position; d.y = 0f;
+                return d.magnitude;
+            }
+        }
 
         /// victim, damage, was blocked
         public event Action<GorillaFighter, float, bool> GotHit;
+        /// victim (hit from behind)
+        public event Action<GorillaFighter> GotBackHit;
         /// The weapon flew out of this gorilla's hand.
         public event Action<GorillaFighter> WeaponDropped;
         /// attacker, ability name
@@ -160,6 +202,7 @@ namespace Bubba.Gorilla
         private float moveDuration;
         private float moveElapsed;
         private bool hitDone;
+        private Vector3 moveDir = Vector3.forward;
         private float stunnedUntil;
         private readonly System.Collections.Generic.Dictionary<GorillaMove, float> readyAt = new System.Collections.Generic.Dictionary<GorillaMove, float>();
         // Combos: pressing the same button again during or just after a combo move does the next one.
@@ -172,7 +215,7 @@ namespace Bubba.Gorilla
         private float damageTakenMul = 1f, powerMul = 1f, speedMul = 1f;
         // Hitstop and knockback make hits feel heavy.
         private float hitstopUntil;
-        private float knockSpeed;
+        private Vector3 knockVel;
         // A button pressed while busy is remembered for a moment.
         private GorillaCommand buffered = GorillaCommand.None;
         private float bufferedUntil;
@@ -182,26 +225,33 @@ namespace Bubba.Gorilla
         private float Progress => moveDuration <= 0f ? 1f : moveElapsed / moveDuration;
 
         public void Hitstop(float seconds) => hitstopUntil = Mathf.Max(hitstopUntil, Time.time + seconds);
-        public void Knockback(float metresPerSecond) => knockSpeed = Mathf.Max(knockSpeed, metresPerSecond);
+        /// Pushes this gorilla along dir (flat) at the given speed, slowing down quickly.
+        public void Knockback(Vector3 dir, float metresPerSecond)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-6f) dir = -Forward;
+            var v = dir.normalized * metresPerSecond;
+            if (v.sqrMagnitude > knockVel.sqrMagnitude) knockVel = v;
+        }
         /// Testing shortcut: fill the meter right away.
         public void FillSpecial() => Special = moves.specialMax;
         public void PickUpWeapon() { if (weapon != null) weapon.enabled = true; }
 
         private float ReadyAt(GorillaMove m) => readyAt.TryGetValue(m, out var t) ? t : 0f;
 
-        public void ResetFighter(float x)
+        public void ResetFighter(Vector3 position)
         {
             Health = moves.maxHealth;
             Special = 0f;
             readyAt.Clear();
             stunnedUntil = buffUntil = bufferedUntil = 0f;
-            knockSpeed = 0f;
+            knockVel = Vector3.zero;
             queuedNext = null;
             roarPending = false;
             IsBlocking = false;
             if (weapon != null) weapon.enabled = true;
-            transform.position = new Vector3(x, 0f, 0f);
-            if (body != null) body.localRotation = Quaternion.Euler(0f, Facing > 0 ? 90f : -90f, 0f);
+            transform.position = new Vector3(position.x, 0f, position.z);
+            if (body != null) body.rotation = Quaternion.LookRotation(ToOpponent);
             Current = null;
             if (anim.Has(moves.getUp.clip)) Begin(moves.getUp);
             else PlayIdle();
@@ -213,10 +263,10 @@ namespace Bubba.Gorilla
         {
             anim.Paused = InHitstop;
             if (InHitstop) return;
-            if (knockSpeed > 0.01f)
+            if (knockVel.sqrMagnitude > 0.0001f)
             {
-                Slide(-Facing * knockSpeed * Time.deltaTime);
-                knockSpeed *= Mathf.Exp(-7f * Time.deltaTime);
+                Slide(knockVel * Time.deltaTime);
+                knockVel *= Mathf.Exp(-7f * Time.deltaTime);
             }
             if (IsKO) return;
             if (Time.time >= buffUntil) damageTakenMul = powerMul = speedMul = 1f;
@@ -235,7 +285,6 @@ namespace Bubba.Gorilla
 
             if (Current != null)
             {
-                // Pressing the same button during a combo move queues the next hit.
                 var next = NextInCombo(Current, cmd);
                 if (next != null && Progress > 0.25f) queuedNext = next;
                 RunMove();
@@ -251,7 +300,7 @@ namespace Bubba.Gorilla
             if (IsBlocking)
             {
                 anim.Play(moves.block.clip, true, 1f, restart: false);
-                FaceOpponent();
+                TurnToward(ToOpponent);
                 return;
             }
 
@@ -265,9 +314,8 @@ namespace Bubba.Gorilla
             else if (cmd.swing) Begin(chain && NextInCombo(lastMove, cmd) != null ? NextInCombo(lastMove, cmd) : FirstSwing());
             else if (cmd.kick) Begin(chain && NextInCombo(lastMove, cmd) != null ? NextInCombo(lastMove, cmd) : moves.kick1);
             else if (cmd.taunt && moves.tauntClips.Length > 0)
-                Begin(new GorillaMove(moves.tauntClips[UnityEngine.Random.Range(0, moves.tauntClips.Length)], 1.2f));
-            else Walk(cmd.move);
-            FaceOpponent();
+                Begin(new GorillaMove(moves.tauntClips[UnityEngine.Random.Range(0, moves.tauntClips.Length)], 1.2f), aim: false);
+            else Walk(cmd.worldMove);
         }
 
         private GorillaMove FirstSwing() => HasWeapon ? moves.swing : moves.punch;
@@ -283,27 +331,52 @@ namespace Bubba.Gorilla
             return null;
         }
 
-        private void Walk(float move)
+        private void Walk(Vector3 wish)
         {
+            wish.y = 0f;
+            if (wish.magnitude > 1f) wish.Normalize();
             string clip = anim.Has(moves.walkClip) ? moves.walkClip : "Walk";
-            if (Mathf.Abs(move) < 0.1f)
+            if (wish.magnitude < 0.1f)
             {
                 PlayIdle();
+                TurnToward(ToOpponent);
                 return;
             }
+            Vector3 to = ToOpponent;
+            bool backing = Vector3.Dot(wish.normalized, to) < -0.5f;
             float speed = moves.walkSpeed * speedMul;
-            float metresPerSecond = moves.walkLoopDistance / Mathf.Max(0.01f, anim.Length(clip)) * speed * scale;
-            // Walking backward plays the walk a bit slower, in reverse.
-            float animSpeed = move > 0f ? speed : -speed * 0.8f;
-            anim.Play(clip, true, animSpeed, restart: false);
-            Slide(Mathf.Sign(move) * Facing * metresPerSecond * (move > 0f ? 1f : 0.8f) * Time.deltaTime);
+            float metresPerSecond = moves.walkLoopDistance / Mathf.Max(0.01f, anim.Length(clip)) * speed * scale * wish.magnitude;
+            if (backing)
+            {
+                // Back away while still facing the other gorilla.
+                anim.Play(clip, true, -speed * 0.8f, restart: false);
+                TurnToward(to);
+                Slide(wish.normalized * metresPerSecond * 0.8f * Time.deltaTime);
+            }
+            else
+            {
+                // Walk where you're going, glancing toward the other gorilla.
+                anim.Play(clip, true, speed, restart: false);
+                TurnToward((wish.normalized + to * 0.35f).normalized);
+                Slide(wish.normalized * metresPerSecond * Time.deltaTime);
+            }
         }
 
-        private void Begin(GorillaMove m)
+        private void TurnToward(Vector3 dir)
+        {
+            if (body == null) return;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 1e-6f) return;
+            body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(dir), turnSpeed * Time.deltaTime);
+        }
+
+        /// aim: snap to face the other gorilla first (attacks). Hurt moves keep the current facing.
+        private void Begin(GorillaMove m, bool aim = true)
         {
             if (m == null || !anim.Has(m.clip)) return;
             IsBlocking = false;
-            FaceOpponent();
+            if (aim && body != null) body.rotation = Quaternion.LookRotation(ToOpponent);
+            moveDir = Forward; // the move travels this way even if it carries the gorilla past the other one
             Current = m;
             float speed = m.speed * (m.damage > 0f ? speedMul : 1f);
             moveElapsed = 0f;
@@ -318,7 +391,7 @@ namespace Bubba.Gorilla
             moveElapsed += Time.deltaTime;
             float p = Progress;
             if (Current.travel != 0f && moveDuration > 0f)
-                Slide(Current.travel * scale * Facing * Time.deltaTime / moveDuration);
+                Slide(moveDir * (Current.travel * scale * Time.deltaTime / moveDuration));
 
             if (roarPending && p >= moves.roar.hitAt)
             {
@@ -329,11 +402,13 @@ namespace Bubba.Gorilla
             if (!hitDone && p >= Current.hitAt)
             {
                 hitDone = true;
-                if (opponent != null && !opponent.IsKO && !opponent.IsDown && Distance <= (Current.range + 0.25f) * scale)
+                // The other gorilla must be close and in front of the swing.
+                bool inFront = Vector3.Dot(moveDir, ToOpponent) > 0.2f || Distance < 0.6f * scale;
+                if (opponent != null && !opponent.IsKO && !opponent.IsDown && inFront && Distance <= (Current.range + 0.25f) * scale)
                 {
                     bool weaponMove = Current == moves.swing || Current == moves.swing2 || Current == moves.punch || Current == moves.swipe;
                     float dmg = Current.damage * powerMul * (weaponMove && !HasWeapon ? moves.unarmedDamage : 1f);
-                    float dealt = opponent.TakeHit(dmg, Current.bigHit, HasWeapon ? Current.disarmChance : 0f);
+                    float dealt = opponent.TakeHit(dmg, Current.bigHit, HasWeapon ? Current.disarmChance : 0f, transform.position);
                     AddSpecial(dealt * moves.specialPerDamageDealt);
                     float stop = Current.bigHit ? 0.13f : 0.08f;
                     Hitstop(stop);
@@ -356,22 +431,26 @@ namespace Bubba.Gorilla
                 }
                 if (finished == moves.knockdown)
                 {
-                    Begin(moves.getUp);
+                    Begin(moves.getUp, aim: false);
                     return;
                 }
                 PlayIdle();
             }
         }
 
-        /// Returns the damage actually taken.
-        public float TakeHit(float damage, bool big, float disarmChance)
+        /// Returns the damage actually taken. from: where the attacker stands.
+        public float TakeHit(float damage, bool big, float disarmChance, Vector3 from)
         {
             if (IsKO) return 0f;
-            bool blocked = IsBlocking && Current == null;
-            float taken = damage * damageTakenMul * (blocked ? moves.blockedDamage : 1f);
+            Vector3 toAttacker = from - transform.position; toAttacker.y = 0f;
+            Vector3 away = toAttacker.sqrMagnitude > 1e-6f ? -toAttacker.normalized : -Forward;
+            bool fromBehind = Vector3.Dot(Forward, -away) < -0.3f;
+            bool blocked = IsBlocking && Current == null && !fromBehind;
+            float taken = damage * damageTakenMul * (blocked ? moves.blockedDamage : 1f) * (fromBehind ? backHitMultiplier : 1f);
             Health = Mathf.Max(0f, Health - taken);
             AddSpecial(taken * moves.specialPerDamageTaken);
             GotHit?.Invoke(this, taken, blocked);
+            if (fromBehind) GotBackHit?.Invoke(this);
             queuedNext = null;
             roarPending = false;
 
@@ -380,22 +459,24 @@ namespace Bubba.Gorilla
                 Current = null;
                 IsBlocking = false;
                 DropWeapon();
-                Knockback(3f * scale);
-                Begin(moves.dying);
+                Knockback(away, 3f * scale);
+                Begin(moves.dying, aim: false);
                 return taken;
             }
             if (blocked)
             {
-                Knockback(1.5f * scale); // pushed back a little, guard stays up
+                Knockback(away, 1.5f * scale); // pushed back a little, guard stays up
                 return taken;
             }
             if (UnityEngine.Random.value < disarmChance) DropWeapon();
-            Knockback((big ? 5f : 2.5f) * scale);
-            if (big && anim.Has(moves.knockdown.clip)) Begin(moves.knockdown);
+            Knockback(away, (big ? 5f : 2.5f) * scale);
+            // Turn to face whoever hit you (the hit reaction plays facing them).
+            if (body != null) body.rotation = Quaternion.LookRotation(-away);
+            if (big && anim.Has(moves.knockdown.clip)) Begin(moves.knockdown, aim: false);
             else
             {
                 string clip = moves.flinchClips.Length > 0 ? moves.flinchClips[UnityEngine.Random.Range(0, moves.flinchClips.Length)] : "Punch";
-                Begin(new GorillaMove(clip, moves.flinchSpeed));
+                Begin(new GorillaMove(clip, moves.flinchSpeed), aim: false);
             }
             return taken;
         }
@@ -449,31 +530,32 @@ namespace Bubba.Gorilla
             if (opponent == null || opponent.IsKO) return;
             float reach = Mathf.Max(roarAbility != null ? roarAbility.range : 0f, 3.5f) * scale;
             if (Distance > reach) return;
-            opponent.TakeHit(5f, true, 0.5f);
-            opponent.Knockback(9f * scale);
+            opponent.TakeHit(5f, true, 0.5f, transform.position);
+            opponent.Knockback(ToOpponent, 9f * scale);
             opponent.stunnedUntil = Time.time + (roarAbility != null ? roarAbility.duration : 1f);
         }
 
-        /// Moves along X, staying inside the arena and not walking through the other gorilla.
-        private void Slide(float dx)
+        /// Moves on the floor, staying inside the ring. Gorillas bump into each
+        /// other unless one of them is in the air (jumping or flipping over).
+        private void Slide(Vector3 delta)
         {
-            Vector3 p = transform.position;
-            float x = Mathf.Clamp(p.x + dx, -arenaHalfWidth, arenaHalfWidth);
-            if (opponent != null)
+            delta.y = 0f;
+            Vector3 p = transform.position + delta;
+            p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
+            p.z = Mathf.Clamp(p.z, -arenaHalfWidth, arenaHalfWidth);
+            if (opponent != null && !IsAirborne && !opponent.IsAirborne)
             {
-                float ox = opponent.transform.position.x;
+                Vector3 o = opponent.transform.position; o.y = 0f;
+                Vector3 d = p - o; d.y = 0f;
                 float gap = moves.minSeparation * scale;
-                if (p.x <= ox && x > ox - gap) x = Mathf.Min(x, Mathf.Max(p.x, ox - gap));
-                if (p.x > ox && x < ox + gap) x = Mathf.Max(x, Mathf.Min(p.x, ox + gap));
+                if (d.magnitude < gap)
+                {
+                    if (d.sqrMagnitude < 1e-6f) d = -ToOpponent;
+                    p = o + d.normalized * gap;
+                }
             }
-            transform.position = new Vector3(x, p.y, p.z);
-        }
-
-        private void FaceOpponent()
-        {
-            if (body == null) return;
-            Quaternion target = Quaternion.Euler(0f, Facing > 0 ? 90f : -90f, 0f);
-            body.localRotation = Quaternion.RotateTowards(body.localRotation, target, 720f * Time.deltaTime);
+            p.y = 0f;
+            transform.position = p;
         }
     }
 }
