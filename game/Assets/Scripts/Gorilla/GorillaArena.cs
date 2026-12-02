@@ -411,7 +411,10 @@ namespace Bubba.Gorilla
             if (Key(KeyCode.A, false) || Key(KeyCode.LeftArrow, false)) c.move -= 1f;
             if (Key(KeyCode.D, false) || Key(KeyCode.RightArrow, false)) c.move += 1f;
             c.swing = Key(KeyCode.J, true);
-            c.slam = Key(KeyCode.K, true) || Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true);
+            c.kick = Key(KeyCode.K, true);
+            c.flipKick = Key(KeyCode.I, true);
+            c.slam = Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true);
+            c.taunt = Key(KeyCode.T, true);
             c.lunge = Key(KeyCode.L, true);
             c.pickUp = Key(KeyCode.E, true);
             c.block = Key(KeyCode.S, false) || Key(KeyCode.DownArrow, false);
@@ -436,7 +439,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -481,7 +484,7 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"A/D walk   J hammer (J J combo)   K jump slam   L lunge {lunge}   S block   E pick up   Q/1/2 special   R restart", small);
+                $"A/D walk  J hammer (J,J)  K kick (K,K,K)  I flip kick  W jump attack  L lunge {lunge}  S block  E pick up  Q/1/2 special  T taunt  R restart", small);
 
             if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {

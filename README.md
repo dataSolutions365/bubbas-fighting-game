@@ -55,15 +55,23 @@ gorilla on the left; the CPU gorilla is tinted red.
 
 | Key | Move |
 | --- | --- |
-| A / D | Walk |
-| J | Overhead hammer smash (press J again right after for a side swing combo) |
-| K (or W) | Jump slam |
-| L | Lunge (3 second cooldown) |
-| E | Pick up a dropped hammer (stand next to it) |
+| A / D | Walk (a hunched gorilla walk) |
+| J | Hammer smash, J again for a side swing (claw punch and swipe without the hammer) |
+| K | Side kick, K again for a roundhouse, K a third time for a back kick |
+| I | Flip kick |
+| W | Jump attack |
+| L | Lunge |
 | S (hold) | Block: blocked hits do 20% damage and can't knock your hammer away |
-| Q or 1 / 2 | Special ability, once the gold meter is full (number-pad 1/2 work too) |
+| E | Pick up a dropped hammer (stand next to it) |
+| Q or 1 / 2 | Special ability, once the gold meter is full |
+| T | Taunt |
 | M | Testing: fill your special meter instantly |
 | R | Restart |
+
+Most moves come from Mixamo (in `art/moves`), moved onto the gorilla's skeleton in
+Blender: the gorilla walk and idle, block, kicks, jump attack, claw attacks, hit
+reactions, knockdown, roar, flex, dying and taunts. Big hits knock the other gorilla
+down, and it gets back up.
 
 **Special meter.** The gold bar under your health fills when you land hits (and a
 little when you get hit). When it flashes, press 1 or 2 to use one of your two

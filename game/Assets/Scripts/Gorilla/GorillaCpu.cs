@@ -15,6 +15,7 @@ namespace Bubba.Gorilla
         private float blockUntil;
         private float retreatUntil;
         private bool comboPending;
+        private bool comboKick;
         private int lastChoice = -1;
 
         /// pickupX: where a dropped hammer lies, or null.
@@ -26,9 +27,9 @@ namespace Bubba.Gorilla
             float reach = me.moves.swing.range;
 
             // Finish a combo: keep pressing swing while the smash plays.
-            if (comboPending && me.Current == me.moves.swing)
+            if (comboPending && me.Current != null && me.IsAttacking == false && (me.Current == me.moves.swing || me.Current == me.moves.punch || me.Current == me.moves.kick1 || me.Current == me.moves.kick2))
             {
-                cmd.swing = true;
+                if (comboKick) cmd.kick = true; else cmd.swing = true;
                 return cmd;
             }
             if (me.Current == null) comboPending = false;
@@ -65,13 +66,16 @@ namespace Bubba.Gorilla
                 }
 
                 int choice = Pick(dist <= reach
-                    ? new[] { 0, 0, 1, 1, 2, 4 }   // close: smash, combo, slam, back off
+                    ? new[] { 0, 1, 1, 6, 7, 7, 8, 2, 4 }   // close: swing, combos, kicks, flip kick, jump attack, back off
                     : new[] { 3, 5, 5, 5 });       // far: lunge or walk in
                 lastChoice = choice;
                 switch (choice)
                 {
                     case 0: cmd.swing = true; break;
-                    case 1: cmd.swing = true; comboPending = true; break;
+                    case 1: cmd.swing = true; comboPending = true; comboKick = false; break;
+                    case 6: cmd.kick = true; break;
+                    case 7: cmd.kick = true; comboPending = true; comboKick = true; break;
+                    case 8: cmd.flipKick = true; break;
                     case 2: cmd.slam = true; break;
                     case 3: if (dist < 3.2f && me.LungeReadyIn <= 0f) cmd.lunge = true; break;
                     case 4: retreatUntil = Time.time + Random.Range(0.4f, 0.8f); break;
