@@ -12,8 +12,8 @@ namespace Bubba.Gorilla
     /// Open Assets/Scenes/GorillaArena.unity and press Play, or add this one
     /// component to an empty GameObject in any scene.
     ///
-    /// Keys: A/D walk, J hammer swing, K jump slam, L lunge, S block (hold),
-    /// 1/2 special abilities (when the meter is full), R restart.
+    /// Keys: A/D walk, J hammer smash (J again for a side swing), K jump slam,
+    /// L lunge, S block (hold), E pick up a dropped hammer, 1/2 special abilities (when the meter is full), R restart.
     /// Damage, reach and speed of every move are under "Moves" in the Inspector.
     /// Landing hits fills the special meter. A win earns points (through
     /// GameSession, the same as the rest of the game) to buy more specials.
@@ -118,15 +118,25 @@ namespace Bubba.Gorilla
             Popup(who == player ? "Your hammer got knocked away! Grab it!" : "You knocked the hammer away!");
         }
 
-        /// A gorilla with empty hands that walks over the dropped hammer picks it up.
-        private void CheckPickup()
+        /// The dropped hammer a gorilla with empty hands is standing next to, or null.
+        private GorillaWeaponPickup PickupNear(GorillaFighter f)
         {
-            foreach (var pickup in pickups.ToArray())
+            if (f.HasWeapon || f.IsKO || f.Current != null) return null;
+            foreach (var p in pickups)
+            {
+                if (p.Landed && Mathf.Abs(f.transform.position.x - p.transform.position.x) <= 1.1f * f.scale) return p;
+            }
+            return null;
+        }
+
+        /// A gorilla with empty hands standing next to the dropped hammer grabs it
+        /// when it presses pick up (E for the player; the CPU grabs it on its own).
+        private void CheckPickup(bool playerPressed)
+        {
             foreach (var f in new[] { player, rival })
             {
-                if (!pickup.Landed) break;
-                if (f.HasWeapon || f.IsKO) continue;
-                if (Mathf.Abs(f.transform.position.x - pickup.transform.position.x) > 0.7f * f.scale) continue;
+                var pickup = PickupNear(f);
+                if (pickup == null || (f == player && !playerPressed)) continue;
                 f.PickUpWeapon();
                 pickups.Remove(pickup);
                 Destroy(pickup.gameObject);
@@ -296,10 +306,11 @@ namespace Bubba.Gorilla
                 if (p.Landed) { pickupX = p.transform.position.x; break; }
             }
 
-            player.Tick(FixDirection(ReadKeys()));
+            var keys = FixDirection(ReadKeys());
+            player.Tick(keys);
             if (!player.IsKO) rival.Tick(cpu.Decide(rival, pickupX));
             else rival.Tick(GorillaCommand.None);
-            CheckPickup();
+            CheckPickup(keys.pickUp);
 
             if ((player.IsKO || rival.IsKO) && Time.time > bannerUntil && banner != "K.O.!")
             {
@@ -339,6 +350,7 @@ namespace Bubba.Gorilla
             c.swing = Key(KeyCode.J, true);
             c.slam = Key(KeyCode.K, true) || Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true);
             c.lunge = Key(KeyCode.L, true);
+            c.pickUp = Key(KeyCode.E, true);
             c.block = Key(KeyCode.S, false) || Key(KeyCode.DownArrow, false);
             if (Key(KeyCode.Alpha1, true)) c.special = 0;
             if (Key(KeyCode.Alpha2, true)) c.special = 1;
@@ -361,7 +373,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
                 KeyCode.UpArrow => k.upArrowKey, KeyCode.DownArrow => k.downArrowKey,
@@ -396,7 +408,7 @@ namespace Bubba.Gorilla
             string specials = string.Join("   ", player.specials.Select((a, i) => a == null ? "" : $"{i + 1} {a.displayName}"));
             GUI.Label(new Rect(20 * s, 92 * s, w * 0.5f, 26 * s),
                 player.SpecialReady ? $"SPECIAL READY!  {specials}" : $"Special: {specials}", player.SpecialReady ? gold : small);
-            string status = (player.HasWeapon ? "" : "No hammer! Walk over it to grab it.   ") + (player.BuffText != null ? player.BuffText + " active" : "");
+            string status = (player.HasWeapon ? "" : PickupNear(player) != null ? "Press E to pick up the hammer!   " : "No hammer! Walk to it and press E.   ") + (player.BuffText != null ? player.BuffText + " active" : "");
             GUI.Label(new Rect(20 * s, 114 * s, w * 0.6f, 26 * s), status, gold);
 
             var session = GameSession.Instance;
@@ -405,7 +417,7 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"A/D walk   J hammer   K jump slam   L lunge {lunge}   S block (hold)   1/2 special   R restart", small);
+                $"A/D walk   J hammer (J J combo)   K jump slam   L lunge {lunge}   S block   E pick up   1/2 special   R restart", small);
 
             if (Time.time < popupUntil && !string.IsNullOrEmpty(popup))
                 GUI.Label(new Rect(0, Screen.height * 0.2f, w, 40 * s), popup, new GUIStyle(big) { normal = { textColor = new Color(1f, 0.85f, 0.2f) } });

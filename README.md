@@ -56,9 +56,10 @@ gorilla on the left; the CPU gorilla is tinted red.
 | Key | Move |
 | --- | --- |
 | A / D | Walk |
-| J | Hammer swing |
+| J | Overhead hammer smash (press J again right after for a side swing combo) |
 | K (or W) | Jump slam |
 | L | Lunge (3 second cooldown) |
+| E | Pick up a dropped hammer (stand next to it) |
 | S (hold) | Block: blocked hits do 20% damage and can't knock your hammer away |
 | 1 / 2 | Special ability, once the gold meter is full |
 | R | Restart |
@@ -73,8 +74,7 @@ under 20 seconds earn nothing). After each fight a shop appears: buy specials wi
 points and pick which two to bring, then press R.
 
 **Knocking the hammer away.** Big hits can knock the hammer out of a gorilla's hand.
-It flies off and lands on the floor; a gorilla with empty hands grabs it by walking
-over it. Without the hammer, attacks do 60% damage. The CPU goes after it too.
+It flies off and lands on the floor; stand next to it and press E to grab it. Without the hammer, attacks do 60% damage. The CPU goes after it too.
 
 To change damage, reach, speed or health, click **Gorilla Arena** in the scene and
 open **Moves** in the Inspector. Each attack has **Damage** (health taken),
@@ -91,7 +91,10 @@ Hyper3D's moves don't match their usual names, so the game uses them like this:
 
 | Clip | What it looks like | Used for |
 | --- | --- | --- |
-| StaffSmash | Right-arm swing | Hammer swing (J) |
+| HammerSmash | Overhead smash (made in Blender for this game) | J |
+| HammerSide | Sideways swing (made in Blender for this game) | J, J combo |
+| StaffSmash | Right-arm swing | Not used |
+| Block | Guard pose, arms up (taken from the first frame of Punch) | S |
 | Jump | Leap up and slam down | Jump slam (K) |
 | Leap | Long lunge forward | Lunge (L) |
 | Punch | Head snaps back | Flinch when hit |

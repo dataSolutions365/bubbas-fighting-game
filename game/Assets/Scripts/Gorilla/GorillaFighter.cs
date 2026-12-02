@@ -11,6 +11,7 @@ namespace Bubba.Gorilla
         public float move;   // -1 back toward own side ... +1 toward the opponent
         public bool swing, slam, lunge;
         public bool block;   // held
+        public bool pickUp;  // grab a dropped weapon
         public int special;  // -1 none, 0 or 1 = which equipped special
         public static GorillaCommand None => new GorillaCommand { special = -1 };
     }
@@ -62,8 +63,13 @@ namespace Bubba.Gorilla
         [Tooltip("Gorillas can't get closer than this (metres, centre to centre).")]
         public float minSeparation = 0.9f;
 
-        [Header("Attacks (J, K, L)")]
-        public GorillaMove swing = new GorillaMove("StaffSmash", 1.7f, travel: 0.2f, damage: 8f, range: 1.6f, hitAt: 0.55f, disarmChance: 0.1f);
+        [Header("Attacks (J, J again, K, L)")]
+        [Tooltip("Overhead hammer smash (J).")]
+        public GorillaMove swing = new GorillaMove("HammerSmash", 1.25f, travel: 0.25f, damage: 9f, range: 1.7f, hitAt: 0.46f, disarmChance: 0.15f);
+        [Tooltip("Sideways hammer swing: press J again right after the smash for a combo.")]
+        public GorillaMove swing2 = new GorillaMove("HammerSide", 1.35f, travel: 0.2f, damage: 7f, range: 1.6f, hitAt: 0.46f, disarmChance: 0.25f);
+        [Tooltip("Seconds after a smash ends in which J does the follow-up swing.")]
+        public float comboWindow = 0.45f;
         public GorillaMove slam = new GorillaMove("Jump", 1.4f, travel: 1.0f, damage: 14f, range: 1.5f, hitAt: 0.5f, cooldown: 0.5f, bigHit: true, disarmChance: 0.35f);
         public GorillaMove lunge = new GorillaMove("Leap", 1.0f, travel: 2.2f, damage: 20f, range: 1.6f, hitAt: 0.55f, cooldown: 3f, bigHit: true, disarmChance: 0.5f);
         [Tooltip("Attacks do this much of their damage without the hammer.")]
@@ -134,6 +140,10 @@ namespace Bubba.Gorilla
         private float lungeReadyAt;
         private float slamReadyAt;
         private float stunnedUntil;
+        // For the J, J combo.
+        private GorillaMove lastMove;
+        private float lastMoveEnd = -99f;
+        private bool comboQueued;
         // Buffs from Armor / PowerBuff / Haste specials.
         private float buffUntil;
         private string buffName;
@@ -166,6 +176,8 @@ namespace Bubba.Gorilla
 
             if (Current != null)
             {
+                // Pressing J during the smash queues the follow-up swing.
+                if (cmd.swing && Current == moves.swing && Progress > 0.25f) comboQueued = true;
                 RunMove();
                 return;
             }
@@ -187,7 +199,11 @@ namespace Bubba.Gorilla
                 UseSpecial(specials[cmd.special]);
             else if (cmd.lunge && Time.time >= lungeReadyAt) Begin(moves.lunge);
             else if (cmd.slam && Time.time >= slamReadyAt) Begin(moves.slam);
-            else if (cmd.swing) Begin(moves.swing);
+            else if (cmd.swing)
+            {
+                bool combo = lastMove == moves.swing && Time.time - lastMoveEnd < moves.comboWindow;
+                Begin(combo ? moves.swing2 : moves.swing);
+            }
             else Walk(cmd.move);
             FaceOpponent();
         }
@@ -239,7 +255,16 @@ namespace Bubba.Gorilla
             }
             if (p >= 1f)
             {
+                lastMove = Current;
+                lastMoveEnd = Time.time;
                 Current = null;
+                if (comboQueued && lastMove == moves.swing)
+                {
+                    comboQueued = false;
+                    Begin(moves.swing2);
+                    return;
+                }
+                comboQueued = false;
                 anim.Play("Idle", true);
             }
         }
