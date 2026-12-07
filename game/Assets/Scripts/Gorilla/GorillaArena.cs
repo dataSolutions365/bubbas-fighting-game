@@ -45,16 +45,16 @@ namespace Bubba.Gorilla
         [Tooltip("The fighters you can pick. Add more here as characters are ready.")]
         public FighterDef[] roster =
         {
-            new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.5f, legLength = 1.18f,
+            new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.25f, legLength = 1.18f,
                              maxHealth = 130f, walkSpeed = 1.15f, hasHammer = true, signature = GorillaFighter.Signature.SkyPound,
                              blurb = "The boss. Huge, tough and carries a war hammer. Slower, but every hit hurts." },
-            new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.7f, legLength = 1f,
+            new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.75f, legLength = 1f,
                              maxHealth = 100f, walkSpeed = 1.6f, hasHammer = false, signature = GorillaFighter.Signature.DizzyDash,
                              blurb = "Small and quick. Fights with boxing gloves and kicks, and jumps and flips over bigger fighters." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
-        [Tooltip("Extra turn for the models, in degrees. The game already turns them to face their feet forward; use 180 if they still face the wrong way.")]
+        [Tooltip("Extra turn for the models, in degrees. Our Blender export already faces them forward.")]
         public float modelYaw = 0f;
         public float startDistance = 3.5f;
         [Tooltip("Half the width of the square ring the fighters fight in.")]
@@ -85,6 +85,11 @@ namespace Bubba.Gorilla
         private string popup;
         private float popupUntil;
         private float shakeSize = 0.05f;
+        private GorillaImpact impact;
+        // Ropes and posts on each side of the ring, hidden when the camera looks through them.
+        private readonly System.Collections.Generic.List<Renderer> ropes = new System.Collections.Generic.List<Renderer>();
+        private float camYaw;
+        private bool camReady;
         private float orbitYaw;
         private float zoom = 1f;
         // Each gorilla's body material, so a hit can make it flash.
@@ -92,7 +97,7 @@ namespace Bubba.Gorilla
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, float> flashUntil = new System.Collections.Generic.Dictionary<GorillaFighter, float>();
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, bool> flashBlocked = new System.Collections.Generic.Dictionary<GorillaFighter, bool>();
 
-        /// White flash on a clean hit, blue on a blocked one, gold glow while the special is ready.
+        /// A faint flash on a hit (the special meter on screen shows when the special is ready).
         private void UpdateFlashes()
         {
             foreach (var kv in flashMats)
@@ -101,36 +106,13 @@ namespace Bubba.Gorilla
                 if (kv.Value == null || !kv.Value.HasProperty("_EmissionColor")) continue;
                 Color c = Color.black;
                 if (flashUntil.TryGetValue(f, out var until) && Time.time < until)
-                    c = flashBlocked.TryGetValue(f, out var b) && b ? new Color(0.2f, 0.4f, 1f) : new Color(1f, 1f, 1f) * 0.9f;
-                else if (f.SpecialReady)
-                    c = new Color(1f, 0.7f, 0.1f) * (0.25f + 0.2f * Mathf.Sin(Time.time * 8f));
+                    c = flashBlocked.TryGetValue(f, out var b) && b ? new Color(0.01f, 0.015f, 0.03f) : new Color(0.1f, 0.07f, 0.05f);
                 kv.Value.SetColor("_EmissionColor", c);
             }
         }
 
-        /// An expanding gold ring on the floor for specials like Roar.
-        private void Shockwave(Vector3 at)
-        {
-            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "Shockwave";
-            Destroy(ring.GetComponent<Collider>());
-            ring.transform.position = new Vector3(at.x, 0.05f, at.z);
-            var r = ring.GetComponent<Renderer>();
-            r.material.color = new Color(1f, 0.8f, 0.2f);
-            StartCoroutine(GrowRing(ring.transform, r.material));
-        }
-
-        private System.Collections.IEnumerator GrowRing(Transform ring, Material m)
-        {
-            for (float t = 0f; t < 0.45f; t += Time.deltaTime)
-            {
-                float k = t / 0.45f;
-                ring.localScale = new Vector3(0.5f + 7f * k, 0.02f, 0.5f + 7f * k);
-                m.color = Color.Lerp(new Color(1f, 0.85f, 0.3f), new Color(0.6f, 0.3f, 0f), k);
-                yield return null;
-            }
-            Destroy(ring.gameObject);
-        }
+        /// Dust blown outward along the floor by a Sky Pound or a Roar.
+        private void Shockwave(Vector3 at) => impact.DustRing(new Vector3(at.x, 0.08f, at.z));
 
         private void Awake()
         {
@@ -161,24 +143,27 @@ namespace Bubba.Gorilla
             if (player == null || rival == null) return;
             player.opponent = rival;
             rival.opponent = player;
+            player.FaceOpponentNow();
+            rival.FaceOpponentNow();
             foreach (var f in new[] { player, rival })
             {
                 f.GotHit += (victim, dmg, blocked) =>
                 {
                     hitFlashUntil = Time.time + (blocked ? 0.06f : 0.15f);
-                    shakeSize = blocked ? 0.03f : Mathf.Clamp(dmg * 0.012f, 0.05f, 0.25f);
+                    shakeSize = blocked ? 0.01f : Mathf.Clamp(dmg * 0.006f, 0.01f, 0.12f);
+                    var foe = victim.opponent;
+                    var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
+                    impact.Hit(limb != null ? limb.position : victim.transform.position + Vector3.up, dmg, blocked);
                     flashUntil[victim] = Time.time + 0.1f;
                     flashBlocked[victim] = blocked;
                 };
                 f.WeaponDropped += OnWeaponDropped;
-                f.Pounded += who => { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.35f; };
+                f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.15f; };
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
                 f.UsedSpecial += (who, name) =>
                 {
                     Popup((who == player ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
-                    Shockwave(who.transform.position);
-                    hitFlashUntil = Time.time + 0.3f;
-                    shakeSize = 0.2f;
+                    if (name == "Roar") { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.3f; shakeSize = 0.08f; }
                 };
             }
             rival.specials = rivalSpecials.Select(id => abilityLibrary.Find(id)).ToArray();
@@ -267,6 +252,7 @@ namespace Bubba.Gorilla
         private GorillaFighter BuildGorilla(FighterDef def, string label, Vector3 start, Color tint)
         {
             string folder = def.folder;
+            if (impact == null) impact = gameObject.AddComponent<GorillaImpact>();
             var prefab = Resources.Load<GameObject>(folder + "/" + folder);
             var clips = Resources.LoadAll<AnimationClip>(folder)
                 .Where(c => !c.name.StartsWith("__preview__")).ToArray();
@@ -287,33 +273,36 @@ namespace Bubba.Gorilla
             var model = Instantiate(prefab, yaw);
             model.name = "Model";
             model.transform.localPosition = Vector3.zero;
-            yaw.localRotation = Quaternion.Euler(0f, FaceForwardYaw(model, clips) + modelYaw, 0f);
+
 
             // Same size for every model: scale to gorillaHeight and stand on the floor.
             // Only the gorilla body: the hammer keeps its own materials and is not counted in the height.
             var renderers = model.GetComponentsInChildren<SkinnedMeshRenderer>()
                 .Where(r => !r.name.Contains("Hammer")).ToArray<Renderer>();
-            var bounds = renderers[0].bounds;
-            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            // Measured on the real skin in the fighting stance.
+            var stance = clips.FirstOrDefault(c => c.name.EndsWith("BoxIdle"));
+            if (stance != null) stance.SampleAnimation(model, 0f);
+            var baked = new Mesh();
+            ((SkinnedMeshRenderer)renderers[0]).BakeMesh(baked, true);
+            var skin = renderers[0].transform;
+            float low = float.MaxValue, high = float.MinValue;
+            foreach (var v in baked.vertices)
+            {
+                float y = skin.TransformPoint(v).y;
+                low = Mathf.Min(low, y); high = Mathf.Max(high, y);
+            }
+            Destroy(baked);
+            var bounds = new Bounds(new Vector3(0f, (low + high) / 2f, 0f), new Vector3(1f, high - low, 1f));
             float scale = def.height / Mathf.Max(0.01f, bounds.size.y);
             model.transform.localScale *= scale;
             model.transform.localPosition = new Vector3(0f, -(bounds.min.y - root.transform.position.y) * scale, 0f);
 
-            // Longer legs: stretch the thighs, and lift the body so the feet stay on the floor.
-            if (Mathf.Abs(def.legLength - 1f) > 0.01f)
-            {
-                var hips = FindDeep(model.transform, "Hips");
-                var foot = FindDeep(model.transform, "LeftFoot");
-                var thighs = new[] { FindDeep(model.transform, "LeftUpLeg"), FindDeep(model.transform, "RightUpLeg") }.Where(t => t != null).ToArray();
-                if (hips != null && foot != null && thighs.Length == 2)
-                {
-                    float legLen = hips.position.y - foot.position.y;
-                    model.transform.localPosition += Vector3.up * legLen * (def.legLength - 1f);
-                    var legs = model.AddComponent<GorillaLegs>();
-                    legs.thighs = thighs;
-                    legs.stretch = def.legLength;
-                }
-            }
+            // Keeps feet on the floor, stretches the legs and makes strikes touch.
+            var pose = root.AddComponent<GorillaBody>();
+            pose.model = model.transform;
+            pose.legStretch = def.legLength;
+            pose.thighs = new[] { FindDeep(model.transform, "LeftUpLeg"), FindDeep(model.transform, "RightUpLeg") }.Where(t => t != null).ToArray();
+            pose.Init((SkinnedMeshRenderer)renderers[0]);
 
             var bodyMat = ApplyMaterial(folder, renderers, tint);
             foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = true;
@@ -321,40 +310,38 @@ namespace Bubba.Gorilla
             var animator = model.GetComponent<Animator>();
             if (animator == null) animator = model.AddComponent<Animator>();
             animator.applyRootMotion = false;
-            var anim = root.AddComponent<GorillaAnimator>();
-            anim.Init(animator, clips);
-
             var f = root.AddComponent<GorillaFighter>();
             f.moves = MovesFor(def);
+            f.body = body;
+            f.scale = scale;
+            f.pose = pose;
+            f.height = def.height;
+            f.MeasureReach(model, clips);
+            var anim = root.AddComponent<GorillaAnimator>();
+            anim.Init(animator, clips);
             f.arenaHalfWidth = ringHalfWidth;
             flashMats[f] = bodyMat;
             f.weapon = model.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.name.Contains("Hammer"));
+            var back = FindDeep(model.transform, "Spine2");
+            var prop = def.hasHammer ? Resources.Load<GameObject>(hammerProp) : null;
+            if (f.weapon != null && back != null && prop != null)
+            {
+                // The hammer hangs across the back while the fighter uses its fists.
+                var holder = new GameObject("Back hammer").transform;
+                holder.position = back.position - f.Forward * 0.42f * scale + Vector3.up * 0.1f * scale;
+                holder.rotation = Quaternion.LookRotation(f.Forward) * Quaternion.Euler(-12f, 0f, 35f);
+                var h = Instantiate(prop, holder);
+                h.transform.localPosition = Vector3.zero;
+                holder.localScale = Vector3.one * scale;
+                holder.SetParent(back, true);
+                f.backHammer = holder.gameObject;
+            }
             f.anim = anim;
-            f.body = body;
             f.displayName = def.displayName;
             f.fighterId = def.fighterId;
             f.signature = def.signature;
-            f.scale = scale;
             f.ResetFighter(start);
             return f;
-        }
-
-        /// Degrees to turn the model so its toes point along +Z (the gorilla faces where its feet point).
-        private static float FaceForwardYaw(GameObject model, AnimationClip[] clips)
-        {
-            var idle = clips.FirstOrDefault(c => c.name.EndsWith("Idle"));
-            if (idle != null) idle.SampleAnimation(model, 0f);
-            Vector3 fwd = Vector3.zero;
-            foreach (var side in new[] { "Left", "Right" })
-            {
-                var foot = FindDeep(model.transform, side + "Foot");
-                var toe = FindDeep(model.transform, side + "ToeBase");
-                if (foot != null && toe != null) fwd += toe.position - foot.position;
-            }
-            fwd = model.transform.InverseTransformDirection(fwd);
-            fwd.y = 0f;
-            if (fwd.sqrMagnitude < 1e-6f) return 0f;
-            return -Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
         }
 
         private static Transform FindDeep(Transform t, string name)
@@ -376,23 +363,26 @@ namespace Bubba.Gorilla
             m.walkSpeed = def.walkSpeed;
             if (!def.hasHammer)
             {
-                // Fights with fists and feet: full damage, and moves the model has instead of the hammer ones.
-                m.unarmedDamage = 1f;
+
                 m.walkLoopDistance = 1.38f; // the hedgehog's legs cover more ground per step for its size
                 m.runClip = "GorillaRun";
                 m.runLoopDistance = 1.51f;
                 m.runSpeed = 2.1f; // speedy: legs spin fast and it covers ground about twice as fast as the gorilla
                 m.runWhenFartherThan = 2.5f;
                 // Speedy: fast punches and kicks that chain into each other.
-                m.punch.speed *= 1.7f; m.swipe.speed *= 1.6f;
-                m.kick1.speed *= 1.35f; m.kick2.speed *= 1.35f; m.kick3.speed *= 1.3f;
+                foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2 }) p.speed *= 1.25f;
+                foreach (var p in new[] { m.power, m.uppercut, m.lowKick, m.sweep, m.knee, m.kick1, m.kick2, m.kick3 }) p.speed *= 1.15f;
+                // Short arms: it darts in further to land a punch.
+                foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2, m.power, m.uppercut, m.lowKick, m.sweep, m.kick1, m.kick2, m.kick3 }) p.stepIn = 1.1f;
+                // Space is a flying knee.
+                m.slam.clip = "FlyingKnee"; m.slam.speed = 1.3f; m.slam.travel = 2.2f; m.slam.hitAt = 0.4f; m.slam.airFrom = 0.15f; m.slam.airTo = 0.52f; m.slam.endAt = 0.95f;
+                m.tauntClips = new[] { "Speedbag", "Taunt", "Capoeira" };
                 m.comboWindow = 0.6f;
-                m.lunge.clip = "JumpAttack";
-                m.lunge.speed = 2.0f;
-                m.lunge.travel = 1.6f;
-                m.lunge.hitAt = 0.5f;
-                m.getUp.clip = "HitBody"; // played backward: getting up off the floor
-                m.getUp.speed = -1.4f;
+            }
+            else
+            {
+                // Too heavy for flips: the gorilla's big kick is a drop kick.
+                m.flipKick.clip = "DropKick"; m.flipKick.speed = 1.3f; m.flipKick.travel = 0.9f; m.flipKick.solid = true; m.flipKick.hitAt = 0.46f; m.flipKick.airFrom = 0.28f; m.flipKick.airTo = 0.5f; m.flipKick.endAt = 0.97f;
             }
             return m;
         }
@@ -414,8 +404,8 @@ namespace Bubba.Gorilla
                 mat.SetTexture("_BumpMap", normal);
                 mat.EnableKeyword("_NORMALMAP");
             }
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.25f);
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.25f);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.3f);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.3f);
             foreach (var r in renderers) r.sharedMaterial = mat;
             mat.EnableKeyword("_EMISSION");
             if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", Color.black);
@@ -432,25 +422,26 @@ namespace Bubba.Gorilla
             }
             cam.fieldOfView = 38f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.16f, 0.18f, 0.24f);
+            cam.backgroundColor = new Color(0.02f, 0.022f, 0.03f);
 
-            if (RenderSettings.sun == null)
-            {
-                var sun = new GameObject("Sun").AddComponent<Light>();
-                sun.type = LightType.Directional;
-                sun.intensity = 1.2f;
-                sun.shadows = LightShadows.Soft;
-                sun.transform.rotation = Quaternion.Euler(45f, -30f, 0f);
-            }
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.5f);
+            // Arena lighting: a dark hall, a warm main light from above and two cool lights from
+            // behind that outline the fighters.
+            foreach (var l in FindObjectsOfTypeSafe()) l.enabled = false;
+            AddLight("Main light", new Vector3(58f, -35f, 0f), 0.85f, new Color(1f, 0.95f, 0.86f), true);
+            AddLight("Rim light left", new Vector3(28f, 150f, 0f), 0.35f, new Color(0.65f, 0.78f, 1f), false);
+            AddLight("Rim light right", new Vector3(28f, 215f, 0f), 0.25f, new Color(0.65f, 0.78f, 1f), false);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.3f, 0.31f, 0.35f);
+            RenderSettings.ambientEquatorColor = new Color(0.2f, 0.2f, 0.23f);
+            RenderSettings.ambientGroundColor = new Color(0.16f, 0.14f, 0.12f);
+            QualitySettings.shadowDistance = 40f;
 
             // A square ring you can walk all the way around, with ropes on every side.
             float half = ringHalfWidth;
             float edge = half + 0.4f;
-            Block("Ground", new Vector3(0f, -0.6f, 0f), new Vector3(60f, 0.2f, 60f), new Color(0.12f, 0.13f, 0.16f));
-            Block("Ring floor", new Vector3(0f, -0.25f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.42f, 0.33f, 0.24f));
-            Block("Ring mat", new Vector3(0f, 0.005f, 0f), new Vector3(half * 2f, 0.01f, half * 2f), new Color(0.32f, 0.36f, 0.5f));
+            Block("Ground", new Vector3(0f, -0.6f, 0f), new Vector3(60f, 0.2f, 60f), new Color(0.03f, 0.03f, 0.035f));
+            Block("Ring floor", new Vector3(0f, -0.25f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.1f, 0.1f, 0.12f));
+            Block("Ring mat", new Vector3(0f, 0.005f, 0f), new Vector3(half * 2f, 0.01f, half * 2f), new Color(0.3f, 0.31f, 0.34f));
             var postColor = new Color(0.75f, 0.75f, 0.78f);
             var ropeColor = new Color(0.85f, 0.1f, 0.1f);
             for (int i = -1; i <= 1; i += 2)
@@ -466,14 +457,42 @@ namespace Bubba.Gorilla
             }
         }
 
-        private static void Block(string name, Vector3 pos, Vector3 size, Color color)
+        private static Light[] FindObjectsOfTypeSafe() => Resources.FindObjectsOfTypeAll<Light>().Where(l => l.gameObject.scene.IsValid()).ToArray();
+
+        private static void AddLight(string name, Vector3 angles, float intensity, Color color, bool shadows)
+        {
+            var l = new GameObject(name).AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.intensity = intensity;
+            l.color = color;
+            l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            l.transform.rotation = Quaternion.Euler(angles);
+        }
+
+        /// Hides ropes and posts that are between the camera and the fight.
+        private void HideNearRopes()
+        {
+            Vector3 c = cam.transform.position;
+            foreach (var r in ropes)
+            {
+                Vector3 p = r.transform.position;
+                bool xSide = Mathf.Abs(p.x) > ringHalfWidth, zSide = Mathf.Abs(p.z) > ringHalfWidth;
+                bool near = (xSide && c.x * Mathf.Sign(p.x) > ringHalfWidth - 1.5f) || (zSide && c.z * Mathf.Sign(p.z) > ringHalfWidth - 1.5f);
+                r.enabled = !near;
+            }
+        }
+
+        private void Block(string name, Vector3 pos, Vector3 size, Color color)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.transform.position = pos;
             go.transform.localScale = size;
             Destroy(go.GetComponent<Collider>());
-            go.GetComponent<Renderer>().material.color = color;
+            var rend = go.GetComponent<Renderer>();
+            rend.material.color = color;
+            if (rend.material.HasProperty("_Glossiness")) rend.material.SetFloat("_Glossiness", 0.1f);
+            if (name == "Rope" || name == "Post") ropes.Add(rend);
         }
 
         private void Update()
@@ -528,20 +547,25 @@ namespace Bubba.Gorilla
             Vector3 mid = (a + b) * 0.5f;
             Vector3 axis = b - a; axis.y = 0f;
             if (axis.sqrMagnitude < 0.01f) axis = Vector3.right;
+            // Swing around with the fighters, smoothly, on whichever side the camera is already on.
+            // Hold still while the hedgehog runs circles.
             Vector3 side = Vector3.Cross(Vector3.up, axis.normalized);
-            // Stay on whichever side the camera is already on, so it doesn't flip when they pass each other.
-            Vector3 camFlat = cam.transform.position - mid; camFlat.y = 0f;
-            if (Vector3.Dot(side, Quaternion.Euler(0f, -orbitYaw, 0f) * camFlat) < 0f) side = -side;
+            float want = Mathf.Atan2(side.x, side.z) * Mathf.Rad2Deg;
+            if (!camReady) { camYaw = want; camReady = true; }
+            if (Mathf.Abs(Mathf.DeltaAngle(camYaw, want)) > 90f) want += 180f;
+            if (!player.IsDashing && !rival.IsDashing && axis.magnitude > 0.6f)
+                camYaw += Mathf.Clamp(Mathf.DeltaAngle(camYaw, want) * 3f, -100f, 100f) * Time.deltaTime;
 
             orbitYaw += MouseOrbit();
             zoom = Mathf.Clamp(zoom - MouseScroll() * 0.1f, 0.6f, 1.6f);
-            Vector3 dir = Quaternion.Euler(0f, orbitYaw, 0f) * side;
-            float dist = Mathf.Clamp(axis.magnitude * 1.1f + 4.5f, 6f, 13f) * zoom;
-            Vector3 target = mid + dir * dist + Vector3.up * (1.8f + dist * 0.12f);
+            Vector3 dir = Quaternion.Euler(0f, camYaw + orbitYaw, 0f) * Vector3.forward;
+            float dist = Mathf.Clamp(axis.magnitude * 1.1f + 3.6f, 5f, 13f) * zoom;
+            Vector3 target = mid + dir * dist + Vector3.up * (1.1f + dist * 0.1f);
             float shake = Time.time < hitFlashUntil ? shakeSize : 0f;
             cam.transform.position = Vector3.Lerp(cam.transform.position, target, 1f - Mathf.Exp(-5f * Time.deltaTime))
                                      + Random.insideUnitSphere * shake;
             cam.transform.rotation = Quaternion.LookRotation(mid + Vector3.up * 1.0f - cam.transform.position);
+            HideNearRopes();
         }
 
         private static float MouseOrbit()
@@ -573,6 +597,7 @@ namespace Bubba.Gorilla
             player.ResetFighter(PlayerStart);
             rival.ResetFighter(RivalStart);
             orbitYaw = 0f;
+            camReady = false;
             foreach (var p in pickups)
             {
                 if (p != null) Destroy(p.gameObject);
@@ -594,6 +619,9 @@ namespace Bubba.Gorilla
             Vector3 fwd = cam.transform.forward; fwd.y = 0f; fwd.Normalize();
             c.worldMove = Vector3.ClampMagnitude(right * h + fwd * v, 1f);
             c.swing = Key(KeyCode.J, true);
+            c.heavy = Key(KeyCode.U, true);
+            c.hammer = Key(KeyCode.H, true);
+            c.low = Key(KeyCode.F, false);
             c.kick = Key(KeyCode.K, true);
             c.flipKick = Key(KeyCode.I, true);
             c.slam = Key(KeyCode.Space, true);
@@ -615,7 +643,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -718,7 +746,7 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"WASD move  J hammer (J,J)  K kick (K,K,K)  I flip kick  Space jump attack  L lunge {lunge}  Shift block  E pick up  Q signature  1/2 special  T taunt  R restart  C change fighters  Right-drag: look around", small);
+                $"WASD move  J punch  U power punch  K kick  hold F low  H hammer  Shift block  L charge {lunge}  I flip kick  Space jump  E pick up  Q signature  1/2 special  T taunt  R restart  C change fighters  Right-drag: look around", small);
 
             if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {

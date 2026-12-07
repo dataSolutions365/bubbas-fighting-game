@@ -16,6 +16,7 @@ namespace Bubba.EditorTools
             if (!IsGorilla) return;
             var m = (ModelImporter)assetImporter;
             m.animationType = ModelImporterAnimationType.Generic;
+            m.isReadable = true; // GorillaBody reads the skin to keep feet on the floor
             m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             m.importAnimation = true;
             m.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;

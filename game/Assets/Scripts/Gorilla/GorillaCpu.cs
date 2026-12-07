@@ -18,6 +18,8 @@ namespace Bubba.Gorilla
         private float circleSign = 1f;
         private bool comboPending;
         private bool comboKick;
+        private GorillaMove pressedFor;
+        private int ending;
         private int lastChoice = -1;
 
         /// pickup: where a dropped hammer lies, or null.
@@ -26,18 +28,25 @@ namespace Bubba.Gorilla
             var cmd = GorillaCommand.None;
             var foe = me.opponent;
             float dist = me.Distance / Mathf.Max(0.01f, me.scale);
-            float reach = me.moves.swing.range;
+            float reach = 1.9f;
             Vector3 to = me.ToOpponent;
             Vector3 side = Vector3.Cross(Vector3.up, to);
 
             // Finish a combo: press again once the first hit has landed.
-            if (comboPending && me.Current != null && !me.IsAttacking &&
-                (me.Current == me.moves.swing || me.Current == me.moves.punch || me.Current == me.moves.kick1 || me.Current == me.moves.kick2))
+            if (comboPending && me.Current != null && !me.IsAttacking && me.Current.damage > 0f)
             {
-                if (comboKick) cmd.kick = true; else cmd.swing = true;
+                var m = me.Current;
+                if (m != pressedFor)
+                {
+                    pressedFor = m;
+                    // Mix up how the combo ends: another punch, a power punch or uppercut, or a kick.
+                    float r = Random.value;
+                    ending = comboKick ? 2 : m == me.moves.jab ? (r < 0.7f ? 0 : 1) : r < 0.35f ? 0 : r < 0.75f ? 1 : 2;
+                }
+                cmd.swing = ending == 0; cmd.heavy = ending == 1; cmd.kick = ending == 2;
                 return cmd;
             }
-            if (me.Current == null) comboPending = false;
+            if (me.Current == null) { comboPending = false; pressedFor = null; }
 
             // Put the guard up against an incoming attack (sometimes).
             if (foe != null && foe.IsAttacking && dist < 2.5f && Time.time >= blockUntil && Random.value < blockChance * Time.deltaTime * 8f)
@@ -80,7 +89,7 @@ namespace Bubba.Gorilla
                 }
 
                 int choice = Pick(dist <= reach
-                    ? new[] { 0, 1, 1, 6, 7, 7, 8, 2, 4, 9 }   // close: swing, combos, kicks, flip kick, jump attack, back off, circle
+                    ? new[] { 0, 1, 1, 1, 1, 10, 11, 12, 6, 7, 7, 8, 4, 9, 9 }   // close: jab, punch combos, power, body, hammer, kicks, flip kick, back off, circle
                     : new[] { 3, 5, 5, 9, 2 });             // far: lunge, walk in, circle, jump attack
                 lastChoice = choice;
                 switch (choice)
@@ -89,9 +98,12 @@ namespace Bubba.Gorilla
                     case 1: cmd.swing = true; comboPending = true; comboKick = false; break;
                     case 2: if (dist < 2.5f) cmd.slam = true; break;
                     case 3: if (dist < 3.2f && me.LungeReadyIn <= 0f) cmd.lunge = true; break;
+                    case 10: cmd.heavy = true; break;
+                    case 11: cmd.swing = cmd.low = true; comboPending = true; comboKick = false; break;
+                    case 12: if (me.HasWeapon) cmd.hammer = true; else cmd.heavy = true; break;
                     case 4: retreatUntil = Time.time + Random.Range(0.4f, 0.8f); break;
                     case 6: cmd.kick = true; break;
-                    case 7: cmd.kick = true; comboPending = true; comboKick = true; break;
+                    case 7: cmd.kick = true; cmd.low = Random.value < 0.5f; comboPending = true; comboKick = true; break;
                     case 8: cmd.flipKick = true; break;
                     case 9: circleUntil = Time.time + Random.Range(0.6f, 1.4f); circleSign = Random.value < 0.5f ? -1f : 1f; break;
                 }

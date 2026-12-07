@@ -55,20 +55,23 @@ gorilla on the left; the CPU gorilla is tinted red.
 
 | Key | Move |
 | --- | --- |
-| W A S D | Move anywhere in the ring (D = right on screen, W = into the screen). The camera swings around as you circle |
-| J | Hammer smash, J again for a side swing (claw punch and swipe without the hammer) |
-| K | Side kick, K again for a roundhouse, K a third time for a back kick |
-| I | Flip kick (can carry you over the other gorilla) |
-| Space | Jump attack (can carry you over the other gorilla) |
-| L | Lunge |
-| Shift or B (hold) | Block: blocked hits do 20% damage and can't knock your hammer away |
-| E | Pick up a dropped hammer (stand next to it) |
-| Q | Signature special when the gold meter is full: Gorilla = **Sky Pound** (huge jump that lands on the opponent), Hedgehog = **Dizzy Dash** (runs circles until the opponent spins and gets dizzy) |
-| 1 / 2 | Equipped special abilities (Roar, Pounce...) when the meter is full |
-| T | Taunt |
-| M | Testing: fill your special meter instantly |
-| R | Restart |
+| W A S D | Move anywhere in the ring (D = right on screen, W = into the screen) |
+| J | Punch. Keep tapping: jab, cross, hook |
+| U | Power punch. After two punches it becomes an uppercut |
+| K | Kick. Keep tapping: front kick, high kick, spinning kick. Up close the first one is a knee |
+| F (hold) | Aim low: F+J body punch, F+K low kick, then F+K again for a leg sweep |
+| H | Hammer (gorilla). H again for a side swing. It hangs on its back while boxing |
+| L | Charge in and punch |
+| I | Gorilla drop kick / hedgehog flip kick |
+| Space | Jump attack / hedgehog flying knee |
+| Shift or B (hold) | Block |
+| E | Pick up a dropped hammer |
+| Q | Signature special when the meter is full (Sky Pound / Dizzy Dash) |
+| 1 / 2 | Equipped specials when the meter is full |
+| T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
 | Right mouse drag / wheel | Look around / zoom |
+
+Combos to try: J J U, J J K, J U, F+J F+J U, K K K, F+K F+K.
 
 **Choose your fighter.** The game starts on a select screen: pick yourself (A/D or click)
 and the CPU rival (W/S), then press Enter. The Armored Gorilla is a 2.5 m boss with longer
