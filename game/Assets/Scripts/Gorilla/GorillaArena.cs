@@ -100,6 +100,7 @@ namespace Bubba.Gorilla
         private bool camReady;
         private float orbitYaw;
         private float zoom = 1f;
+        private GorillaTouch touch;
         // Each gorilla's body material, so a hit can make it flash.
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, Material> flashMats = new System.Collections.Generic.Dictionary<GorillaFighter, Material>();
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, float> flashUntil = new System.Collections.Generic.Dictionary<GorillaFighter, float>();
@@ -126,6 +127,15 @@ namespace Bubba.Gorilla
         {
             if (GameSession.Instance == null) new GameObject("GameSession").AddComponent<GameSession>();
             abilityLibrary = AbilityLibrary.CreateDefaults();
+            touch = new GorillaTouch();
+            if (Application.isMobilePlatform)
+            {
+                // Keep it smooth on phones.
+                QualitySettings.antiAliasing = 0;
+                QualitySettings.shadowResolution = ShadowResolution.Low;
+                QualitySettings.shadowCascades = 1;
+                QualitySettings.pixelLightCount = 1;
+            }
             BuildStage();
             selecting = true; // the Choose Your Fighter screen comes first
         }
@@ -534,8 +544,9 @@ namespace Bubba.Gorilla
             }
             if (player == null || rival == null) return;
 
-            if (Key(KeyCode.C, true)) { selecting = true; return; }
-            if (Key(KeyCode.R, true)) Restart();
+            touch.Tick(player, player.IsKO || rival.IsKO);
+            if (Key(KeyCode.C, true) || touch.Pressed("Menu")) { selecting = true; return; }
+            if (Key(KeyCode.R, true) || touch.Pressed("Rematch")) Restart();
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
 
             Vector3? pickupAt = null;
@@ -682,23 +693,24 @@ namespace Bubba.Gorilla
             if (Key(KeyCode.S, false) || Key(KeyCode.DownArrow, false)) v -= 1f;
             Vector3 right = cam.transform.right; right.y = 0f; right.Normalize();
             Vector3 fwd = cam.transform.forward; fwd.y = 0f; fwd.Normalize();
+            if (touch.Active) { h += touch.Stick.x; v += touch.Stick.y; }
             c.worldMove = Vector3.ClampMagnitude(right * h + fwd * v, 1f);
-            c.swing = Key(KeyCode.J, true);
-            c.heavy = Key(KeyCode.U, true);
-            c.hammer = Key(KeyCode.H, true);
+            c.swing = Key(KeyCode.J, true) || touch.Pressed("Punch");
+            c.heavy = Key(KeyCode.U, true) || touch.Pressed("Power");
+            c.hammer = Key(KeyCode.H, true) || touch.Pressed("Hammer");
             c.low = Key(KeyCode.F, false);
-            c.kick = Key(KeyCode.K, true);
+            c.kick = Key(KeyCode.K, true) || touch.Pressed("Kick");
             c.flipKick = Key(KeyCode.I, true);
-            c.slam = Key(KeyCode.Space, true);
+            c.slam = Key(KeyCode.Space, true) || touch.Pressed("Jump");
             c.taunt = Key(KeyCode.T, true);
             c.lunge = Key(KeyCode.L, true);
-            c.grab = Key(KeyCode.O, true);
-            c.pickUp = Key(KeyCode.E, true);
-            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false);
-            c.signature = Key(KeyCode.Q, true);
-            c.ultimate = Key(KeyCode.G, true);
-            if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true)) c.special = 0;
-            if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true)) c.special = 1;
+            c.grab = Key(KeyCode.O, true) || touch.Pressed("Grab");
+            c.pickUp = Key(KeyCode.E, true) || touch.Pressed("Item");
+            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false) || touch.Held("Block");
+            c.signature = Key(KeyCode.Q, true) || touch.Pressed("Signature");
+            c.ultimate = Key(KeyCode.G, true) || touch.Pressed("Ultimate");
+            if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true) || touch.Pressed("Special0")) c.special = 0;
+            if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true) || touch.Pressed("Special1")) c.special = 1;
             return c;
         }
 
@@ -753,7 +765,7 @@ namespace Bubba.Gorilla
             {
                 float x = side == 0 ? w * 0.27f - colW / 2f : w * 0.73f - colW / 2f;
                 float y = h * 0.18f;
-                GUI.Label(new Rect(x, y, colW, 34 * s), side == 0 ? "YOU  (A / D)" : "RIVAL CPU  (W / S)", head);
+                GUI.Label(new Rect(x, y, colW, 34 * s), side == 0 ? (touch.Active ? "YOU" : "YOU  (A / D)") : touch.Active ? "RIVAL CPU" : "RIVAL CPU  (W / S)", head);
                 y += 40 * s;
                 for (int i = 0; i < roster.Length; i++)
                 {
@@ -774,7 +786,7 @@ namespace Bubba.Gorilla
 
             // Arena: pick where you fight. The one you pick shows behind this screen.
             float ay = h * 0.64f, aw = Mathf.Min(190 * s, w * 0.18f);
-            GUI.Label(new Rect(0, ay - 32 * s, w, 30 * s), "ARENA  (Q / E)", head);
+            GUI.Label(new Rect(0, ay - 32 * s, w, 30 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
             for (int i = 0; i < GorillaStage.Names.Length; i++)
             {
                 bool picked = (int)arenaPick == i;
@@ -785,20 +797,30 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(0, ay + 46 * s, w, 28 * s), GorillaStage.Blurbs[(int)arenaPick], label);
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
-            if (GUI.Button(new Rect(w / 2f - 130 * s, h * 0.8f, 260 * s, 64 * s), "FIGHT!  (Enter)", new GUIStyle(button) { fontSize = (int)(28 * s) }))
+            if (GUI.Button(new Rect(w / 2f - 130 * s, h * 0.8f, 260 * s, 64 * s), touch.Active ? "FIGHT!" : "FIGHT!  (Enter)", new GUIStyle(button) { fontSize = (int)(28 * s) }))
                 StartFight();
             GUI.backgroundColor = Color.white;
         }
 
         private void OnGUI()
         {
-            float w = Screen.width, s = Mathf.Max(1f, Screen.height / 720f);
+            float w = Screen.width, s = touch.Active ? Screen.height / 720f : Mathf.Max(1f, Screen.height / 720f);
+            if (touch.Active && Screen.height > Screen.width)
+            {
+                // Standing up, a phone is too narrow for a fight.
+                GUI.color = Color.black;
+                GUI.DrawTexture(new Rect(0, 0, w, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(0, 0, w, Screen.height), "Turn your phone\nsideways to play", new GUIStyle(GUI.skin.label) { fontSize = (int)(w * 0.08f), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter });
+                return;
+            }
             if (selecting)
             {
                 SelectScreen(s);
                 return;
             }
             if (player == null || rival == null) return;
+            if (touch.Active) s *= 1.35f; // phones are small: bigger words
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             var small = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };
 
@@ -819,7 +841,7 @@ namespace Bubba.Gorilla
             string specials = string.Join("   ", player.specials.Select((a, i) => a == null ? "" : $"{i + 1} {a.displayName}"));
             GUI.Label(new Rect(20 * s, 92 * s, w * 0.5f, 26 * s),
                 player.SpecialReady ? $"SPECIAL READY!  {specials}" : $"Special: {specials}", player.SpecialReady ? gold : small);
-            string status = (player.HasWeapon ? "" : PickupNear(player) != null ? "Press E to pick up the hammer!   " : "No hammer! Walk to it and press E.   ") + (player.BuffText != null ? player.BuffText + " active" : "");
+            string status = (player.HasWeapon ? "" : PickupNear(player) != null ? (touch.Active ? "Tap ITEM to pick up the hammer!   " : "Press E to pick up the hammer!   ") : "No hammer! Walk over to it.   ") + (player.BuffText != null ? player.BuffText + " active" : "");
             GUI.Label(new Rect(20 * s, 114 * s, w * 0.6f, 26 * s), status, gold);
 
             var session = GameSession.Instance;
@@ -827,17 +849,19 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(w - 320 * s, 92 * s, 300 * s, 26 * s), $"Points: {session.Profile.fightPoints}", new GUIStyle(right) { fontStyle = FontStyle.Bold });
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
-            GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
+            if (touch.Active) touch.Draw();
+            else GUI.Label(new Rect(20 * s, Screen.height - 56 * s, w - 40 * s, 54 * s),
                 $"WASD move  J punch  U power punch  K kick  hold F low  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  Space jump  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters  Right-drag: look around", small);
 
             if (player.IsHolding || player.CanEscape)
             {
                 var hold = new GUIStyle(big) { fontSize = (int)(28 * s) };
                 hold.normal.textColor = player.IsHolding ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.4f, 0.3f);
-                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), player.CanEscape ? "MASH J TO BREAK FREE!"
+                if (touch.Active) GUI.Label(new Rect(0, Screen.height * 0.28f, w, 50 * s), player.CanEscape ? "TAP PUNCH FAST TO BREAK FREE!" : "PICK A THROW!  (JOYSTICK + THROW = FLING)", hold);
+                else GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), player.CanEscape ? "MASH J TO BREAK FREE!"
                     : "O = THROW     WASD + O = FLING     J = GROUND PUNCHES" + (player.CanChokeSlam ? "     U = CHOKE SLAM" : ""), hold);
             }
-            else if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
+            else if (!touch.Active && player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {
                 string one = player.specials.Length > 0 && player.specials[0] != null ? player.specials[0].displayName : "";
                 string two = player.specials.Length > 1 && player.specials[1] != null ? player.specials[1].displayName : "";
@@ -850,7 +874,7 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * 0.2f, w, 40 * s), popup, new GUIStyle(big) { normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
 
             if (Time.time < bannerUntil)
-                GUI.Label(new Rect(0, Screen.height * 0.3f, w, 80 * s), banner == "K.O.!" ? (player.IsKO ? "K.O.!  Press R" : "YOU WIN!  Press R") : banner,
+                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : 0.3f), w, 80 * s), banner == "K.O.!" ? (player.IsKO ? "K.O.!" : "YOU WIN!") + (touch.Active ? "" : "  Press R") : banner,
                     new GUIStyle(big) { fontSize = (int)(54 * s) });
 
             if ((player.IsKO || rival.IsKO) && session != null && session.Ready) Shop(session, s);
@@ -860,13 +884,14 @@ namespace Bubba.Gorilla
         private void Shop(GameSession session, float s)
         {
             var list = session.Catalog.Where(a => a.UsableBy(player.fighterId)).ToList();
+            if (touch.Active) s *= 1.25f; // rows big enough for a finger
             float rowH = 30 * s, width = 520 * s;
-            var box = new Rect((Screen.width - width) / 2f, Screen.height * 0.42f, width, rowH * (list.Count + 2));
+            var box = new Rect((Screen.width - width) / 2f, Screen.height * (touch.Active ? 0.36f : 0.42f), width, rowH * (list.Count + 2));
             GUI.Box(box, "");
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(14 * s) };
             GUI.Label(new Rect(box.x + 10 * s, box.y + 4 * s, width, rowH),
-                $"SPECIALS SHOP   Points: {session.Profile.fightPoints}   (bring 2, then press R, or C to change fighters)", new GUIStyle(label) { fontStyle = FontStyle.Bold });
+                $"SPECIALS SHOP   Points: {session.Profile.fightPoints}   (bring 2{(touch.Active ? "" : ", then press R, or C to change fighters")})", new GUIStyle(label) { fontStyle = FontStyle.Bold });
             GUI.enabled = !session.Busy;
             for (int i = 0; i < list.Count; i++)
             {

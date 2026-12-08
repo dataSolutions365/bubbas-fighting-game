@@ -281,7 +281,7 @@ namespace Bubba.Gorilla
                 if (near == null) continue;
                 f.held = near;
                 near.Hold(f);
-                if (f == player) say($"Got a {(near.heavy ? "trash can" : ItemName)}! Press E to throw it.");
+                if (f == player) say($"Got a {(near.heavy ? "trash can" : ItemName)}! {(Application.isMobilePlatform ? "Tap ITEM" : "Press E")} to throw it.");
             }
         }
 

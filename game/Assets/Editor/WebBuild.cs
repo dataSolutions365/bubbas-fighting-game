@@ -1,0 +1,100 @@
+using System.IO;
+using System.IO.Compression;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEngine;
+
+/// Bubba > Build Web Game: makes a version that plays in a browser, plus a zip
+/// to upload to itch.io. Both go in game/Builds.
+public static class WebBuild
+{
+    private const string Keep = "Assets/Resources/KeepShaders";
+
+    [MenuItem("Bubba/Build Web Game")]
+    public static void Build()
+    {
+        KeepShaders();
+        string name = PlayerSettings.productName;
+        bool strip = PlayerSettings.stripEngineCode;
+        var level = PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL);
+        try
+        {
+            PlayerSettings.productName = "Bubba's Fighting Game";
+            PlayerSettings.defaultWebScreenWidth = 1280;
+            PlayerSettings.defaultWebScreenHeight = 720;
+            PlayerSettings.stripEngineCode = false; // arenas are built from shapes in code
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Minimal);
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true; // works on any web host
+            const string dir = "Builds/Web", zip = "Builds/bubbas-fighting-game-web.zip";
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            var report = BuildPipeline.BuildPlayer(new[] { "Assets/Scenes/GorillaArena.unity" }, dir, BuildTarget.WebGL, BuildOptions.None);
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            {
+                Debug.LogError("Web build failed. See the messages above.");
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                return;
+            }
+            FixPage(dir + "/index.html");
+            if (File.Exists(zip)) File.Delete(zip);
+            ZipFile.CreateFromDirectory(dir, zip);
+            Debug.Log("Web game ready: " + Path.GetFullPath(zip));
+            if (!Application.isBatchMode) EditorUtility.RevealInFinder(zip);
+        }
+        finally
+        {
+            PlayerSettings.productName = name;
+            PlayerSettings.stripEngineCode = strip;
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, level);
+        }
+    }
+
+    /// Fill the browser window, and keep phones from drawing more dots than they can handle.
+    private static void FixPage(string page)
+    {
+        string html = File.ReadAllText(page);
+        html = Swap(html, "// config.devicePixelRatio = 1;", "config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);");
+        html = Swap(html, "fullscreenContainer.style.width = \"1280px\";", "fullscreenContainer.style.width = \"100vw\"; document.body.style.overflow = \"hidden\";");
+        html = Swap(html, "fullscreenContainer.style.height = \"720px\";", "fullscreenContainer.style.height = \"100vh\"; document.querySelector(\"#unity-footer\").style.display = \"none\";");
+        html = Swap(html, "let canvas = document.querySelector(\"#unity-canvas\");", "let canvas = document.querySelector(\"#unity-canvas\"); canvas.style.outline = \"none\";");
+        File.WriteAllText(page, html);
+    }
+
+    private static string Swap(string html, string from, string to)
+    {
+        if (!html.Contains(from)) Debug.LogWarning("Web page has changed, could not find: " + from);
+        return html.Replace(from, to);
+    }
+
+    /// The fighters and arenas make their materials in code. A build leaves out any
+    /// shader it can't see being used, so these materials show it the ones we need.
+    private static void KeepShaders()
+    {
+        Directory.CreateDirectory(Keep);
+        AssetDatabase.Refresh();
+        Save("Plain", "Standard");
+        Save("Bumpy", "Standard", "_NORMALMAP");
+        Save("Glowing", "Standard", "_EMISSION");
+        Save("BumpyGlowing", "Standard", "_NORMALMAP", "_EMISSION");
+        Save("Sparks", "Legacy Shaders/Particles/Additive");
+        Save("Sprites", "Sprites/Default");
+        // Fog is switched on in code too.
+        var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
+        settings.FindProperty("m_FogStripping").intValue = 1;
+        settings.FindProperty("m_FogKeepLinear").boolValue = true;
+        settings.FindProperty("m_FogKeepExp").boolValue = true;
+        settings.FindProperty("m_FogKeepExp2").boolValue = true;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void Save(string file, string shader, params string[] keywords)
+    {
+        string path = Keep + "/" + file + ".mat";
+        if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+        var m = new Material(Shader.Find(shader));
+        foreach (var k in keywords) m.EnableKeyword(k);
+        if (m.IsKeywordEnabled("_EMISSION")) { m.SetColor("_EmissionColor", Color.white); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; }
+        AssetDatabase.CreateAsset(m, path);
+    }
+}

@@ -138,6 +138,10 @@ Hyper3D's moves don't match their usual names, so the game uses them like this:
 The game turns the model to face the way its toes point. If it still faces the
 wrong way, select **Gorilla Arena** and set **Model Yaw** to 180.
 
+### Play it in a browser or on a phone
+
+In Unity, choose **Bubba > Build Web Game**. It makes `game/Builds/bubbas-fighting-game-web.zip`, ready to upload to a host such as itch.io. Phones get a joystick and buttons by themselves. Add `?touch` to the web address to see them on a computer.
+
 ## 1. Open the game in Unity
 
 1. Install [Unity Hub](https://unity.com/download), then install **Unity 6 LTS** with **Android Build Support** (add **iOS Build Support** if you're on a Mac).
