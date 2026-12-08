@@ -37,6 +37,8 @@ namespace Bubba.Gorilla
             public float walkSpeed = 1.3f;
             [Tooltip("Carries the hammer (the model file has one in its right hand).")]
             public bool hasHammer = true;
+            [Tooltip("How hard it hits. 1 = the numbers in Moves.")]
+            public float power = 1f;
             [Tooltip("Its own special on Q.")]
             public GorillaFighter.Signature signature = GorillaFighter.Signature.SkyPound;
             [TextArea] public string blurb = "";
@@ -46,10 +48,10 @@ namespace Bubba.Gorilla
         public FighterDef[] roster =
         {
             new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.25f, legLength = 1.18f,
-                             maxHealth = 130f, walkSpeed = 1.15f, hasHammer = true, signature = GorillaFighter.Signature.SkyPound,
+                             maxHealth = 130f, walkSpeed = 1.15f, hasHammer = true, power = 1.5f, signature = GorillaFighter.Signature.SkyPound,
                              blurb = "The boss. Huge, tough and carries a war hammer. Slower, but every hit hurts." },
             new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.75f, legLength = 1f,
-                             maxHealth = 100f, walkSpeed = 1.6f, hasHammer = false, signature = GorillaFighter.Signature.DizzyDash,
+                             maxHealth = 100f, walkSpeed = 1.6f, hasHammer = false, power = 0.9f, signature = GorillaFighter.Signature.DizzyDash,
                              blurb = "Small and quick. Fights with boxing gloves and kicks, and jumps and flips over bigger fighters." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
@@ -159,6 +161,7 @@ namespace Bubba.Gorilla
                 };
                 f.WeaponDropped += OnWeaponDropped;
                 f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.15f; };
+                f.GuardBroke += victim => Popup(victim == player ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
                 f.UsedSpecial += (who, name) =>
                 {
@@ -316,6 +319,7 @@ namespace Bubba.Gorilla
             f.scale = scale;
             f.pose = pose;
             f.height = def.height;
+            f.power = def.power;
             f.MeasureReach(model, clips);
             var anim = root.AddComponent<GorillaAnimator>();
             anim.Init(animator, clips);
@@ -370,8 +374,8 @@ namespace Bubba.Gorilla
                 m.runSpeed = 2.1f; // speedy: legs spin fast and it covers ground about twice as fast as the gorilla
                 m.runWhenFartherThan = 2.5f;
                 // Speedy: fast punches and kicks that chain into each other.
-                foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2 }) p.speed *= 1.25f;
-                foreach (var p in new[] { m.power, m.uppercut, m.lowKick, m.sweep, m.knee, m.kick1, m.kick2, m.kick3 }) p.speed *= 1.15f;
+                foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2 }) p.speed *= 1.4f;
+                foreach (var p in new[] { m.power, m.uppercut, m.lowKick, m.sweep, m.knee, m.kick1, m.kick2, m.kick3 }) p.speed *= 1.3f;
                 // Short arms: it darts in further to land a punch.
                 foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2, m.power, m.uppercut, m.lowKick, m.sweep, m.kick1, m.kick2, m.kick3 }) p.stepIn = 1.1f;
                 // Space is a flying knee.
@@ -381,6 +385,8 @@ namespace Bubba.Gorilla
             }
             else
             {
+                // Heavy: its strikes take longer to throw.
+                foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2, m.power, m.uppercut, m.lowKick, m.sweep, m.knee, m.kick1, m.kick2, m.kick3, m.swing, m.swing2 }) p.speed *= 0.88f;
                 // Too heavy for flips: the gorilla's big kick is a drop kick.
                 m.flipKick.clip = "DropKick"; m.flipKick.speed = 1.3f; m.flipKick.travel = 0.9f; m.flipKick.solid = true; m.flipKick.hitAt = 0.46f; m.flipKick.airFrom = 0.28f; m.flipKick.airTo = 0.5f; m.flipKick.endAt = 0.97f;
             }
@@ -702,7 +708,7 @@ namespace Bubba.Gorilla
                 var def = roster[side == 0 ? playerPick : rivalPick];
                 GUI.Label(new Rect(x, y + 6 * s, colW, 90 * s), def.blurb, label);
                 GUI.Label(new Rect(x, y + 96 * s, colW, 30 * s),
-                    $"Health {def.maxHealth:0}   Speed {def.walkSpeed:0.0}   {(def.hasHammer ? "War hammer" : "Fists and feet")}", label);
+                    $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {(def.hasHammer ? "War hammer" : "Fists and feet")}", label);
             }
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
@@ -729,6 +735,9 @@ namespace Bubba.Gorilla
             var right = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
             GUI.Label(new Rect(w - 320 * s, 48 * s, 300 * s, 30 * s), rival.displayName + "  CPU", right);
 
+            // Guard: shown in blue above the special meter once it has been worn down.
+            GuardBar(new Rect(20 * s, 68 * s, w * 0.25f, 6 * s), player, false);
+            GuardBar(new Rect(w - 20 * s - w * 0.25f, 68 * s, w * 0.25f, 6 * s), rival, true);
             // Special meters under the names.
             Meter(new Rect(20 * s, 76 * s, w * 0.25f, 14 * s), player, false);
             Meter(new Rect(w - 20 * s - w * 0.25f, 76 * s, w * 0.25f, 14 * s), rival, true);
@@ -795,6 +804,17 @@ namespace Bubba.Gorilla
             }
             GUI.enabled = true;
             GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), session.Status, label);
+        }
+
+        private static void GuardBar(Rect r, GorillaFighter f, bool fromRight)
+        {
+            if (f.Guard > 99f) return;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = f.GuardBroken ? new Color(0.9f, 0.2f, 0.15f) : new Color(0.35f, 0.65f, 1f);
+            float fw = r.width * f.Guard / 100f;
+            GUI.DrawTexture(new Rect(fromRight ? r.xMax - fw : r.x, r.y, fw, r.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
         }
 
         private static void Meter(Rect r, GorillaFighter f, bool fromRight)

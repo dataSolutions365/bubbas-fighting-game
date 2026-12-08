@@ -17,6 +17,7 @@ namespace Bubba.Gorilla
         private float circleUntil;
         private float circleSign = 1f;
         private bool comboPending;
+        private bool sawSpecial;
         private bool comboKick;
         private GorillaMove pressedFor;
         private int ending;
@@ -49,6 +50,13 @@ namespace Bubba.Gorilla
             if (me.Current == null) { comboPending = false; pressedFor = null; }
 
             // Put the guard up against an incoming attack (sometimes).
+            // It sees specials coming about half the time.
+            if (foe != null && foe.InSpecial != sawSpecial)
+            {
+                sawSpecial = foe.InSpecial;
+                if (sawSpecial && !me.GuardBroken && Random.value < 0.5f) blockUntil = Time.time + 2.2f;
+                else if (!sawSpecial) blockUntil = Mathf.Min(blockUntil, Time.time + 0.1f);
+            }
             if (foe != null && foe.IsAttacking && dist < 2.5f && Time.time >= blockUntil && Random.value < blockChance * Time.deltaTime * 8f)
                 blockUntil = Time.time + Random.Range(0.4f, 0.9f);
             if (Time.time < blockUntil)
@@ -80,7 +88,7 @@ namespace Bubba.Gorilla
             if (Time.time >= nextThink)
             {
                 nextThink = Time.time + thinkEvery * Random.Range(0.6f, 1.5f);
-                if (me.SpecialReady && dist < 3f)
+                if (me.SpecialReady && dist < 3f && (foe == null || (!foe.InSpecial && !foe.IsDizzy && !foe.IsDown)))
                 {
                     float roll = Random.value;
                     if (roll < 0.5f && me.signature != GorillaFighter.Signature.None) cmd.signature = true;
