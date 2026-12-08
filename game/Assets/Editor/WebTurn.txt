@@ -1,0 +1,28 @@
+
+      // Added by WebBuild.cs. A phone held upright (or with its rotation locked) gets the
+      // game turned sideways on the page, and touches are turned to match.
+      (function () {
+        var phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        if (!phone) return;
+        var box = document.querySelector("#unity-container"), turned = false, w = 0, h = 0;
+        function fit() {
+          if (w === window.innerWidth && h === window.innerHeight) return;
+          w = window.innerWidth; h = window.innerHeight; turned = h > w;
+          var s = box.style;
+          s.position = "fixed"; s.left = s.top = "0"; s.transformOrigin = "0 0";
+          s.width = (turned ? h : w) + "px"; s.height = (turned ? w : h) + "px";
+          s.transform = turned ? "translateX(" + w + "px) rotate(90deg)" : "none";
+          fullscreenContainer.style.width = fullscreenContainer.style.height = "100%";
+        }
+        var realRect = canvas.getBoundingClientRect.bind(canvas);
+        canvas.getBoundingClientRect = function () { return turned ? new DOMRect(0, 0, h, w) : realRect(); };
+        [window.Touch, window.MouseEvent].forEach(function (type) {
+          if (!type) return;
+          var x = Object.getOwnPropertyDescriptor(type.prototype, "clientX").get, y = Object.getOwnPropertyDescriptor(type.prototype, "clientY").get;
+          Object.defineProperty(type.prototype, "clientX", { configurable: true, get: function () { return turned ? y.call(this) : x.call(this); } });
+          Object.defineProperty(type.prototype, "clientY", { configurable: true, get: function () { return turned ? w - x.call(this) : y.call(this); } });
+        });
+        window.addEventListener("resize", function () { fit(); });
+        setInterval(fit, 400);
+        setTimeout(fit, 0);
+      })();

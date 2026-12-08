@@ -57,6 +57,8 @@ public static class WebBuild
         html = Swap(html, "fullscreenContainer.style.width = \"1280px\";", "fullscreenContainer.style.width = \"100vw\"; document.body.style.overflow = \"hidden\";");
         html = Swap(html, "fullscreenContainer.style.height = \"720px\";", "fullscreenContainer.style.height = \"100vh\"; document.querySelector(\"#unity-footer\").style.display = \"none\";");
         html = Swap(html, "let canvas = document.querySelector(\"#unity-canvas\");", "let canvas = document.querySelector(\"#unity-canvas\"); canvas.style.outline = \"none\";");
+        const string full = "let fullscreenContainer = document.querySelector(\"#unity-fullscreen-container\");";
+        html = Swap(html, full, full + File.ReadAllText("Assets/Editor/WebTurn.txt"));
         File.WriteAllText(page, html);
     }
 
