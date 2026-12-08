@@ -20,7 +20,9 @@ export const ECONOMY = {
   // Points every new player starts with, enough for one cheap ability.
   startingPoints: 100,
   // Abilities every new player owns from the start.
-  starterAbilities: ["roar", "pounce"],
+  starterAbilities: ["roar", "pounce", "arena-smash", "punch-flurry", "speed-kick"],
+  // The ones equipped at first, at most maxEquipped.
+  starterLoadout: ["roar", "pounce"],
 } as const;
 
 export class EconomyError extends Error {

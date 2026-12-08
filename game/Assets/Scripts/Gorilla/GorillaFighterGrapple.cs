@@ -111,7 +111,7 @@ namespace Bubba.Gorilla
         /// Takes health and tells the arena to show and play the hit.
         private void GrabHurt(GorillaFighter victim, float amount, string text, Vector3 at, bool slam)
         {
-            float dealt = amount * powerMul * power * victim.damageTakenMul;
+            float dealt = amount * Strength * power * victim.damageTakenMul;
             victim.Health = Mathf.Max(0f, victim.Health - dealt);
             AddSpecial(amount * moves.specialPerDamageDealt);
             victim.AddSpecial(dealt * moves.specialPerDamageTaken);
@@ -147,7 +147,7 @@ namespace Bubba.Gorilla
                 return true;
             }
             anim.Paused = InHitstop;
-            if (InHitstop) { grabAt += Time.deltaTime; return true; }
+            if (InHitstop) { grabAt += Dt; return true; }
             float t = Time.time - grabAt;
             switch (grab)
             {
@@ -158,8 +158,8 @@ namespace Bubba.Gorilla
                 case Grab.Takedown: TakingDown(t); break;
                 case Grab.Choke: Choking(t); break;
                 case Grab.Rise:
-                    if (body != null) body.localPosition = Vector3.MoveTowards(body.localPosition, Vector3.zero, 1.2f * Time.deltaTime);
-                    transform.position = ClampToArena(transform.position - grabDir * 1.7f * Time.deltaTime);
+                    if (body != null) body.localPosition = Vector3.MoveTowards(body.localPosition, Vector3.zero, 1.2f * Dt);
+                    transform.position = ClampToArena(transform.position - grabDir * 1.7f * Dt);
                     if (t < 0.85f) break;
                     EndGrab();
                     break;
@@ -170,7 +170,7 @@ namespace Bubba.Gorilla
         private void Reaching(float t)
         {
             TurnToward(FaceDir);
-            if (grabStep == 0 && t < 0.26f) Slide(Forward * Mathf.Min(3.2f * Time.deltaTime, Mathf.Max(0f, Distance - Gap)));
+            if (grabStep == 0 && t < 0.26f) Slide(Forward * Mathf.Min(3.2f * Dt, Mathf.Max(0f, Distance - Gap)));
             if (t >= 0.16f && t < 0.32f && Distance <= Gap + 0.3f && opponent.CanBeGrabbed && Vector3.Dot(Forward, ToOpponent) > 0.5f)
             {
                 opponent.DropWeapon();
@@ -340,7 +340,7 @@ namespace Bubba.Gorilla
                 if (k < 1f) return;
                 grabStep = 1;
                 if (pose != null) pose.grip = 0f;
-                v.Fly(flingDir, flingDamage * powerMul * power);
+                v.Fly(flingDir, flingDamage * Strength * power);
                 Grappled?.Invoke(this, "THROWN!", v.transform.position + Vector3.up, false);
             }
             if (t > letGo + 0.4f) EndGrab();
@@ -363,7 +363,7 @@ namespace Bubba.Gorilla
         private void FlungTick()
         {
             anim.Paused = InHitstop;
-            if (InHitstop) { flungAt += Time.deltaTime; return; }
+            if (InHitstop) { flungAt += Dt; return; }
             const float air = 0.82f, down = 1.3f;
             float t = Time.time - flungAt;
             bool hitSomething = false;
@@ -371,7 +371,7 @@ namespace Bubba.Gorilla
             {
                 knockVel = flungVel;
                 bool wasOut = IsKO;
-                Slide(flungVel * Time.deltaTime, true);
+                Slide(flungVel * Dt, true);
                 if (falling || onCar != null || (IsKO && !wasOut))
                 {
                     flung = false;
@@ -396,7 +396,7 @@ namespace Bubba.Gorilla
                 if (pose != null) pose.airborne = false;
                 opponent.GrabLanded(this, flungDamage);
             }
-            if (landed) flungVel *= Mathf.Exp(-9f * Time.deltaTime);
+            if (landed) flungVel *= Mathf.Exp(-9f * Dt);
             if (t < down) return;
             flung = false;
             grabSafeUntil = Time.time + 2f;

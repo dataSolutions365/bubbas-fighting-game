@@ -36,7 +36,7 @@ namespace Bubba.Gorilla
         public bool IsWorldRunning => sigActive && activeSig == Signature.WorldRun;
         public bool IsSlamming => sigActive && activeSig == Signature.FootSlam && wildPhase > 0;
         /// Can't be hit while pulling off an ultimate.
-        private bool Untouchable => IsGrappling || (sigActive && (activeSig == Signature.WorldRun || IsSlamming));
+        private bool Untouchable => IsGrappling || (sigActive && (activeSig == Signature.WorldRun || (IsWild(activeSig) && wildPhase > 0)));
 
         /// where, how many hits so far
         public event Action<Vector3, int> WildHit;
@@ -84,6 +84,7 @@ namespace Bubba.Gorilla
             OnGlobe = falling = false;
             onCar = null;
             wildPhase = 0;
+            Uncurl();
             iceVel = Vector3.zero;
             if (flames != null) Destroy(flames.gameObject);
             if (pose != null) { pose.free = false; pose.grip = 0f; }
@@ -102,9 +103,9 @@ namespace Bubba.Gorilla
             {
                 if (transform.position.y > -38f)
                 {
-                    fallVel.y -= 13f * Time.deltaTime;
-                    transform.position += fallVel * Time.deltaTime;
-                    if (body != null) body.Rotate(90f * Time.deltaTime, 0f, 0f, Space.Self);
+                    fallVel.y -= 13f * Dt;
+                    transform.position += fallVel * Dt;
+                    if (body != null) body.Rotate(90f * Dt, 0f, 0f, Space.Self);
                 }
                 return true;
             }
@@ -118,6 +119,8 @@ namespace Bubba.Gorilla
         private void GetHeld(GorillaFighter by, bool lifted)
         {
             heldBy = by;
+            slowUntil = popSpeed = 0f;
+            Streak = 0;
             StopJump();
             turnLockUntil = 0f;
             if (body != null) body.localPosition = Vector3.zero;
@@ -143,12 +146,17 @@ namespace Bubba.Gorilla
 
         private void StartWild()
         {
-            wildPhase = wildCount = 0;
+            wildPhase = wildCount = ballPasses = 0;
             wildAt = 0f;
-            if (activeSig == Signature.FootSlam)
+            if (activeSig == Signature.SpikyBall)
+            {
+                Begin(new GorillaMove("Roll", 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
+                anim.Play(Current.clip, false, 1.6f);
+            }
+            else if (activeSig != Signature.WorldRun)
             {
                 Begin(new GorillaMove(anim.Has(moves.runClip) ? moves.runClip : moves.walkClip, 1f));
-                anim.Play(Current.clip, true, 1.8f);
+                anim.Play(Current.clip, true, tough ? 1.8f : 3f);
             }
             else
             {
@@ -169,6 +177,7 @@ namespace Bubba.Gorilla
             OnGlobe = false;
             sigActive = false;
             wildPhase = 0;
+            Uncurl();
             if (pose != null) { pose.free = false; pose.grip = 0f; }
             if (body != null) { body.localPosition = Vector3.zero; body.rotation = Quaternion.LookRotation(ToOpponent); }
             Current = null;
@@ -180,13 +189,16 @@ namespace Bubba.Gorilla
         {
             if (opponent == null || opponent.IsKO && opponent.heldBy != this) { EndWild(); return; }
             if (activeSig == Signature.FootSlam) RunFootSlam();
-            else RunWorld();
+            else if (activeSig == Signature.WorldRun) RunWorld();
+            else if (activeSig == Signature.Flurry) RunFlurry();
+            else if (activeSig == Signature.SpikyBall) RunBall();
+            else RunArenaHit();
         }
 
         private void WildDamage(float amount, Vector3 at)
         {
             wildCount++;
-            opponent.Health = Mathf.Max(1f, opponent.Health - amount * powerMul * power * opponent.damageTakenMul); // the finisher does the knocking out
+            if (!opponent.IsKO) opponent.Health = Mathf.Max(1f, opponent.Health - amount * Strength * power * opponent.damageTakenMul); // the finisher does the knocking out
             WildHit?.Invoke(at, wildCount);
         }
 
@@ -197,10 +209,10 @@ namespace Bubba.Gorilla
             float t = moveElapsed;
             if (wildPhase == 0)
             {
-                // Charge in and grab.
+                // Charge in and grab: standing, lying down or out of the air.
                 TurnToward(ToOpponent);
-                Slide(ToOpponent * Mathf.Min(7f * Time.deltaTime, Mathf.Max(0f, Distance - Gap)));
-                if (Distance <= Gap + 0.2f && !opponent.IsDown && !opponent.IsAirborne)
+                Slide(ToOpponent * Mathf.Min(9f * Dt, Mathf.Max(0f, Distance - Gap)));
+                if (Distance <= Gap + 0.25f && !opponent.Helpless)
                 {
                     if (opponent.IsBlocking && opponent.Current == null)
                     {
@@ -225,7 +237,7 @@ namespace Bubba.Gorilla
                     wildPhase = 1;
                     wildAt = t;
                 }
-                else if (t > 1.4f) EndWild();
+                else if (t > 2.2f) Missed();
                 return;
             }
 
@@ -257,10 +269,10 @@ namespace Bubba.Gorilla
                     victim.transform.position = ClampToArena(transform.position + toss * (Gap + 0.2f));
                     EndWild();
                     var car = victim.nearestCar?.Invoke(transform.position);
-                    if (car != null) victim.ThrowOnto(car, 6f * powerMul * power);
+                    if (car != null) victim.ThrowOnto(car, 6f * Strength * power);
                     else
                     {
-                        victim.TakeHit(4f * powerMul * power, true, 1f, transform.position, special: true);
+                        victim.TakeHit(4f * Strength * power, true, 1f, transform.position, special: true);
                         victim.Knockback(toss, 8f);
                     }
                     Hitstop(0.1f);
@@ -286,7 +298,7 @@ namespace Bubba.Gorilla
             float t = moveElapsed;
             if (t < leave)
             {
-                transform.position += wildDir * 45f * Time.deltaTime;
+                transform.position += wildDir * 45f * Dt;
                 return;
             }
             if (t < back)
@@ -313,7 +325,7 @@ namespace Bubba.Gorilla
             if (wildPhase == 1)
             {
                 // Back home at full speed.
-                transform.position = Vector3.MoveTowards(transform.position, opponent.transform.position, Mathf.Min(38f * Time.deltaTime, Mathf.Max(0f, Distance - Gap)));
+                transform.position = Vector3.MoveTowards(transform.position, opponent.transform.position, Mathf.Min(38f * Dt, Mathf.Max(0f, Distance - Gap)));
                 FaceOpponentNow();
                 if (Distance > Gap + 0.15f) return;
                 if (opponent.IsBlocking && opponent.Current == null)
@@ -356,7 +368,7 @@ namespace Bubba.Gorilla
                     Vector3 off = wildSpot - opponent.transform.position; off.y = 0f;
                     wildSpot = opponent.transform.position + off.normalized * (Gap + 0.1f);
                 }
-                transform.position = Vector3.MoveTowards(transform.position, wildSpot, 24f * Time.deltaTime);
+                transform.position = Vector3.MoveTowards(transform.position, wildSpot, 24f * Dt);
                 FaceOpponentNow();
                 return;
             }
@@ -366,7 +378,7 @@ namespace Bubba.Gorilla
             if (p >= 0.3f && opponent.heldBy == this)
             {
                 opponent.LetGo();
-                opponent.TakeHit(9f * powerMul * power, true, 0.5f, transform.position, special: true);
+                opponent.TakeHit(9f * Strength * power, true, 0.5f, transform.position, special: true);
                 opponent.Knockback(ToOpponent, 6f);
                 Hitstop(0.14f);
                 opponent.Hitstop(0.14f);
@@ -379,7 +391,7 @@ namespace Bubba.Gorilla
         /// Knocked hard into something at the edge of the street.
         private bool Crashes(Vector3 p)
         {
-            if (propAt == null || onCar != null || knockVel.magnitude < 1.3f || Time.time < smashedAt + 1f) return false;
+            if (propAt == null || onCar != null || knockVel.magnitude < 1.3f * (opponent != null ? opponent.impact : 1f) || Time.time < smashedAt + 1f) return false;
             if (Mathf.Abs(p.x) < arenaHalfWidth && Mathf.Abs(p.z) < arenaHalfWidth) return false;
             var prop = propAt(p, Radius);
             if (prop == null) return false;
@@ -465,14 +477,14 @@ namespace Bubba.Gorilla
         private void IceSlide()
         {
             if (!slippery) return;
-            if (iceVel.sqrMagnitude > 0.0004f) Slide(iceVel * Time.deltaTime);
-            iceVel *= Mathf.Exp(-0.9f * Time.deltaTime);
+            if (iceVel.sqrMagnitude > 0.0004f) Slide(iceVel * Dt);
+            iceVel *= Mathf.Exp(-0.9f * Dt);
         }
 
         /// True if a hard hit has just carried this fighter over the edge of the cliff.
         private bool GoesOver(Vector3 p)
         {
-            if (!ledge || falling || knockVel.magnitude < 1.9f) return false;
+            if (!ledge || falling || knockVel.magnitude < 1.9f * (opponent != null ? opponent.impact : 1f)) return false;
             if (Mathf.Abs(p.x) <= arenaHalfWidth + 0.1f && Mathf.Abs(p.z) <= arenaHalfWidth + 0.1f) return false;
             falling = true;
             fallVel = knockVel.normalized * 3.2f + Vector3.up * 1.5f;

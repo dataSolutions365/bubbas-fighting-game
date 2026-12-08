@@ -43,7 +43,7 @@ namespace Bubba.Gorilla
             last = transform.position;
             bool jump = step > 8f; // moved to another scene: don't draw a line across the world
             if (me == null) me = GetComponent<GorillaFighter>();
-            bool fast = speed > fromSpeed && !jump && (me == null || (me.heldBy == null && !me.IsDown)); // its own speed, not being thrown
+            bool fast = speed > (me != null && me.IsSpeedy ? 1.2f : fromSpeed) && !jump && (me == null || (me.heldBy == null && !me.IsDown)); // its own speed, not being thrown
             foreach (var l in lines)
             {
                 if (jump) l.Clear();

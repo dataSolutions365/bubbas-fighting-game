@@ -69,6 +69,13 @@ namespace Bubba.Backend
             return "Loadout saved.";
         });
 
+        public Task Equip(List<string> abilityIds) => Run(async () =>
+        {
+            await Backend.EquipAbilitiesAsync(abilityIds);
+            Profile.equippedAbilities = abilityIds.ToList();
+            return "Loadout saved.";
+        });
+
         public Task SelectFighter(string fighterId) => Run(async () =>
         {
             await Backend.SetSelectedFighterAsync(fighterId);

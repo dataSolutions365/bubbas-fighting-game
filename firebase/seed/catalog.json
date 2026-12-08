@@ -66,6 +66,36 @@
       "cost": 150, "tier": 2, "fighterId": "gorilla", "premiumOnly": false,
       "cooldownSec": 18, "damage": 0, "version": 1, "enabled": true
     },
+    "arena-smash": {
+      "name": "Arena Smash",
+      "description": "Gorilla only. A punch into another arena!",
+      "cost": 50, "tier": 1, "fighterId": "gorilla", "premiumOnly": false,
+      "cooldownSec": 15, "damage": 80, "version": 1, "enabled": true
+    },
+    "punch-flurry": {
+      "name": "Punch Flurry",
+      "description": "Hedgehog only. Twelve punches in one second.",
+      "cost": 50, "tier": 1, "fighterId": "hedgehog", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 105, "version": 1, "enabled": true
+    },
+    "speed-kick": {
+      "name": "Speed Kick",
+      "description": "Hedgehog only. A kick into another arena!",
+      "cost": 50, "tier": 1, "fighterId": "hedgehog", "premiumOnly": false,
+      "cooldownSec": 15, "damage": 80, "version": 1, "enabled": true
+    },
+    "spiky-ball": {
+      "name": "Spiky Ball",
+      "description": "Hedgehog only. Curl up and roll through them.",
+      "cost": 80, "tier": 1, "fighterId": "hedgehog", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 100, "version": 1, "enabled": true
+    },
+    "quill-burst": {
+      "name": "Quill Burst",
+      "description": "Hedgehog only. Spikes blast them away.",
+      "cost": 120, "tier": 2, "fighterId": "hedgehog", "premiumOnly": false,
+      "cooldownSec": 14, "damage": 60, "version": 1, "enabled": true
+    },
     "frenzy": {
       "name": "Frenzy",
       "description": "Premium. Attacks are 40% faster for 5 seconds.",

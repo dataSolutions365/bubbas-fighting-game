@@ -72,7 +72,7 @@ namespace Bubba.Gorilla
                 {
                     // No room in the corner: they get pushed out of the way.
                     var o = opponent.transform.position;
-                    o.x = Mathf.MoveTowards(o.x, jumpSide * (arenaHalfWidth - Gap - 0.1f), 6f * Time.deltaTime);
+                    o.x = Mathf.MoveTowards(o.x, jumpSide * (arenaHalfWidth - Gap - 0.1f), 6f * Dt);
                     opponent.transform.position = o;
                 }
                 jumpTo = behind;
@@ -102,7 +102,8 @@ namespace Bubba.Gorilla
             if (Distance > Gap + 0.55f * Mathf.Max(1f, scale) || high > opponent.height * 0.8f || Vector3.Dot(Forward, ToOpponent) < 0.2f) return;
             airDone = true;
             bool big = airHeavy || opponent.jumping;
-            float dealt = opponent.TakeHit((airHeavy ? 12f : 8f) * powerMul * power, big, airHeavy ? 0.35f : 0.1f, transform.position, true, (airHeavy ? 12f : 8f) * power);
+            float dealt = opponent.TakeHit((airHeavy ? 12f : 8f) * Strength * power, big, airHeavy ? 0.35f : 0.1f, transform.position, true, (airHeavy ? 12f : 8f) * power);
+            if (dealt > 0f && !opponent.lastBlocked) LandedHit();
             AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt);
             Hitstop(0.07f);
             opponent.Hitstop(0.07f);
@@ -122,18 +123,26 @@ namespace Bubba.Gorilla
         private void KeepOnLine()
         {
             if (!flat) return;
-            if (!jumping && !sigActive && body != null && body.localPosition.y > 0f)
-                body.localPosition = Vector3.up * Mathf.Max(0f, body.localPosition.y - 7f * Time.deltaTime);
+            if (popSpeed != 0f && body != null)
+            {
+                // Knocked into the air.
+                popSpeed -= 13f * Dt;
+                float y = body.localPosition.y + popSpeed * Dt;
+                body.localPosition = Vector3.up * Mathf.Max(0f, y);
+                if (y <= 0f) popSpeed = 0f;
+            }
+            else if (!jumping && !sigActive && body != null && body.localPosition.y > 0f)
+                body.localPosition = Vector3.up * Mathf.Max(0f, body.localPosition.y - 7f * Dt);
             if (!OnLine) return;
             var p = transform.position;
-            p.z = Mathf.MoveTowards(p.z, 0f, (IsDown ? 1.2f : 3.5f) * Time.deltaTime);
+            p.z = Mathf.MoveTowards(p.z, 0f, (IsDown ? 1.2f : 3.5f) * Dt);
             if (opponent != null && !jumping && !opponent.jumping && !opponent.Helpless && !opponent.IsGrappling && !IsKO && !opponent.IsKO)
             {
                 float dx = p.x - opponent.transform.position.x, gap = Gap - 0.02f;
                 if (Mathf.Abs(dx) < gap)
                 {
                     float side = Mathf.Abs(dx) > 0.02f ? Mathf.Sign(dx) : -Mathf.Sign(Forward.x);
-                    p.x += side * Mathf.Min(5f * Time.deltaTime, gap - Mathf.Abs(dx));
+                    p.x += side * Mathf.Min(5f * Dt, gap - Mathf.Abs(dx));
                 }
             }
             p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
@@ -162,7 +171,7 @@ namespace Bubba.Gorilla
         {
             if (!flat || pose == null || pose.model == null) return;
             bool stand = Current == null && !Helpless && grab == Grab.None && !IsKO && Time.time >= stunnedUntil;
-            shown = Mathf.MoveTowards(shown, stand ? showFront * Mathf.Clamp(Forward.x * 1.5f, -1f, 1f) : 0f, 220f * Time.deltaTime);
+            shown = Mathf.MoveTowards(shown, stand ? showFront * Mathf.Clamp(Forward.x * 1.5f, -1f, 1f) : 0f, 220f * Dt);
             pose.model.localRotation = Quaternion.Euler(0f, shown, 0f) * modelTurn;
         }
     }

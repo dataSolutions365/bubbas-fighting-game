@@ -26,7 +26,7 @@ to those fields directly.
 
 | Function | What it does |
 | --- | --- |
-| `ensurePlayer` | Creates the profile on first launch: 100 points plus the Roar and Pounce abilities. |
+| `ensurePlayer` | Creates the profile on first launch: 100 points plus the starter abilities. |
 | `startMatch` | Opens a match record with a server timestamp. |
 | `endMatch` | Pays points once per match: 100 for a win, 50 for a draw, 25 for a loss. Matches under 20 seconds or over 30 minutes earn nothing, and free players can earn at most 1,000 points per day. |
 | `purchaseAbility` | Takes the price from the catalog (never from the app), checks the balance and buys the ability in one transaction. |
@@ -85,7 +85,7 @@ Combos to try: J J U, J J K, J U, F+J F+J U, K K K, F+K F+K.
 
 **Choose your fighter.** The game starts on a select screen: pick yourself (A/D or click)
 and the CPU rival (W/S), then press Enter. The Armored Gorilla is a 2.5 m boss with longer
-legs, 130 health and the hammer; the Hedgehog is small and quick and fights with gloves
+legs, 135 health and the hammer; the Hedgehog is small and quick and fights with gloves
 and kicks. Press C during a fight to go back to the select screen. Fighters are listed
 under **Roster** on the Gorilla Arena object.
 
@@ -99,9 +99,25 @@ reactions, knockdown, roar, flex, dying and taunts. Big hits knock the other gor
 down, and it gets back up.
 
 **Special meter.** The gold bar under your health fills when you land hits (and a
-little when you get hit). When it flashes, press 1 or 2 to use one of your two
-equipped specials: Roar blows the other gorilla back and dazes it, Pounce and Charge are big lunges that always knock
-the hammer away, Thick Hide halves damage, Chest Beat hits harder, Frenzy is faster.
+little when you get hit). When it flashes, press G, Q, 1 or 2. Each fighter has its own specials:
+
+| | Gorilla | Hedgehog |
+| --- | --- | --- |
+| G | Rag Doll Slam | Around the World |
+| Q | Sky Pound | Dizzy Dash |
+| 1 and 2 | Roar, Arena Smash | Punch Flurry, Speed Kick |
+| In the shop | Charge, Thick Hide, Chest Beat | Spiky Ball, Quill Burst, Frenzy (premium) |
+
+Arena Smash and Speed Kick knock the other fighter into another arena, where the fight goes on.
+A rematch goes back to the arena you picked.
+
+**Boss gorilla.** Small hits don't stop his attacks, and normal hits don't stop his specials.
+His power punch always sends the other fighter flying. Getting hit and landing hits fill
+his red RAGE bar; when it's full he hits harder for 8 seconds.
+
+**Quick hedgehog.** 3 clean hits in a row give a speed boost, and 6 put the other fighter in
+slow motion for 2 seconds. A small hit back takes two off the count, a big one all of them.
+These numbers are in `GorillaFighterBoost.cs`.
 
 **Points and the shop.** Winning earns points (100 for a win, 25 for a loss, fights
 under 20 seconds earn nothing). After each fight a shop appears: buy specials with

@@ -23,6 +23,8 @@ namespace Bubba.Gorilla
 
         public string CurrentClip { get; private set; }
         public float Speed { get; set; } = 1f;
+        /// Less than 1 in slow motion.
+        public float Rate { get; set; } = 1f;
         /// While true the pose holds still (used for the short freeze when a hit lands).
         public bool Paused { get; set; }
         /// 0 at the start of the current move, 1 at its end (keeps counting past 1 for loops).
@@ -94,7 +96,7 @@ namespace Bubba.Gorilla
         {
             if (!graph.IsValid() || !current.IsValid()) return;
             float len = Length(CurrentClip);
-            if (!Paused) time += Time.deltaTime * Speed;
+            if (!Paused) time += Time.deltaTime * Speed * Rate;
             if (loop && len > 0f) time = Mathf.Repeat(time, len);
             else time = Mathf.Clamp(time, 0f, len);
             fade = blendTime <= 0f ? 1f : Mathf.Min(1f, fade + Time.deltaTime / blendTime);

@@ -286,11 +286,12 @@ namespace Bubba.Gorilla
         private bool roarPending;
 
         // ----- Signature specials (Q) -----
-        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun }
+        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
-            : s == Signature.FootSlam ? "Rag Doll Slam" : s == Signature.WorldRun ? "Around the World" : "";
+            : s == Signature.FootSlam ? "Rag Doll Slam" : s == Signature.WorldRun ? "Around the World" : s == Signature.Flurry ? "Punch Flurry"
+            : s == Signature.SpikyBall ? "Spiky Ball" : s == Signature.ArenaSmash ? "Arena Smash" : s == Signature.SpeedKick ? "Speed Kick" : "";
         /// The gorilla landed a Sky Pound (for the shockwave).
         public event Action<GorillaFighter> Pounded;
         public bool IsDizzy => Time.time < stunnedUntil;
@@ -357,7 +358,7 @@ namespace Bubba.Gorilla
             sigActive = true;
             sigHit = false;
             sigStart = transform.position;
-            if (which == Signature.FootSlam || which == Signature.WorldRun) StartWild();
+            if (IsWild(which)) StartWild();
             else if (which == Signature.SkyPound)
             {
                 // A huge jump: up, over, and down on top of the other gorilla.
@@ -381,7 +382,7 @@ namespace Bubba.Gorilla
 
         private void RunSignature(float p)
         {
-            if (activeSig == Signature.FootSlam || activeSig == Signature.WorldRun)
+            if (IsWild(activeSig))
             {
                 RunWild();
                 return;
@@ -390,7 +391,7 @@ namespace Bubba.Gorilla
             {
                 const float up = 0.15f, down = 0.62f; // part of the move spent in the air
                 float k = Mathf.InverseLerp(up, down, p);
-                if (p < down && opponent != null) sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Time.deltaTime * 2f); // steer toward them
+                if (p < down && opponent != null) sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 4.5f); // steer toward them
                 Vector3 flat = Vector3.Lerp(sigStart, sigTarget - ToOpponent * 0.4f * scale, k);
                 transform.position = new Vector3(Mathf.Clamp(flat.x, -arenaHalfWidth, arenaHalfWidth), 0f, Mathf.Clamp(flat.z, -arenaHalfWidth, arenaHalfWidth));
                 float peak = 3.2f * scale; // metres above the floor at the top of the jump
@@ -403,7 +404,7 @@ namespace Bubba.Gorilla
                     Pounded?.Invoke(this);
                     if (opponent != null && !opponent.IsKO && Distance <= 2.6f * scale)
                     {
-                        float dealt = opponent.TakeHit(20f * powerMul * power, true, 1f, transform.position, special: true);
+                        float dealt = opponent.TakeHit(20f * Strength * power, true, 1f, transform.position, special: true);
                         AddSpecial(dealt * 1f);
                         Hitstop(0.18f);
                         opponent.Hitstop(0.18f);
@@ -414,7 +415,7 @@ namespace Bubba.Gorilla
             {
                 // Circle the opponent: seven laps, a green blur.
                 float lapSpeed = Mathf.PI * 2f * 7f / Mathf.Max(0.1f, moveDuration);
-                sigAngle += lapSpeed * Time.deltaTime;
+                sigAngle += lapSpeed * Dt;
                 float r = 1.5f * Mathf.Max(scale, opponent.scale);
                 Vector3 c = opponent.transform.position;
                 Vector3 pos = c + new Vector3(Mathf.Cos(sigAngle), 0f, Mathf.Sin(sigAngle)) * r;
@@ -427,16 +428,16 @@ namespace Bubba.Gorilla
                     dizzyTried = true;
                     if (opponent.IsBlocking && opponent.Current == null)
                     {
-                        opponent.TakeHit(10f * powerMul * power, false, 0f, transform.position, special: true);
+                        opponent.TakeHit(10f * Strength * power, false, 0f, transform.position, special: true);
                         p = 1f; // the dash is stopped
                     }
                     else if (!opponent.IsKO) opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds, 720f);
                 }
                 // A few quick hits while running past.
-                else if (!sigHit && p > 0.5f)
+                else if (!sigHit && p > 0.5f && !opponent.IsKO)
                 {
                     sigHit = true;
-                    float quick = 8f * powerMul * power;
+                    float quick = 8f * Strength * power;
                     opponent.Health = Mathf.Max(1f, opponent.Health - quick);
                     opponent.GotHit?.Invoke(opponent, quick, false);
                 }
@@ -532,6 +533,7 @@ namespace Bubba.Gorilla
             if (opponent != null && opponent.heldBy == this) opponent.LetGo();
             jumping = jumpOver = false;
             turnLockUntil = 0f;
+            ResetBoost();
             ResetWild();
             ResetGrapple();
             IsBlocking = false;
@@ -561,7 +563,7 @@ namespace Bubba.Gorilla
             if (pose == null) return;
             pose.propAt = onCar == null && heldBy == null ? propAt : null;
             if (Helpless || grab != Grab.None) return;
-            pose.hop = jumping;
+            pose.hop = jumping || popSpeed != 0f;
             pose.airborne = IsAirborne && !jumping && Current.clip != "RunArc";
             pose.weight = 0f;
             if (Current == null || !connecting || opponent == null || Current.weaponReach > 0f) return;
@@ -589,6 +591,8 @@ namespace Bubba.Gorilla
         public void Tick(GorillaCommand cmd)
         {
             if (flat) cmd.worldMove.z = 0f;
+            anim.Rate = SlowMul;
+            RememberSpecial(cmd);
             TurnSooner(cmd.worldMove);
             TickMoves(cmd);
             UpdatePose();
@@ -617,9 +621,9 @@ namespace Bubba.Gorilla
             }
             if (knockVel.sqrMagnitude > 0.0001f)
             {
-                Slide(knockVel * Time.deltaTime, true);
+                Slide(knockVel * Dt, true);
                 if (onCar != null || falling) return; // thrown onto a car or over the edge
-                knockVel *= Mathf.Exp((slippery ? -2.6f : -7f) * Time.deltaTime);
+                knockVel *= Mathf.Exp((slippery ? -2.6f : -7f) * Dt);
             }
             IceSlide();
             KeepOnLine();
@@ -637,32 +641,40 @@ namespace Bubba.Gorilla
             if (cmd.AnyAttack)
             {
                 buffered = cmd;
-                bufferedUntil = Time.time + (cmd.special >= 0 ? 0.9f : 0.35f);
+                bufferedUntil = Time.time + 0.35f;
             }
             else if (Time.time < bufferedUntil && Current == null)
             {
                 cmd.swing = buffered.swing; cmd.heavy = buffered.heavy; cmd.hammer = buffered.hammer; cmd.low = buffered.low;
                 cmd.kick = buffered.kick; cmd.flipKick = buffered.flipKick;
-                cmd.slam = buffered.slam; cmd.lunge = buffered.lunge; cmd.special = buffered.special; cmd.signature = buffered.signature; cmd.ultimate = buffered.ultimate; cmd.grab = buffered.grab;
+                cmd.slam = buffered.slam; cmd.lunge = buffered.lunge; cmd.grab = buffered.grab;
             }
 
+            if (WantsSpecial && CanCutShort)
+            {
+                queuedNext = null; hasLater = false;
+                Current = null;
+                IsBlocking = false;
+            }
             if (Current != null)
             {
                 QueuePress(cmd);
-                if (jumping) RunJump((moveElapsed + Time.deltaTime) / JumpSeconds, cmd);
+                if (jumping) RunJump((moveElapsed + Dt) / JumpSeconds, cmd);
                 RunMove();
                 return;
             }
             // The guard recovers while it's down. A broken guard has to recover a bit before it works again.
-            if (!IsBlocking) Guard = Mathf.Min(100f, Guard + 14f * Time.deltaTime);
+            if (!IsBlocking) Guard = Mathf.Min(100f, Guard + 14f * Dt);
             if (GuardBroken && Guard >= 35f) GuardBroken = false;
             if (Time.time < stunnedUntil)
             {
                 if (anim.Has(moves.dizzyClip)) anim.Play(moves.dizzyClip, true, 1.2f, restart: false); // dazed
                 else anim.Play(moves.block.clip, true, 0.3f, restart: false);
-                if (Time.time < spinUntil && body != null) body.Rotate(0f, spinSpeed * Time.deltaTime, 0f, Space.World);
+                if (Time.time < spinUntil && body != null) body.Rotate(0f, spinSpeed * Dt, 0f, Space.World);
                 return;
             }
+
+            if (StartWish()) { charging = false; return; }
 
             IsBlocking = cmd.block && !GuardBroken && anim.Has(moves.block.clip);
             if (IsBlocking)
@@ -684,7 +696,7 @@ namespace Bubba.Gorilla
                     float rs = moves.runSpeed * 1.5f;
                     anim.Play(run, true, rs, restart: false);
                     TurnToward(ToOpponent);
-                    Slide(ToOpponent * (moves.runLoopDistance / Mathf.Max(0.01f, anim.Length(run)) * rs * scale * Time.deltaTime));
+                    Slide(ToOpponent * (moves.runLoopDistance / Mathf.Max(0.01f, anim.Length(run)) * rs * scale * Dt));
                 }
                 return;
             }
@@ -693,13 +705,7 @@ namespace Bubba.Gorilla
             bool inWindow = Time.time - lastMoveEnd < moves.comboWindow;
             if (!inWindow) chain = 0;
             var follow = inWindow ? NextInCombo(lastMove, cmd) : null;
-            if (cmd.ultimate && SpecialReady && !SpecialLocked && ultimate != Signature.None)
-                UseSignature(ultimate);
-            else if (cmd.signature && SpecialReady && !SpecialLocked && signature != Signature.None)
-                UseSignature(signature);
-            else if (cmd.special >= 0 && SpecialReady && !SpecialLocked && cmd.special < specials.Length && specials[cmd.special] != null)
-                UseSpecial(specials[cmd.special]);
-            else if (cmd.grab && held == null) StartGrab();
+            if (cmd.grab && held == null && !IsSlowed) StartGrab();
             else if (cmd.lunge && Time.time >= ReadyAt(moves.lunge)) { charging = true; chargeUntil = Time.time + 1.1f; }
             else if (cmd.flipKick && Time.time >= ReadyAt(moves.flipKick)) Begin(moves.flipKick);
             else if (cmd.slam && flat) StartJump(cmd.worldMove);
@@ -759,7 +765,7 @@ namespace Bubba.Gorilla
             }
             Vector3 to = FaceDir;
             bool backing = Vector3.Dot(wish.normalized, to) < -0.5f;
-            float speed = moves.walkSpeed * speedMul;
+            float speed = moves.walkSpeed * Quickness;
             float loopDistance = moves.walkLoopDistance;
             // Far away and heading toward the other fighter: run instead of walking.
             bool running = !backing && Distance > moves.runWhenFartherThan * scale && Vector3.Dot(wish.normalized, to) > 0.3f && anim.Has(moves.runClip);
@@ -767,13 +773,13 @@ namespace Bubba.Gorilla
             {
                 clip = moves.runClip;
                 loopDistance = moves.runLoopDistance;
-                speed = moves.runSpeed * speedMul;
+                speed = moves.runSpeed * Quickness;
             }
             float metresPerSecond = loopDistance / Mathf.Max(0.01f, anim.Length(clip)) * speed * scale * wish.magnitude * (running ? moves.runBoost : moves.walkBoost);
             if (slippery)
             {
                 // Feet spin on the ice while the body slowly picks up speed.
-                iceVel = Vector3.MoveTowards(iceVel, wish.normalized * metresPerSecond * 1.35f, 5f * Time.deltaTime);
+                iceVel = Vector3.MoveTowards(iceVel, wish.normalized * metresPerSecond * 1.35f, 5f * Dt);
                 metresPerSecond = 0f;
             }
             if (backing)
@@ -781,14 +787,14 @@ namespace Bubba.Gorilla
                 // Back away while still facing the other gorilla.
                 anim.Play(clip, true, -speed * 0.8f, restart: false);
                 TurnToward(to);
-                Slide(wish.normalized * metresPerSecond * 0.8f * Time.deltaTime);
+                Slide(wish.normalized * metresPerSecond * 0.8f * Dt);
             }
             else
             {
                 // Walk where you're going, glancing toward the other gorilla.
                 anim.Play(clip, true, speed, restart: false);
                 TurnToward((wish.normalized + to * 0.35f).normalized);
-                Slide(wish.normalized * metresPerSecond * Time.deltaTime);
+                Slide(wish.normalized * metresPerSecond * Dt);
             }
         }
 
@@ -797,7 +803,7 @@ namespace Bubba.Gorilla
             if (body == null) return;
             dir.y = 0f;
             if (dir.sqrMagnitude < 1e-6f) return;
-            body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(dir), turnSpeed * Time.deltaTime);
+            body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(dir), turnSpeed * Dt);
         }
 
         /// aim: snap to face the other gorilla first (attacks). Hurt moves keep the current facing.
@@ -820,7 +826,7 @@ namespace Bubba.Gorilla
                 if (Vector3.Dot(moveDir, ToOpponent) < 0f) connecting = false; // they're behind you
                 if (!connecting) stepTotal = 0.25f * scale;
             }
-            float speed = m.speed * (m.damage > 0f ? speedMul : 1f);
+            float speed = m.speed * (m.damage > 0f ? Quickness : 1f);
             moveElapsed = 0f;
             moveDuration = anim.Duration(m.clip, speed);
             hitDone = m.damage <= 0f;
@@ -830,10 +836,10 @@ namespace Bubba.Gorilla
 
         private void RunMove()
         {
-            moveElapsed += Time.deltaTime;
+            moveElapsed += Dt;
             float p = Progress;
             if (Current.travel != 0f && moveDuration > 0f)
-                Slide(moveDir * (Current.travel * scale * Time.deltaTime / moveDuration));
+                Slide(moveDir * (Current.travel * scale * Dt / moveDuration));
             if (stepTotal != 0f && !hitDone)
             {
                 float done = stepTotal * Mathf.SmoothStep(0f, 1f, p / Mathf.Max(0.05f, Current.hitAt));
@@ -865,10 +871,11 @@ namespace Bubba.Gorilla
                 {
                     chain++;
                     // A power punch knocks down at the end of a combo, or when the other fighter is worn out.
-                    bool big = Current.bigHit || (Current == moves.power && (chain >= 2 || opponent.Health < opponent.moves.maxHealth * 0.3f));
-                    float dealt = opponent.TakeHit(Current.damage * powerMul * power, big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
+                    bool big = Current.bigHit || (Current == moves.power && (impact > 1.5f || chain >= 2 || opponent.Health < opponent.moves.maxHealth * 0.3f));
+                    float dealt = opponent.TakeHit(Current.damage * Strength * power, big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
                     AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt); // strength doesn't fill the meter faster
-                    float stop = big ? 0.12f : Current.damage < 5f ? 0.04f : 0.07f;
+                    if (dealt > 0f && !opponent.lastBlocked && !Current.special) LandedHit();
+                    float stop = (big ? 0.12f : Current.damage < 5f ? 0.04f : 0.07f) * (impact > 1.5f ? 1.3f : 1f);
                     Hitstop(stop);
                     opponent.Hitstop(stop);
                 }
@@ -910,6 +917,18 @@ namespace Bubba.Gorilla
         {
             lastBlocked = false;
             if (Untouchable || Helpless) return 0f;
+            if (!IsKO && ShrugsOff(big, special))
+            {
+                float through = damage * damageTakenMul * (InSpecial ? 0.5f : 1f);
+                if (through < Health)
+                {
+                    Health -= through;
+                    AddSpecial(through * moves.specialPerDamageTaken);
+                    AddRage(through * ragePerDamageTaken);
+                    GotHit?.Invoke(this, through, false);
+                    return through;
+                }
+            }
             if (grab != Grab.None && !IsKO) grab = Grab.None; // hit while reaching for a grab
             charging = false;
             chain = 0;
@@ -925,11 +944,14 @@ namespace Bubba.Gorilla
             float taken = damage * damageTakenMul * (blocked ? (special ? moves.blockedSpecialDamage : moves.blockedDamage) : 1f) * (fromBehind ? backHitMultiplier : 1f);
             Health = Mathf.Max(0f, Health - taken);
             AddSpecial(taken * moves.specialPerDamageTaken);
+            AddRage(taken * ragePerDamageTaken);
+            if (!blocked) Streak = big || special ? 0 : Mathf.Max(0, Streak - 2);
+            if (!blocked && InSpecial && !SpecialLanded) Special = Mathf.Max(Special, moves.specialMax * 0.5f); // stopped before it did anything: half the meter comes back
             GotHit?.Invoke(this, taken, blocked);
             if (fromBehind) GotBackHit?.Invoke(this);
             queuedNext = null; hasLater = false;
             roarPending = false;
-            if (sigActive) { sigActive = false; if (body != null) body.localPosition = Vector3.zero; }
+            if (sigActive) { sigActive = false; Uncurl(); if (body != null) body.localPosition = Vector3.zero; }
 
             if (IsKO)
             {
@@ -959,16 +981,19 @@ namespace Bubba.Gorilla
             if (big && opponent != null && height > opponent.height * 1.15f && Health > moves.maxHealth * 0.35f && !special) big = false;
             if (UnityEngine.Random.value < disarmChance) DropWeapon();
             // Harder hits push further, and small fighters get pushed further than big ones.
-            Knockback(away, (big ? 4.5f : Mathf.Lerp(0.8f, 3f, force / 12f)) / Mathf.Max(0.6f, scale));
+            float heavy = opponent != null && !special ? opponent.impact : 1f;
+            Knockback(away, (big ? 4.5f : Mathf.Lerp(0.8f, 3f, force / 12f)) * heavy / Mathf.Max(0.6f, scale));
+            if (big && heavy > 1.5f && flat) popSpeed = 4f; // off their feet
             // Turn to face whoever hit you (the hit reaction plays facing them).
             if (body != null) body.rotation = Quaternion.LookRotation(-away);
             if (big && anim.Has(moves.knockdown.clip)) Begin(moves.knockdown, aim: false);
             else
             {
+                CountFlinch();
                 var set = toHead ? moves.headFlinchClips : moves.bodyFlinchClips;
                 string clip = set.Length > 0 ? set[UnityEngine.Random.Range(0, set.Length)] : "HitHead";
                 // Light hits are a quick jolt; heavy ones play out in full.
-                Begin(new GorillaMove(clip, moves.flinchSpeed) { endAt = force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
+                Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f)) { endAt = force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
             }
             return taken;
         }
@@ -984,6 +1009,12 @@ namespace Bubba.Gorilla
 
         private void UseSpecial(AbilityDefinition a)
         {
+            if (a.effect == AbilityEffect.Signature)
+            {
+                var sig = SignatureFor(a.abilityId);
+                if (sig != Signature.None) UseSignature(sig);
+                return;
+            }
             Special = 0f;
             UsedSpecial?.Invoke(this, a.displayName);
             switch (a.effect)
@@ -1002,7 +1033,8 @@ namespace Bubba.Gorilla
                     break;
                 case AbilityEffect.Stagger:
                     // Roar: the blast happens when the roar peaks (see RoarBlast).
-                    Begin(moves.roar);
+                    if (a.abilityId == "quill-burst") Begin(new GorillaMove("Flex", 2.4f, hitAt: moves.roar.hitAt) { special = true, endAt = 0.6f });
+                    else Begin(moves.roar);
                     roarPending = true;
                     roarAbility = a;
                     break;
@@ -1021,10 +1053,11 @@ namespace Bubba.Gorilla
         /// Anyone close is blown back, knocked down and dazed.
         private void RoarBlast()
         {
+            if (roarAbility != null && roarAbility.abilityId == "quill-burst") GorillaQuill.Burst(transform.position + Vector3.up * height * 0.55f, scale);
             if (opponent == null || opponent.IsKO) return;
             float reach = Mathf.Max(roarAbility != null ? roarAbility.range : 0f, 3.5f) * scale;
             if (Distance > reach) return;
-            opponent.TakeHit(6f * power, true, 0.5f, transform.position, special: true);
+            opponent.TakeHit((roarAbility != null && roarAbility.damage > 0f ? roarAbility.damage * moves.abilityDamageScale : 6f) * power, true, 0.5f, transform.position, special: true);
             if (opponent.lastBlocked) return;
             opponent.Knockback(ToOpponent, 9f * scale);
             opponent.stunnedUntil = Time.time + (roarAbility != null ? roarAbility.duration : 1f);

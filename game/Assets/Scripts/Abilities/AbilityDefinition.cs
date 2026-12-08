@@ -14,6 +14,8 @@ namespace Bubba.Abilities
         PowerBuff,
         /// Move and attack faster for a while (Frenzy).
         Haste,
+        /// A move of its own, looked up by ability id (3D arena only).
+        Signature,
     }
 
     /// How an ability behaves in a fight. Prices, ownership and premium

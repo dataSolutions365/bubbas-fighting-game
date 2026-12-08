@@ -30,6 +30,12 @@ namespace Bubba.Abilities
             lib.abilities.Add(AbilityDefinition.Create("maul", "Maul", AbilityEffect.Strike, 15f, damage: 180f, range: 1.6f, dash: 0.8f));
             lib.abilities.Add(AbilityDefinition.Create("chest-beat", "Chest Beat", AbilityEffect.PowerBuff, 18f, duration: 6f, magnitude: 1.3f));
             lib.abilities.Add(AbilityDefinition.Create("frenzy", "Frenzy", AbilityEffect.Haste, 25f, duration: 5f, magnitude: 1.4f));
+            // The 3D arena's own moves for one fighter.
+            lib.abilities.Add(AbilityDefinition.Create("arena-smash", "Arena Smash", AbilityEffect.Signature, 15f));
+            lib.abilities.Add(AbilityDefinition.Create("speed-kick", "Speed Kick", AbilityEffect.Signature, 15f));
+            lib.abilities.Add(AbilityDefinition.Create("punch-flurry", "Punch Flurry", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("spiky-ball", "Spiky Ball", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("quill-burst", "Quill Burst", AbilityEffect.Stagger, 14f, damage: 60f, range: 2.5f, duration: 0.6f));
             return lib;
         }
     }
