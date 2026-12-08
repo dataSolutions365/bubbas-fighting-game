@@ -118,6 +118,9 @@ namespace Bubba.Gorilla
         private void GetHeld(GorillaFighter by, bool lifted)
         {
             heldBy = by;
+            StopJump();
+            turnLockUntil = 0f;
+            if (body != null) body.localPosition = Vector3.zero;
             Current = null;
             queuedNext = null; hasLater = false;
             IsBlocking = charging = roarPending = false;
@@ -151,7 +154,9 @@ namespace Bubba.Gorilla
             {
                 Begin(new GorillaMove(anim.Has(moves.runClip) ? moves.runClip : moves.walkClip, 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
                 anim.Play(Current.clip, true, 3f);
-                wildDir = Vector3.Cross(Vector3.up, ToOpponent);
+                // Off the screen, to come back from the other side.
+                float away = opponent != null && opponent.transform.position.x < transform.position.x ? 1f : -1f;
+                wildDir = flat ? Vector3.right * away : Vector3.Cross(Vector3.up, ToOpponent);
                 if (body != null) body.rotation = Quaternion.LookRotation(wildDir);
             }
             moveDuration = 30f; // ends when the special says so
@@ -215,6 +220,7 @@ namespace Bubba.Gorilla
                         Vector3 c = Camera.main.transform.position - transform.position; c.y = 0f;
                         if (c.sqrMagnitude > 1f) wildDir = c.normalized;
                     }
+                    if (flat) wildDir = Vector3.back;
                     opponent.transform.position = ClampToArena(transform.position + wildDir * 0.6f * scale);
                     wildPhase = 1;
                     wildAt = t;
@@ -247,14 +253,15 @@ namespace Bubba.Gorilla
                 {
                     // And throw them away.
                     var victim = opponent;
-                    victim.transform.position = ClampToArena(transform.position + wildDir * (Gap + 0.2f));
+                    Vector3 toss = flat ? Vector3.right : wildDir; // the last slam was to the right
+                    victim.transform.position = ClampToArena(transform.position + toss * (Gap + 0.2f));
                     EndWild();
                     var car = victim.nearestCar?.Invoke(transform.position);
                     if (car != null) victim.ThrowOnto(car, 6f * powerMul * power);
                     else
                     {
                         victim.TakeHit(4f * powerMul * power, true, 1f, transform.position, special: true);
-                        victim.Knockback(wildDir, 8f);
+                        victim.Knockback(toss, 8f);
                     }
                     Hitstop(0.1f);
                     return;
@@ -298,6 +305,7 @@ namespace Bubba.Gorilla
                 OnGlobe = false;
                 if (pose != null) pose.free = false;
                 transform.position = ClampToArena(opponent.transform.position - wildDir * 5f);
+                if (flat && Distance < Gap) transform.position = ClampToArena(opponent.transform.position + wildDir * 5f); // no room on that side
                 FaceOpponentNow();
                 wildPhase = 1;
                 wildAt = t;
@@ -327,6 +335,13 @@ namespace Bubba.Gorilla
                     {
                         wildPhase = 3;
                         wildAt = t;
+                        if (flat)
+                        {
+                            // Finish from the side, with the most room for them to fly.
+                            float s = opponent.transform.position.x > 0f ? 1f : -1f;
+                            transform.position = ClampToArena(opponent.transform.position + Vector3.right * s * (Gap + 0.1f));
+                            FaceOpponentNow();
+                        }
                         anim.Play("Uppercut", false, 1.5f);
                         return;
                     }
@@ -391,6 +406,7 @@ namespace Bubba.Gorilla
             carAt = Time.time;
             carDamage = damage;
             carLanded = false;
+            StopJump();
             Current = null;
             queuedNext = null; hasLater = false;
             IsBlocking = charging = roarPending = false;

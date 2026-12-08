@@ -55,23 +55,23 @@ gorilla on the left; the CPU gorilla is tinted red.
 
 | Key | Move |
 | --- | --- |
-| W A S D | Move anywhere in the ring (D = right on screen, W = into the screen) |
+| A / D | Walk left and right |
+| W or Space | Jump. Hold toward a close opponent to go right over them, then hit them from behind before they turn around. J, K or U in the air attacks |
 | J | Punch. Keep tapping: jab, cross, hook |
 | U | Power punch. After two punches it becomes an uppercut |
 | K | Kick. Keep tapping: front kick, high kick, spinning kick. Up close the first one is a knee |
-| F (hold) | Aim low: F+J body punch, F+K low kick, then F+K again for a leg sweep |
+| F or S (hold) | Aim low: F+J body punch, F+K low kick, then F+K again for a leg sweep |
 | H | Hammer (gorilla). H again for a side swing. It hangs on its back while boxing |
 | L | Charge in and punch |
 | I | Gorilla drop kick / hedgehog flip kick |
-| Space | Jump attack / hedgehog flying knee |
 | Shift or B (hold) | Block |
 | E | Pick up a hammer, brick, rock or snowball. E again throws it |
-| O | Grab (goes through a block). Then **O** shoulder throw, **WASD + O** fling them that way, **J** ground punches, **U** choke slam (gorilla). Grabbed? Mash J to break free |
+| O | Grab (goes through a block). Then **O** shoulder throw, **A or D + O** fling them that way, **J** ground punches, **U** choke slam (gorilla). Grabbed? Mash J to break free |
 | G | Wildest special when the meter is full: gorilla **Rag Doll Slam**, hedgehog **Around the World** |
 | Q | Signature special when the meter is full (Sky Pound / Dizzy Dash) |
 | 1 / 2 | Equipped specials when the meter is full |
 | T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
-| Right mouse drag / wheel | Look around / zoom |
+| Mouse wheel | Zoom |
 
 **Arenas** (pick with Q / E on the select screen): Boxing Ring, Street Fight (bricks and
 trash cans to throw; hard hits near the edge smash you into dumpsters or onto parked cars), Cliff (big hits
@@ -89,9 +89,9 @@ legs, 130 health and the hammer; the Hedgehog is small and quick and fights with
 and kicks. Press C during a fight to go back to the select screen. Fighters are listed
 under **Roster** on the Gorilla Arena object.
 
-**3D ring.** The gorillas fight in a square ring and can walk all the way around each
-other. Jump attacks, flip kicks and lunges can carry a gorilla over or past the other
-one, and a hit on the back does 1.5x damage and can't be blocked.
+**Flat fight.** Everyone stays on one line and the camera only glides left and right. A hit
+on the back does 1.5x damage and can't be blocked. Untick **Flat** on the Gorilla Arena
+object to get the old walk-anywhere 3D fight back.
 
 Most moves come from Mixamo (in `art/moves`), moved onto the gorilla's skeleton in
 Blender: the gorilla walk and idle, block, kicks, jump attack, claw attacks, hit

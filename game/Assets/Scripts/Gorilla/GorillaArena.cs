@@ -73,6 +73,9 @@ namespace Bubba.Gorilla
         private int rivalPick = 1;
         [Tooltip("The arena picked on the select screen.")]
         public ArenaKind arenaPick = ArenaKind.BoxingRing;
+        [Tooltip("Fight left and right, seen from the side by a steady camera. Untick for the old all-around 3D fight.")]
+        public bool flat = true;
+        private float camX, camDist;
         private GorillaStage stage;
         private GorillaGlobe globe;
         private bool onGlobe;
@@ -144,6 +147,7 @@ namespace Bubba.Gorilla
         private void StartFight()
         {
             selecting = false;
+            camReady = false;
             if (stage == null || stage.kind != arenaPick) BuildArena();
             foreach (var i in stage.items) if (i != null) Destroy(i.gameObject);
             stage.items.Clear();
@@ -264,7 +268,7 @@ namespace Bubba.Gorilla
             var pickup = go.AddComponent<GorillaWeaponPickup>();
             pickups.Add(pickup);
             pickup.arenaHalfWidth = who.arenaHalfWidth;
-            pickup.Launch(who.transform.position + Vector3.up * 1.2f, -who.ToOpponent + Random.insideUnitSphere * 0.5f);
+            pickup.Launch(who.transform.position + Vector3.up * 1.2f, -who.ToOpponent + (flat ? Vector3.zero : Random.insideUnitSphere * 0.5f));
             Popup(who == player ? "Your hammer got knocked away! Grab it!" : "You knocked the hammer away!");
         }
 
@@ -372,6 +376,8 @@ namespace Bubba.Gorilla
             var anim = root.AddComponent<GorillaAnimator>();
             anim.Init(animator, clips);
             f.arenaHalfWidth = ringHalfWidth;
+            f.flat = flat;
+            f.modelTurn = model.transform.localRotation;
             flashMats[f] = bodyMat;
             f.weapon = model.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.name.Contains("Hammer"));
             var back = FindDeep(model.transform, "Spine2");
@@ -594,6 +600,8 @@ namespace Bubba.Gorilla
                 return;
             }
 
+            if (flat) { SideCamera(); return; }
+
             Vector3 a = player.transform.position, b = rival.transform.position;
             // Stay with the one left behind while the other runs off, and don't follow anyone all the way down a cliff.
             if (player.IsWorldRunning) a = b - Vector3.right * 0.01f;
@@ -628,6 +636,34 @@ namespace Bubba.Gorilla
             HideNearRopes();
         }
 
+        /// A steady camera for the flat fight. It never turns. It only glides left and right
+        /// when the fight moves well off centre, and slowly backs up when the two are far apart.
+        private void SideCamera()
+        {
+            float a = Mathf.Clamp(player.transform.position.x, -ringHalfWidth - 1f, ringHalfWidth + 1f), b = Mathf.Clamp(rival.transform.position.x, -ringHalfWidth - 1f, ringHalfWidth + 1f);
+            if (player.IsWorldRunning) a = b;
+            if (rival.IsWorldRunning) b = a;
+            float wide = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 2f * Mathf.Max(0.3f, cam.aspect); // metres seen per metre of distance
+            // On a phone the buttons cover the right side, so the fight is shown a bit to the left.
+            float aside = touch.Active ? 0.1f * wide : 0f;
+            wide -= aside * 2f;
+            zoom = Mathf.Clamp(zoom - MouseScroll() * 0.1f, 0.6f, 2.2f);
+            float wantDist = Mathf.Clamp((Mathf.Abs(a - b) + 3.4f) / wide, 8.2f, 16f) * zoom;
+            float mid = (a + b) * 0.5f, loose = 0.5f;
+            if (!camReady) { camReady = true; camX = mid; camDist = wantDist; onGlobe = true; }
+            float wantX = Mathf.Abs(mid - camX) > loose ? mid - Mathf.Sign(mid - camX) * loose : camX;
+            // Both have to stay in view.
+            float room = Mathf.Max(0f, wantDist * wide * 0.5f - 1.3f);
+            wantX = Mathf.Clamp(wantX, Mathf.Max(a, b) - room, Mathf.Max(Mathf.Min(a, b) + room, Mathf.Max(a, b) - room));
+            camX = Mathf.Lerp(camX, wantX, 1f - Mathf.Exp(-3.5f * Time.deltaTime));
+            camDist = Mathf.Lerp(camDist, wantDist, 1f - Mathf.Exp((wantDist > camDist ? -3f : -0.8f) * Time.deltaTime));
+            float shake = Time.time < hitFlashUntil ? shakeSize * 0.3f : 0f;
+            cam.transform.position = new Vector3(camX + aside * camDist, 1.75f + camDist * 0.07f, -camDist) + (Vector3)(Random.insideUnitCircle * shake);
+            cam.transform.rotation = Quaternion.Euler(4.5f, 0f, 0f);
+            onGlobe = false;
+            HideNearRopes();
+        }
+
         private void PickArena(int step)
         {
             int n = GorillaStage.Names.Length;
@@ -639,6 +675,7 @@ namespace Bubba.Gorilla
         {
             if (stage != null) Destroy(stage.gameObject);
             stage = new GameObject("Arena").AddComponent<GorillaStage>();
+            stage.flat = flat;
             stage.Build(arenaPick);
             cam.backgroundColor = stage.sky;
             ringHalfWidth = stage.Half;
@@ -698,10 +735,11 @@ namespace Bubba.Gorilla
             c.swing = Key(KeyCode.J, true) || touch.Pressed("Punch");
             c.heavy = Key(KeyCode.U, true) || touch.Pressed("Power");
             c.hammer = Key(KeyCode.H, true) || touch.Pressed("Hammer");
-            c.low = Key(KeyCode.F, false);
+            c.low = Key(KeyCode.F, false) || (flat && v < -0.6f);
             c.kick = Key(KeyCode.K, true) || touch.Pressed("Kick");
             c.flipKick = Key(KeyCode.I, true);
-            c.slam = Key(KeyCode.Space, true) || touch.Pressed("Jump");
+            c.slam = Key(KeyCode.Space, true) || touch.Pressed("Jump") || (flat && (Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)));
+            if (flat) c.worldMove = Vector3.right * Mathf.Clamp(Mathf.Abs(h) < 0.3f ? 0f : Mathf.Sign(h), -1f, 1f);
             c.taunt = Key(KeyCode.T, true);
             c.lunge = Key(KeyCode.L, true);
             c.grab = Key(KeyCode.O, true) || touch.Pressed("Grab");
@@ -851,7 +889,7 @@ namespace Bubba.Gorilla
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             if (touch.Active) touch.Draw();
             else GUI.Label(new Rect(20 * s, Screen.height - 56 * s, w - 40 * s, 54 * s),
-                $"WASD move  J punch  U power punch  K kick  hold F low  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  Space jump  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters  Right-drag: look around", small);
+                (flat ? "A/D move  W or Space jump (jump over them!)  hold S low  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters", small);
 
             if (player.IsHolding || player.CanEscape)
             {
@@ -859,7 +897,7 @@ namespace Bubba.Gorilla
                 hold.normal.textColor = player.IsHolding ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.4f, 0.3f);
                 if (touch.Active) GUI.Label(new Rect(0, Screen.height * 0.28f, w, 50 * s), player.CanEscape ? "TAP PUNCH FAST TO BREAK FREE!" : "PICK A THROW!  (JOYSTICK + THROW = FLING)", hold);
                 else GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), player.CanEscape ? "MASH J TO BREAK FREE!"
-                    : "O = THROW     WASD + O = FLING     J = GROUND PUNCHES" + (player.CanChokeSlam ? "     U = CHOKE SLAM" : ""), hold);
+                    : "O = THROW     " + (flat ? "A or D" : "WASD") + " + O = FLING     J = GROUND PUNCHES" + (player.CanChokeSlam ? "     U = CHOKE SLAM" : ""), hold);
             }
             else if (!touch.Active && player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {

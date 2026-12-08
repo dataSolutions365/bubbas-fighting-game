@@ -21,6 +21,8 @@ namespace Bubba.Gorilla
         };
 
         public ArenaKind kind;
+        /// Seen from the side, with the fight on one line.
+        public bool flat;
         public float Half { get; private set; } = 6.3f;
         public Color sky = Color.black;
         /// Ropes and walls, hidden when the camera looks through them.
@@ -112,11 +114,21 @@ namespace Bubba.Gorilla
                     Lamp(at + new Vector3(0f, 4f, -1.6f * side), new Color(1f, 0.82f, 0.55f), 11f, 1.5f);
                 }
                 // Two dumpsters on each side, right where a hard hit will send you.
-                Dumpster(new Vector3(3.6f, 0f, (Half + 0.75f) * side), asphalt);
-                Dumpster(new Vector3(-3.2f, 0f, (Half + 0.75f) * side), asphalt);
+                if (!flat || side > 0)
+                {
+                    Dumpster(new Vector3(3.6f, 0f, (Half + 0.75f) * side), asphalt);
+                    Dumpster(new Vector3(-3.2f, 0f, (Half + 0.75f) * side), asphalt);
+                }
                 edges.Add(Box("Crate", new Vector3(-4f * side, 0.55f, 8.6f * side), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.45f, 0.32f, 0.18f), asphalt, 1f));
-                // A parked car closes off each end of the street.
-                Car(new Vector3((Half + 1.1f) * side, 0f, 0.4f * side), side > 0 ? new Color(0.5f, 0.08f, 0.07f) : new Color(0.1f, 0.2f, 0.42f));
+                // A parked car closes off each end of the street. In the flat fight the left end has a dumpster.
+                if (flat && side < 0)
+                {
+                    var d = Dumpster(new Vector3(-Half - 0.75f, 0f, 0f), asphalt);
+                    d.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                    d.half = new Vector2(d.half.y, d.half.x);
+                    d.atEnd = true;
+                }
+                else Car(new Vector3((Half + 1.1f) * side, 0f, 0.4f * side), side > 0 ? new Color(0.5f, 0.08f, 0.07f) : new Color(0.1f, 0.2f, 0.42f));
             }
         }
 
@@ -125,7 +137,7 @@ namespace Bubba.Gorilla
             var p = new GameObject(name).AddComponent<GorillaProp>();
             p.transform.SetParent(transform);
             p.transform.position = at;
-            p.half = half; p.top = top; p.car = car;
+            p.half = half; p.top = top; p.car = p.atEnd = car;
             props.Add(p);
             return p;
         }
@@ -136,13 +148,14 @@ namespace Bubba.Gorilla
             return r;
         }
 
-        private void Dumpster(Vector3 at, Texture2D tex)
+        private GorillaProp Dumpster(Vector3 at, Texture2D tex)
         {
             var p = Prop("Dumpster", at, new Vector2(1.15f, 0.6f), 1.35f, false);
             var green = new Color(0.12f, 0.32f, 0.2f);
             Part(p, Box("Dumpster", at + Vector3.up * 0.68f, new Vector3(2.2f, 1.15f, 1.1f), green, tex, 1f, 0.35f));
             for (int i = -2; i <= 2; i++) Part(p, Box("Dumpster rib", at + new Vector3(i * 0.5f, 0.68f, 0f), new Vector3(0.07f, 1.1f, 1.18f), green * 0.75f));
             p.soft = Part(p, Box("Dumpster lid", at + Vector3.up * 1.3f, new Vector3(2.3f, 0.12f, 1.2f), new Color(0.05f, 0.05f, 0.055f), null, 1f, 0.3f)).transform;
+            return p;
         }
 
         private void Car(Vector3 at, Color paint)
@@ -212,7 +225,8 @@ namespace Bubba.Gorilla
             {
                 Glow(Box("Embers", new Vector3(0f, 0.004f, e * i), new Vector3(e * 2f + 0.8f, 0.01f, 0.8f), new Color(0.2f, 0.05f, 0.02f), rock, 3f), new Color(0.26f, 0.045f, 0.005f));
                 Glow(Box("Embers", new Vector3(e * i, 0.004f, 0f), new Vector3(0.8f, 0.01f, e * 2f + 0.8f), new Color(0.2f, 0.05f, 0.02f), rock, 3f), new Color(0.26f, 0.045f, 0.005f));
-                Flames(transform, new Vector3(0f, 0.05f, e * i), new Vector3(e * 2f, 0.05f, 0.5f), 520f, 1.15f);
+                // No flames between the camera and a flat fight.
+                if (!flat || i > 0) Flames(transform, new Vector3(0f, 0.05f, e * i), new Vector3(e * 2f, 0.05f, 0.5f), 520f, 1.15f);
                 Flames(transform, new Vector3(e * i, 0.05f, 0f), new Vector3(0.5f, 0.05f, e * 2f), 520f, 1.15f);
                 flicker.Add(Lamp(new Vector3(0f, 1.3f, e * i), new Color(1f, 0.45f, 0.13f), 9f, 1.7f));
                 flicker.Add(Lamp(new Vector3(e * i, 1.3f, 0f), new Color(1f, 0.45f, 0.13f), 9f, 1.7f));
@@ -340,11 +354,11 @@ namespace Bubba.Gorilla
         {
             nextItem = Time.time + 6f;
             if (ItemName == null) return;
-            float s = Half * 0.8f;
+            float s = Half * 0.8f, deep = flat ? 0.35f : s;
             if (kind == ArenaKind.Street && spawned++ % 2 == 0)
             {
                 var can = TrashCan();
-                can.transform.position = new Vector3(Random.Range(-s, s), can.restHeight, Random.Range(-s, s));
+                can.transform.position = new Vector3(Random.Range(-s, s), can.restHeight, Random.Range(-deep, deep));
                 items.Add(can);
                 return;
             }
@@ -352,7 +366,7 @@ namespace Bubba.Gorilla
             if (kind == ArenaKind.Street) r = Box("Brick", Vector3.zero, new Vector3(0.3f, 0.12f, 0.15f), new Color(0.6f, 0.25f, 0.17f), Noise(0.6f, 1f, 20f), 1f);
             else r = Shape(PrimitiveType.Sphere, ItemName, Vector3.zero, Vector3.one * 0.28f, kind == ArenaKind.Ice ? new Color(0.92f, 0.95f, 1f) : new Color(0.4f, 0.34f, 0.3f), Noise(0.6f, 1f, 8f));
             if (kind == ArenaKind.Cliff) r.transform.localScale = new Vector3(0.32f, 0.23f, 0.27f);
-            r.transform.position = new Vector3(Random.Range(-s, s), 0.1f, Random.Range(-s, s));
+            r.transform.position = new Vector3(Random.Range(-s, s), 0.1f, Random.Range(-deep, deep));
             items.Add(r.gameObject.AddComponent<GorillaThrowable>());
         }
 

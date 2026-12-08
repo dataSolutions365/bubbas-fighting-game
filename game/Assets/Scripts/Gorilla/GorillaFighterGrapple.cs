@@ -169,8 +169,8 @@ namespace Bubba.Gorilla
 
         private void Reaching(float t)
         {
-            TurnToward(ToOpponent);
-            if (grabStep == 0 && t < 0.26f) Slide(ToOpponent * Mathf.Min(3.2f * Time.deltaTime, Mathf.Max(0f, Distance - Gap)));
+            TurnToward(FaceDir);
+            if (grabStep == 0 && t < 0.26f) Slide(Forward * Mathf.Min(3.2f * Time.deltaTime, Mathf.Max(0f, Distance - Gap)));
             if (t >= 0.16f && t < 0.32f && Distance <= Gap + 0.3f && opponent.CanBeGrabbed && Vector3.Dot(Forward, ToOpponent) > 0.5f)
             {
                 opponent.DropWeapon();
@@ -231,6 +231,7 @@ namespace Bubba.Gorilla
                 else if (cmd.grab)
                 {
                     Vector3 d = cmd.worldMove; d.y = 0f;
+                    if (flat) d = Mathf.Abs(d.x) > 0.3f ? Vector3.right * Mathf.Sign(d.x) : Vector3.zero;
                     flingDir = d.normalized;
                     nextGrab = d.magnitude > 0.3f ? Grab.Fling : Grab.Throw;
                 }

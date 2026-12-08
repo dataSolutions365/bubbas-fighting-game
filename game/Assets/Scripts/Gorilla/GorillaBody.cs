@@ -15,6 +15,8 @@ namespace Bubba.Gorilla
         public float legStretch = 1f;
         /// True while jumping: the body may leave the floor (but never sink into it).
         public bool airborne;
+        /// A left-right jump: the body follows the arc exactly, the clip adds no height of its own.
+        [HideInInspector] public bool hop;
         /// Not standing at all: held upside down, falling, or running around a planet.
         [HideInInspector] public bool free;
         /// Both hands hold on to this point (0 to 1).
@@ -76,7 +78,7 @@ namespace Bubba.Gorilla
                 if (heights[i] < low) low = heights[i];
             }
             // Lying down, a dangling scarf or spike shouldn't hold the whole body up.
-            if (airborne || hips == null || chest == null) return low;
+            if (airborne || hop || hips == null || chest == null) return low;
             float flat = Mathf.InverseLerp(0.6f, 0.35f, Mathf.Abs((chest.position - hips.position).normalized.y))
                          * Mathf.InverseLerp(0.75f, 0.55f, hips.position.y - low);
             if (flat <= 0f) return low;
@@ -98,10 +100,10 @@ namespace Bubba.Gorilla
                 if (prop == null) continue;
                 Vector3 at = prop.transform.position, d = b.position - at;
                 // Back toward the middle of the street.
-                float side = Mathf.Sign(prop.car ? at.x : at.z);
-                float deep = prop.car ? prop.half.x + room + d.x * side : prop.half.y + room + d.z * side;
+                float side = Mathf.Sign(prop.atEnd ? at.x : at.z);
+                float deep = prop.atEnd ? prop.half.x + room + d.x * side : prop.half.y + room + d.z * side;
                 if (deep <= 0f) continue;
-                Vector3 push = (prop.car ? Vector3.left : Vector3.back) * side * deep;
+                Vector3 push = (prop.atEnd ? Vector3.left : Vector3.back) * side * deep;
                 if (push.sqrMagnitude > most.sqrMagnitude) most = push;
             }
             return most;
@@ -117,7 +119,7 @@ namespace Bubba.Gorilla
                 model.localPosition = new Vector3(pos.x, baseY, pos.z);
                 // The floor for this fighter is its root; a scripted jump raises the parent.
                 float gap = Lowest() - model.parent.position.y;
-                if (!airborne) lift = -gap > lift || lift + gap < 0.06f ? -gap : Mathf.MoveTowards(lift, -gap, 4f * Time.deltaTime);
+                if (!airborne) lift = -gap > lift || lift + gap < 0.06f ? -gap : Mathf.MoveTowards(lift, -gap, (hop ? 14f : 4f) * Time.deltaTime);
                 else if (gap + lift < 0f) lift = -gap;
                 model.localPosition = new Vector3(pos.x, baseY + lift, pos.z);
             }

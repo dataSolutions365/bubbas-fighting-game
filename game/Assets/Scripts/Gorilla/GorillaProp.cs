@@ -8,6 +8,8 @@ namespace Bubba.Gorilla
     public class GorillaProp : MonoBehaviour
     {
         public bool car;
+        /// Closes off an end of the street (left or right), rather than standing along the side.
+        public bool atEnd;
         /// Half the size of its footprint.
         public Vector2 half;
         public float top;
