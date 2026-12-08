@@ -14,7 +14,7 @@ namespace Bubba.Gorilla
         public static readonly string[] Blurbs =
         {
             "The classic. Ropes on every side.",
-            "A back street at night. Grab bricks and throw them.",
+            "Throw trash cans and bricks. Smash them into dumpsters and onto cars!",
             "Big hits near the edge knock you off. Throw rocks.",
             "Stay away from the flames at the edge. They burn!",
             "Slippery ice. Grab snowballs and throw them.",
@@ -26,6 +26,8 @@ namespace Bubba.Gorilla
         /// Ropes and walls, hidden when the camera looks through them.
         public readonly List<Renderer> edges = new List<Renderer>();
         public readonly List<GorillaThrowable> items = new List<GorillaThrowable>();
+        public readonly List<GorillaProp> props = new List<GorillaProp>();
+        private int spawned;
         private float nextItem;
         private readonly List<Light> flicker = new List<Light>();
 
@@ -109,23 +111,55 @@ namespace Bubba.Gorilla
                     edges.Add(bulb);
                     Lamp(at + new Vector3(0f, 4f, -1.6f * side), new Color(1f, 0.82f, 0.55f), 11f, 1.5f);
                 }
-                edges.Add(Box("Dumpster", new Vector3(5f * side, 0.75f, 8.8f * side), new Vector3(2.4f, 1.3f, 1.2f), new Color(0.1f, 0.28f, 0.18f), asphalt, 1f));
+                // Two dumpsters on each side, right where a hard hit will send you.
+                Dumpster(new Vector3(3.6f, 0f, (Half + 0.75f) * side), asphalt);
+                Dumpster(new Vector3(-3.2f, 0f, (Half + 0.75f) * side), asphalt);
                 edges.Add(Box("Crate", new Vector3(-4f * side, 0.55f, 8.6f * side), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.45f, 0.32f, 0.18f), asphalt, 1f));
                 // A parked car closes off each end of the street.
-                Car(new Vector3(8.6f * side, 0f, 1.2f), side > 0 ? new Color(0.5f, 0.08f, 0.07f) : new Color(0.1f, 0.2f, 0.42f));
+                Car(new Vector3((Half + 1.1f) * side, 0f, 0.4f * side), side > 0 ? new Color(0.5f, 0.08f, 0.07f) : new Color(0.1f, 0.2f, 0.42f));
             }
+        }
+
+        private GorillaProp Prop(string name, Vector3 at, Vector2 half, float top, bool car)
+        {
+            var p = new GameObject(name).AddComponent<GorillaProp>();
+            p.transform.SetParent(transform);
+            p.transform.position = at;
+            p.half = half; p.top = top; p.car = car;
+            props.Add(p);
+            return p;
+        }
+
+        private Renderer Part(GorillaProp p, Renderer r)
+        {
+            r.transform.SetParent(p.transform, true);
+            return r;
+        }
+
+        private void Dumpster(Vector3 at, Texture2D tex)
+        {
+            var p = Prop("Dumpster", at, new Vector2(1.15f, 0.6f), 1.35f, false);
+            var green = new Color(0.12f, 0.32f, 0.2f);
+            Part(p, Box("Dumpster", at + Vector3.up * 0.68f, new Vector3(2.2f, 1.15f, 1.1f), green, tex, 1f, 0.35f));
+            for (int i = -2; i <= 2; i++) Part(p, Box("Dumpster rib", at + new Vector3(i * 0.5f, 0.68f, 0f), new Vector3(0.07f, 1.1f, 1.18f), green * 0.75f));
+            p.soft = Part(p, Box("Dumpster lid", at + Vector3.up * 1.3f, new Vector3(2.3f, 0.12f, 1.2f), new Color(0.05f, 0.05f, 0.055f), null, 1f, 0.3f)).transform;
         }
 
         private void Car(Vector3 at, Color paint)
         {
-            edges.Add(Box("Car", at + new Vector3(0f, 0.62f, 0f), new Vector3(1.8f, 0.6f, 4.3f), paint, null, 1f, 0.75f));
-            edges.Add(Box("Car", at + new Vector3(0f, 1.15f, -0.2f), new Vector3(1.55f, 0.55f, 2.2f), new Color(0.05f, 0.06f, 0.08f), null, 1f, 0.9f));
+            var car = Prop("Car", at, new Vector2(0.95f, 2.2f), 1.42f, true);
+            Part(car, Box("Car", at + new Vector3(0f, 0.62f, 0f), new Vector3(1.8f, 0.6f, 4.3f), paint, null, 1f, 0.75f));
+            Part(car, Box("Car windows", at + new Vector3(0f, 1.1f, -0.1f), new Vector3(1.5f, 0.45f, 2.1f), new Color(0.05f, 0.06f, 0.08f), null, 1f, 0.9f));
+            car.soft = Part(car, Box("Car roof", at + new Vector3(0f, 1.33f, -0.1f), new Vector3(1.6f, 0.18f, 2.2f), paint, null, 1f, 0.75f)).transform;
             for (int i = -1; i <= 1; i += 2)
             for (int j = -1; j <= 1; j += 2)
             {
+                var lamp = Part(car, Box("Car light", at + new Vector3(0.65f * i, 0.68f, 2.16f * j), new Vector3(0.35f, 0.16f, 0.05f), j > 0 ? new Color(0.9f, 0.9f, 0.8f) : new Color(0.6f, 0.06f, 0.05f)));
+                Glow(lamp, Color.black);
+                car.lights.Add(lamp);
                 var w = Shape(PrimitiveType.Cylinder, "Car", at + new Vector3(0.85f * i, 0.34f, 1.35f * j), new Vector3(0.68f, 0.12f, 0.68f), new Color(0.04f, 0.04f, 0.04f));
                 w.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
-                edges.Add(w);
+                Part(car, w);
             }
         }
 
@@ -247,8 +281,39 @@ namespace Bubba.Gorilla
                 if (near == null) continue;
                 f.held = near;
                 near.Hold(f);
-                if (f == player) say($"Got a {ItemName}! Press E to throw it.");
+                if (f == player) say($"Got a {(near.heavy ? "trash can" : ItemName)}! Press E to throw it.");
             }
+        }
+
+        public GorillaProp PropAt(Vector3 p, float radius)
+        {
+            foreach (var x in props) if (x != null && x.Touches(p, radius + 0.35f)) return x;
+            return null;
+        }
+
+        public GorillaProp NearestCar(Vector3 from)
+        {
+            GorillaProp best = null;
+            foreach (var x in props)
+                if (x != null && x.car && (best == null || (x.transform.position - from).sqrMagnitude < (best.transform.position - from).sqrMagnitude)) best = x;
+            return best;
+        }
+
+        /// A dented metal trash can with a lid.
+        private GorillaThrowable TrashCan()
+        {
+            var steel = new Color(0.42f, 0.44f, 0.46f);
+            var root = new GameObject("Trash can");
+            root.transform.SetParent(transform);
+            void Ring(float y, float w, float h, Color c) => Shape(PrimitiveType.Cylinder, "Can", new Vector3(0f, y, 0f), new Vector3(w, h, w), c, Noise(0.6f, 1f, 18f), 1f, 0.5f).transform.SetParent(root.transform, true);
+            Ring(0f, 0.5f, 0.36f, steel);
+            for (int i = -1; i <= 1; i++) Ring(i * 0.2f, 0.53f, 0.015f, steel * 0.8f);
+            Ring(0.38f, 0.56f, 0.025f, steel * 1.1f);
+            Ring(0.42f, 0.16f, 0.03f, steel * 0.7f);
+            var t = root.AddComponent<GorillaThrowable>();
+            t.heavy = true;
+            t.restHeight = 0.36f;
+            return t;
         }
 
         public GorillaThrowable Nearest(GorillaFighter f)
@@ -268,7 +333,7 @@ namespace Bubba.Gorilla
             f.held = null;
             f.Gesture("Cross", 1.2f);
             items.Remove(i);
-            i.Throw(f, kind == ArenaKind.Ice ? 5f : 8f);
+            i.Throw(f, i.heavy ? 13f : kind == ArenaKind.Ice ? 5f : 8f);
         }
 
         private void SpawnItem()
@@ -276,6 +341,13 @@ namespace Bubba.Gorilla
             nextItem = Time.time + 6f;
             if (ItemName == null) return;
             float s = Half * 0.8f;
+            if (kind == ArenaKind.Street && spawned++ % 2 == 0)
+            {
+                var can = TrashCan();
+                can.transform.position = new Vector3(Random.Range(-s, s), can.restHeight, Random.Range(-s, s));
+                items.Add(can);
+                return;
+            }
             Renderer r;
             if (kind == ArenaKind.Street) r = Box("Brick", Vector3.zero, new Vector3(0.3f, 0.12f, 0.15f), new Color(0.6f, 0.25f, 0.17f), Noise(0.6f, 1f, 20f), 1f);
             else r = Shape(PrimitiveType.Sphere, ItemName, Vector3.zero, Vector3.one * 0.28f, kind == ArenaKind.Ice ? new Color(0.92f, 0.95f, 1f) : new Color(0.4f, 0.34f, 0.3f), Noise(0.6f, 1f, 8f));

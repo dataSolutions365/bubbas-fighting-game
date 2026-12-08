@@ -5,6 +5,9 @@ namespace Bubba.Gorilla
     /// A snowball, rock or brick: lies on the floor, gets picked up, gets thrown.
     public class GorillaThrowable : MonoBehaviour
     {
+        /// Big: carried overhead with both hands, and knocks people down.
+        public bool heavy;
+        public float restHeight = 0.1f;
         public bool Free => holder == null && !flying;
         private GorillaFighter holder, thrower;
         private bool flying;
@@ -20,20 +23,43 @@ namespace Bubba.Gorilla
             releaseAt = Time.time + 0.14f; // leaves the hand as the arm comes through
         }
 
+        private void Drop()
+        {
+            if (heavy && holder.pose != null) holder.pose.grip = 0f;
+            holder.held = null;
+            holder = null;
+            transform.position = new Vector3(transform.position.x, restHeight, transform.position.z);
+        }
+
+        private void OnDestroy()
+        {
+            if (heavy && holder != null && holder.pose != null) holder.pose.grip = 0f;
+        }
+
         private void LateUpdate()
         {
             if (holder != null)
             {
                 var hand = holder.Bone("RightHand");
-                if (hand != null) transform.position = hand.position + holder.Forward * 0.08f * holder.scale;
+                if (heavy && thrower == null && holder.Current != null)
+                {
+                    Drop(); // got hit, or used both hands for something else
+                    return;
+                }
+                if (heavy)
+                {
+                    transform.position = holder.transform.position + holder.Forward * 0.22f * holder.scale + Vector3.up * (holder.height + 0.3f);
+                    transform.rotation = Quaternion.LookRotation(holder.Forward);
+                    if (holder.pose != null) { holder.pose.grip = 1f; holder.pose.gripAt = transform.position + Vector3.down * 0.22f; }
+                }
+                else if (hand != null) transform.position = hand.position + holder.Forward * 0.08f * holder.scale;
                 if (thrower == null && holder.IsKO)
                 {
-                    holder.held = null;
-                    holder = null;
-                    transform.position = new Vector3(transform.position.x, 0.1f, transform.position.z);
+                    Drop();
                     return;
                 }
                 if (thrower == null || Time.time < releaseAt) return;
+                if (heavy && holder.pose != null) holder.pose.grip = 0f;
                 holder = null;
                 flying = true;
                 var foe = thrower.opponent;
@@ -53,7 +79,7 @@ namespace Bubba.Gorilla
             if (body != null && !target.IsKO && !target.IsDown && !target.InSpecial && target.heldBy == null
                 && Vector3.Distance(body.position, transform.position) < 0.65f * Mathf.Max(1f, target.scale))
             {
-                target.TakeHit(damage, false, 0.2f, transform.position - velocity.normalized, transform.position.y > body.position.y + 0.25f, damage);
+                target.TakeHit(damage, heavy, heavy ? 0.6f : 0.2f, transform.position - velocity.normalized, transform.position.y > body.position.y + 0.25f, damage);
                 Destroy(gameObject);
             }
             else if (life > 4f || (transform.position.y < 0.05f && target != null && !target.ledge)) Destroy(gameObject);

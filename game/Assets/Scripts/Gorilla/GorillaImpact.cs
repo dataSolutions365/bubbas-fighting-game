@@ -70,6 +70,43 @@ namespace Bubba.Gorilla
             }
         }
 
+        private AudioClip crash;
+
+        /// Crunching metal.
+        public void Crash()
+        {
+            if (crash == null)
+            {
+                const int rate = 44100;
+                var data = new float[rate * 6 / 10];
+                var rng = new System.Random(5);
+                for (int i = 0; i < data.Length; i++)
+                {
+                    float t = i / (float)rate, ring = 0f;
+                    foreach (float f in new[] { 310f, 523f, 870f, 1430f, 2210f }) ring += Mathf.Sin(2f * Mathf.PI * f * t) * Mathf.Exp(-t * (5f + f * 0.006f));
+                    data[i] = Mathf.Clamp((ring * 0.13f + ((float)rng.NextDouble() * 2f - 1f) * 0.45f * Mathf.Exp(-t * 14f)) * Mathf.Clamp01((data.Length - i) / 900f), -1f, 1f);
+                }
+                crash = AudioClip.Create("crash", data.Length, 1, rate, false);
+                crash.SetData(data, 0);
+            }
+            source.PlayOneShot(crash, 0.6f);
+        }
+
+        /// Two-tone car alarm.
+        public static AudioClip Horn()
+        {
+            const int rate = 22050;
+            var data = new float[rate * 8 / 10];
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)rate;
+                data[i] = t % 0.4f < 0.28f ? Mathf.Sign(Mathf.Sin(2f * Mathf.PI * (t < 0.4f ? 440f : 554f) * t)) * 0.4f : 0f;
+            }
+            var c = AudioClip.Create("car alarm", data.Length, 1, rate, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
         /// A short drum-like thud: a falling low tone plus a smack of noise.
         private static AudioClip Thud(string name, float seconds, float pitch, float noise, float fade)
         {

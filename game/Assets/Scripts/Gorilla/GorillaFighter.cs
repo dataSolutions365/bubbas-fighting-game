@@ -451,7 +451,7 @@ namespace Bubba.Gorilla
         /// Spins this fighter around (dizzy) and leaves it dazed with stars over its head.
         public void MakeDizzy(float seconds, float degreesPerSecond)
         {
-            if (IsKO || Untouchable || heldBy != null) return;
+            if (IsKO || Untouchable || heldBy != null || onCar != null) return;
             Current = null;
             queuedNext = null; hasLater = false;
             IsBlocking = false;
@@ -550,6 +550,7 @@ namespace Bubba.Gorilla
         private void UpdatePose()
         {
             if (pose == null) return;
+            pose.propAt = onCar == null && heldBy == null ? propAt : null;
             if (heldBy != null || falling) return;
             pose.airborne = IsAirborne && Current.clip != "RunArc";
             pose.weight = 0f;
@@ -604,6 +605,7 @@ namespace Bubba.Gorilla
             if (knockVel.sqrMagnitude > 0.0001f)
             {
                 Slide(knockVel * Time.deltaTime, true);
+                if (onCar != null || falling) return; // thrown onto a car or over the edge
                 if (falling) return;
                 knockVel *= Mathf.Exp((slippery ? -2.6f : -7f) * Time.deltaTime);
             }
@@ -885,7 +887,7 @@ namespace Bubba.Gorilla
         public float TakeHit(float damage, bool big, float disarmChance, Vector3 from, bool toHead = false, float force = 12f, bool special = false)
         {
             lastBlocked = false;
-            if (Untouchable || heldBy != null || falling) return 0f;
+            if (Untouchable || heldBy != null || falling || onCar != null) return 0f;
             charging = false;
             chain = 0;
             if (IsKO) return 0f;
@@ -1007,7 +1009,7 @@ namespace Bubba.Gorilla
         {
             delta.y = 0f;
             Vector3 p = transform.position + delta;
-            if (knocked && GoesOver(p)) return;
+            if (knocked && (GoesOver(p) || Crashes(p))) return;
             p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
             p.z = Mathf.Clamp(p.z, -arenaHalfWidth, arenaHalfWidth);
             bool over = (IsAirborne && !Current.solid) || (opponent != null && opponent.IsAirborne && !opponent.Current.solid);

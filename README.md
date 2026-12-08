@@ -72,7 +72,8 @@ gorilla on the left; the CPU gorilla is tinted red.
 | T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
 | Right mouse drag / wheel | Look around / zoom |
 
-**Arenas** (pick with Q / E on the select screen): Boxing Ring, Street Fight (bricks), Cliff (big hits
+**Arenas** (pick with Q / E on the select screen): Boxing Ring, Street Fight (bricks and
+trash cans to throw; hard hits near the edge smash you into dumpsters or onto parked cars), Cliff (big hits
 near the edge knock you off), Ring of Fire (burns near the edge), Ice Lake (slippery, snowballs).
 They are built in code in `GorillaStage.cs`.
 

@@ -18,7 +18,19 @@ namespace Bubba.Gorilla
         [Tooltip("The arena floor is ice.")]
         public bool slippery;
 
-        public bool Busy => Current != null || charging || falling || IsKO || IsBlocking || heldBy != null || Time.time < stunnedUntil;
+        /// Finds the car or dumpster a fighter is being pushed into (set by the arena).
+        [NonSerialized] public Func<Vector3, float, GorillaProp> propAt;
+        /// Finds the closest car to be thrown onto, or null.
+        [NonSerialized] public Func<Vector3, GorillaProp> nearestCar;
+        public event Action<GorillaFighter, GorillaProp, Vector3> Smashed;
+        private GorillaProp onCar;
+        private Vector3 carFrom;
+        private float carAt, carDamage, smashedAt = -9f;
+        private bool carLanded;
+        /// Being thrown onto a car, or lying on one.
+        public bool IsOnCar => onCar != null;
+
+        public bool Busy => Current != null || onCar != null || charging || falling || IsKO || IsBlocking || heldBy != null || Time.time < stunnedUntil;
         public bool OnGlobe { get; private set; }
         /// The camera stays with the other fighter during this.
         public bool IsWorldRunning => sigActive && activeSig == Signature.WorldRun;
@@ -70,6 +82,7 @@ namespace Bubba.Gorilla
             heldBy = null;
             held = null;
             OnGlobe = falling = false;
+            onCar = null;
             wildPhase = 0;
             iceVel = Vector3.zero;
             if (flames != null) Destroy(flames.gameObject);
@@ -95,6 +108,7 @@ namespace Bubba.Gorilla
                 }
                 return true;
             }
+            if (onCar != null) { CarTick(); return true; }
             if (heldBy == null) return false;
             if (heldBy.sigActive && !heldBy.IsKO) { anim.Paused = false; return true; }
             LetGo();
@@ -235,8 +249,13 @@ namespace Bubba.Gorilla
                     var victim = opponent;
                     victim.transform.position = ClampToArena(transform.position + wildDir * (Gap + 0.2f));
                     EndWild();
-                    victim.TakeHit(4f * powerMul * power, true, 1f, transform.position, special: true);
-                    victim.Knockback(wildDir, 8f);
+                    var car = victim.nearestCar?.Invoke(transform.position);
+                    if (car != null) victim.ThrowOnto(car, 6f * powerMul * power);
+                    else
+                    {
+                        victim.TakeHit(4f * powerMul * power, true, 1f, transform.position, special: true);
+                        victim.Knockback(wildDir, 8f);
+                    }
                     Hitstop(0.1f);
                     return;
                 }
@@ -338,6 +357,87 @@ namespace Bubba.Gorilla
                 opponent.Hitstop(0.14f);
             }
             if (p >= 0.95f) EndWild();
+        }
+
+        // ----- Cars and dumpsters -----
+
+        /// Knocked hard into something at the edge of the street.
+        private bool Crashes(Vector3 p)
+        {
+            if (propAt == null || onCar != null || knockVel.magnitude < 1.3f || Time.time < smashedAt + 1f) return false;
+            if (Mathf.Abs(p.x) < arenaHalfWidth && Mathf.Abs(p.z) < arenaHalfWidth) return false;
+            var prop = propAt(p, Radius);
+            if (prop == null) return false;
+            smashedAt = Time.time;
+            if (prop.car && !IsKO) { ThrowOnto(prop, 9f); return true; }
+            Vector3 push = knockVel;
+            knockVel *= -0.3f; // bounce off
+            prop.Smash(push);
+            if (!IsKO)
+            {
+                Health = Mathf.Max(0f, Health - 7f);
+                if (IsKO) Collapse();
+            }
+            Smashed?.Invoke(this, prop, transform.position + push.normalized * Radius + Vector3.up * 0.9f);
+            Hitstop(0.1f);
+            return true;
+        }
+
+        /// Sends this fighter flying through the air onto a car roof.
+        public void ThrowOnto(GorillaProp car, float damage)
+        {
+            onCar = car;
+            carFrom = transform.position;
+            carAt = Time.time;
+            carDamage = damage;
+            carLanded = false;
+            Current = null;
+            queuedNext = null; hasLater = false;
+            IsBlocking = charging = roarPending = false;
+            knockVel = iceVel = Vector3.zero;
+            hitstopUntil = stunnedUntil = 0f;
+            anim.Paused = false;
+            if (pose != null) { pose.free = pose.airborne = false; pose.weight = 0f; pose.propAt = null; }
+            anim.Play(anim.Has("KnockDown") ? "KnockDown" : moves.dying.clip, false, 1.9f);
+        }
+
+        private void CarTick()
+        {
+            const float fly = 0.55f, rest = 1f, off = 0.4f;
+            float t = Time.time - carAt;
+            Vector3 roof = onCar.transform.position; roof.y = 0f;
+            anim.Paused = false;
+            if (t < fly)
+            {
+                float k = t / fly;
+                transform.position = Vector3.Lerp(carFrom, roof, k);
+                if (body != null) body.localPosition = Vector3.up * (Mathf.Lerp(0f, onCar.top, k) + 4f * 1.1f * k * (1f - k));
+                return;
+            }
+            if (!carLanded)
+            {
+                carLanded = true;
+                onCar.Smash(roof - carFrom);
+                Health = Mathf.Max(0f, Health - carDamage);
+                if (IsKO) DropWeapon();
+                Smashed?.Invoke(this, onCar, roof + Vector3.up * onCar.top);
+            }
+            if (t < fly + rest || IsKO)
+            {
+                transform.position = roof;
+                if (body != null) body.localPosition = Vector3.up * onCar.top;
+                return;
+            }
+            // Roll off the car, back into the fight.
+            float back = (t - fly - rest) / off;
+            Vector3 edge = ClampToArena(roof * 0.75f);
+            transform.position = Vector3.Lerp(roof, edge, back);
+            if (body != null) body.localPosition = Vector3.up * onCar.top * (1f - back * back);
+            if (back < 1f) return;
+            onCar = null;
+            transform.position = edge;
+            if (body != null) body.localPosition = Vector3.zero;
+            Begin(moves.getUp, aim: false);
         }
 
         // ----- Cliffs and ice -----

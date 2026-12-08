@@ -180,6 +180,16 @@ namespace Bubba.Gorilla
                     shakeSize = slam ? 0.12f : 0.04f;
                     Popup(n + (n == 1 ? " HIT!" : " HITS!"));
                 };
+                f.propAt = stage.PropAt;
+                f.nearestCar = stage.NearestCar;
+                f.Smashed += (who, prop, at) =>
+                {
+                    impact.Slam(at);
+                    impact.Crash();
+                    hitFlashUntil = Time.time + 0.3f;
+                    shakeSize = 0.14f;
+                    Popup(prop.car ? "SLAMMED ONTO A CAR!" : "SMASHED INTO THE DUMPSTER!");
+                };
                 f.FellOff += who => Popup(who == player ? "YOU FELL OFF THE CLIFF!" : "KNOCKED OFF THE CLIFF!");
                 f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.15f; };
                 f.GuardBroke += victim => Popup(victim == player ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
@@ -366,6 +376,7 @@ namespace Bubba.Gorilla
             f.fighterId = def.fighterId;
             f.signature = def.signature;
             f.ultimate = def.ultimate;
+            pose.hips = FindDeep(model.transform, "Hips"); pose.chest = FindDeep(model.transform, "Spine2"); pose.head = FindDeep(model.transform, "Head");
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
             if (!def.hasHammer)
             {
@@ -482,6 +493,20 @@ namespace Bubba.Gorilla
                 if (zSide && Mathf.Abs(p.z) > ringHalfWidth + 1.2f) xSide = false;
                 bool near = (xSide && c.x * Mathf.Sign(p.x) > Mathf.Abs(p.x) - e.x - 1.6f) || (zSide && c.z * Mathf.Sign(p.z) > Mathf.Abs(p.z) - e.z - 1.6f);
                 r.enabled = !near;
+            }
+            // Cars and dumpsters go as a whole, and only when they really block the view.
+            bool someoneUp = player != null && (player.IsOnCar || rival.IsOnCar);
+            foreach (var prop in stage.props)
+            {
+                if (prop == null || player == null) continue;
+                bool blocks = prop.Touches(c, 0.6f) && c.y < prop.top + 0.6f;
+                if (!(someoneUp && prop.car))
+                    blocks = blocks || prop.Blocks(c, player.transform.position + Vector3.up) || prop.Blocks(c, rival.transform.position + Vector3.up);
+                // Out of the way when it stands between the camera and the fight.
+                Vector3 mid = (player.transform.position + rival.transform.position) * 0.5f, view = c - mid, to = prop.transform.position - mid;
+                view.y = to.y = 0f;
+                if (!(someoneUp && prop.car) && Vector3.Dot(to, view.normalized) > 2.2f) blocks = true;
+                prop.Show(!blocks);
             }
         }
 

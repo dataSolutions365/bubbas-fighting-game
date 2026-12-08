@@ -27,15 +27,23 @@ namespace Bubba.Gorilla
         [HideInInspector] public Vector3 target;
         [HideInInspector] public float weight;
 
+        /// For lying down flat, and not sinking into cars and dumpsters.
+        [HideInInspector] public Transform hips, chest, head;
+        public System.Func<Vector3, float, GorillaProp> propAt;
+        private Vector3 shove;
+        private float[] heights = new float[0];
+
         private struct Point { public Transform bone; public Vector3 local; public float w; }
         private Point[][] points = new Point[0][];
-        private float baseY, lift;
+        private float baseX, baseY, baseZ, lift;
         private bool ready;
 
         /// Picks a few hundred skin points spread over the mesh, used to find the lowest point of the pose.
         public void Init(SkinnedMeshRenderer skin)
         {
+            baseX = model.localPosition.x;
             baseY = model.localPosition.y;
+            baseZ = model.localPosition.z;
             var mesh = skin.sharedMesh;
             if (mesh == null || !mesh.isReadable) return;
             var verts = mesh.vertices; var weights = mesh.boneWeights; var binds = mesh.bindposes; var bones = skin.bones;
@@ -59,13 +67,44 @@ namespace Bubba.Gorilla
         private float Lowest()
         {
             float low = float.MaxValue;
-            foreach (var p in points)
+            if (heights.Length != points.Length) heights = new float[points.Length];
+            for (int i = 0; i < points.Length; i++)
             {
                 float y = 0f, sum = 0f;
-                foreach (var q in p) { y += q.bone.TransformPoint(q.local).y * q.w; sum += q.w; }
-                if (y / sum < low) low = y / sum;
+                foreach (var q in points[i]) { y += q.bone.TransformPoint(q.local).y * q.w; sum += q.w; }
+                heights[i] = y / sum;
+                if (heights[i] < low) low = heights[i];
             }
-            return low;
+            // Lying down, a dangling scarf or spike shouldn't hold the whole body up.
+            if (airborne || hips == null || chest == null) return low;
+            float flat = Mathf.InverseLerp(0.6f, 0.35f, Mathf.Abs((chest.position - hips.position).normalized.y))
+                         * Mathf.InverseLerp(0.75f, 0.55f, hips.position.y - low);
+            if (flat <= 0f) return low;
+            System.Array.Sort(heights);
+            return Mathf.Lerp(low, Mathf.Min(heights[heights.Length / 10], low + 0.4f), flat);
+        }
+
+        /// How far the body must move to stay out of a car or dumpster.
+        private Vector3 OutOfProps()
+        {
+            Vector3 most = Vector3.zero;
+            if (propAt == null || free) return most;
+            for (int i = 0; i < 3; i++)
+            {
+                var b = i == 0 ? hips : i == 1 ? chest : head;
+                if (b == null) continue;
+                const float room = 0.28f;
+                var prop = propAt(b.position, room);
+                if (prop == null) continue;
+                Vector3 at = prop.transform.position, d = b.position - at;
+                // Back toward the middle of the street.
+                float side = Mathf.Sign(prop.car ? at.x : at.z);
+                float deep = prop.car ? prop.half.x + room + d.x * side : prop.half.y + room + d.z * side;
+                if (deep <= 0f) continue;
+                Vector3 push = (prop.car ? Vector3.left : Vector3.back) * side * deep;
+                if (push.sqrMagnitude > most.sqrMagnitude) most = push;
+            }
+            return most;
         }
 
         private void LateUpdate()
@@ -82,6 +121,10 @@ namespace Bubba.Gorilla
                 else if (gap + lift < 0f) lift = -gap;
                 model.localPosition = new Vector3(pos.x, baseY + lift, pos.z);
             }
+
+            model.localPosition = new Vector3(baseX, model.localPosition.y, baseZ);
+            shove = Vector3.MoveTowards(shove, OutOfProps(), 9f * Time.deltaTime);
+            model.position += shove;
 
             if (weight > 0.01f && upper != null && lower != null && tip != null) Reach(upper, lower, tip, target, weight);
             if (grip > 0.01f && arms != null && arms.Length == 6)
