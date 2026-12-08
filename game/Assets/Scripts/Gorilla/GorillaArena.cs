@@ -602,9 +602,11 @@ namespace Bubba.Gorilla
                 camYaw += Mathf.Clamp(Mathf.DeltaAngle(camYaw, want) * 3f, -100f, 100f) * Time.deltaTime;
 
             orbitYaw += MouseOrbit();
-            zoom = Mathf.Clamp(zoom - MouseScroll() * 0.1f, 0.6f, 1.6f);
+            zoom = Mathf.Clamp(zoom - MouseScroll() * 0.1f, 0.6f, 2.2f);
             Vector3 dir = Quaternion.Euler(0f, camYaw + orbitYaw, 0f) * Vector3.forward;
-            float dist = Mathf.Clamp(axis.magnitude * 1.1f + 3.6f, slamming ? 7.5f : 5f, 13f) * zoom; // step back to see the whole swing
+            // Far enough to see the tallest fighter from head to toe; further back during slams.
+            float dist = Mathf.Clamp(axis.magnitude * 1.1f + 5.4f, slamming ? 8.5f : 7f, 15f) * zoom;
+            dist *= Mathf.Clamp(1.6f / Mathf.Max(0.1f, cam.aspect), 1f, 1.8f); // a narrow window needs more room
             if (slamming) mid += Vector3.up * 0.5f;
             Vector3 target = mid + dir * dist + Vector3.up * (1.1f + dist * 0.1f);
             float shake = Time.time < hitFlashUntil ? shakeSize : 0f;
