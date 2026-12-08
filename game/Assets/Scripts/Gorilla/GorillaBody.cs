@@ -15,6 +15,12 @@ namespace Bubba.Gorilla
         public float legStretch = 1f;
         /// True while jumping: the body may leave the floor (but never sink into it).
         public bool airborne;
+        /// Not standing at all: held upside down, falling, or running around a planet.
+        [HideInInspector] public bool free;
+        /// Both hands hold on to this point (0 to 1).
+        [HideInInspector] public float grip;
+        [HideInInspector] public Vector3 gripAt;
+        [HideInInspector] public Transform[] arms; // left upper, lower, hand, right upper, lower, hand
 
         // Contact: which limb reaches for what, and how strongly (0 to 1).
         [HideInInspector] public Transform upper, lower, tip;
@@ -66,7 +72,7 @@ namespace Bubba.Gorilla
         {
             foreach (var t in thighs) if (t != null) t.localScale = Vector3.one * legStretch;
 
-            if (ready)
+            if (ready && !free)
             {
                 var pos = model.localPosition;
                 model.localPosition = new Vector3(pos.x, baseY, pos.z);
@@ -77,11 +83,16 @@ namespace Bubba.Gorilla
                 model.localPosition = new Vector3(pos.x, baseY + lift, pos.z);
             }
 
-            if (weight > 0.01f && upper != null && lower != null && tip != null) Reach();
+            if (weight > 0.01f && upper != null && lower != null && tip != null) Reach(upper, lower, tip, target, weight);
+            if (grip > 0.01f && arms != null && arms.Length == 6)
+            {
+                for (int i = 0; i < 6; i += 3)
+                    if (arms[i] != null && arms[i + 1] != null && arms[i + 2] != null) Reach(arms[i], arms[i + 1], arms[i + 2], gripAt, grip);
+            }
         }
 
         /// Two-bone reach that keeps the elbow or knee bending the way the animation has it.
-        private void Reach()
+        private static void Reach(Transform upper, Transform lower, Transform tip, Vector3 target, float weight)
         {
             Vector3 a = upper.position, b = lower.position, c = tip.position;
             float l1 = Vector3.Distance(a, b), l2 = Vector3.Distance(b, c);

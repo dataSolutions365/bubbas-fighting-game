@@ -91,7 +91,7 @@ namespace Bubba.Gorilla
                 if (me.SpecialReady && dist < 3f && (foe == null || (!foe.InSpecial && !foe.IsDizzy && !foe.IsDown)))
                 {
                     float roll = Random.value;
-                    if (roll < 0.5f && me.signature != GorillaFighter.Signature.None) cmd.signature = true;
+                    if (roll < 0.5f && me.signature != GorillaFighter.Signature.None) { if (Random.value < 0.5f) cmd.ultimate = true; else cmd.signature = true; }
                     else cmd.special = roll < 0.75f ? 0 : 1;
                     return cmd;
                 }

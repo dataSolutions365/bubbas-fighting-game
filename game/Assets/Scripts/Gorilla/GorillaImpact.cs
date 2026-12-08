@@ -27,14 +27,14 @@ namespace Bubba.Gorilla
             main.playOnAwake = false; main.loop = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.15f, 0.4f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(1f, 4f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.006f, 0.02f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.015f, 0.045f);
             main.startColor = new Color(0.95f, 0.95f, 0.9f, 0.45f);
             main.gravityModifier = 1.2f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var em = puff.emission; em.enabled = false;
             var shape = puff.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = 0.08f;
             var shader = Shader.Find("Sprites/Default");
-            if (shader != null) go.GetComponent<ParticleSystemRenderer>().material = new Material(shader);
+            if (shader != null) go.GetComponent<ParticleSystemRenderer>().material = new Material(shader) { mainTexture = GorillaStage.Soft() };
         }
 
         public void Hit(Vector3 at, float damage, bool blocked)
@@ -63,7 +63,7 @@ namespace Bubba.Gorilla
                 {
                     position = at + dir * 0.4f,
                     velocity = dir * Random.Range(2.5f, 5f) + Vector3.up * Random.Range(0.4f, 1.6f),
-                    startSize = Random.Range(0.03f, 0.1f),
+                    startSize = Random.Range(0.12f, 0.4f),
                     startLifetime = Random.Range(0.3f, 0.7f),
                     startColor = new Color(0.6f, 0.58f, 0.54f, 0.35f),
                 }, 1);

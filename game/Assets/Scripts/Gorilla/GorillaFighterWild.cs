@@ -1,0 +1,375 @@
+using System;
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// The wild stuff: ultimate specials (G), being grabbed, falling off
+    /// cliffs, burning, sliding on ice and throwing things.
+    public partial class GorillaFighter
+    {
+        [Tooltip("This fighter's wildest special, on G.")]
+        public Signature ultimate = Signature.None;
+        /// The fighter that has hold of this one.
+        [NonSerialized] public GorillaFighter heldBy;
+        /// A snowball, rock or brick in the hand.
+        [NonSerialized] public GorillaThrowable held;
+        [Tooltip("The arena has a drop at the edge.")]
+        public bool ledge;
+        [Tooltip("The arena floor is ice.")]
+        public bool slippery;
+
+        public bool Busy => Current != null || charging || falling || IsKO || IsBlocking || heldBy != null || Time.time < stunnedUntil;
+        public bool OnGlobe { get; private set; }
+        /// The camera stays with the other fighter during this.
+        public bool IsWorldRunning => sigActive && activeSig == Signature.WorldRun;
+        public bool IsSlamming => sigActive && activeSig == Signature.FootSlam && wildPhase > 0;
+        /// Can't be hit while pulling off an ultimate.
+        private bool Untouchable => sigActive && (activeSig == Signature.WorldRun || IsSlamming);
+
+        /// where, how many hits so far
+        public event Action<Vector3, int> WildHit;
+        public event Action<GorillaFighter> FellOff;
+
+        private static readonly string[] Barrage = { "Jab", "FrontKick", "Cross", "HighKick", "Hook", "BodyCross" };
+        private Signature activeSig;
+        private int wildPhase, wildCount;
+        private float wildAt;
+        private Vector3 wildDir, wildSpot, iceVel, fallVel;
+        private bool falling;
+        private ParticleSystem flames;
+        private float burnUntil, burnSaidAt = -99f;
+
+        public void Gesture(string clip, float speed)
+        {
+            if (Current == null) Begin(new GorillaMove(clip, speed));
+        }
+
+        /// Returns true when the fighter has just caught fire.
+        public bool Burn(float damage)
+        {
+            Health = Mathf.Max(0f, Health - damage);
+            burnUntil = Time.time + 0.7f;
+            if (flames == null) flames = GorillaStage.Flames(transform, Vector3.up * 0.5f * height, new Vector3(0.5f, height * 0.6f, 0.5f), 70f, 0.55f);
+            if (IsKO) Collapse();
+            if (Time.time < burnSaidAt + 3f) return false;
+            burnSaidAt = Time.time;
+            return true;
+        }
+
+        private void Collapse()
+        {
+            Current = null;
+            IsBlocking = false;
+            charging = false;
+            if (stars != null) Destroy(stars);
+            Begin(moves.dying, aim: false);
+        }
+
+        private void ResetWild()
+        {
+            heldBy = null;
+            held = null;
+            OnGlobe = falling = false;
+            wildPhase = 0;
+            iceVel = Vector3.zero;
+            if (flames != null) Destroy(flames.gameObject);
+            if (pose != null) { pose.free = false; pose.grip = 0f; }
+            if (body != null) { body.localPosition = Vector3.zero; body.rotation = Quaternion.LookRotation(Forward); }
+        }
+
+        /// Returns true when the fighter isn't in control of itself this frame.
+        private bool WildTick()
+        {
+            if (flames != null)
+            {
+                var e = flames.emission;
+                e.enabled = Time.time < burnUntil;
+            }
+            if (falling)
+            {
+                if (transform.position.y > -38f)
+                {
+                    fallVel.y -= 13f * Time.deltaTime;
+                    transform.position += fallVel * Time.deltaTime;
+                    if (body != null) body.Rotate(90f * Time.deltaTime, 0f, 0f, Space.Self);
+                }
+                return true;
+            }
+            if (heldBy == null) return false;
+            if (heldBy.sigActive && !heldBy.IsKO) { anim.Paused = false; return true; }
+            LetGo();
+            return false;
+        }
+
+        private void GetHeld(GorillaFighter by, bool lifted)
+        {
+            heldBy = by;
+            Current = null;
+            queuedNext = null; hasLater = false;
+            IsBlocking = charging = roarPending = false;
+            knockVel = iceVel = Vector3.zero;
+            stunnedUntil = 0f;
+            if (pose != null) { pose.free = lifted; pose.weight = 0f; }
+        }
+
+        private void LetGo()
+        {
+            heldBy = null;
+            if (pose != null) pose.free = false;
+            if (body != null)
+            {
+                var f = body.forward; f.y = 0f;
+                body.localPosition = Vector3.zero;
+                body.rotation = Quaternion.LookRotation(f.sqrMagnitude > 0.01f ? f : ToOpponent);
+            }
+        }
+
+        private void StartWild()
+        {
+            wildPhase = wildCount = 0;
+            wildAt = 0f;
+            if (activeSig == Signature.FootSlam)
+            {
+                Begin(new GorillaMove(anim.Has(moves.runClip) ? moves.runClip : moves.walkClip, 1f));
+                anim.Play(Current.clip, true, 1.8f);
+            }
+            else
+            {
+                Begin(new GorillaMove(anim.Has(moves.runClip) ? moves.runClip : moves.walkClip, 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
+                anim.Play(Current.clip, true, 3f);
+                wildDir = Vector3.Cross(Vector3.up, ToOpponent);
+                if (body != null) body.rotation = Quaternion.LookRotation(wildDir);
+            }
+            moveDuration = 30f; // ends when the special says so
+        }
+
+        private void EndWild()
+        {
+            if (opponent != null && opponent.heldBy == this) opponent.LetGo();
+            if (OnGlobe && opponent != null) transform.position = opponent.transform.position - opponent.ToOpponent;
+            OnGlobe = false;
+            sigActive = false;
+            wildPhase = 0;
+            if (pose != null) { pose.free = false; pose.grip = 0f; }
+            if (body != null) { body.localPosition = Vector3.zero; body.rotation = Quaternion.LookRotation(ToOpponent); }
+            Current = null;
+            lastMoveEnd = Time.time;
+            PlayIdle();
+        }
+
+        private void RunWild()
+        {
+            if (opponent == null || opponent.IsKO && opponent.heldBy != this) { EndWild(); return; }
+            if (activeSig == Signature.FootSlam) RunFootSlam();
+            else RunWorld();
+        }
+
+        private void WildDamage(float amount, Vector3 at)
+        {
+            wildCount++;
+            opponent.Health = Mathf.Max(1f, opponent.Health - amount * powerMul * power * opponent.damageTakenMul); // the finisher does the knocking out
+            WildHit?.Invoke(at, wildCount);
+        }
+
+        // ----- Gorilla: grab them by the foot and slam them left and right -----
+
+        private void RunFootSlam()
+        {
+            float t = moveElapsed;
+            if (wildPhase == 0)
+            {
+                // Charge in and grab.
+                TurnToward(ToOpponent);
+                Slide(ToOpponent * Mathf.Min(7f * Time.deltaTime, Mathf.Max(0f, Distance - Gap)));
+                if (Distance <= Gap + 0.2f && !opponent.IsDown && !opponent.IsAirborne)
+                {
+                    if (opponent.IsBlocking && opponent.Current == null)
+                    {
+                        opponent.TakeHit(20f * power, false, 0f, transform.position, special: true);
+                        EndWild();
+                        return;
+                    }
+                    opponent.DropWeapon();
+                    opponent.GetHeld(this, lifted: true);
+                    opponent.anim.Play(opponent.anim.Has("Dizzy") ? "Dizzy" : "Idle", true, 2.5f); // hanging limp
+                    anim.Play(anim.Has(moves.guardClip) ? moves.guardClip : "Idle", true, 1f);
+                    if (HammerDrawn) SetHammer(true, false);
+                    // Turn toward the camera, so the slams go left and right across the screen.
+                    wildDir = ToOpponent;
+                    if (Camera.main != null)
+                    {
+                        Vector3 c = Camera.main.transform.position - transform.position; c.y = 0f;
+                        if (c.sqrMagnitude > 1f) wildDir = c.normalized;
+                    }
+                    opponent.transform.position = ClampToArena(transform.position + wildDir * 0.6f * scale);
+                    wildPhase = 1;
+                    wildAt = t;
+                }
+                else if (t > 1.4f) EndWild();
+                return;
+            }
+
+            const float beat = 0.46f;
+            const int slams = 6;
+            float u = (t - wildAt) / beat;
+            int n = (int)u;
+            float k = u - n;
+            k = k * k * (2f - k); // slow lift, fast slam
+            float from = n == 0 ? Mathf.PI * 0.5f : n % 2 == 1 ? 0f : Mathf.PI;
+            float to = n % 2 == 0 ? 0f : Mathf.PI;
+            float angle = Mathf.Lerp(from, to, k);
+            Vector3 right = Vector3.Cross(Vector3.up, wildDir);
+            // The body swings a little past flat, so the head and back hit the floor.
+            float lean = Mathf.Lerp(-0.12f, Mathf.PI + 0.12f, angle / Mathf.PI);
+            Vector3 along = right * Mathf.Cos(lean) + Vector3.up * Mathf.Sin(lean);
+            Vector3 grip = transform.position + wildDir * 0.62f * scale + right * Mathf.Cos(angle) * 0.35f * scale
+                           + Vector3.up * Mathf.Lerp(0.3f, 1.75f, Mathf.Sin(angle)) * scale;
+
+            if (n > wildCount)
+            {
+                Vector3 spot = transform.position + wildDir * 0.62f * scale + right * ((n - 1) % 2 == 0 ? 1f : -1f) * 1.4f;
+                WildDamage(3f, spot);
+                if (n >= slams)
+                {
+                    // And throw them away.
+                    var victim = opponent;
+                    victim.transform.position = ClampToArena(transform.position + wildDir * (Gap + 0.2f));
+                    EndWild();
+                    victim.TakeHit(4f * powerMul * power, true, 1f, transform.position, special: true);
+                    victim.Knockback(wildDir, 8f);
+                    Hitstop(0.1f);
+                    return;
+                }
+            }
+            if (body != null) body.rotation = Quaternion.LookRotation(Quaternion.AngleAxis(Mathf.Cos(angle) * 32f, Vector3.up) * wildDir);
+            if (pose != null) { pose.grip = 1f; pose.gripAt = grip; }
+            if (opponent.body != null)
+            {
+                opponent.body.rotation = Quaternion.LookRotation(-wildDir, along);
+                var foot = opponent.Bone("LeftFoot");
+                if (foot != null) opponent.body.position += grip - foot.position;
+            }
+        }
+
+        // ----- Hedgehog: run around the world, then a blur of hits -----
+
+        private void RunWorld()
+        {
+            const float leave = 0.45f, back = 2.7f, gapTime = 0.11f;
+            const int hits = 14;
+            float t = moveElapsed;
+            if (t < leave)
+            {
+                transform.position += wildDir * 45f * Time.deltaTime;
+                return;
+            }
+            if (t < back)
+            {
+                // Three and a half laps of planet Earth.
+                OnGlobe = true;
+                if (pose != null) pose.free = true;
+                float a = Mathf.PI * 0.5f - (t - leave) / (back - leave) * 3.5f * Mathf.PI * 2f;
+                var up = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                transform.position = GorillaGlobe.Home + up * GorillaGlobe.Radius;
+                if (body != null) body.rotation = Quaternion.LookRotation(new Vector3(Mathf.Sin(a), -Mathf.Cos(a), 0f), up);
+                return;
+            }
+            if (wildPhase == 0)
+            {
+                OnGlobe = false;
+                if (pose != null) pose.free = false;
+                transform.position = ClampToArena(opponent.transform.position - wildDir * 5f);
+                FaceOpponentNow();
+                wildPhase = 1;
+                wildAt = t;
+            }
+            if (wildPhase == 1)
+            {
+                // Back home at full speed.
+                transform.position = Vector3.MoveTowards(transform.position, opponent.transform.position, Mathf.Min(38f * Time.deltaTime, Mathf.Max(0f, Distance - Gap)));
+                FaceOpponentNow();
+                if (Distance > Gap + 0.15f) return;
+                if (opponent.IsBlocking && opponent.Current == null)
+                {
+                    opponent.TakeHit(20f * power, false, 0f, transform.position, special: true);
+                    EndWild();
+                    return;
+                }
+                opponent.GetHeld(this, lifted: false);
+                wildPhase = 2;
+                wildAt = t;
+                wildSpot = transform.position;
+            }
+            if (wildPhase == 2)
+            {
+                if (t >= wildAt + wildCount * gapTime)
+                {
+                    if (wildCount >= hits)
+                    {
+                        wildPhase = 3;
+                        wildAt = t;
+                        anim.Play("Uppercut", false, 1.5f);
+                        return;
+                    }
+                    // Hit, and flash to another side.
+                    string clip = Barrage[wildCount % Barrage.Length];
+                    if (anim.Has(clip)) anim.Play(clip, false, 3.2f);
+                    opponent.anim.Play(wildCount % 2 == 0 ? "HitHead" : "HitRib", false, 2f);
+                    var chest = opponent.Bone("Spine2");
+                    WildDamage(1.5f, chest != null ? chest.position : opponent.transform.position + Vector3.up);
+                    Vector3 side = Quaternion.Euler(0f, UnityEngine.Random.Range(70f, 170f) * (wildCount % 2 == 0 ? 1f : -1f), 0f) * -ToOpponent;
+                    wildSpot = opponent.transform.position - ToOpponent * Gap + (side + ToOpponent).normalized * Gap * 1.5f;
+                    Vector3 off = wildSpot - opponent.transform.position; off.y = 0f;
+                    wildSpot = opponent.transform.position + off.normalized * (Gap + 0.1f);
+                }
+                transform.position = Vector3.MoveTowards(transform.position, wildSpot, 24f * Time.deltaTime);
+                FaceOpponentNow();
+                return;
+            }
+            // The finisher: an uppercut that sends them flying.
+            if (wildPhase != 3) return;
+            float p = (t - wildAt) / Mathf.Max(0.05f, anim.Duration("Uppercut", 1.5f));
+            if (p >= 0.3f && opponent.heldBy == this)
+            {
+                opponent.LetGo();
+                opponent.TakeHit(9f * powerMul * power, true, 0.5f, transform.position, special: true);
+                opponent.Knockback(ToOpponent, 6f);
+                Hitstop(0.14f);
+                opponent.Hitstop(0.14f);
+            }
+            if (p >= 0.95f) EndWild();
+        }
+
+        // ----- Cliffs and ice -----
+
+        private Vector3 ClampToArena(Vector3 p) =>
+            new Vector3(Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth), 0f, Mathf.Clamp(p.z, -arenaHalfWidth, arenaHalfWidth));
+
+        /// Walking on ice builds up and dies down slowly. Returns the move for this frame.
+        private void IceSlide()
+        {
+            if (!slippery) return;
+            if (iceVel.sqrMagnitude > 0.0004f) Slide(iceVel * Time.deltaTime);
+            iceVel *= Mathf.Exp(-0.9f * Time.deltaTime);
+        }
+
+        /// True if a hard hit has just carried this fighter over the edge of the cliff.
+        private bool GoesOver(Vector3 p)
+        {
+            if (!ledge || falling || knockVel.magnitude < 1.9f) return false;
+            if (Mathf.Abs(p.x) <= arenaHalfWidth + 0.1f && Mathf.Abs(p.z) <= arenaHalfWidth + 0.1f) return false;
+            falling = true;
+            fallVel = knockVel.normalized * 3.2f + Vector3.up * 1.5f;
+            Health = 0f;
+            Current = null;
+            IsBlocking = charging = false;
+            hitstopUntil = 0f;
+            anim.Paused = false;
+            if (stars != null) Destroy(stars);
+            if (pose != null) { pose.free = true; pose.weight = 0f; }
+            anim.Play(anim.Has("KnockDown") ? "KnockDown" : moves.dying.clip, false, 0.7f);
+            FellOff?.Invoke(this);
+            return true;
+        }
+    }
+}

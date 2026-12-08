@@ -41,6 +41,8 @@ namespace Bubba.Gorilla
             public float power = 1f;
             [Tooltip("Its own special on Q.")]
             public GorillaFighter.Signature signature = GorillaFighter.Signature.SkyPound;
+            [Tooltip("Its wildest special, on G.")]
+            public GorillaFighter.Signature ultimate = GorillaFighter.Signature.FootSlam;
             [TextArea] public string blurb = "";
         }
 
@@ -48,10 +50,10 @@ namespace Bubba.Gorilla
         public FighterDef[] roster =
         {
             new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.25f, legLength = 1.18f,
-                             maxHealth = 130f, walkSpeed = 1.15f, hasHammer = true, power = 1.5f, signature = GorillaFighter.Signature.SkyPound,
+                             maxHealth = 130f, walkSpeed = 1.15f, hasHammer = true, power = 1.5f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam,
                              blurb = "The boss. Huge, tough and carries a war hammer. Slower, but every hit hurts." },
             new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.75f, legLength = 1f,
-                             maxHealth = 100f, walkSpeed = 1.6f, hasHammer = false, power = 0.9f, signature = GorillaFighter.Signature.DizzyDash,
+                             maxHealth = 100f, walkSpeed = 1.6f, hasHammer = false, power = 0.9f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun,
                              blurb = "Small and quick. Fights with boxing gloves and kicks, and jumps and flips over bigger fighters." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
@@ -69,6 +71,11 @@ namespace Bubba.Gorilla
         private bool selecting = true;
         private int playerPick = 0;
         private int rivalPick = 1;
+        [Tooltip("The arena picked on the select screen.")]
+        public ArenaKind arenaPick = ArenaKind.BoxingRing;
+        private GorillaStage stage;
+        private GorillaGlobe globe;
+        private bool onGlobe;
 
         [Tooltip("Specials the CPU uses.")]
         public string[] rivalSpecials = { "roar", "pounce" };
@@ -88,8 +95,7 @@ namespace Bubba.Gorilla
         private float popupUntil;
         private float shakeSize = 0.05f;
         private GorillaImpact impact;
-        // Ropes and posts on each side of the ring, hidden when the camera looks through them.
-        private readonly System.Collections.Generic.List<Renderer> ropes = new System.Collections.Generic.List<Renderer>();
+
         private float camYaw;
         private bool camReady;
         private float orbitYaw;
@@ -128,6 +134,10 @@ namespace Bubba.Gorilla
         private void StartFight()
         {
             selecting = false;
+            if (stage == null || stage.kind != arenaPick) BuildArena();
+            foreach (var i in stage.items) if (i != null) Destroy(i.gameObject);
+            stage.items.Clear();
+            ringHalfWidth = stage.Half;
             foreach (var f in new[] { player, rival })
             {
                 if (f != null) Destroy(f.gameObject);
@@ -160,6 +170,17 @@ namespace Bubba.Gorilla
                     flashBlocked[victim] = blocked;
                 };
                 f.WeaponDropped += OnWeaponDropped;
+                f.ledge = arenaPick == ArenaKind.Cliff;
+                f.slippery = arenaPick == ArenaKind.Ice;
+                f.WildHit += (at, n) =>
+                {
+                    bool slam = player.IsSlamming || rival.IsSlamming;
+                    if (slam) { impact.Slam(at); Shockwave(at); } else impact.Hit(at, 6f, false);
+                    hitFlashUntil = Time.time + (slam ? 0.2f : 0.08f);
+                    shakeSize = slam ? 0.12f : 0.04f;
+                    Popup(n + (n == 1 ? " HIT!" : " HITS!"));
+                };
+                f.FellOff += who => Popup(who == player ? "YOU FELL OFF THE CLIFF!" : "KNOCKED OFF THE CLIFF!");
                 f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.15f; };
                 f.GuardBroke += victim => Popup(victim == player ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
@@ -344,6 +365,14 @@ namespace Bubba.Gorilla
             f.displayName = def.displayName;
             f.fighterId = def.fighterId;
             f.signature = def.signature;
+            f.ultimate = def.ultimate;
+            pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
+            if (!def.hasHammer)
+            {
+                var trail = root.AddComponent<GorillaSpeedTrail>();
+                trail.skin = (SkinnedMeshRenderer)renderers[0];
+                trail.Init(def.height);
+            }
             f.ResetFighter(start);
             return f;
         }
@@ -371,8 +400,9 @@ namespace Bubba.Gorilla
                 m.walkLoopDistance = 1.38f; // the hedgehog's legs cover more ground per step for its size
                 m.runClip = "GorillaRun";
                 m.runLoopDistance = 1.51f;
-                m.runSpeed = 2.1f; // speedy: legs spin fast and it covers ground about twice as fast as the gorilla
-                m.runWhenFartherThan = 2.5f;
+                m.runSpeed = 2.8f; m.runBoost = 1.9f; // a blur: about 9 metres a second
+                m.walkBoost = 1.6f;
+                m.runWhenFartherThan = 2.2f;
                 // Speedy: fast punches and kicks that chain into each other.
                 foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2 }) p.speed *= 1.4f;
                 foreach (var p in new[] { m.power, m.uppercut, m.lowKick, m.sweep, m.knee, m.kick1, m.kick2, m.kick3 }) p.speed *= 1.3f;
@@ -430,75 +460,29 @@ namespace Bubba.Gorilla
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.02f, 0.022f, 0.03f);
 
-            // Arena lighting: a dark hall, a warm main light from above and two cool lights from
-            // behind that outline the fighters.
             foreach (var l in FindObjectsOfTypeSafe()) l.enabled = false;
-            AddLight("Main light", new Vector3(58f, -35f, 0f), 0.85f, new Color(1f, 0.95f, 0.86f), true);
-            AddLight("Rim light left", new Vector3(28f, 150f, 0f), 0.35f, new Color(0.65f, 0.78f, 1f), false);
-            AddLight("Rim light right", new Vector3(28f, 215f, 0f), 0.25f, new Color(0.65f, 0.78f, 1f), false);
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.3f, 0.31f, 0.35f);
-            RenderSettings.ambientEquatorColor = new Color(0.2f, 0.2f, 0.23f);
-            RenderSettings.ambientGroundColor = new Color(0.16f, 0.14f, 0.12f);
             QualitySettings.shadowDistance = 40f;
-
-            // A square ring you can walk all the way around, with ropes on every side.
-            float half = ringHalfWidth;
-            float edge = half + 0.4f;
-            Block("Ground", new Vector3(0f, -0.6f, 0f), new Vector3(60f, 0.2f, 60f), new Color(0.03f, 0.03f, 0.035f));
-            Block("Ring floor", new Vector3(0f, -0.25f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.1f, 0.1f, 0.12f));
-            Block("Ring mat", new Vector3(0f, 0.005f, 0f), new Vector3(half * 2f, 0.01f, half * 2f), new Color(0.3f, 0.31f, 0.34f));
-            var postColor = new Color(0.75f, 0.75f, 0.78f);
-            var ropeColor = new Color(0.85f, 0.1f, 0.1f);
-            for (int i = -1; i <= 1; i += 2)
-            for (int j = -1; j <= 1; j += 2)
-                Block("Post", new Vector3(edge * i, 0.8f, edge * j), new Vector3(0.3f, 2.1f, 0.3f), postColor);
-            for (int h = 0; h < 3; h++)
-            {
-                float y = 0.6f + h * 0.5f;
-                Block("Rope", new Vector3(0f, y, edge), new Vector3(edge * 2f, 0.06f, 0.06f), ropeColor);
-                Block("Rope", new Vector3(0f, y, -edge), new Vector3(edge * 2f, 0.06f, 0.06f), ropeColor);
-                Block("Rope", new Vector3(edge, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), ropeColor);
-                Block("Rope", new Vector3(-edge, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), ropeColor);
-            }
+            QualitySettings.pixelLightCount = 8;
+            BuildArena();
         }
 
         private static Light[] FindObjectsOfTypeSafe() => Resources.FindObjectsOfTypeAll<Light>().Where(l => l.gameObject.scene.IsValid()).ToArray();
 
-        private static void AddLight(string name, Vector3 angles, float intensity, Color color, bool shadows)
-        {
-            var l = new GameObject(name).AddComponent<Light>();
-            l.type = LightType.Directional;
-            l.intensity = intensity;
-            l.color = color;
-            l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
-            l.transform.rotation = Quaternion.Euler(angles);
-        }
-
         /// Hides ropes and posts that are between the camera and the fight.
         private void HideNearRopes()
         {
+            if (stage == null) return;
             Vector3 c = cam.transform.position;
-            foreach (var r in ropes)
+            foreach (var r in stage.edges)
             {
-                Vector3 p = r.transform.position;
-                bool xSide = Mathf.Abs(p.x) > ringHalfWidth, zSide = Mathf.Abs(p.z) > ringHalfWidth;
-                bool near = (xSide && c.x * Mathf.Sign(p.x) > ringHalfWidth - 1.5f) || (zSide && c.z * Mathf.Sign(p.z) > ringHalfWidth - 1.5f);
+                if (r == null) continue;
+                Vector3 p = r.transform.position, e = r.transform.lossyScale * 0.5f;
+                bool xSide = Mathf.Abs(p.x) > ringHalfWidth && e.x < 10f, zSide = Mathf.Abs(p.z) > ringHalfWidth;
+                // Only the ends of a street (cars) count on X; buildings line the Z sides.
+                if (zSide && Mathf.Abs(p.z) > ringHalfWidth + 1.2f) xSide = false;
+                bool near = (xSide && c.x * Mathf.Sign(p.x) > Mathf.Abs(p.x) - e.x - 1.6f) || (zSide && c.z * Mathf.Sign(p.z) > Mathf.Abs(p.z) - e.z - 1.6f);
                 r.enabled = !near;
             }
-        }
-
-        private void Block(string name, Vector3 pos, Vector3 size, Color color)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.position = pos;
-            go.transform.localScale = size;
-            Destroy(go.GetComponent<Collider>());
-            var rend = go.GetComponent<Renderer>();
-            rend.material.color = color;
-            if (rend.material.HasProperty("_Glossiness")) rend.material.SetFloat("_Glossiness", 0.1f);
-            if (name == "Rope" || name == "Post") ropes.Add(rend);
         }
 
         private void Update()
@@ -510,6 +494,8 @@ namespace Bubba.Gorilla
                 if (Key(KeyCode.D, true) || Key(KeyCode.RightArrow, true)) playerPick = (playerPick + 1) % roster.Length;
                 if (Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)) rivalPick = (rivalPick + roster.Length - 1) % roster.Length;
                 if (Key(KeyCode.S, true) || Key(KeyCode.DownArrow, true)) rivalPick = (rivalPick + 1) % roster.Length;
+                if (Key(KeyCode.Q, true)) PickArena(-1);
+                if (Key(KeyCode.E, true)) PickArena(1);
                 if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) StartFight();
                 OrbitIdleCamera();
                 return;
@@ -530,7 +516,9 @@ namespace Bubba.Gorilla
             player.Tick(keys);
             if (!player.IsKO) rival.Tick(cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);
+            bool nearHammer = PickupNear(player) != null;
             CheckPickup(keys.pickUp);
+            stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup);
 
             if ((player.IsKO || rival.IsKO) && Time.time > bannerUntil && banner != "K.O.!")
             {
@@ -549,7 +537,25 @@ namespace Bubba.Gorilla
         /// around; the mouse wheel zooms.
         private void UpdateCamera()
         {
+            // Around the World: cut to planet Earth, then back.
+            var runner = player.OnGlobe ? player : rival.OnGlobe ? rival : null;
+            if (runner != null && globe == null) globe = GorillaGlobe.Create();
+            if (globe != null) globe.gameObject.SetActive(runner != null);
+            RenderSettings.fog = runner == null && arenaPick != ArenaKind.BoxingRing;
+            cam.backgroundColor = runner != null ? new Color(0.005f, 0.006f, 0.02f) : stage.sky;
+            if (runner != null)
+            {
+                onGlobe = true;
+                cam.transform.position = GorillaGlobe.Home + new Vector3(0f, 1.2f, -15.5f);
+                cam.transform.rotation = Quaternion.LookRotation(GorillaGlobe.Home - cam.transform.position);
+                return;
+            }
+
             Vector3 a = player.transform.position, b = rival.transform.position;
+            // Stay with the one left behind while the other runs off, and don't follow anyone all the way down a cliff.
+            if (player.IsWorldRunning) a = b - Vector3.right * 0.01f;
+            if (rival.IsWorldRunning) b = a + Vector3.right * 0.01f;
+            a.y = Mathf.Max(a.y, -3f); b.y = Mathf.Max(b.y, -3f);
             Vector3 mid = (a + b) * 0.5f;
             Vector3 axis = b - a; axis.y = 0f;
             if (axis.sqrMagnitude < 0.01f) axis = Vector3.right;
@@ -559,19 +565,38 @@ namespace Bubba.Gorilla
             float want = Mathf.Atan2(side.x, side.z) * Mathf.Rad2Deg;
             if (!camReady) { camYaw = want; camReady = true; }
             if (Mathf.Abs(Mathf.DeltaAngle(camYaw, want)) > 90f) want += 180f;
-            if (!player.IsDashing && !rival.IsDashing && axis.magnitude > 0.6f)
+            bool slamming = player.IsSlamming || rival.IsSlamming;
+            if (!player.IsDashing && !rival.IsDashing && !slamming && axis.magnitude > 0.6f)
                 camYaw += Mathf.Clamp(Mathf.DeltaAngle(camYaw, want) * 3f, -100f, 100f) * Time.deltaTime;
 
             orbitYaw += MouseOrbit();
             zoom = Mathf.Clamp(zoom - MouseScroll() * 0.1f, 0.6f, 1.6f);
             Vector3 dir = Quaternion.Euler(0f, camYaw + orbitYaw, 0f) * Vector3.forward;
-            float dist = Mathf.Clamp(axis.magnitude * 1.1f + 3.6f, 5f, 13f) * zoom;
+            float dist = Mathf.Clamp(axis.magnitude * 1.1f + 3.6f, slamming ? 7.5f : 5f, 13f) * zoom; // step back to see the whole swing
+            if (slamming) mid += Vector3.up * 0.5f;
             Vector3 target = mid + dir * dist + Vector3.up * (1.1f + dist * 0.1f);
             float shake = Time.time < hitFlashUntil ? shakeSize : 0f;
-            cam.transform.position = Vector3.Lerp(cam.transform.position, target, 1f - Mathf.Exp(-5f * Time.deltaTime))
+            cam.transform.position = Vector3.Lerp(cam.transform.position, target, onGlobe ? 1f : 1f - Mathf.Exp(-5f * Time.deltaTime))
                                      + Random.insideUnitSphere * shake;
             cam.transform.rotation = Quaternion.LookRotation(mid + Vector3.up * 1.0f - cam.transform.position);
+            onGlobe = false;
             HideNearRopes();
+        }
+
+        private void PickArena(int step)
+        {
+            int n = GorillaStage.Names.Length;
+            arenaPick = (ArenaKind)(((int)arenaPick + step + n) % n);
+            BuildArena();
+        }
+
+        private void BuildArena()
+        {
+            if (stage != null) Destroy(stage.gameObject);
+            stage = new GameObject("Arena").AddComponent<GorillaStage>();
+            stage.Build(arenaPick);
+            cam.backgroundColor = stage.sky;
+            ringHalfWidth = stage.Half;
         }
 
         private static float MouseOrbit()
@@ -636,6 +661,7 @@ namespace Bubba.Gorilla
             c.pickUp = Key(KeyCode.E, true);
             c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false);
             c.signature = Key(KeyCode.Q, true);
+            c.ultimate = Key(KeyCode.G, true);
             if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true)) c.special = 0;
             if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true)) c.special = 1;
             return c;
@@ -649,7 +675,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -711,6 +737,18 @@ namespace Bubba.Gorilla
                     $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {(def.hasHammer ? "War hammer" : "Fists and feet")}", label);
             }
 
+            // Arena: pick where you fight. The one you pick shows behind this screen.
+            float ay = h * 0.64f, aw = Mathf.Min(190 * s, w * 0.18f);
+            GUI.Label(new Rect(0, ay - 32 * s, w, 30 * s), "ARENA  (Q / E)", head);
+            for (int i = 0; i < GorillaStage.Names.Length; i++)
+            {
+                bool picked = (int)arenaPick == i;
+                GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
+                if (GUI.Button(new Rect(w / 2f + (i - GorillaStage.Names.Length / 2f) * (aw + 6 * s), ay, aw, 44 * s), GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(16 * s) }) && !picked)
+                    PickArena(i - (int)arenaPick);
+            }
+            GUI.Label(new Rect(0, ay + 46 * s, w, 28 * s), GorillaStage.Blurbs[(int)arenaPick], label);
+
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
             if (GUI.Button(new Rect(w / 2f - 130 * s, h * 0.8f, 260 * s, 64 * s), "FIGHT!  (Enter)", new GUIStyle(button) { fontSize = (int)(28 * s) }))
                 StartFight();
@@ -755,7 +793,7 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"WASD move  J punch  U power punch  K kick  hold F low  H hammer  Shift block  L charge {lunge}  I flip kick  Space jump  E pick up  Q signature  1/2 special  T taunt  R restart  C change fighters  Right-drag: look around", small);
+                $"WASD move  J punch  U power punch  K kick  hold F low  H hammer  Shift block  L charge {lunge}  I flip kick  Space jump  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters  Right-drag: look around", small);
 
             if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {
@@ -763,7 +801,7 @@ namespace Bubba.Gorilla
                 string two = player.specials.Length > 1 && player.specials[1] != null ? player.specials[1].displayName : "";
                 var prompt = new GUIStyle(big) { fontSize = (int)(30 * s) };
                 prompt.normal.textColor = new Color(1f, 0.8f, 0.15f);
-                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), $"SPECIAL READY!   Q = {GorillaFighter.SignatureName(player.signature).ToUpper()}     1 = {one}     2 = {two}", prompt);
+                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), $"SPECIAL READY!   G = {GorillaFighter.SignatureName(player.ultimate).ToUpper()}     Q = {GorillaFighter.SignatureName(player.signature).ToUpper()}     1 = {one}     2 = {two}", prompt);
             }
 
             if (Time.time < popupUntil && !string.IsNullOrEmpty(popup))

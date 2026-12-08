@@ -65,11 +65,19 @@ gorilla on the left; the CPU gorilla is tinted red.
 | I | Gorilla drop kick / hedgehog flip kick |
 | Space | Jump attack / hedgehog flying knee |
 | Shift or B (hold) | Block |
-| E | Pick up a dropped hammer |
+| E | Pick up a hammer, brick, rock or snowball. E again throws it |
+| G | Wildest special when the meter is full: gorilla **Rag Doll Slam**, hedgehog **Around the World** |
 | Q | Signature special when the meter is full (Sky Pound / Dizzy Dash) |
 | 1 / 2 | Equipped specials when the meter is full |
 | T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
 | Right mouse drag / wheel | Look around / zoom |
+
+**Arenas** (pick with Q / E on the select screen): Boxing Ring, Street Fight (bricks), Cliff (big hits
+near the edge knock you off), Ring of Fire (burns near the edge), Ice Lake (slippery, snowballs).
+They are built in code in `GorillaStage.cs`.
+
+**Specials** can't be started while the other fighter is using one. Blocking a special costs some
+health and 60 guard. When the blue guard bar runs out, the guard breaks.
 
 Combos to try: J J U, J J K, J U, F+J F+J U, K K K, F+K F+K.
 
