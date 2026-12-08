@@ -10,7 +10,7 @@ namespace Bubba.Gorilla
         [Tooltip("Fight on one line, left and right, instead of all over the floor.")]
         public bool flat;
         [Tooltip("Seconds it takes to notice that somebody jumped over you and turn around.")]
-        public float turnDelay = 0.45f;
+        public float turnDelay = 0.3f;
         [Tooltip("Turns the body a little toward the camera while standing, in degrees.")]
         public float showFront = 30f;
         /// The model inside the body pivot, and how it was turned to begin with.
@@ -29,6 +29,14 @@ namespace Bubba.Gorilla
         private bool OnLine => flat && !sigActive && (opponent == null || !opponent.sigActive);
         /// Where this fighter thinks the other one is: for a moment after being jumped over, that's wrong.
         private Vector3 FaceDir => flat && Time.time < turnLockUntil ? (Forward.x < 0f ? Vector3.left : Vector3.right) : ToOpponent;
+
+        /// Nobody has to be hit to turn around: they do it by themselves after a moment,
+        /// and sooner when they walk toward the one who jumped over them.
+        private void TurnSooner(Vector3 wish)
+        {
+            if (!flat || Time.time >= turnLockUntil || opponent == null || opponent.jumping) return;
+            if (wish.x * ToOpponent.x > 0.2f && Time.time > turnLockUntil - turnDelay + 0.12f) turnLockUntil = 0f;
+        }
 
         /// Straight up, or the way you're holding. Toward somebody close, it goes right over them.
         private void StartJump(Vector3 wish)

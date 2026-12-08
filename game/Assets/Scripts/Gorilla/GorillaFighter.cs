@@ -589,6 +589,7 @@ namespace Bubba.Gorilla
         public void Tick(GorillaCommand cmd)
         {
             if (flat) cmd.worldMove.z = 0f;
+            TurnSooner(cmd.worldMove);
             TickMoves(cmd);
             UpdatePose();
             ShowFront();
