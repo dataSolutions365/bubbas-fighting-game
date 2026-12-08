@@ -35,12 +35,15 @@ namespace Bubba.Gorilla
             }
         }
 
+        private GorillaFighter me;
+
         private void LateUpdate()
         {
             float step = Vector3.Distance(transform.position, last), speed = step / Mathf.Max(0.0001f, Time.deltaTime);
             last = transform.position;
             bool jump = step > 8f; // moved to another scene: don't draw a line across the world
-            bool fast = speed > fromSpeed && !jump;
+            if (me == null) me = GetComponent<GorillaFighter>();
+            bool fast = speed > fromSpeed && !jump && (me == null || (me.heldBy == null && !me.IsDown)); // its own speed, not being thrown
             foreach (var l in lines)
             {
                 if (jump) l.Clear();

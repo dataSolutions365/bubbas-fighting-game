@@ -30,13 +30,13 @@ namespace Bubba.Gorilla
         /// Being thrown onto a car, or lying on one.
         public bool IsOnCar => onCar != null;
 
-        public bool Busy => Current != null || onCar != null || charging || falling || IsKO || IsBlocking || heldBy != null || Time.time < stunnedUntil;
+        public bool Busy => Current != null || onCar != null || flung || charging || falling || IsKO || IsBlocking || heldBy != null || Time.time < stunnedUntil;
         public bool OnGlobe { get; private set; }
         /// The camera stays with the other fighter during this.
         public bool IsWorldRunning => sigActive && activeSig == Signature.WorldRun;
         public bool IsSlamming => sigActive && activeSig == Signature.FootSlam && wildPhase > 0;
         /// Can't be hit while pulling off an ultimate.
-        private bool Untouchable => sigActive && (activeSig == Signature.WorldRun || IsSlamming);
+        private bool Untouchable => IsGrappling || (sigActive && (activeSig == Signature.WorldRun || IsSlamming));
 
         /// where, how many hits so far
         public event Action<Vector3, int> WildHit;
@@ -110,7 +110,7 @@ namespace Bubba.Gorilla
             }
             if (onCar != null) { CarTick(); return true; }
             if (heldBy == null) return false;
-            if (heldBy.sigActive && !heldBy.IsKO) { anim.Paused = false; return true; }
+            if ((heldBy.sigActive || heldBy.IsGrappling) && !heldBy.IsKO) { anim.Paused = false; return true; }
             LetGo();
             return false;
         }

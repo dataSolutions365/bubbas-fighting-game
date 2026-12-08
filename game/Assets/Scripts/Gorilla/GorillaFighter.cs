@@ -18,11 +18,12 @@ namespace Bubba.Gorilla
         public bool kick, flipKick, slam, lunge, taunt;
         public bool signature; // this fighter's own special (Q)
         public bool ultimate;  // its wildest special (G)
+        public bool grab;    // grapple (O)
         public bool block;   // held
         public bool pickUp;  // grab a dropped weapon
         public int special;  // -1 none, 0 or 1 = which equipped special
         public static GorillaCommand None => new GorillaCommand { special = -1 };
-        public bool AnyAttack => swing || heavy || hammer || kick || flipKick || slam || lunge || signature || ultimate || special >= 0;
+        public bool AnyAttack => swing || heavy || hammer || kick || flipKick || slam || lunge || grab || signature || ultimate || special >= 0;
     }
 
     /// One move: which animation it plays and, for attacks, how much it hurts.
@@ -202,7 +203,7 @@ namespace Bubba.Gorilla
         public bool SpecialReady => Special >= moves.specialMax;
         public bool IsKO => Health <= 0f;
         public bool IsBlocking { get; private set; }
-        public bool IsDown => Current == moves.knockdown || Current == moves.getUp;
+        public bool IsDown => flung || Current == moves.knockdown || Current == moves.getUp;
         /// Still has its hammer, in the hand or on its back.
         public bool HasWeapon { get; private set; }
         /// The hammer is in its hand, so it can be knocked away.
@@ -451,7 +452,8 @@ namespace Bubba.Gorilla
         /// Spins this fighter around (dizzy) and leaves it dazed with stars over its head.
         public void MakeDizzy(float seconds, float degreesPerSecond)
         {
-            if (IsKO || Untouchable || heldBy != null || onCar != null) return;
+            if (IsKO || Untouchable || Helpless) return;
+            grab = Grab.None;
             Current = null;
             queuedNext = null; hasLater = false;
             IsBlocking = false;
@@ -525,6 +527,7 @@ namespace Bubba.Gorilla
             if (stars != null) Destroy(stars);
             if (opponent != null && opponent.heldBy == this) opponent.LetGo();
             ResetWild();
+            ResetGrapple();
             IsBlocking = false;
             charging = false;
             chain = 0;
@@ -551,7 +554,7 @@ namespace Bubba.Gorilla
         {
             if (pose == null) return;
             pose.propAt = onCar == null && heldBy == null ? propAt : null;
-            if (heldBy != null || falling) return;
+            if (Helpless || grab != Grab.None) return;
             pose.airborne = IsAirborne && Current.clip != "RunArc";
             pose.weight = 0f;
             if (Current == null || !connecting || opponent == null || Current.weaponReach > 0f) return;
@@ -595,7 +598,7 @@ namespace Bubba.Gorilla
 
         private void TickMoves(GorillaCommand cmd)
         {
-            if (WildTick()) return;
+            if (GrappleTick(cmd) || WildTick()) return;
             anim.Paused = InHitstop;
             if (InHitstop)
             {
@@ -606,7 +609,6 @@ namespace Bubba.Gorilla
             {
                 Slide(knockVel * Time.deltaTime, true);
                 if (onCar != null || falling) return; // thrown onto a car or over the edge
-                if (falling) return;
                 knockVel *= Mathf.Exp((slippery ? -2.6f : -7f) * Time.deltaTime);
             }
             IceSlide();
@@ -630,7 +632,7 @@ namespace Bubba.Gorilla
             {
                 cmd.swing = buffered.swing; cmd.heavy = buffered.heavy; cmd.hammer = buffered.hammer; cmd.low = buffered.low;
                 cmd.kick = buffered.kick; cmd.flipKick = buffered.flipKick;
-                cmd.slam = buffered.slam; cmd.lunge = buffered.lunge; cmd.special = buffered.special; cmd.signature = buffered.signature; cmd.ultimate = buffered.ultimate;
+                cmd.slam = buffered.slam; cmd.lunge = buffered.lunge; cmd.special = buffered.special; cmd.signature = buffered.signature; cmd.ultimate = buffered.ultimate; cmd.grab = buffered.grab;
             }
 
             if (Current != null)
@@ -685,6 +687,7 @@ namespace Bubba.Gorilla
                 UseSignature(signature);
             else if (cmd.special >= 0 && SpecialReady && !SpecialLocked && cmd.special < specials.Length && specials[cmd.special] != null)
                 UseSpecial(specials[cmd.special]);
+            else if (cmd.grab && held == null) StartGrab();
             else if (cmd.lunge && Time.time >= ReadyAt(moves.lunge)) { charging = true; chargeUntil = Time.time + 1.1f; }
             else if (cmd.flipKick && Time.time >= ReadyAt(moves.flipKick)) Begin(moves.flipKick);
             else if (cmd.slam && Time.time >= ReadyAt(moves.slam)) Begin(moves.slam);
@@ -887,7 +890,8 @@ namespace Bubba.Gorilla
         public float TakeHit(float damage, bool big, float disarmChance, Vector3 from, bool toHead = false, float force = 12f, bool special = false)
         {
             lastBlocked = false;
-            if (Untouchable || heldBy != null || falling || onCar != null) return 0f;
+            if (Untouchable || Helpless) return 0f;
+            if (grab != Grab.None && !IsKO) grab = Grab.None; // hit while reaching for a grab
             charging = false;
             chain = 0;
             if (IsKO) return 0f;

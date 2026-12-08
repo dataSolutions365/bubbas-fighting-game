@@ -82,6 +82,14 @@ namespace Bubba.Gorilla
             Apply();
         }
 
+        /// Jumps to a point in the current move (0 to 1).
+        public void Skip(float part, bool keepBlend = false)
+        {
+            time = Length(CurrentClip) * part;
+            if (!keepBlend || blendTime <= 0f) fade = 1f;
+            Apply();
+        }
+
         private void Update()
         {
             if (!graph.IsValid() || !current.IsValid()) return;

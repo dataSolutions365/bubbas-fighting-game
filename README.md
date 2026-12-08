@@ -66,6 +66,7 @@ gorilla on the left; the CPU gorilla is tinted red.
 | Space | Jump attack / hedgehog flying knee |
 | Shift or B (hold) | Block |
 | E | Pick up a hammer, brick, rock or snowball. E again throws it |
+| O | Grab (goes through a block). Then **O** shoulder throw, **WASD + O** fling them that way, **J** ground punches, **U** choke slam (gorilla). Grabbed? Mash J to break free |
 | G | Wildest special when the meter is full: gorilla **Rag Doll Slam**, hedgehog **Around the World** |
 | Q | Signature special when the meter is full (Sky Pound / Dizzy Dash) |
 | 1 / 2 | Equipped specials when the meter is full |

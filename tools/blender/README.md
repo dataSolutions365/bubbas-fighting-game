@@ -6,5 +6,6 @@ Run each step with `blender -b --python <script> -- <in> <out> ...`.
 2. `2_gorilla_hammer_moves.py`: gorilla only. Adds the hammer and its two swings.
 3. `3_retarget_mixamo.py`: puts the Mixamo moves from `art/moves` on the skeleton. It takes a JSON list of `["ClipName", "path to fbx"]`.
 4. `4_fight_moves.py`: cleans the mesh, cuts long Mixamo combos into single strikes (see `CUTS`), and makes the fists-up idle.
+5. `5_grapple_moves.py`: adds the grabs and throws from `art/moves/Grapple`.
 
 Copy the result to `game/Assets/Resources/<Fighter>/<Fighter>.fbx`.

@@ -190,6 +190,13 @@ namespace Bubba.Gorilla
                     shakeSize = 0.14f;
                     Popup(prop.car ? "SLAMMED ONTO A CAR!" : "SMASHED INTO THE DUMPSTER!");
                 };
+                f.Grappled += (who, text, at, slam) =>
+                {
+                    if (slam) { impact.Slam(at); Shockwave(at); } else impact.Hit(at, 5f, false);
+                    hitFlashUntil = Time.time + (slam ? 0.25f : 0.08f);
+                    shakeSize = slam ? 0.12f : 0.03f;
+                    if (text != null) Popup(text);
+                };
                 f.FellOff += who => Popup(who == player ? "YOU FELL OFF THE CLIFF!" : "KNOCKED OFF THE CLIFF!");
                 f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.15f; };
                 f.GuardBroke += victim => Popup(victim == player ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
@@ -590,7 +597,7 @@ namespace Bubba.Gorilla
             float want = Mathf.Atan2(side.x, side.z) * Mathf.Rad2Deg;
             if (!camReady) { camYaw = want; camReady = true; }
             if (Mathf.Abs(Mathf.DeltaAngle(camYaw, want)) > 90f) want += 180f;
-            bool slamming = player.IsSlamming || rival.IsSlamming;
+            bool slamming = player.IsSlamming || rival.IsSlamming || player.IsLifting || rival.IsLifting;
             if (!player.IsDashing && !rival.IsDashing && !slamming && axis.magnitude > 0.6f)
                 camYaw += Mathf.Clamp(Mathf.DeltaAngle(camYaw, want) * 3f, -100f, 100f) * Time.deltaTime;
 
@@ -683,6 +690,7 @@ namespace Bubba.Gorilla
             c.slam = Key(KeyCode.Space, true);
             c.taunt = Key(KeyCode.T, true);
             c.lunge = Key(KeyCode.L, true);
+            c.grab = Key(KeyCode.O, true);
             c.pickUp = Key(KeyCode.E, true);
             c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false);
             c.signature = Key(KeyCode.Q, true);
@@ -700,7 +708,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.O => k.oKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -818,9 +826,16 @@ namespace Bubba.Gorilla
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             GUI.Label(new Rect(20 * s, Screen.height - 34 * s, w - 40 * s, 30 * s),
-                $"WASD move  J punch  U power punch  K kick  hold F low  H hammer  Shift block  L charge {lunge}  I flip kick  Space jump  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters  Right-drag: look around", small);
+                $"WASD move  J punch  U power punch  K kick  hold F low  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  Space jump  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters  Right-drag: look around", small);
 
-            if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
+            if (player.IsHolding || player.CanEscape)
+            {
+                var hold = new GUIStyle(big) { fontSize = (int)(28 * s) };
+                hold.normal.textColor = player.IsHolding ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.4f, 0.3f);
+                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), player.CanEscape ? "MASH J TO BREAK FREE!"
+                    : "O = THROW     WASD + O = FLING     J = GROUND PUNCHES" + (player.CanChokeSlam ? "     U = CHOKE SLAM" : ""), hold);
+            }
+            else if (player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {
                 string one = player.specials.Length > 0 && player.specials[0] != null ? player.specials[0].displayName : "";
                 string two = player.specials.Length > 1 && player.specials[1] != null ? player.specials[1].displayName : "";
