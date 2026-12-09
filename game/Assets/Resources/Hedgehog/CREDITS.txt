@@ -1,0 +1,1 @@
+Hedgehog: made by Preston in Hyper3D (Rodin). Moves: Mixamo animations Preston downloaded (art/moves), retargeted onto the hedgehog in Blender.

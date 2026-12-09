@@ -117,7 +117,7 @@ export const ensurePlayer = onCall(callableOptions, (request) =>
         lifetimePoints: ECONOMY.startingPoints,
         isPremium: false,
         selectedFighter: DEFAULT_FIGHTER,
-        equippedAbilities: [...ECONOMY.starterAbilities],
+        equippedAbilities: [...ECONOMY.starterLoadout],
         dailyEarned: null,
         createdAt: FieldValue.serverTimestamp(),
       });

@@ -1,0 +1,194 @@
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// The computer opponent. It mixes things up: hammer and kick combos,
+    /// jump attacks and flip kicks that can carry it over you, lunges,
+    /// circling around you, backing off, blocking, specials when its meter is
+    /// full, and going after a dropped hammer.
+    public class GorillaCpu
+    {
+        public float thinkEvery = 0.75f;
+        [Range(0f, 1f)] public float blockChance = 0.35f;
+
+        private float nextThink;
+        private float blockUntil;
+        private float retreatUntil;
+        private float circleUntil;
+        private float circleSign = 1f;
+        private bool comboPending;
+        private bool sawSpecial;
+        private bool sawJump;
+        private int airPlan;
+        private float airAt;
+        private bool comboKick;
+        private GorillaMove pressedFor;
+        private int ending;
+        private int lastChoice = -1;
+        private bool wasHeld;
+        private float mash;
+
+        /// pickup: where a dropped hammer lies, or null.
+        public GorillaCommand Decide(GorillaFighter me, Vector3? pickup)
+        {
+            var cmd = GorillaCommand.None;
+            var foe = me.opponent;
+            float dist = me.Distance / Mathf.Max(0.01f, me.scale);
+            float reach = 1.9f;
+            Vector3 to = me.ToOpponent;
+            // Somebody is flying at it: sometimes hop back out of the way.
+            if (me.flat && foe != null && foe.IsJumping && !sawJump)
+            {
+                sawJump = true;
+                if (Random.value < 0.3f && dist < 2.4f) { cmd.slam = true; cmd.worldMove = -to; return cmd; }
+            }
+            if (foe == null || !foe.IsJumping) sawJump = false;
+            // In the air: hit on the way down.
+            if (me.IsJumping)
+            {
+                if (airPlan > 0 && Time.time > airAt) { cmd.kick = airPlan == 1; cmd.heavy = airPlan == 2; airPlan = 0; }
+                return cmd;
+            }
+            Vector3 side = Vector3.Cross(Vector3.up, to);
+
+            // Grabbed: fight to get out, some times harder than others.
+            if (me.CanEscape)
+            {
+                if (!wasHeld) { wasHeld = true; mash = Random.value < 0.25f ? 10f : 2f; }
+                cmd.swing = Random.value < mash * Time.deltaTime;
+                return cmd;
+            }
+            wasHeld = false;
+            // Got hold of them: pick a throw.
+            if (me.IsHolding)
+            {
+                float r = Random.value;
+                if (r < 0.3f) cmd.grab = true;
+                else if (r < 0.55f) { cmd.grab = true; cmd.worldMove = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward; }
+                else if (r < 0.8f) cmd.swing = true;
+                else cmd.heavy = true;
+                return cmd;
+            }
+            // A fighter hiding behind its guard can be grabbed.
+            if (foe != null && foe.IsBlocking && me.Current == null && dist < 1.7f && Random.value < 1.2f * Time.deltaTime)
+            {
+                cmd.grab = true;
+                return cmd;
+            }
+
+            // Finish a combo: press again once the first hit has landed.
+            if (comboPending && me.Current != null && !me.IsAttacking && me.Current.damage > 0f)
+            {
+                var m = me.Current;
+                if (m != pressedFor)
+                {
+                    pressedFor = m;
+                    // Mix up how the combo ends: another punch, a power punch or uppercut, or a kick.
+                    float r = Random.value;
+                    ending = comboKick ? 2 : m == me.moves.jab ? (r < 0.7f ? 0 : 1) : r < 0.35f ? 0 : r < 0.75f ? 1 : 2;
+                }
+                cmd.swing = ending == 0; cmd.heavy = ending == 1; cmd.kick = ending == 2;
+                return cmd;
+            }
+            if (me.Current == null) { comboPending = false; pressedFor = null; }
+
+            // Put the guard up against an incoming attack (sometimes).
+            // It sees specials coming about half the time.
+            if (foe != null && foe.InSpecial != sawSpecial)
+            {
+                sawSpecial = foe.InSpecial;
+                if (sawSpecial && !me.GuardBroken && Random.value < 0.5f) blockUntil = Time.time + 2.2f;
+                else if (!sawSpecial) blockUntil = Mathf.Min(blockUntil, Time.time + 0.1f);
+            }
+            if (foe != null && foe.IsAttacking && dist < 2.5f && Time.time >= blockUntil && Random.value < blockChance * Time.deltaTime * 8f)
+                blockUntil = Time.time + Random.Range(0.4f, 0.9f);
+            if (Time.time < blockUntil)
+            {
+                cmd.block = true;
+                return cmd;
+            }
+
+            // No hammer and it's lying on the floor: go get it.
+            if (!me.HasWeapon && pickup.HasValue)
+            {
+                Vector3 d = pickup.Value - me.transform.position; d.y = 0f;
+                if (d.magnitude < 1f * me.scale) cmd.pickUp = true;
+                if (me.flat) d.z = 0f;
+                cmd.worldMove = d.normalized;
+                return cmd;
+            }
+
+            if (Time.time < retreatUntil)
+            {
+                cmd.worldMove = -to;
+                return cmd;
+            }
+            if (Time.time < circleUntil)
+            {
+                cmd.worldMove = (side * circleSign + to * (dist > reach ? 0.4f : 0f)).normalized;
+                return cmd;
+            }
+
+            if (Time.time >= nextThink)
+            {
+                nextThink = Time.time + thinkEvery * Random.Range(0.6f, 1.5f);
+                if (me.SpecialReady && dist < 3f && (foe == null || (!foe.InSpecial && !foe.IsDizzy && !foe.IsDown)))
+                {
+                    float roll = Random.value;
+                    if (roll < 0.5f && me.signature != GorillaFighter.Signature.None) { if (Random.value < 0.5f) cmd.ultimate = true; else cmd.signature = true; }
+                    else cmd.special = roll < 0.75f ? 0 : 1;
+                    return cmd;
+                }
+
+                int choice = Pick(dist <= reach
+                    ? new[] { 0, 1, 1, 1, 1, 10, 11, 12, 6, 7, 7, 8, 4, 9, 9, 13 }   // close: jab, punch combos, power, body, hammer, kicks, flip kick, back off, circle, grab
+                    : new[] { 3, 5, 5, 9, 2 });             // far: lunge, walk in, circle, jump attack
+                lastChoice = choice;
+                switch (choice)
+                {
+                    case 0: cmd.swing = true; break;
+                    case 1: cmd.swing = true; comboPending = true; comboKick = false; break;
+                    case 2:
+                        if (dist > 2.5f) break;
+                        cmd.slam = true;
+                        if (me.flat) Hop(ref cmd, to);
+                        break;
+                    case 3: if (dist < 3.2f && me.LungeReadyIn <= 0f) cmd.lunge = true; break;
+                    case 10: cmd.heavy = true; break;
+                    case 13: cmd.grab = true; break;
+                    case 11: cmd.swing = cmd.low = true; comboPending = true; comboKick = false; break;
+                    case 12: if (me.HasWeapon) cmd.hammer = true; else cmd.heavy = true; break;
+                    case 4: retreatUntil = Time.time + Random.Range(0.4f, 0.8f); break;
+                    case 6: cmd.kick = true; break;
+                    case 7: cmd.kick = true; cmd.low = Random.value < 0.5f; comboPending = true; comboKick = true; break;
+                    case 8: cmd.flipKick = true; break;
+                    case 9 when me.flat:
+                        // No circling on a line: hop over them now and then, or step back.
+                        if (Random.value < 0.35f && dist < 2.6f) { cmd.slam = true; Hop(ref cmd, to); }
+                        else retreatUntil = Time.time + Random.Range(0.25f, 0.6f);
+                        break;
+                    case 9: circleUntil = Time.time + Random.Range(0.6f, 1.4f); circleSign = Random.value < 0.5f ? -1f : 1f; break;
+                }
+            }
+
+            // Walk in until just inside swinging range.
+            if (dist > reach * 0.8f && cmd.worldMove == Vector3.zero) cmd.worldMove = to;
+            return cmd;
+        }
+
+        private void Hop(ref GorillaCommand cmd, Vector3 to)
+        {
+            cmd.worldMove = to;
+            airPlan = Random.Range(0, 3);
+            airAt = Time.time + Random.Range(0.4f, 0.55f);
+        }
+
+        /// Random choice that avoids doing the same thing twice in a row when it can.
+        private int Pick(int[] options)
+        {
+            int c = options[Random.Range(0, options.Length)];
+            if (c == lastChoice) c = options[Random.Range(0, options.Length)];
+            return c;
+        }
+    }
+}

@@ -26,7 +26,7 @@ to those fields directly.
 
 | Function | What it does |
 | --- | --- |
-| `ensurePlayer` | Creates the profile on first launch: 100 points plus the Roar and Pounce abilities. |
+| `ensurePlayer` | Creates the profile on first launch: 100 points plus the starter abilities. |
 | `startMatch` | Opens a match record with a server timestamp. |
 | `endMatch` | Pays points once per match: 100 for a win, 50 for a draw, 25 for a loss. Matches under 20 seconds or over 30 minutes earn nothing, and free players can earn at most 1,000 points per day. |
 | `purchaseAbility` | Takes the price from the catalog (never from the app), checks the balance and buys the ability in one transaction. |
@@ -47,6 +47,119 @@ The player picks a control level in the menu:
 The opponent's difficulty (Easy, Medium or Hard) is a separate setting.
 
 In the Unity editor you can also use the keyboard: **A/D** move, **J** light, **K** heavy, **L** block (hold), **Space** dodge, **1/2** specials.
+
+## Gorilla Arena (3D test fight)
+
+Open `Assets/Scenes/GorillaArena.unity` and press **Play**. You are the armored
+gorilla on the left; the CPU gorilla is tinted red.
+
+| Key | Move |
+| --- | --- |
+| A / D | Walk left and right |
+| W or Space | Jump. Hold toward a close opponent to go right over them, then hit them from behind before they turn around. J, K or U in the air attacks |
+| J | Punch. Keep tapping: jab, cross, hook |
+| U | Power punch. After two punches it becomes an uppercut |
+| K | Kick. Keep tapping: front kick, high kick, spinning kick. Up close the first one is a knee |
+| F or S (hold) | Aim low: F+J body punch, F+K low kick, then F+K again for a leg sweep |
+| H | Hammer (gorilla). H again for a side swing. It hangs on its back while boxing |
+| L | Charge in and punch |
+| I | Gorilla drop kick / hedgehog flip kick |
+| Shift or B (hold) | Block |
+| E | Pick up a hammer, brick, rock or snowball. E again throws it |
+| O | Grab (goes through a block). Then **O** shoulder throw, **A or D + O** fling them that way, **J** ground punches, **U** choke slam (gorilla). Grabbed? Mash J to break free |
+| G | Wildest special when the meter is full: gorilla **Rag Doll Slam**, hedgehog **Around the World** |
+| Q | Signature special when the meter is full (Sky Pound / Dizzy Dash) |
+| 1 / 2 | Equipped specials when the meter is full |
+| T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
+| Mouse wheel | Zoom |
+
+**Arenas** (pick with Q / E on the select screen): Boxing Ring, Street Fight (bricks and
+trash cans to throw; hard hits near the edge smash you into dumpsters or onto parked cars), Cliff (big hits
+near the edge knock you off), Ring of Fire (burns near the edge), Ice Lake (slippery, snowballs).
+They are built in code in `GorillaStage.cs`.
+
+**Specials** can't be started while the other fighter is using one. Blocking a special costs some
+health and 60 guard. When the blue guard bar runs out, the guard breaks.
+
+Combos to try: J J U, J J K, J U, F+J F+J U, K K K, F+K F+K.
+
+**Choose your fighter.** The game starts on a select screen: pick yourself (A/D or click)
+and the CPU rival (W/S), then press Enter. The Armored Gorilla is a 2.5 m boss with longer
+legs, 135 health and the hammer; the Hedgehog is small and quick and fights with gloves
+and kicks. Press C during a fight to go back to the select screen. Fighters are listed
+under **Roster** on the Gorilla Arena object.
+
+**Flat fight.** Everyone stays on one line and the camera only glides left and right. A hit
+on the back does 1.5x damage and can't be blocked. Untick **Flat** on the Gorilla Arena
+object to get the old walk-anywhere 3D fight back.
+
+Most moves come from Mixamo (in `art/moves`), moved onto the gorilla's skeleton in
+Blender: the gorilla walk and idle, block, kicks, jump attack, claw attacks, hit
+reactions, knockdown, roar, flex, dying and taunts. Big hits knock the other gorilla
+down, and it gets back up.
+
+**Special meter.** The gold bar under your health fills when you land hits (and a
+little when you get hit). When it flashes, press G, Q, 1 or 2. Each fighter has its own specials:
+
+| | Gorilla | Hedgehog |
+| --- | --- | --- |
+| G | Rag Doll Slam | Around the World |
+| Q | Sky Pound | Dizzy Dash |
+| 1 and 2 | Roar, Arena Smash | Punch Flurry, Speed Kick |
+| In the shop | Charge, Thick Hide, Chest Beat | Spiky Ball, Quill Burst, Frenzy (premium) |
+
+Arena Smash and Speed Kick knock the other fighter into another arena, where the fight goes on.
+A rematch goes back to the arena you picked.
+
+The hedgehog flips when he jumps: a forward flip over the gorilla, a backflip when jumping away,
+and a twisting flip straight up. His taunts include a cartwheel (Macaco).
+
+**Boss gorilla.** Small hits don't stop his attacks, and normal hits don't stop his specials.
+His power punch always sends the other fighter flying. Getting hit and landing hits fill
+his red RAGE bar; when it's full he hits harder for 8 seconds.
+
+**Quick hedgehog.** 3 clean hits in a row give a speed boost, and 6 put the other fighter in
+slow motion for 2 seconds. A small hit back takes two off the count, a big one all of them.
+These numbers are in `GorillaFighterBoost.cs`.
+
+**Points and the shop.** Winning earns points (100 for a win, 25 for a loss, fights
+under 20 seconds earn nothing). After each fight a shop appears: buy specials with
+points and pick which two to bring, then press R.
+
+**Knocking the hammer away.** Big hits can knock the hammer out of a gorilla's hand.
+It flies off and lands on the floor; stand next to it and press E to grab it. Without the hammer, attacks do 60% damage. The CPU goes after it too.
+
+To change damage, reach, speed or health, click **Gorilla Arena** in the scene and
+open **Moves** in the Inspector. Each attack has **Damage** (health taken),
+**Range** (how close the other gorilla must be) and **Hit At** (when in the swing
+it lands). You can change them while playing; changes made in Play mode are lost
+when you stop, so write down numbers you like.
+
+The model, its 8 moves and its textures are in `game/Assets/Resources/ArmoredGorilla`.
+It carries a war hammer in its right hand, from Quaternius's free (CC0) Medieval Weapons Pack.
+It came from Hyper3D and was slimmed to 50k triangles in Blender. Walk, Jump,
+StepBack and Leap were made to play in place, so the game code moves the gorilla.
+
+Hyper3D's moves don't match their usual names, so the game uses them like this:
+
+| Clip | What it looks like | Used for |
+| --- | --- | --- |
+| HammerSmash | Overhead smash (made in Blender for this game) | J |
+| HammerSide | Sideways swing (made in Blender for this game) | J, J combo |
+| StaffSmash | Right-arm swing | Not used |
+| Block | Guard pose, arms up (taken from the first frame of Punch) | S |
+| Jump | Leap up and slam down | Jump slam (K) |
+| Leap | Long lunge forward | Lunge (L) |
+| Punch | Head snaps back | Flinch when hit |
+| StepBack | Knocked back a step | Stagger after a big hit |
+| Roll | Getting up off the floor | Start of a round; played backward for a knockout |
+
+The game turns the model to face the way its toes point. If it still faces the
+wrong way, select **Gorilla Arena** and set **Model Yaw** to 180.
+
+### Play it in a browser or on a phone
+
+In Unity, choose **Bubba > Build Web Game**. It makes `game/Builds/bubbas-fighting-game-web.zip`, ready to upload to a host such as itch.io. Phones get a joystick and buttons by themselves. Add `?touch` to the web address to see them on a computer.
 
 ## 1. Open the game in Unity
 
