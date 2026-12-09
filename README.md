@@ -60,10 +60,12 @@ gorilla on the left; the CPU gorilla is tinted red.
 | J | Punch. Keep tapping: jab, cross, hook |
 | U | Power punch. After two punches it becomes an uppercut |
 | K | Kick. Keep tapping: front kick, high kick, spinning kick. Up close the first one is a knee |
-| F or S (hold) | Aim low: F+J body punch, F+K low kick, then F+K again for a leg sweep |
+| S (hold) | Duck: high punches and kicks go over you (uppercuts and low hits still land). J or K from a duck hits low |
+| F (hold) | Aim low without ducking: F+J body punch, F+K low kick, then F+K again for a leg sweep |
 | H | Hammer (gorilla). H again for a side swing. It hangs on its back while boxing |
 | L | Charge in and punch |
 | I | Gorilla drop kick / hedgehog flip kick |
+| Hold back (away from them) | Walk back; the guard comes up by itself when they attack. Down-back is a crouching guard |
 | Shift or B (hold) | Block |
 | E | Pick up a hammer, brick, rock or snowball. E again throws it |
 | O | Grab (goes through a block). Then **O** shoulder throw, **A or D + O** fling them that way, **J** ground punches, **U** choke slam (gorilla). Grabbed? Mash J to break free |
@@ -159,7 +161,7 @@ wrong way, select **Gorilla Arena** and set **Model Yaw** to 180.
 
 ### Play it in a browser or on a phone
 
-In Unity, choose **Bubba > Build Web Game**. It makes `game/Builds/bubbas-fighting-game-web.zip`, ready to upload to a host such as itch.io. Phones get a joystick and buttons by themselves. Add `?touch` to the web address to see them on a computer.
+In Unity, choose **Bubba > Build Web Game**. It makes `game/Builds/bubbas-fighting-game-web.zip`, ready to upload to a host such as itch.io. Phones get a joystick and buttons by themselves. The joystick works like an arcade stick: up jumps, up-left or up-right jumps that way, down ducks, and holding away from the other fighter blocks, so there are no jump or block buttons. Add `?touch` to the web address to see them on a computer.
 
 ## 1. Open the game in Unity
 
