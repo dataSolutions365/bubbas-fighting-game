@@ -177,7 +177,10 @@ namespace Bubba.Gorilla
             float picH = cardW, nameH = 22 * s, cardH = picH + nameH;
             int rows = (roster.Length + perRow - 1) / perRow;
             height = rows * cardH + (rows - 1) * gap;
-            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)Mathf.Min(14 * s, cardW / 7.5f), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
+            // One line under every card: shrink the type until the longest name fits.
+            float widest = roster.Max(f => name.CalcSize(new GUIContent(f.displayName)).x);
+            if (widest > cardW - 4 * s) name.fontSize = Mathf.Max(8, (int)(name.fontSize * (cardW - 4 * s) / widest));
             int clicked = -1;
             for (int i = 0; i < roster.Length; i++)
             {
@@ -234,14 +237,14 @@ namespace Bubba.Gorilla
             gold.normal.textColor = new Color(1f, 0.85f, 0.35f);
             float specialsH = gold.CalcHeight(new GUIContent(specials), w);
             float barRowH = 20 * s;
-            float total = pad + 28 * s + 18 * s + blurbH + 6 * s + barRowH * 2 + 6 * s + specialsH + pad;
+            float total = pad + 30 * s + 22 * s + blurbH + 6 * s + barRowH * 2 + 6 * s + specialsH + pad;
             Fill(new Rect(area.x, area.y, area.width, total), new Color(0f, 0f, 0f, 0.55f));
 
             GUI.Label(new Rect(x, y, w, 28 * s), def.displayName.ToUpper(), nameStyle);
             if (!string.IsNullOrEmpty(def.role)) GUI.Label(new Rect(x, y + 4 * s, w, 24 * s), def.role, roleStyle);
-            y += 28 * s;
+            y += 32 * s;
             GUI.Label(new Rect(x, y, w, 18 * s), $"Fights with: {def.weapons}   ·   Health {def.maxHealth:0}", small);
-            y += 18 * s;
+            y += 20 * s;
             GUI.Label(new Rect(x, y, w, blurbH), def.blurb, text);
             y += blurbH + 6 * s;
 
