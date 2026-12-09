@@ -11,12 +11,19 @@ namespace Bubba.Gorilla
     public class GorillaAnimator : MonoBehaviour
     {
         public float blendTime = 0.12f;
+        /// The blend this fighter normally uses (moves that change blendTime for a moment put this back).
+        public float DefaultBlend { get; set; } = 0.12f;
+        /// Moves still fading out under the current one (frozen where they were), and how much of the
+        /// faded-out pose each one makes up. Starting a move halfway through a blend keeps them all,
+        /// so nothing snaps.
+        private readonly List<AnimationClipPlayable> olds = new List<AnimationClipPlayable>();
+        private readonly List<float> oldShare = new List<float>();
+        private const int MaxOld = 3;
 
         private readonly Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
         private PlayableGraph graph;
         private AnimationMixerPlayable mixer;
         private AnimationClipPlayable current;
-        private AnimationClipPlayable previous;
         private float fade = 1f;
         private float time;
         private bool loop;
@@ -43,7 +50,7 @@ namespace Bubba.Gorilla
 
             graph = PlayableGraph.Create(name + " animation");
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-            mixer = AnimationMixerPlayable.Create(graph, 2);
+            mixer = AnimationMixerPlayable.Create(graph, 1 + MaxOld);
             var output = AnimationPlayableOutput.Create(graph, "out", animator);
             output.SetSourcePlayable(mixer);
             graph.Play();
@@ -63,24 +70,33 @@ namespace Bubba.Gorilla
             Speed = speed;
             if (!restart && clipName == CurrentClip) return;
 
-            if (previous.IsValid())
-            {
-                graph.Disconnect(mixer, 1);
-                previous.Destroy();
-            }
             if (current.IsValid())
             {
-                graph.Disconnect(mixer, 0);
-                previous = current;
-                graph.Connect(previous, 0, mixer, 1);
+                // What was on screen = fade x current + (1 - fade) x the older ones: keep it as the new "old" mix.
+                float w = Smooth(fade);
+                for (int i = 0; i < oldShare.Count; i++) oldShare[i] *= 1f - w;
+                olds.Add(current);
+                oldShare.Add(w);
+                // Drop the ones that hardly show any more, and keep at most MaxOld.
+                while (olds.Count > MaxOld || (olds.Count > 0 && Min(oldShare) < 0.03f))
+                {
+                    int k = oldShare.IndexOf(Min(oldShare));
+                    olds[k].Destroy();
+                    olds.RemoveAt(k); oldShare.RemoveAt(k);
+                }
+                float sum = 0f;
+                foreach (var x in oldShare) sum += x;
+                for (int i = 0; i < oldShare.Count; i++) oldShare[i] = sum > 0f ? oldShare[i] / sum : 1f / oldShare.Count;
             }
+            for (int i = 0; i <= MaxOld; i++) if (mixer.GetInput(i).IsValid()) graph.Disconnect(mixer, i);
+            for (int i = 0; i < olds.Count; i++) graph.Connect(olds[i], 0, mixer, i + 1);
             current = AnimationClipPlayable.Create(graph, clip);
             current.SetApplyFootIK(false);
             graph.Connect(current, 0, mixer, 0);
             CurrentClip = clipName;
             loop = shouldLoop;
             time = speed < 0f ? clip.length : 0f;
-            fade = previous.IsValid() ? 0f : 1f;
+            fade = olds.Count > 0 && blendTime > 0f ? 0f : 1f;
             Apply();
         }
 
@@ -99,7 +115,16 @@ namespace Bubba.Gorilla
             if (!Paused) time += Time.deltaTime * Speed * Rate;
             if (loop && len > 0f) time = Mathf.Repeat(time, len);
             else time = Mathf.Clamp(time, 0f, len);
-            fade = blendTime <= 0f ? 1f : Mathf.Min(1f, fade + Time.deltaTime / blendTime);
+            fade = blendTime <= 0f ? 1f : Mathf.Min(1f, fade + Time.deltaTime * Mathf.Max(0.2f, Rate) / blendTime);
+            if (fade >= 1f && olds.Count > 0)
+            {
+                for (int i = 0; i < olds.Count; i++)
+                {
+                    if (mixer.GetInput(i + 1).IsValid()) graph.Disconnect(mixer, i + 1);
+                    olds[i].Destroy();
+                }
+                olds.Clear(); oldShare.Clear();
+            }
             Apply();
             graph.Evaluate(0f);
         }
@@ -107,8 +132,20 @@ namespace Bubba.Gorilla
         private void Apply()
         {
             current.SetTime(time);
-            mixer.SetInputWeight(0, fade);
-            mixer.SetInputWeight(1, previous.IsValid() ? 1f - fade : 0f);
+            float w = olds.Count > 0 ? Smooth(fade) : 1f;
+            mixer.SetInputWeight(0, w);
+            for (int i = 0; i < MaxOld; i++)
+                mixer.SetInputWeight(i + 1, i < olds.Count ? (1f - w) * oldShare[i] : 0f);
+        }
+
+        /// Eases the blend in and out, so a move fades in without a sudden start or stop.
+        private static float Smooth(float t) => t * t * (3f - 2f * t);
+
+        private static float Min(List<float> xs)
+        {
+            float m = float.MaxValue;
+            foreach (var x in xs) m = Mathf.Min(m, x);
+            return m;
         }
 
         private void OnDestroy()

@@ -257,6 +257,19 @@ namespace Bubba.Gorilla
                 };
                 f.FellOff += who => Popup(who == player ? "YOU FELL OFF THE CLIFF!" : "KNOCKED OFF THE CLIFF!");
                 f.Said += (who, text) => Popup((who == player ? "" : "RIVAL: ") + text);
+                f.Bit += (who, at) =>
+                {
+                    impact.Bite(at);
+                    hitFlashUntil = Time.time + 0.18f;
+                    shakeSize = 0.1f;
+                };
+                f.Stomped += (who, at, big) =>
+                {
+                    impact.Slam(at);
+                    impact.DustRing(at, big ? 1.6f : 1f);
+                    hitFlashUntil = Time.time + (big ? 0.3f : 0.15f);
+                    shakeSize = big ? 0.14f : 0.08f;
+                };
                 f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.15f; };
                 f.GuardBroke += victim => Popup(victim == player ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
@@ -488,6 +501,14 @@ namespace Bubba.Gorilla
             f.MeasureReach(model, clips);
             var anim = root.AddComponent<GorillaAnimator>();
             anim.Init(animator, clips);
+            if (def.fighterId == "dino")
+            {
+                // His moves start and end in the fight stance: a slightly longer blend so nothing pops.
+                anim.blendTime = anim.DefaultBlend = 0.16f;
+                var tail = root.AddComponent<GorillaTailSpring>();
+                tail.root = body;
+                tail.bones = Enumerable.Range(1, 6).Select(i => FindDeep(model.transform, "Tail" + i)).Where(t => t != null).ToArray();
+            }
             f.arenaHalfWidth = ringHalfWidth;
             f.flat = flat;
             f.modelTurn = model.transform.localRotation;
@@ -590,15 +611,16 @@ namespace Bubba.Gorilla
             m.hook = new GorillaMove("ClawSwipe", 1f, damage: 7f, hitAt: 0.35f) { limb = "RightHand", aimAt = "Spine2" };
             m.body = new GorillaMove("BodyJab", 1f, damage: 3f, hitAt: 0.55f) { limb = "LeftHand", aimAt = "Spine1" };
             m.body2 = new GorillaMove("BodyCross", 1f, damage: 5f, hitAt: 0.25f) { limb = "RightHand", aimAt = "Spine1" };
+            // Hit frames (hitAt) line up with the clips: the jaw shuts on frame 14 of 70, the stomp lands on 16 of 36.
             // U: the Jaw Clamp Spin. Bite, hold on, spin round, fling (see GorillaFighterDino). Uppercut = both claws rake up.
-            m.power = new GorillaMove("JawClampSpin", 1f, damage: 6f, hitAt: 0.17f, cooldown: 2.4f, disarmChance: 0.3f) { limb = "Head", aimAt = "Spine2", stepIn = 1.1f };
+            m.power = new GorillaMove("JawClampSpin", 1f, damage: 6f, hitAt: 0.2f, cooldown: 2.4f, disarmChance: 0.3f) { limb = "Head", aimAt = "Spine2", stepIn = 1.1f, weaponReach = 0.4f }; // reach: the teeth are 0.4 m past the head bone
             m.uppercut = new GorillaMove("Uppercut", 1f, damage: 11f, hitAt: 0.3f, bigHit: true, disarmChance: 0.3f) { limb = "RightHand", aimAt = "Head" };
             // K: Foot Stomp, a high stomping kick, then the Tail Smack. F+K = small stomp, then a low tail sweep.
-            m.kick1 = new GorillaMove("FootStomp", 1.1f, damage: 7f, hitAt: 0.43f) { limb = "RightFoot", aimAt = "LeftLeg" };
-            m.kick2 = new GorillaMove("HighKick", 1.1f, damage: 8f, hitAt: 0.43f) { limb = "LeftFoot", aimAt = "Spine1", stepIn = 1f };
-            m.kick3 = new GorillaMove("TailSmack", 1.1f, damage: 12f, range: 2.1f, hitAt: 0.46f, bigHit: true, disarmChance: 0.4f) { limb = "" };
+            m.kick1 = new GorillaMove("FootStomp", 1.05f, damage: 8f, hitAt: 0.444f) { limb = "RightFoot", aimAt = "LeftLeg", stepIn = 0.1f }; // stomps from where he stands, so the big knee lift stays in view
+            m.kick2 = new GorillaMove("HighKick", 1.1f, damage: 8f, hitAt: 0.41f) { limb = "LeftFoot", aimAt = "Spine1", stepIn = 1f };
+            m.kick3 = new GorillaMove("TailSmack", 1.1f, damage: 12f, range: 2.1f, hitAt: 0.457f, bigHit: true, disarmChance: 0.4f) { limb = "" };
             m.lowKick = new GorillaMove("KickFront", 1.2f, damage: 4f, hitAt: 0.45f) { limb = "RightFoot", aimAt = "LeftLeg" };
-            m.sweep = new GorillaMove("Sweep", 1.1f, damage: 8f, range: 2f, hitAt: 0.44f, bigHit: true) { limb = "" };
+            m.sweep = new GorillaMove("Sweep", 1.1f, damage: 8f, range: 2f, hitAt: 0.441f, bigHit: true) { limb = "" };
             m.knee = new GorillaMove("Knee", 1.1f, damage: 7f, hitAt: 0.37f) { limb = "Head", aimAt = "Head" };
             // I: Jump Slam. Space is a jump (flat fight), or the Jump Slam in the 3D fight.
             m.flipKick = new GorillaMove("JumpSlam", 1.05f, travel: 1.2f, damage: 14f, range: 1.9f, hitAt: 0.6f, cooldown: 1.5f, bigHit: true, disarmChance: 0.4f)
