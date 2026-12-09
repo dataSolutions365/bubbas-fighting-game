@@ -43,6 +43,8 @@ namespace Bubba.Gorilla
             public float impact = 1.9f;
             [Tooltip("What it fights with, for the select screen.")]
             public string weapons = "War hammer";
+            [Tooltip("Fights with the sword in its right hand (the model file has a SwordTip bone).")]
+            public bool hasSword;
             [Tooltip("How hard it hits. 1 = the numbers in Moves.")]
             public float power = 1f;
             [Tooltip("Its own special on Q.")]
@@ -71,6 +73,11 @@ namespace Bubba.Gorilla
                              tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
                              abilities = new[] { "quake-slam", "roar", "tail-whirl", "thick-hide", "frenzy" },
                              blurb = "Bites, claws, stomps and tail smacks. His horn has black widow venom that stuns, and it fires a beam!" },
+            new FighterDef { displayName = "Hooded Warrior", folder = "Warrior", fighterId = "warrior", height = 1.9f, legLength = 1f,
+                             maxHealth = 115f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.ShadowStep, ultimate = GorillaFighter.Signature.BladeStorm,
+                             tough = false, impact = 1f, weapons = "Sword",
+                             abilities = new[] { "whirlwind", "sky-cutter", "frenzy" },
+                             blurb = "A masked swordsman. His blade reaches further than any fist. He can vanish in smoke and strike from behind." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
@@ -503,8 +510,11 @@ namespace Bubba.Gorilla
             {
                 var trail = root.AddComponent<GorillaSpeedTrail>();
                 trail.skin = (SkinnedMeshRenderer)renderers[0];
+                if (def.hasSword) trail.color = new Color(0.85f, 0.1f, 0.12f); // red like his mask
                 trail.Init(def.height);
             }
+            var swordTip = def.hasSword ? FindDeep(model.transform, "SwordTip") : null;
+            if (swordTip != null) GorillaSwordTrail.Add(f, swordTip, scale);
             f.ResetFighter(start);
             return f;
         }
@@ -527,9 +537,9 @@ namespace Bubba.Gorilla
             m.maxHealth = def.maxHealth;
             m.walkSpeed = def.walkSpeed;
             if (def.fighterId == "dino") DinoMoves(m);
+            else if (def.hasSword) SwordMoves(m);
             else if (!def.hasHammer)
             {
-
                 m.walkLoopDistance = 1.38f; // the hedgehog's legs cover more ground per step for its size
                 m.runClip = "GorillaRun";
                 m.runLoopDistance = 1.51f;
@@ -543,7 +553,7 @@ namespace Bubba.Gorilla
                 foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2, m.power, m.uppercut, m.lowKick, m.sweep, m.kick1, m.kick2, m.kick3 }) p.stepIn = 1.1f;
                 // Space is a flying knee.
                 m.slam.clip = "FlyingKnee"; m.slam.speed = 1.3f; m.slam.travel = 2.2f; m.slam.hitAt = 0.4f; m.slam.airFrom = 0.15f; m.slam.airTo = 0.52f; m.slam.endAt = 0.95f;
-                m.tauntClips = new[] { "Speedbag", "Taunt", "Capoeira" };
+                m.tauntClips = new[] { "Speedbag", "Taunt", "Capoeira", "Macaco" };
                 m.comboWindow = 0.6f;
             }
             else
@@ -586,6 +596,38 @@ namespace Bubba.Gorilla
             // L: run in, then a big claw rake.
             m.lunge = new GorillaMove("ClawSwipe", 1.1f, damage: 13f, hitAt: 0.35f, cooldown: 2.5f, bigHit: true, disarmChance: 0.5f) { limb = "RightHand", aimAt = "Spine2", stepIn = 1.2f };
             m.tauntClips = new[] { "Taunt", "Capoeira" };
+        }
+
+        /// The hooded warrior: J, U and H swing the sword, I is the flipping sword attack.
+        /// All swings and flips are Preston's Mixamo sword and flip moves (6_sword_moves.py).
+        ///   J J J  stab, outward cut, chop     U  heavy cut     J J U / J U  rising cut
+        private static void SwordMoves(GorillaMoveSet m)
+        {
+            m.walkLoopDistance = 1.71f; // his stride, measured in Blender
+            m.runLoopDistance = 1.88f;
+            m.runSpeed = 1.5f; m.runBoost = 1.4f;
+            m.runWhenFartherThan = 3f;
+            m.idleClip = "SwordGuard";
+            m.guardClip = "SwordGuard";
+            Blade(m.jab, "Cross", 1.15f, 5f, 0.27f);
+            Blade(m.cross, "SwordOutward", 1.2f, 6f, 0.31f);
+            Blade(m.hook, "SwordChop", 1.3f, 8f, 0.47f);
+            Blade(m.power, "SwordHeavy", 1.1f, 11f, 0.5f);
+            Blade(m.uppercut, "Uppercut", 1.1f, 13f, 0.3f);
+            Blade(m.lunge, "SlideSlash", 1.2f, 14f, 0.59f); // charge (L) ends in a sliding cut
+            // I: a front twisting flip, cutting on the way down.
+            var f = m.flipKick;
+            f.clip = "FlipSlash"; f.speed = 1.3f; f.travel = 2.2f; f.damage = 16f; f.range = 1.9f;
+            f.hitAt = 0.68f; f.airFrom = 0.15f; f.airTo = 0.72f; f.endAt = 0.92f; f.disarmChance = 0.4f;
+            m.tauntClips = new[] { "Taunt", "SwordPowerUp", "Cartwheel" };
+            m.comboWindow = 0.55f;
+        }
+
+        /// Turns a punch into a sword cut. Reach is measured at the point of the blade.
+        private static void Blade(GorillaMove p, string clip, float speed, float damage, float hitAt)
+        {
+            p.clip = clip; p.speed = speed; p.damage = damage; p.hitAt = hitAt;
+            p.limb = "SwordTip"; p.weaponReach = 0f; p.stepIn = 0.5f; p.aimAt = "Spine2";
         }
 
         private Material ApplyMaterial(string folder, Renderer[] renderers, Color tint)
@@ -933,31 +975,43 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(0, h * 0.05f, w, 60 * s), "CHOOSE YOUR FIGHTER", title);
 
             float colW = Mathf.Min(420 * s, w * 0.42f);
+            // Fighter buttons sit two to a row, and each part goes below the one before,
+            // so the stats line never hides behind the ARENA row however many fighters there are.
+            int perRow = roster.Length > 3 ? 2 : 1;
+            float gap = 6 * s, btnW = (colW - gap * (perRow - 1)) / perRow, btnH = 50 * s;
+            float infoBottom = 0f;
             for (int side = 0; side < 2; side++)
             {
                 float x = side == 0 ? w * 0.27f - colW / 2f : w * 0.73f - colW / 2f;
-                float y = h * 0.18f;
+                float y = h * 0.17f;
                 GUI.Label(new Rect(x, y, colW, 34 * s), side == 0 ? (touch.Active ? "YOU" : "YOU  (A / D)") : touch.Active ? "RIVAL CPU" : "RIVAL CPU  (W / S)", head);
-                y += 40 * s;
+                y += 38 * s;
                 for (int i = 0; i < roster.Length; i++)
                 {
                     bool picked = (side == 0 ? playerPick : rivalPick) == i;
                     GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
-                    if (GUI.Button(new Rect(x, y, colW, 54 * s), (picked ? "► " : "") + roster[i].displayName, button))
+                    var r = new Rect(x + (i % perRow) * (btnW + gap), y + (i / perRow) * (btnH + gap), btnW, btnH);
+                    if (GUI.Button(r, (picked ? "► " : "") + roster[i].displayName, button))
                     {
                         if (side == 0) playerPick = i; else rivalPick = i;
                     }
                     GUI.backgroundColor = Color.white;
-                    y += 60 * s;
                 }
+                y += ((roster.Length + perRow - 1) / perRow) * (btnH + gap) + 2 * s;
                 var def = roster[side == 0 ? playerPick : rivalPick];
-                GUI.Label(new Rect(x, y + 6 * s, colW, 90 * s), def.blurb, label);
-                GUI.Label(new Rect(x, y + 96 * s, colW, 30 * s),
-                    $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {def.weapons}", label);
+                float bh = label.CalcHeight(new GUIContent(def.blurb), colW);
+                GUI.Label(new Rect(x, y, colW, bh), def.blurb, label);
+                y += bh + 2 * s;
+                var stats = new GUIStyle(label) { fontStyle = FontStyle.Bold };
+                stats.normal.textColor = new Color(1f, 0.9f, 0.55f);
+                string line = $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {def.weapons}";
+                float sh = stats.CalcHeight(new GUIContent(line), colW);
+                GUI.Label(new Rect(x, y, colW, sh), line, stats);
+                infoBottom = Mathf.Max(infoBottom, y + sh);
             }
 
             // Arena: pick where you fight. The one you pick shows behind this screen.
-            float ay = h * 0.64f, aw = Mathf.Min(190 * s, w * 0.18f);
+            float ay = Mathf.Max(h * 0.64f, infoBottom + 44 * s), aw = Mathf.Min(190 * s, w * 0.18f);
             GUI.Label(new Rect(0, ay - 32 * s, w, 30 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
             for (int i = 0; i < GorillaStage.Names.Length; i++)
             {
@@ -969,7 +1023,8 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(0, ay + 46 * s, w, 28 * s), GorillaStage.Blurbs[(int)arenaPick], label);
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
-            if (GUI.Button(new Rect(w / 2f - 130 * s, h * 0.8f, 260 * s, 64 * s), touch.Active ? "FIGHT!" : "FIGHT!  (Enter)", new GUIStyle(button) { fontSize = (int)(28 * s) }))
+            float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 80 * s), h - 68 * s);
+            if (GUI.Button(new Rect(w / 2f - 130 * s, fy, 260 * s, 64 * s), touch.Active ? "FIGHT!" : "FIGHT!  (Enter)", new GUIStyle(button) { fontSize = (int)(28 * s) }))
                 StartFight();
             GUI.backgroundColor = Color.white;
         }

@@ -115,6 +115,18 @@
       "cost": 80, "tier": 1, "fighterId": "dino", "premiumOnly": false,
       "cooldownSec": 12, "damage": 70, "version": 1, "enabled": true
     },
+    "whirlwind": {
+      "name": "Whirlwind",
+      "description": "Hooded Warrior only. Spin right through them, blade out.",
+      "cost": 50, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 95, "version": 1, "enabled": true
+    },
+    "sky-cutter": {
+      "name": "Sky Cutter",
+      "description": "Hooded Warrior only. A rising cut that throws them into the air.",
+      "cost": 80, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
+      "cooldownSec": 15, "damage": 70, "version": 1, "enabled": true
+    },
     "frenzy": {
       "name": "Frenzy",
       "description": "Premium. Attacks are 40% faster for 5 seconds.",

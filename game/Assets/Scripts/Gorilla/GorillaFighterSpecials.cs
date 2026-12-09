@@ -30,6 +30,8 @@ namespace Bubba.Gorilla
             "spiky-ball" => Signature.SpikyBall,
             "quake-slam" => Signature.QuakeSlam,
             "tail-whirl" => Signature.TailWhirl,
+            "whirlwind" => Signature.Whirlwind,
+            "sky-cutter" => Signature.SkyCutter,
             _ => Signature.None,
         };
 

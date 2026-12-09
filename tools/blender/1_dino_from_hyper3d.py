@@ -2,7 +2,8 @@
 #   blender -b --python 1_dino_from_hyper3d.py -- <base_basic_pbr.fbx> <out.blend> <texture folder>
 # - deletes the stray floating red hourglass (a separate little piece next to the head)
 # - slims the mesh down to about 60k triangles
-# - paints a flat red black-widow hourglass in the middle of his back, onto the colour texture
+# - paints a flat red black-widow hourglass in the middle of his back, onto the colour texture,
+#   and a bigger one on each side so the side camera can see it
 # - saves Dino_Color.png and Dino_Normal.png into <texture folder>, and the cleaned model as <out.blend>
 # The model faces -Y in Blender (like the other fighters), 1.75 m tall including the horn.
 import bpy, sys, bmesh, mathutils, math, os
@@ -93,6 +94,41 @@ for tri in me.loop_triangles:
             px[y, x] = red
             painted += 1
 print('DINO: hourglass texels painted', painted)
+
+# --- 3b. a bigger hourglass on each side, for the side camera (the back one hides behind his spikes) ---
+# Upright on his flank, behind the arms. Only skin that can be seen straight from that side is painted.
+side_centre_y, side_centre_z = 0.08, 0.76
+side_half_len, side_half_wide, side_waist = 0.15, 0.1, 0.012
+side_painted = 0
+for sign in (1.0, -1.0):
+    def in_side(p):
+        if p.x * sign <= 0: return False
+        v, u = p.z - side_centre_z, p.y - side_centre_y
+        if abs(v) > side_half_len: return False
+        if abs(u) > side_waist + side_half_wide * abs(v) / side_half_len: return False
+        hit = bvh.ray_cast(mathutils.Vector((sign * 2.0, p.y, p.z)), mathutils.Vector((-sign, 0.0, 0.0)))
+        return hit[0] is not None and abs(hit[0].x - p.x) < 0.03
+    for tri in me.loop_triangles:
+        ps = [me.vertices[i].co for i in tri.vertices]
+        c = (ps[0] + ps[1] + ps[2]) / 3
+        if c.x * sign <= 0 or abs(c.z - side_centre_z) > side_half_len + 0.05 or abs(c.y - side_centre_y) > side_half_wide + 0.05: continue
+        uvs = [mathutils.Vector(uvl[l].uv) * mathutils.Vector((W, H)) for l in tri.loops]
+        x0, x1 = int(min(u.x for u in uvs)), int(max(u.x for u in uvs)) + 1
+        y0, y1 = int(min(u.y for u in uvs)), int(max(u.y for u in uvs)) + 1
+        a, b, cc = uvs
+        den = (b.y - cc.y) * (a.x - cc.x) + (cc.x - b.x) * (a.y - cc.y)
+        if abs(den) < 1e-9: continue
+        for y in range(max(0, y0), min(H, y1 + 1)):
+            for x in range(max(0, x0), min(W, x1 + 1)):
+                qx, qy = x + 0.5, y + 0.5
+                w0 = ((b.y - cc.y) * (qx - cc.x) + (cc.x - b.x) * (qy - cc.y)) / den
+                w1 = ((cc.y - a.y) * (qx - cc.x) + (a.x - cc.x) * (qy - cc.y)) / den
+                w2 = 1 - w0 - w1
+                if min(w0, w1, w2) < -0.08: continue
+                if not in_side(ps[0] * w0 + ps[1] * w1 + ps[2] * w2): continue
+                px[y, x] = red
+                side_painted += 1
+print('DINO: side hourglass texels painted', side_painted)
 diffuse.pixels[:] = px.ravel()
 
 os.makedirs(texdir, exist_ok=True)

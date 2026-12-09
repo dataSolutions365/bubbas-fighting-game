@@ -35,6 +35,8 @@ namespace Bubba.Abilities
             lib.abilities.Add(AbilityDefinition.Create("speed-kick", "Speed Kick", AbilityEffect.Signature, 15f));
             lib.abilities.Add(AbilityDefinition.Create("punch-flurry", "Punch Flurry", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("spiky-ball", "Spiky Ball", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("whirlwind", "Whirlwind", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("sky-cutter", "Sky Cutter", AbilityEffect.Signature, 15f));
             lib.abilities.Add(AbilityDefinition.Create("quill-burst", "Quill Burst", AbilityEffect.Stagger, 14f, damage: 60f, range: 2.5f, duration: 0.6f));
             lib.abilities.Add(AbilityDefinition.Create("quake-slam", "Quake Slam", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("tail-whirl", "Tail Whirl", AbilityEffect.Signature, 12f));

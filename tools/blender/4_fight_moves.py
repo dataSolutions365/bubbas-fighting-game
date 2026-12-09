@@ -4,7 +4,7 @@
 import bpy, sys, math, bmesh
 import numpy as np
 from mathutils import Matrix, Vector
-src, dst = sys.argv[sys.argv.index('--')+1:]
+args = sys.argv[sys.argv.index('--')+1:]; src, dst = args[0], args[1]
 # new clip: (source clip, first frame, last frame). Frames count from 0.
 CUTS={'Jab':('PowerJabCross',5,18),'Cross':('PowerJabCross',14,36),'BodyJab':('BodyJabCross',6,19),'BodyCross':('BodyJabCross',15,36),
       'Hook':('PowerHook',27,54),'PowerPunch':('PowerHook',14,58),'Uppercut':('SurpriseUppercut',22,62),
@@ -12,6 +12,7 @@ CUTS={'Jab':('PowerJabCross',5,18),'Cross':('PowerJabCross',14,36),'BodyJab':('B
       'SpinKick':('ChapaGiratoria',40,90),'FlyingKnee':('FlyingKneePunchCombo',4,80),'KnockDown':('HitBody',24,77)}
 KEEP=set(CUTS)|{'BoxIdle','FightIdle','Idle','GorillaWalk','GorillaRun','RunArc','GuardBlock','KickSide','KickFront','KickBack','FlipKick','DropKick','JumpAttack',
       'HitHead','HitStomach','HitRib','HitBody','Roll','Dying','Dizzy','RoarMutant','Flex','Taunt','Capoeira','Victory','Speedbag','HammerSmash','HammerSide'}
+if len(args) > 2: KEEP |= set(args[2].split(','))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=src)
 G=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]

@@ -154,6 +154,7 @@ namespace Bubba.Gorilla
                 Begin(new GorillaMove("Roll", 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
                 anim.Play(Current.clip, false, 1.6f);
             }
+            else if (IsSword(activeSig)) StartSword();
             else if (activeSig != Signature.WorldRun)
             {
                 Begin(new GorillaMove(anim.Has(moves.runClip) ? moves.runClip : moves.walkClip, 1f));
@@ -194,6 +195,7 @@ namespace Bubba.Gorilla
             else if (activeSig == Signature.WorldRun) RunWorld();
             else if (activeSig == Signature.Flurry) RunFlurry();
             else if (activeSig == Signature.SpikyBall) RunBall();
+            else if (IsSword(activeSig)) RunSword();
             else RunArenaHit();
         }
 
