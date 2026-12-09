@@ -4,6 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 
+// The reply classes below are filled in by JsonUtility, which the compiler can't see.
+#pragma warning disable 0649
+
 namespace Bubba.Backend
 {
     /// The web build's save: Firebase sign-in and Firestore, through
