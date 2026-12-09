@@ -1,8 +1,9 @@
-# Hooded warrior only (run after step 5): cuts the Mixamo sword and flip moves into the warrior's sword moves.
+# Hooded warrior only (run after step 5): cuts the Mixamo sword, kick and flip moves into the warrior's ninja moves.
 # The sword is part of his right hand, so any big right-arm swing is a sword cut.
 #   blender -b --python 6_sword_moves.py -- in.fbx out.fbx
 # Step 4 must keep its source clips: pass it this third argument:
-#   MutantSwipe,MutantPunch,FrontFlipKick,ButterflyTwirl,BackFlipUppercut,SS_Slash,SS_Attack,SS_PowerUp,MammothSlash,StableOutward,GS_SlideAttack,FrontTwistFlip,RunningFlip,Backflip,MacacoSide,TwoHandDeath
+#   MutantSwipe,MutantPunch,FrontFlipKick,ButterflyTwirl,BackFlipUppercut,SS_Slash,SS_Attack,SS_PowerUp,MammothSlash,StableOutward,GS_SlideAttack,FrontTwistFlip,RunningFlip,Backflip,MacacoSide,TwoHandDeath,HurricaneKick,GS_Turn180
+# Then run 6_flip_moves.py on the result, so he flips when he jumps (over them, backflip away, twist flip).
 import bpy, sys
 from mathutils import Matrix
 src, dst = sys.argv[sys.argv.index('--')+1:]
@@ -16,12 +17,13 @@ CUTS = {'SwordChop': ('SS_Slash', 22, 62, False),            # Sword And Shield 
         'RunFlipSlash': ('RunningFlip', 0, 33, False),       # quick flip (end of the Blade Storm)
         'BackflipCut': ('Backflip', 10, 80, False),          # Sky Cutter: a backflip that cuts upward
         'Whirlwind': ('ButterflyTwirl', 0, 92, False),       # spinning blade
+        'Hurricane': ('HurricaneKick', 0, 999, False),       # Hurricane Kick special: spinning kicks in the air
         'SwordPowerUp': ('SS_PowerUp', 0, 71, False),        # taunt
         'Cartwheel': ('MacacoSide', 0, 99, False),           # taunt
         'Dying': ('TwoHandDeath', 0, 72, False),
         'Roll': ('KnockDown', 0, 53, True)}                  # get up = the fall played backwards
-# sword held out toward them: first frame of Sword And Shield Attack, held still
-STILL = {'SwordGuard': ('SS_Attack', 0, 40)}
+# ninja stance, blade held low: first frame of Great Sword 180 Turn, held still
+STILL = {'SwordGuard': ('GS_Turn180', 0, 40)}
 SOURCES = {v[0] for v in CUTS.values()} | {v[0] for v in STILL.values()} | {'SS_Attack', 'SS_Casting', 'GS_Slash', 'GS_JumpAttack', 'GS_Kick', 'GS_Turn180',
            'TwoHandCombo', 'SpellCast', 'MutantSwipe', 'MutantPunch', 'FrontFlipKick', 'BackFlipUppercut', 'HurricaneKick', 'SpinFlipKick', 'JabElbow', 'Running'}
 DROP = SOURCES - {'KnockDown'}

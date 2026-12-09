@@ -84,11 +84,11 @@ namespace Bubba.Gorilla
                              role = "BRUISER", statPower = 8, statSpeed = 4, statToughness = 8, statReach = 7,
                              blurb = "Bites, claws, stomps and tail smacks. His horn has black widow venom that stuns, and it fires a beam!" },
             new FighterDef { displayName = "Hooded Warrior", folder = "Warrior", fighterId = "warrior", height = 1.9f, legLength = 1f,
-                             maxHealth = 115f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.ShadowStep, ultimate = GorillaFighter.Signature.BladeStorm,
+                             maxHealth = 110f, walkSpeed = 1.75f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.ShadowStep, ultimate = GorillaFighter.Signature.BladeStorm,
                              tough = false, impact = 1f, weapons = "Sword",
-                             abilities = new[] { "whirlwind", "sky-cutter", "frenzy" },
-                             role = "SWORDSMAN", statPower = 6, statSpeed = 8, statToughness = 5, statReach = 9,
-                             blurb = "A masked swordsman. His blade reaches further than any fist. He can vanish in smoke and strike from behind." },
+                             abilities = new[] { "shuriken", "hurricane-kick", "whirlwind", "sky-cutter", "frenzy" },
+                             role = "ASSASSIN", statPower = 6, statSpeed = 9, statToughness = 4, statReach = 8,
+                             blurb = "A masked ninja assassin. Fast blade, spinning kicks and throwing stars. He flips over you, vanishes in smoke, and hits hardest from behind." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
@@ -536,6 +536,8 @@ namespace Bubba.Gorilla
             f.tough = def.tough;
             f.quick = !def.tough;
             f.impact = def.impact;
+            f.ninja = def.hasSword;
+            f.backstab = def.hasSword ? 1.4f : 1f; // the assassin: hits from behind do 2.1 times the damage
             pose.hips = FindDeep(model.transform, "Hips"); pose.chest = FindDeep(model.transform, "Spine2"); pose.head = FindDeep(model.transform, "Head");
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
             if (!def.tough)
@@ -631,31 +633,38 @@ namespace Bubba.Gorilla
             m.tauntClips = new[] { "Taunt", "Capoeira" };
         }
 
-        /// The hooded warrior: J, U and H swing the sword, I is the flipping sword attack.
-        /// All swings and flips are Preston's Mixamo sword and flip moves (6_sword_moves.py).
+        /// The hooded warrior, a ninja assassin: quick sword cuts, roundhouse kicks, and flips when he jumps.
+        /// Swings, kicks and flips are Preston's Mixamo moves (6_sword_moves.py, 6_flip_moves.py).
         ///   J J J  stab, outward cut, chop     U  heavy cut     J J U / J U  rising cut
+        ///   K K K  front roundhouse, high roundhouse, spinning kick     F+K F+K  low kick, leg sweep
         private static void SwordMoves(GorillaMoveSet m)
         {
             m.walkLoopDistance = 1.71f; // his stride, measured in Blender
             m.runLoopDistance = 1.88f;
-            m.runSpeed = 1.5f; m.runBoost = 1.4f;
-            m.runWhenFartherThan = 3f;
-            m.idleClip = "SwordGuard";
+            m.runSpeed = 1.9f; m.runBoost = 1.5f;
+            m.walkBoost = 1.3f;
+            m.runWhenFartherThan = 2.6f;
+            m.idleClip = "SwordGuard"; // low ninja stance, blade down
             m.guardClip = "SwordGuard";
-            Blade(m.jab, "Cross", 1.15f, 5f, 0.27f);
-            Blade(m.cross, "SwordOutward", 1.2f, 6f, 0.31f);
-            Blade(m.hook, "SwordChop", 1.3f, 8f, 0.47f);
-            Blade(m.power, "SwordHeavy", 1.1f, 11f, 0.5f);
-            Blade(m.uppercut, "Uppercut", 1.1f, 13f, 0.3f);
-            Blade(m.lunge, "SlideSlash", 1.2f, 14f, 0.59f); // charge (L) ends in a sliding cut
+            Blade(m.jab, "Cross", 1.3f, 5f, 0.27f);
+            Blade(m.cross, "SwordOutward", 1.35f, 6f, 0.31f);
+            Blade(m.hook, "SwordChop", 1.45f, 8f, 0.47f);
+            Blade(m.power, "SwordHeavy", 1.25f, 11f, 0.5f);
+            Blade(m.uppercut, "Uppercut", 1.25f, 13f, 0.3f);
+            Blade(m.lunge, "SlideSlash", 1.3f, 14f, 0.59f); // charge (L) ends in a sliding cut
+            m.lunge.travel = 1.6f; m.lunge.stepIn = 1f; // the slide carries him into them
+            // Roundhouse kicks.
+            m.kick1 = new GorillaMove("KickFront", 1.35f, damage: 6f, hitAt: 0.44f) { limb = "RightFoot", aimAt = "Spine1", stepIn = 1f };
+            m.kick2.speed = 1.45f;
+            m.kick3.speed = 1.45f; m.kick3.damage = 12f; m.kick3.stepIn = 1f; // spinning kick
+            foreach (var p in new[] { m.lowKick, m.sweep, m.knee }) p.speed *= 1.2f;
             // I: a front twisting flip, cutting on the way down.
             var f = m.flipKick;
-            f.clip = "FlipSlash"; f.speed = 1.3f; f.travel = 2.2f; f.damage = 16f; f.range = 1.9f;
+            f.clip = "FlipSlash"; f.speed = 1.4f; f.travel = 2.4f; f.damage = 16f; f.range = 1.9f;
             f.hitAt = 0.68f; f.airFrom = 0.15f; f.airTo = 0.72f; f.endAt = 0.92f; f.disarmChance = 0.4f;
-            m.tauntClips = new[] { "Taunt", "SwordPowerUp", "Cartwheel" };
-            m.comboWindow = 0.55f;
+            m.tauntClips = new[] { "Taunt", "SwordPowerUp", "Cartwheel", "Macaco" };
+            m.comboWindow = 0.6f;
         }
-
         /// Turns a punch into a sword cut. Reach is measured at the point of the blade.
         private static void Blade(GorillaMove p, string clip, float speed, float damage, float hitAt)
         {

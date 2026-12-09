@@ -127,6 +127,18 @@
       "cost": 80, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
       "cooldownSec": 15, "damage": 70, "version": 1, "enabled": true
     },
+    "shuriken": {
+      "name": "Shuriken",
+      "description": "Hooded Warrior only. Throw three spinning stars. Duck or jump to dodge them.",
+      "cost": 40, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
+      "cooldownSec": 10, "damage": 60, "version": 1, "enabled": true
+    },
+    "hurricane-kick": {
+      "name": "Hurricane Kick",
+      "description": "Hooded Warrior only. Spin through the air, kicking again and again.",
+      "cost": 70, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
+      "cooldownSec": 14, "damage": 80, "version": 1, "enabled": true
+    },
     "frenzy": {
       "name": "Frenzy",
       "description": "Premium. Attacks are 40% faster for 5 seconds.",

@@ -17,7 +17,7 @@ namespace Bubba.Backend
         {
             fightPoints = 100,
             equippedAbilities = new List<string> { "roar", "pounce" },
-            ownedAbilities = new HashSet<string> { "roar", "pounce", "arena-smash", "punch-flurry", "speed-kick", "quake-slam", "whirlwind", "sky-cutter" },
+            ownedAbilities = new HashSet<string> { "roar", "pounce", "arena-smash", "punch-flurry", "speed-kick", "quake-slam", "whirlwind", "sky-cutter", "shuriken", "hurricane-kick" },
         };
 
         private readonly List<CatalogAbility> catalog = new List<CatalogAbility>
@@ -34,6 +34,8 @@ namespace Bubba.Backend
             new CatalogAbility { id = "spiky-ball", name = "Spiky Ball", cost = 80, tier = 1, fighterId = "hedgehog", description = "Curl up and roll through them." },
             new CatalogAbility { id = "whirlwind", name = "Whirlwind", cost = 50, tier = 1, fighterId = "warrior", description = "Spin right through them, blade out." },
             new CatalogAbility { id = "sky-cutter", name = "Sky Cutter", cost = 80, tier = 1, fighterId = "warrior", description = "A rising cut that throws them into the air." },
+            new CatalogAbility { id = "shuriken", name = "Shuriken", cost = 40, tier = 1, fighterId = "warrior", description = "Throw three spinning stars. Duck or jump to dodge them." },
+            new CatalogAbility { id = "hurricane-kick", name = "Hurricane Kick", cost = 70, tier = 1, fighterId = "warrior", description = "Spin through the air, kicking again and again." },
             new CatalogAbility { id = "quill-burst", name = "Quill Burst", cost = 120, tier = 2, fighterId = "hedgehog", description = "Spikes blast them away." },
             new CatalogAbility { id = "quake-slam", name = "Quake Slam", cost = 50, tier = 1, fighterId = "dino", description = "Dino only. Jump up and shake the floor so they fall over." },
             new CatalogAbility { id = "tail-whirl", name = "Tail Whirl", cost = 80, tier = 1, fighterId = "dino", description = "Dino only. Spin round and smack them away with the tail." },

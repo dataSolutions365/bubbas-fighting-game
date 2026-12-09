@@ -10,7 +10,7 @@ Run each step with `blender -b --python <script> -- <in> <out> ...`.
 6. `6_flip_moves.py`: adds the flips from `art/moves/Flipping` (hedgehog only: FlipOver, TwistFlip, Backflip, Macaco).
    `6_sword_moves.py`: hooded warrior only (instead of `6_flip_moves.py`). Cuts the moves from `art/moves/Sword` and `art/moves/Flipping` into his swings, flips and sword guard.
 
-The hooded warrior came without bones, so his step 1 is `1_warrior_rig.py`: it builds a Mixamo skeleton, adds a `SwordTip` bone and skins the sword to his right hand. Give step 4 a third argument, a comma list of extra source clips to keep for step 6 (listed at the top of `6_sword_moves.py`).
+The hooded warrior came without bones, so his step 1 is `1_warrior_rig.py`: it builds a Mixamo skeleton, adds a `SwordTip` bone and skins the sword to his right hand. After `6_sword_moves.py` he also gets `6_flip_moves.py`, so he flips when he jumps. Give step 4 a third argument, a comma list of extra source clips to keep for step 6 (listed at the top of `6_sword_moves.py`).
 
 Copy the result to `game/Assets/Resources/<Fighter>/<Fighter>.fbx`.
 
