@@ -14,12 +14,12 @@
   // Paste the firebaseConfig from Firebase console > Project settings > Your apps.
   // These values are not secret: every web app ships them to the browser.
   var FIREBASE_CONFIG = {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: "",
+    apiKey: "AIzaSyBpZXuordv3KUegWSNhz-LbG1g-yk1PyQ0",
+    authDomain: "bubba-street-fight.firebaseapp.com",
+    projectId: "bubba-street-fight",
+    storageBucket: "bubba-street-fight.firebasestorage.app",
+    messagingSenderId: "108145987019",
+    appId: "1:108145987019:web:e51b3a7ed7dc0849ec7a4e",
   };
 
   var SDK = "https://www.gstatic.com/firebasejs/12.19.0/";
