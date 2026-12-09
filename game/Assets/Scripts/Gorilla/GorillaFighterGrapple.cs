@@ -79,7 +79,7 @@ namespace Bubba.Gorilla
             grab = Grab.None;
             flung = false;
             grabSafeUntil = 0f;
-            anim.blendTime = 0.12f;
+            anim.blendTime = anim.DefaultBlend;
         }
 
         private void NextGrab(Grab g, string clip, float speed)
@@ -126,7 +126,7 @@ namespace Bubba.Gorilla
         {
             v.heldBy = null;
             v.grabSafeUntil = Time.time + 2f;
-            v.anim.blendTime = 0.12f;
+            v.anim.blendTime = v.anim.DefaultBlend;
             if (v.pose != null) { v.pose.free = v.pose.airborne = false; }
             if (v.body != null) v.body.localPosition = Vector3.zero;
             if (!v.IsKO) v.Begin(v.moves.getUp, aim: false);

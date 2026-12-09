@@ -20,6 +20,10 @@ namespace Bubba.Gorilla
 
         /// who, what to show on screen
         public event Action<GorillaFighter, string> Said;
+        /// The dino's jaws snapped shut on somebody: where (for the white bite flash).
+        public event Action<GorillaFighter, Vector3> Bit;
+        /// A foot (or the whole dino) came down hard on the floor: where, and whether it was a big one.
+        public event Action<GorillaFighter, Vector3, bool> Stomped;
         /// Firing the Horn Beam right now (the camera shakes a little).
         public bool IsBeaming => sigActive && activeSig == Signature.HornBeam && wildPhase == 1;
 
@@ -40,6 +44,38 @@ namespace Bubba.Gorilla
         /// The power move has a cooldown for some fighters: use the uppercut meanwhile.
         private GorillaMove PowerMove => Time.time >= ReadyAt(moves.power) ? moves.power : moves.uppercut;
 
+        /// Where the jaws close on the other fighter: between his jaw and their chest.
+        private Vector3 BitePoint()
+        {
+            var jaw = Bone("Jaw");
+            Vector3 mouth = jaw != null ? jaw.position + Forward * 0.25f * scale : transform.position + Vector3.up * height * 0.6f + Forward * Radius;
+            var chest = opponent != null ? opponent.Bone("Spine2") : null;
+            return chest != null ? Vector3.Lerp(mouth, chest.position, 0.35f) : mouth;
+        }
+
+        /// Called on the hit frame of every dino move, whether it landed or not (landed: it hurt them).
+        /// Bites flash white where the teeth meet and freeze a few frames; stomps and slams throw up dust.
+        private void DinoStrikeFrame(GorillaMove m, bool landed)
+        {
+            if (fighterId != "dino" || m == null) return;
+            if ((m.clip == "JawClampSpin" || m.clip == "PowerPunch") && landed && !opponent.lastBlocked)
+            {
+                Bit?.Invoke(this, BitePoint());
+                Hitstop(0.13f);
+                opponent.Hitstop(0.13f);
+            }
+            else if (m.clip == "FootStomp" || m.clip == "KickFront" || m.clip == "JumpSlam")
+            {
+                bool big = m.clip != "KickFront";
+                var foot = m.limb != "" ? Bone(m.limb) : null;
+                Vector3 at = foot != null ? foot.position : transform.position + Forward * Radius;
+                if (flat) at.z = 0f;
+                Stomped?.Invoke(this, new Vector3(at.x, 0f, at.z), big);
+                // The floor jolts them: a little hop off their feet when the stomp lands on them.
+                if (landed && !opponent.lastBlocked && !opponent.IsKO) opponent.popSpeed = Mathf.Max(opponent.popSpeed, big ? 2.6f : 1.6f);
+            }
+        }
+
         private void StartClamp()
         {
             if (opponent == null || opponent.IsKO || opponent.Helpless || opponent.IsGrappling) return;
@@ -56,13 +92,15 @@ namespace Bubba.Gorilla
         private void RunClamp(float p)
         {
             if (opponent == null || opponent.heldBy != this) { clamping = false; return; }
-            const float from = 0.2f, to = 0.7f;
+            // The spin starts just after the jaws shut (and the hit freeze), and he lets go as his head whips round.
+            float from = Current.hitAt + 0.07f, to = 0.7f;
             float k = Mathf.Clamp01(Mathf.InverseLerp(from, to, p));
             clampAngle = Mathf.SmoothStep(0f, 360f, k);
             if (body != null) body.rotation = Quaternion.LookRotation(clampDir) * Quaternion.Euler(0f, clampAngle, 0f);
             var jaw = Bone("Jaw");
             Vector3 f = Forward;
-            Vector3 at = (jaw != null ? jaw.position : transform.position + Vector3.up * height * 0.6f) + f * (opponent.Radius * 0.7f + 0.15f * scale);
+            // held at the front of his teeth (the jaw bone is the hinge, about 0.45 m behind them)
+            Vector3 at = (jaw != null ? jaw.position + f * 0.45f * scale : transform.position + Vector3.up * height * 0.6f) + f * (opponent.Radius * 0.8f + 0.1f * scale);
             opponent.transform.position = new Vector3(at.x, 0f, at.z);
             if (opponent.body != null)
             {

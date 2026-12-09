@@ -53,21 +53,102 @@ namespace Bubba.Gorilla
             puff.Emit(50);
         }
 
-        public void DustRing(Vector3 at)
+        /// size: 1 = normal, bigger for the dino's stomps (more dust, thicker, flies further).
+        public void DustRing(Vector3 at, float size = 1f)
         {
-            for (int i = 0; i < 90; i++)
+            int n = Mathf.RoundToInt(90 * size);
+            for (int i = 0; i < n; i++)
             {
-                float a = i / 90f * Mathf.PI * 2f + Random.Range(-0.05f, 0.05f);
+                float a = i / (float)n * Mathf.PI * 2f + Random.Range(-0.05f, 0.05f);
                 var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 puff.Emit(new ParticleSystem.EmitParams
                 {
                     position = at + dir * 0.4f,
-                    velocity = dir * Random.Range(2.5f, 5f) + Vector3.up * Random.Range(0.4f, 1.6f),
-                    startSize = Random.Range(0.12f, 0.4f),
+                    velocity = dir * Random.Range(2.5f, 5f) * size + Vector3.up * Random.Range(0.4f, 1.6f) * size,
+                    startSize = Random.Range(0.12f, 0.4f) * size,
                     startLifetime = Random.Range(0.3f, 0.7f),
-                    startColor = new Color(0.6f, 0.58f, 0.54f, 0.35f),
+                    startColor = new Color(0.6f, 0.58f, 0.54f, Mathf.Min(0.6f, 0.35f * size)),
                 }, 1);
             }
+        }
+
+        private AudioClip snap;
+        private Material flashMat;
+
+        /// Jaws snapping shut: a sharp crack, a white flash where the teeth meet, and white sparks
+        /// thrown out in two arcs (the top and bottom row of teeth).
+        public void Bite(Vector3 at)
+        {
+            if (snap == null) snap = Snap();
+            source.pitch = Random.Range(0.95f, 1.05f);
+            source.PlayOneShot(snap, 1f);
+            source.PlayOneShot(heavy, 0.7f);
+            var cam = Camera.main;
+            Vector3 right = cam != null ? cam.transform.right : Vector3.right;
+            // The teeth meet on the near side of the other fighter's body: pull it out toward the camera
+            // so their body doesn't hide it.
+            if (cam != null) at += (cam.transform.position - at).normalized * 1f;
+            Vector3 up = Vector3.up;
+            for (int row = -1; row <= 1; row += 2)
+            {
+                for (int i = 0; i < 9; i++)
+                {
+                    float a = Mathf.Lerp(-1f, 1f, i / 8f);
+                    // each tooth mark flies out from its place on the arc
+                    Vector3 dir = (right * a * 1.2f + up * row * (1.2f - a * a * 0.6f)).normalized;
+                    puff.Emit(new ParticleSystem.EmitParams
+                    {
+                        position = at + up * row * 0.06f + right * a * 0.12f,
+                        velocity = dir * Random.Range(3.5f, 5.5f),
+                        startSize = Random.Range(0.05f, 0.09f),
+                        startLifetime = Random.Range(0.18f, 0.3f),
+                        startColor = new Color(1f, 1f, 0.96f, 0.95f),
+                    }, 1);
+                }
+            }
+            puff.transform.position = at;
+            puff.Emit(14);
+            StartCoroutine(Flash(at));
+        }
+
+        private System.Collections.IEnumerator Flash(Vector3 at)
+        {
+            if (flashMat == null) flashMat = new Material(Shader.Find("Sprites/Default"));
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "Bite flash";
+            Destroy(go.GetComponent<Collider>());
+            var r = go.GetComponent<Renderer>();
+            r.material = flashMat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.transform.position = at;
+            const float life = 0.2f;
+            // real time, so it still shows during the hit freeze and slow motion
+            for (float t = 0f; t < life; t += Time.unscaledDeltaTime)
+            {
+                float k = t / life;
+                go.transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 1.6f, Mathf.Sqrt(k));
+                r.material.color = new Color(1f, 1f, 1f, 0.9f * (1f - k) * (1f - k));
+                yield return null;
+            }
+            Destroy(go);
+        }
+
+        /// A sharp crack: a click of noise with a high ring that dies away fast.
+        private static AudioClip Snap()
+        {
+            const int rate = 44100;
+            var data = new float[rate * 18 / 100];
+            var rng = new System.Random(11);
+            for (int i = 0; i < data.Length; i++)
+            {
+                float t = i / (float)rate;
+                float noise = ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-t * 90f);
+                float ring = Mathf.Sin(2f * Mathf.PI * 1900f * t) * Mathf.Exp(-t * 60f) + Mathf.Sin(2f * Mathf.PI * 620f * t) * Mathf.Exp(-t * 35f) * 0.6f;
+                data[i] = Mathf.Clamp(noise * 0.9f + ring * 0.45f, -1f, 1f) * Mathf.Clamp01((data.Length - i) / 300f);
+            }
+            var c = AudioClip.Create("bite snap", data.Length, 1, rate, false);
+            c.SetData(data, 0);
+            return c;
         }
 
         private AudioClip crash;

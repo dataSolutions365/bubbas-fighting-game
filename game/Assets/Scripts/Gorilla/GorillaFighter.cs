@@ -882,7 +882,9 @@ namespace Bubba.Gorilla
                     float stop = (big ? 0.12f : Current.damage < 5f ? 0.04f : 0.07f) * (impact > 1.5f ? 1.3f : 1f);
                     Hitstop(stop);
                     opponent.Hitstop(stop);
+                    DinoStrikeFrame(Current, dealt > 0f);
                 }
+                else DinoStrikeFrame(Current, false);
             }
             if (clamping) RunClamp(p);
             // Combos flow: the next hit starts once this one has landed, without waiting for the full recovery.
