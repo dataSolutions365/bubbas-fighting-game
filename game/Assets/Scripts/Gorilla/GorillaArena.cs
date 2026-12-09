@@ -70,7 +70,7 @@ namespace Bubba.Gorilla
                              maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam,
                              tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
                              abilities = new[] { "quake-slam", "roar", "tail-whirl", "thick-hide", "frenzy" },
-                             blurb = "A T-rex with black widow venom in his horn. U = Jaw Clamp Spin, K K K = stomps and Tail Smack, I = Jump Slam. Q Horn Charge stuns, G Horn Beam!" },
+                             blurb = "Bites, claws, stomps and tail smacks. His horn has black widow venom that stuns, and it fires a beam!" },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();

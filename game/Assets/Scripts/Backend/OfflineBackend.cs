@@ -17,7 +17,7 @@ namespace Bubba.Backend
         {
             fightPoints = 100,
             equippedAbilities = new List<string> { "roar", "pounce" },
-            ownedAbilities = new HashSet<string> { "roar", "pounce", "arena-smash", "punch-flurry", "speed-kick" },
+            ownedAbilities = new HashSet<string> { "roar", "pounce", "arena-smash", "punch-flurry", "speed-kick", "quake-slam" },
         };
 
         private readonly List<CatalogAbility> catalog = new List<CatalogAbility>
