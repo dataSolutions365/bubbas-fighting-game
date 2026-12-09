@@ -89,12 +89,13 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js";
+      var loaderUrl = buildUrl + "/Web.loader.js?v=20261209b";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb",
-        frameworkUrl: buildUrl + "/Web.framework.js.unityweb",
-        codeUrl: buildUrl + "/Web.wasm.unityweb",
+        dataUrl: buildUrl + "/Web.data.unityweb?v=20261209b",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=20261209b",
+        codeUrl: buildUrl + "/Web.wasm.unityweb?v=20261209b",
+        cacheControl: function (url) { return "no-cache"; }, // always check for a newer game
         streamingAssetsUrl: "StreamingAssets",
 
         // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
