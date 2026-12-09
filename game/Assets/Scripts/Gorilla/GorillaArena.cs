@@ -543,6 +543,8 @@ namespace Bubba.Gorilla
             pose.hips = FindDeep(model.transform, "Hips"); pose.chest = FindDeep(model.transform, "Spine2"); pose.head = FindDeep(model.transform, "Head");
             f.feel = root.AddComponent<GorillaHitFeel>();
             f.feel.Init(f, model.transform);
+            // The dino's skeleton and hand-made hit poses don't take the snap-back well; the big gorilla gets a lighter one.
+            f.feel.amount = def.fighterId == "dino" ? 0f : def.tough ? 0.55f : 1f;
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
             if (!def.tough)
             {

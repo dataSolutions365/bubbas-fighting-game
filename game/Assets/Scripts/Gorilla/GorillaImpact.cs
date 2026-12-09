@@ -67,11 +67,10 @@ namespace Bubba.Gorilla
             var em = ps.emission; em.enabled = false;
             var size = ps.sizeOverLifetime; size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
-            var drag = ps.limitVelocityOverLifetime; drag.enabled = true; drag.dampen = 0.12f; drag.limit = 0f;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.renderMode = ParticleSystemRenderMode.Stretch;
-            r.velocityScale = 0.045f;
-            r.lengthScale = 1.5f;
+            r.velocityScale = 0.035f;
+            r.lengthScale = 2f;
             var shader = Shader.Find("Legacy Shaders/Particles/Additive");
             if (shader == null) shader = Shader.Find("Sprites/Default");
             if (shader != null) r.material = new Material(shader) { mainTexture = GorillaStage.Soft() };
@@ -97,9 +96,9 @@ namespace Bubba.Gorilla
                 sparks.Emit(new ParticleSystem.EmitParams
                 {
                     position = at + Random.insideUnitSphere * 0.04f,
-                    velocity = v * Random.Range(4f, 11f) * Mathf.Lerp(0.8f, 1.25f, k),
-                    startSize = Random.Range(0.025f, 0.06f) * Mathf.Lerp(0.8f, 1.3f, k),
-                    startLifetime = Random.Range(0.08f, 0.22f) * Mathf.Lerp(0.8f, 1.3f, k),
+                    velocity = v * Random.Range(4f, 10f) * Mathf.Lerp(0.8f, 1.25f, k),
+                    startSize = Random.Range(0.06f, 0.12f) * Mathf.Lerp(0.8f, 1.3f, k),
+                    startLifetime = Random.Range(0.15f, 0.32f) * Mathf.Lerp(0.8f, 1.3f, k),
                     startColor = Color.Lerp(hot, Color.white, Random.value * 0.6f),
                 }, 1);
             }
@@ -112,13 +111,22 @@ namespace Bubba.Gorilla
                     {
                         position = at,
                         velocity = (dir + Random.insideUnitSphere * 0.8f).normalized * Random.Range(1.5f, 3.5f),
-                        startSize = Random.Range(0.08f, 0.14f),
-                        startLifetime = Random.Range(0.2f, 0.35f),
+                        startSize = Random.Range(0.12f, 0.2f),
+                        startLifetime = Random.Range(0.25f, 0.45f),
                         startColor = new Color(1f, 0.6f, 0.25f, 0.9f),
                     }, 1);
                 }
             }
-            StartCoroutine(Flash(at, blocked ? new Color(0.7f, 0.88f, 1f) : Color.white, 0.25f + 0.35f * Mathf.Min(1f, k), blocked ? 0.09f : 0.12f));
+            // A tight, bright core where it lands (sparks, not a flash ball, so nothing grey hangs in the air).
+            for (int i = 0; i < 6; i++)
+                sparks.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at,
+                    velocity = Random.insideUnitSphere * 0.6f,
+                    startSize = Random.Range(0.18f, 0.28f) * Mathf.Lerp(0.7f, 1.2f, Mathf.Min(1f, k)),
+                    startLifetime = Random.Range(0.06f, 0.1f),
+                    startColor = Color.Lerp(hot, Color.white, 0.7f),
+                }, 1);
         }
 
         /// The swish of an arm or leg cutting the air when an attack starts.
