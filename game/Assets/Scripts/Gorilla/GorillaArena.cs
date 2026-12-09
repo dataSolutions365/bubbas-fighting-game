@@ -18,7 +18,7 @@ namespace Bubba.Gorilla
     /// Damage, reach and speed of every move are under "Moves" in the Inspector.
     /// Landing hits fills the special meter. A win earns points (through
     /// GameSession, the same as the rest of the game) to buy more specials.
-    public class GorillaArena : MonoBehaviour
+    public partial class GorillaArena : MonoBehaviour
     {
         /// One character on the Choose Your Fighter screen.
         [System.Serializable]
@@ -54,6 +54,13 @@ namespace Bubba.Gorilla
             [Tooltip("The specials this fighter can bring on 1 and 2. The first two come free, the rest are in the shop.")]
             public string[] abilities = { "roar", "arena-smash" };
             [TextArea] public string blurb = "";
+            [Tooltip("A word or two under the name on the select screen, like BOSS.")]
+            public string role = "";
+            [Header("Select screen bars, 1 to 10")]
+            [Range(1, 10)] public int statPower = 5;
+            [Range(1, 10)] public int statSpeed = 5;
+            [Range(1, 10)] public int statToughness = 5;
+            [Range(1, 10)] public int statReach = 5;
         }
 
         [Tooltip("The fighters you can pick. Add more here as characters are ready.")]
@@ -62,21 +69,25 @@ namespace Bubba.Gorilla
             new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.4f, legLength = 1.18f,
                              maxHealth = 135f, walkSpeed = 1.15f, hasHammer = true, power = 1.2f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam,
                              abilities = new[] { "roar", "arena-smash", "charge", "thick-hide", "chest-beat" },
+                             role = "BOSS", statPower = 9, statSpeed = 3, statToughness = 10, statReach = 6,
                              blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger." },
             new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.75f, legLength = 1f,
                              maxHealth = 110f, walkSpeed = 1.6f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun,
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
                              tough = false, impact = 1f, weapons = "Fists and feet",
+                             role = "SPEEDSTER", statPower = 5, statSpeed = 10, statToughness = 5, statReach = 3,
                              blurb = "Small and quick. Land hits in a row without getting hit for a speed boost, then slow motion!" },
             new FighterDef { displayName = "Dino", folder = "Dino", fighterId = "dino", height = 2.9f, legLength = 1f,
                              maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam,
                              tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
                              abilities = new[] { "quake-slam", "roar", "tail-whirl", "thick-hide", "frenzy" },
+                             role = "BRUISER", statPower = 8, statSpeed = 4, statToughness = 8, statReach = 7,
                              blurb = "Bites, claws, stomps and tail smacks. His horn has black widow venom that stuns, and it fires a beam!" },
             new FighterDef { displayName = "Hooded Warrior", folder = "Warrior", fighterId = "warrior", height = 1.9f, legLength = 1f,
                              maxHealth = 115f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.ShadowStep, ultimate = GorillaFighter.Signature.BladeStorm,
                              tough = false, impact = 1f, weapons = "Sword",
                              abilities = new[] { "whirlwind", "sky-cutter", "frenzy" },
+                             role = "SWORDSMAN", statPower = 6, statSpeed = 8, statToughness = 5, statReach = 9,
                              blurb = "A masked swordsman. His blade reaches further than any fist. He can vanish in smoke and strike from behind." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
@@ -710,6 +721,7 @@ namespace Bubba.Gorilla
         {
             if (selecting)
             {
+                if (portraits == null) MakePortraits();
                 // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
                 if (Key(KeyCode.A, true) || Key(KeyCode.LeftArrow, true)) playerPick = (playerPick + roster.Length - 1) % roster.Length;
                 if (Key(KeyCode.D, true) || Key(KeyCode.RightArrow, true)) playerPick = (playerPick + 1) % roster.Length;
@@ -957,76 +969,6 @@ namespace Bubba.Gorilla
             float a = Time.time * 10f * Mathf.Deg2Rad;
             cam.transform.position = new Vector3(Mathf.Sin(a) * 11f, 4.5f, -Mathf.Cos(a) * 11f);
             cam.transform.rotation = Quaternion.LookRotation(Vector3.up * 1f - cam.transform.position);
-        }
-
-        /// Choose Your Fighter: pick yourself and the CPU rival, then FIGHT.
-        private void SelectScreen(float s)
-        {
-            float w = Screen.width, h = Screen.height;
-            var title = new GUIStyle(GUI.skin.label) { fontSize = (int)(40 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            title.normal.textColor = new Color(1f, 0.85f, 0.2f);
-            var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(18 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            var head = new GUIStyle(label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold };
-            var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(20 * s), fontStyle = FontStyle.Bold, wordWrap = true };
-
-            GUI.color = new Color(0f, 0f, 0f, 0.55f);
-            GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(0, h * 0.05f, w, 60 * s), "CHOOSE YOUR FIGHTER", title);
-
-            float colW = Mathf.Min(420 * s, w * 0.42f);
-            // Fighter buttons sit two to a row, and each part goes below the one before,
-            // so the stats line never hides behind the ARENA row however many fighters there are.
-            int perRow = roster.Length > 3 ? 2 : 1;
-            float gap = 6 * s, btnW = (colW - gap * (perRow - 1)) / perRow, btnH = 50 * s;
-            float infoBottom = 0f;
-            for (int side = 0; side < 2; side++)
-            {
-                float x = side == 0 ? w * 0.27f - colW / 2f : w * 0.73f - colW / 2f;
-                float y = h * 0.17f;
-                GUI.Label(new Rect(x, y, colW, 34 * s), side == 0 ? (touch.Active ? "YOU" : "YOU  (A / D)") : touch.Active ? "RIVAL CPU" : "RIVAL CPU  (W / S)", head);
-                y += 38 * s;
-                for (int i = 0; i < roster.Length; i++)
-                {
-                    bool picked = (side == 0 ? playerPick : rivalPick) == i;
-                    GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
-                    var r = new Rect(x + (i % perRow) * (btnW + gap), y + (i / perRow) * (btnH + gap), btnW, btnH);
-                    if (GUI.Button(r, (picked ? "► " : "") + roster[i].displayName, button))
-                    {
-                        if (side == 0) playerPick = i; else rivalPick = i;
-                    }
-                    GUI.backgroundColor = Color.white;
-                }
-                y += ((roster.Length + perRow - 1) / perRow) * (btnH + gap) + 2 * s;
-                var def = roster[side == 0 ? playerPick : rivalPick];
-                float bh = label.CalcHeight(new GUIContent(def.blurb), colW);
-                GUI.Label(new Rect(x, y, colW, bh), def.blurb, label);
-                y += bh + 2 * s;
-                var stats = new GUIStyle(label) { fontStyle = FontStyle.Bold };
-                stats.normal.textColor = new Color(1f, 0.9f, 0.55f);
-                string line = $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {def.weapons}";
-                float sh = stats.CalcHeight(new GUIContent(line), colW);
-                GUI.Label(new Rect(x, y, colW, sh), line, stats);
-                infoBottom = Mathf.Max(infoBottom, y + sh);
-            }
-
-            // Arena: pick where you fight. The one you pick shows behind this screen.
-            float ay = Mathf.Max(h * 0.64f, infoBottom + 44 * s), aw = Mathf.Min(190 * s, w * 0.18f);
-            GUI.Label(new Rect(0, ay - 32 * s, w, 30 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
-            for (int i = 0; i < GorillaStage.Names.Length; i++)
-            {
-                bool picked = (int)arenaPick == i;
-                GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
-                if (GUI.Button(new Rect(w / 2f + (i - GorillaStage.Names.Length / 2f) * (aw + 6 * s), ay, aw, 44 * s), GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(16 * s) }) && !picked)
-                    PickArena(i - (int)arenaPick);
-            }
-            GUI.Label(new Rect(0, ay + 46 * s, w, 28 * s), GorillaStage.Blurbs[(int)arenaPick], label);
-
-            GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
-            float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 80 * s), h - 68 * s);
-            if (GUI.Button(new Rect(w / 2f - 130 * s, fy, 260 * s, 64 * s), touch.Active ? "FIGHT!" : "FIGHT!  (Enter)", new GUIStyle(button) { fontSize = (int)(28 * s) }))
-                StartFight();
-            GUI.backgroundColor = Color.white;
         }
 
         private void OnGUI()
