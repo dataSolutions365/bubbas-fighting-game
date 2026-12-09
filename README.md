@@ -122,6 +122,15 @@ his red RAGE bar; when it's full he hits harder for 8 seconds.
 slow motion for 2 seconds. A small hit back takes two off the count, a big one all of them.
 These numbers are in `GorillaFighterBoost.cs`.
 
+**How hits feel.** When a hit lands, both fighters freeze for a moment (longer for heavier hits),
+the one who got hit snaps back at the head or chest and shudders, sparks fly out the way the
+hit goes, and the camera jolts that way and settles. Heavy hits push the camera in a little,
+and the knockout blow plays in slow motion. Attacks whoosh, hits slap or crack, and blocked hits
+clack and spark blue. Attacks start snappy, combo hits flow into each other, and moves ease back
+into the stance. The numbers are on each fighter (blends, combo speed), on its **Gorilla Hit Feel**
+(how far the body snaps back) and on **Gorilla Arena** (camera shake, knockout slow motion), and
+the code is in `GorillaFighterFeel.cs`, `GorillaHitFeel.cs` and `GorillaArenaFeel.cs`.
+
 **Points and the shop.** Winning earns points (100 for a win, 25 for a loss, fights
 under 20 seconds earn nothing). After each fight a shop appears: buy specials with
 points and pick which two to bring, then press R.
