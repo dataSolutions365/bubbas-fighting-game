@@ -132,8 +132,17 @@ def lerp(a, b, t):
         out[k] = tuple(x + (y - x) * t for x, y in zip(va, vb))
     return out
 
+# He stands taller than the scan: legs straighter, chest and head up. Added on top of every pose
+# (so each move keeps its own shape), and the hips go up so the feet stay on the floor.
+import json as _json, os as _os
+TALL = _json.loads(_os.environ['DINO_TALL']) if 'DINO_TALL' in _os.environ else {
+    '_loc': (0, 0, 0.05), 'Hips': (-12, 0, 0), 'Spine1': (-5, 0, 0), 'Spine2': (-3, 0, 0), 'Neck': (-4, 0, 0), 'Head': (24, 0, 0),
+    'UpLeg': (55, 0, 0), 'Leg': (-60, 0, 0), 'Foot': (5, 0, 0), 'Tail1': (12, 0, 0)}
+
 def apply(pose, frame, last):
     pose = expand(pose)
+    for k, v in expand(TALL).items():
+        pose[k] = tuple(a + b for a, b in zip(pose.get(k, (0, 0, 0)), v))
     for pb in arm.pose.bones:
         pb.rotation_mode = 'QUATERNION'
         r = pose.get(pb.name, (0, 0, 0))
@@ -371,6 +380,15 @@ clip('Thrown', [(0, mix(GUARD, {'Arm': (-120, 50, 0), 'Jaw': (45, 0, 0), 'UpLeg'
                 (20, mix(GUARD, {'Arm': (-120, 50, 0), 'Jaw': (45, 0, 0), 'UpLeg': (-50, 0, 0)}, tail_sway(20, 20)))], loop=True)
 
 print('DINO: clips', len(CLIPS), sorted(CLIPS))
+
+# How tall he stands in the fight stance (the game sizes every fighter from BoxIdle).
+if 'BoxIdle' in CLIPS:
+    arm.animation_data.action = CLIPS['BoxIdle']; bpy.context.scene.frame_set(1)
+    ev = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    zs = [(mesh.matrix_world @ v.co).z for v in ev.data.vertices]
+    bone = lambda n, end='head': (arm.matrix_world @ getattr(arm.pose.bones[n], end)).z
+    print('DINO: stance low %.3f top %.3f hips %.3f neck %.3f snout %.3f horn %.3f toe %.3f' % (
+        min(zs), max(zs), bone('Hips'), bone('Head'), bone('Head', 'tail'), bone('HornTip'), bone('LeftToeBase', 'tail')))
 
 # ------------------------------------------------------------------ export
 for a in bpy.data.actions:

@@ -68,7 +68,7 @@ namespace Bubba.Gorilla
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
                              tough = false, impact = 1f, weapons = "Fists and feet",
                              blurb = "Small and quick. Land hits in a row without getting hit for a speed boost, then slow motion!" },
-            new FighterDef { displayName = "Dino", folder = "Dino", fighterId = "dino", height = 2.6f, legLength = 1f,
+            new FighterDef { displayName = "Dino", folder = "Dino", fighterId = "dino", height = 2.9f, legLength = 1f,
                              maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam,
                              tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
                              abilities = new[] { "quake-slam", "roar", "tail-whirl", "thick-hide", "frenzy" },
