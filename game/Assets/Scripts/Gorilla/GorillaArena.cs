@@ -940,6 +940,8 @@ namespace Bubba.Gorilla
             StartRound();
         }
 
+        private bool stickWasUp;
+
         /// W/A/S/D move the way the camera looks: D is right on screen, W is into the screen.
         private GorillaCommand ReadKeys()
         {
@@ -951,21 +953,34 @@ namespace Bubba.Gorilla
             if (Key(KeyCode.S, false) || Key(KeyCode.DownArrow, false)) v -= 1f;
             Vector3 right = cam.transform.right; right.y = 0f; right.Normalize();
             Vector3 fwd = cam.transform.forward; fwd.y = 0f; fwd.Normalize();
-            if (touch.Active) { h += touch.Stick.x; v += touch.Stick.y; }
+            // The joystick works like an arcade stick: up jumps (up-left or up-right jumps that way),
+            // down ducks, and holding away from the other fighter blocks.
+            bool stickUp = false;
+            if (touch.Active)
+            {
+                Vector2 st = touch.Stick;
+                stickUp = st.y > 0.55f && st.y > Mathf.Abs(st.x) * 0.55f;
+                if (stickUp) st.x = Mathf.Abs(st.x) > 0.38f ? Mathf.Sign(st.x) : 0f; // a clear lean picks the jump's direction
+                h += st.x; v += st.y;
+            }
+            bool jumpNow = stickUp && !stickWasUp; // one jump per push, so holding up doesn't keep hopping
+            stickWasUp = stickUp;
             c.worldMove = Vector3.ClampMagnitude(right * h + fwd * v, 1f);
             c.swing = Key(KeyCode.J, true) || touch.Pressed("Punch");
             c.heavy = Key(KeyCode.U, true) || touch.Pressed("Power");
             c.hammer = Key(KeyCode.H, true) || touch.Pressed("Hammer");
-            c.low = Key(KeyCode.F, false) || (flat && v < -0.6f);
+            c.duck = flat && v < -0.6f;
+            c.low = Key(KeyCode.F, false) || c.duck;
+            c.backBlocks = flat;
             c.kick = Key(KeyCode.K, true) || touch.Pressed("Kick");
             c.flipKick = Key(KeyCode.I, true);
-            c.slam = Key(KeyCode.Space, true) || touch.Pressed("Jump") || (flat && (Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)));
+            c.slam = Key(KeyCode.Space, true) || (flat && (jumpNow || Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)));
             if (flat) c.worldMove = Vector3.right * Mathf.Clamp(Mathf.Abs(h) < 0.3f ? 0f : Mathf.Sign(h), -1f, 1f);
             c.taunt = Key(KeyCode.T, true);
             c.lunge = Key(KeyCode.L, true);
             c.grab = Key(KeyCode.O, true) || touch.Pressed("Grab");
             c.pickUp = Key(KeyCode.E, true) || touch.Pressed("Item");
-            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false) || touch.Held("Block");
+            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false);
             c.signature = Key(KeyCode.Q, true) || touch.Pressed("Signature");
             c.ultimate = Key(KeyCode.G, true) || touch.Pressed("Ultimate");
             if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true) || touch.Pressed("Special0")) c.special = 0;
@@ -1065,7 +1080,7 @@ namespace Bubba.Gorilla
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             if (touch.Active) touch.Draw();
             else GUI.Label(new Rect(20 * s, Screen.height - 56 * s, w - 40 * s, 54 * s),
-                (flat ? "A/D move  W or Space jump (jump over them!)  hold S low  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters", small);
+                (flat ? "A/D move  W jump (W+A/D jumps that way, over them!)  hold S duck  hold back to block  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters", small);
 
             if (player.IsHolding || player.CanEscape)
             {

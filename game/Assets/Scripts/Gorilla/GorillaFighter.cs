@@ -20,6 +20,9 @@ namespace Bubba.Gorilla
         public bool ultimate;  // its wildest special (G)
         public bool grab;    // grapple (O)
         public bool block;   // held
+        public bool duck;    // held: crouch down so high punches and kicks go over (joystick down)
+        /// Walking away from the opponent puts the guard up when they attack (the player's joystick).
+        public bool backBlocks;
         public bool pickUp;  // grab a dropped weapon
         public int special;  // -1 none, 0 or 1 = which equipped special
         public static GorillaCommand None => new GorillaCommand { special = -1 };
@@ -203,6 +206,9 @@ namespace Bubba.Gorilla
         public bool SpecialReady => Special >= moves.specialMax;
         public bool IsKO => Health <= 0f;
         public bool IsBlocking { get; private set; }
+        /// Crouched down: high punches and kicks go over the head.
+        public bool IsDucking { get; private set; }
+        private float crouch; // 0 standing, 1 all the way down, eased so the body sinks and rises smoothly
         public bool IsDown => flung || Current == moves.knockdown || Current == moves.getUp;
         /// Still has its hammer, in the hand or on its back.
         public bool HasWeapon { get; private set; }
@@ -571,6 +577,7 @@ namespace Bubba.Gorilla
             pose.airborne = (IsAirborne && !jumping && Current.clip != "RunArc") || (jumping && flipping && !airStruck);
             pose.weight = 0f;
             if (Current == null || !connecting || opponent == null || Current.weaponReach > 0f) return;
+            if (GoesOver(Current)) return; // swing at where the head was, not down at the ducked one
             if (!Current.limb.EndsWith("Hand") && !Current.limb.EndsWith("Foot")) return; // knees need no help
             string side = Current.limb.StartsWith("Left") ? "Left" : "Right";
             bool arm = Current.limb.EndsWith("Hand");
@@ -592,13 +599,20 @@ namespace Bubba.Gorilla
             pose.weight = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(Progress - Current.hitAt) / 0.16f);
         }
 
+        /// A high punch or kick sails over somebody who is ducking. Uppercuts, low hits and specials still land.
+        private bool GoesOver(GorillaMove m) =>
+            opponent != null && opponent.IsDucking && m.aimAt == "Head" && m.limb != "" && !m.special && m != moves.uppercut;
+
         public void Tick(GorillaCommand cmd)
         {
             if (flat) cmd.worldMove.z = 0f;
             anim.Rate = SlowMul;
+            IsDucking = false;
             RememberSpecial(cmd);
             TurnSooner(cmd.worldMove);
             TickMoves(cmd);
+            crouch = Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
+            if (pose != null) { pose.crouch = crouch; pose.facing = body != null ? body.forward : Forward; }
             UpdatePose();
             ShowFront();
         }
@@ -620,6 +634,7 @@ namespace Bubba.Gorilla
             anim.Paused = InHitstop;
             if (InHitstop)
             {
+                IsDucking = cmd.duck && crouch > 0f; // stay down through the freeze
                 QueuePress(cmd); // presses during the freeze still count
                 return;
             }
@@ -680,9 +695,16 @@ namespace Bubba.Gorilla
 
             if (StartWish()) { charging = false; return; }
 
+            // Classic stick: holding away from the other fighter walks back, and the guard
+            // comes up by itself as soon as they swing, charge or start a special.
+            bool duck = cmd.duck && !cmd.AnyAttack;
+            if (cmd.backBlocks && !cmd.block && opponent != null && !opponent.IsKO && Vector3.Dot(cmd.worldMove, ToOpponent) < -0.3f
+                && (opponent.IsAttacking || opponent.charging || opponent.sigActive) && Distance < 7f * scale)
+                cmd.block = true;
             IsBlocking = cmd.block && !GuardBroken && anim.Has(moves.block.clip);
             if (IsBlocking)
             {
+                IsDucking = duck; // down-back: a crouching guard
                 // Bring the arms up, then hold them there.
                 anim.Play(moves.block.clip, false, 2f, restart: false);
                 if (anim.Progress > 0.36f) anim.Speed = 0f;
@@ -721,6 +743,13 @@ namespace Bubba.Gorilla
             else if (cmd.kick) Begin(cmd.low ? moves.lowKick : Distance < Gap + 0.2f ? moves.knee : moves.kick1);
             else if (cmd.taunt && moves.tauntClips.Length > 0)
                 Begin(new GorillaMove(moves.tauntClips[UnityEngine.Random.Range(0, moves.tauntClips.Length)], 1.2f), aim: false);
+            else if (duck)
+            {
+                // Stay put, crouched, guard hands up.
+                IsDucking = true;
+                PlayIdle();
+                TurnToward(FaceDir);
+            }
             else Walk(cmd.worldMove);
         }
 
@@ -872,7 +901,7 @@ namespace Bubba.Gorilla
                 // Strikes only count if the fist or foot can really be there. Body attacks (jumps) use their range.
                 bool close = Current.limb != "" ? Distance <= Mathf.Max(ContactDistance(Current), Gap) + 0.3f * scale : Distance <= (Current.range + 0.25f) * scale;
                 connecting = connecting && close;
-                if (opponent != null && !opponent.IsKO && !opponent.IsDown && !(opponent.IsAirborne && !opponent.LowJump && Current.limb != "") && inFront && close)
+                if (opponent != null && !opponent.IsKO && !opponent.IsDown && !(opponent.IsAirborne && !opponent.LowJump && Current.limb != "") && !GoesOver(Current) && inFront && close)
                 {
                     chain++;
                     // A power punch knocks down at the end of a combo, or when the other fighter is worn out.

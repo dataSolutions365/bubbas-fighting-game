@@ -68,10 +68,9 @@ namespace Bubba.Gorilla
                 Place("Kick", "KICK", 1, 0, new Color(0.9f, 0.5f, 0.15f));
                 Place("Power", hold && me.CanChokeSlam ? "CHOKE\nSLAM" : "POWER", 2, 0, new Color(0.75f, 0.2f, 0.45f));
                 Place("Grab", hold ? "THROW" : "GRAB", 3, 0, new Color(0.25f, 0.6f, 0.3f));
-                Place("Block", "BLOCK", 0, 1, new Color(0.2f, 0.45f, 0.85f));
-                Place("Jump", "JUMP", 1, 1, new Color(0.2f, 0.6f, 0.65f));
-                Place("Item", "ITEM", 2, 1, new Color(0.5f, 0.42f, 0.3f));
-                if (me.HasWeapon && me.weapon != null) Place("Hammer", "HAMMER", 3, 1, new Color(0.4f, 0.4f, 0.45f));
+                // Jump, duck and block are on the joystick: up, down, and away from the other fighter.
+                Place("Item", "ITEM", 0, 1, new Color(0.5f, 0.42f, 0.3f));
+                if (me.HasWeapon && me.weapon != null) Place("Hammer", "HAMMER", 1, 1, new Color(0.4f, 0.4f, 0.45f));
                 if (me.SpecialReady)
                 {
                     var gold = new Color(0.95f, 0.7f, 0.1f);
