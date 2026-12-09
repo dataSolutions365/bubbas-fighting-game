@@ -9,7 +9,7 @@ namespace Bubba.EditorTools
     /// keeps its own colours, and the normal map marked as a normal map.
     public class GorillaImportSettings : AssetPostprocessor
     {
-        private bool IsGorilla => assetPath.Contains("/Resources/ArmoredGorilla/") || assetPath.Contains("/Resources/Hedgehog/");
+        private bool IsGorilla => assetPath.Contains("/Resources/ArmoredGorilla/") || assetPath.Contains("/Resources/Hedgehog/") || assetPath.Contains("/Resources/Warrior/");
 
         private void OnPreprocessModel()
         {

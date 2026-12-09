@@ -37,6 +37,8 @@ namespace Bubba.Gorilla
             public float walkSpeed = 1.3f;
             [Tooltip("Carries the hammer (the model file has one in its right hand).")]
             public bool hasHammer = true;
+            [Tooltip("Fights with the sword in its right hand (the model file has a SwordTip bone).")]
+            public bool hasSword;
             [Tooltip("How hard it hits. 1 = the numbers in Moves.")]
             public float power = 1f;
             [Tooltip("Its own special on Q.")]
@@ -59,6 +61,10 @@ namespace Bubba.Gorilla
                              maxHealth = 110f, walkSpeed = 1.6f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun,
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
                              blurb = "Small and quick. Land hits in a row without getting hit for a speed boost, then slow motion!" },
+            new FighterDef { displayName = "Hooded Warrior", folder = "Warrior", fighterId = "warrior", height = 1.9f, legLength = 1f,
+                             maxHealth = 115f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.ShadowStep, ultimate = GorillaFighter.Signature.BladeStorm,
+                             abilities = new[] { "whirlwind", "sky-cutter", "frenzy" },
+                             blurb = "A masked swordsman. His blade reaches further than any fist. He can vanish in smoke and strike from behind." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
@@ -487,8 +493,11 @@ namespace Bubba.Gorilla
             {
                 var trail = root.AddComponent<GorillaSpeedTrail>();
                 trail.skin = (SkinnedMeshRenderer)renderers[0];
+                if (def.hasSword) trail.color = new Color(0.85f, 0.1f, 0.12f); // red like his mask
                 trail.Init(def.height);
             }
+            var swordTip = def.hasSword ? FindDeep(model.transform, "SwordTip") : null;
+            if (swordTip != null) GorillaSwordTrail.Add(f, swordTip, scale);
             f.ResetFighter(start);
             return f;
         }
@@ -510,9 +519,9 @@ namespace Bubba.Gorilla
             var m = JsonUtility.FromJson<GorillaMoveSet>(JsonUtility.ToJson(moves));
             m.maxHealth = def.maxHealth;
             m.walkSpeed = def.walkSpeed;
-            if (!def.hasHammer)
+            if (def.hasSword) SwordMoves(m);
+            else if (!def.hasHammer)
             {
-
                 m.walkLoopDistance = 1.38f; // the hedgehog's legs cover more ground per step for its size
                 m.runClip = "GorillaRun";
                 m.runLoopDistance = 1.51f;
@@ -537,6 +546,38 @@ namespace Bubba.Gorilla
                 m.flipKick.clip = "DropKick"; m.flipKick.speed = 1.3f; m.flipKick.travel = 0.9f; m.flipKick.solid = true; m.flipKick.hitAt = 0.46f; m.flipKick.airFrom = 0.28f; m.flipKick.airTo = 0.5f; m.flipKick.endAt = 0.97f;
             }
             return m;
+        }
+
+        /// The hooded warrior: J, U and H swing the sword, I is the flipping sword attack.
+        /// All swings and flips are Preston's Mixamo sword and flip moves (6_sword_moves.py).
+        ///   J J J  stab, outward cut, chop     U  heavy cut     J J U / J U  rising cut
+        private static void SwordMoves(GorillaMoveSet m)
+        {
+            m.walkLoopDistance = 1.71f; // his stride, measured in Blender
+            m.runLoopDistance = 1.88f;
+            m.runSpeed = 1.5f; m.runBoost = 1.4f;
+            m.runWhenFartherThan = 3f;
+            m.idleClip = "SwordGuard";
+            m.guardClip = "SwordGuard";
+            Blade(m.jab, "Cross", 1.15f, 5f, 0.27f);
+            Blade(m.cross, "SwordOutward", 1.2f, 6f, 0.31f);
+            Blade(m.hook, "SwordChop", 1.3f, 8f, 0.47f);
+            Blade(m.power, "SwordHeavy", 1.1f, 11f, 0.5f);
+            Blade(m.uppercut, "Uppercut", 1.1f, 13f, 0.3f);
+            Blade(m.lunge, "SlideSlash", 1.2f, 14f, 0.59f); // charge (L) ends in a sliding cut
+            // I: a front twisting flip, cutting on the way down.
+            var f = m.flipKick;
+            f.clip = "FlipSlash"; f.speed = 1.3f; f.travel = 2.2f; f.damage = 16f; f.range = 1.9f;
+            f.hitAt = 0.68f; f.airFrom = 0.15f; f.airTo = 0.72f; f.endAt = 0.92f; f.disarmChance = 0.4f;
+            m.tauntClips = new[] { "Taunt", "SwordPowerUp", "Cartwheel" };
+            m.comboWindow = 0.55f;
+        }
+
+        /// Turns a punch into a sword cut. Reach is measured at the point of the blade.
+        private static void Blade(GorillaMove p, string clip, float speed, float damage, float hitAt)
+        {
+            p.clip = clip; p.speed = speed; p.damage = damage; p.hitAt = hitAt;
+            p.limb = "SwordTip"; p.weaponReach = 0f; p.stepIn = 0.5f; p.aimAt = "Spine2";
         }
 
         private Material ApplyMaterial(string folder, Renderer[] renderers, Color tint)
@@ -904,7 +945,7 @@ namespace Bubba.Gorilla
                 var def = roster[side == 0 ? playerPick : rivalPick];
                 GUI.Label(new Rect(x, y + 6 * s, colW, 90 * s), def.blurb, label);
                 GUI.Label(new Rect(x, y + 96 * s, colW, 30 * s),
-                    $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {(def.hasHammer ? "War hammer" : "Fists and feet")}", label);
+                    $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {(def.hasHammer ? "War hammer" : def.hasSword ? "Sword" : "Fists and feet")}", label);
             }
 
             // Arena: pick where you fight. The one you pick shows behind this screen.

@@ -286,12 +286,13 @@ namespace Bubba.Gorilla
         private bool roarPending;
 
         // ----- Signature specials (Q) -----
-        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick }
+        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, ShadowStep, BladeStorm, Whirlwind, SkyCutter }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
             : s == Signature.FootSlam ? "Rag Doll Slam" : s == Signature.WorldRun ? "Around the World" : s == Signature.Flurry ? "Punch Flurry"
-            : s == Signature.SpikyBall ? "Spiky Ball" : s == Signature.ArenaSmash ? "Arena Smash" : s == Signature.SpeedKick ? "Speed Kick" : "";
+            : s == Signature.SpikyBall ? "Spiky Ball" : s == Signature.ArenaSmash ? "Arena Smash" : s == Signature.SpeedKick ? "Speed Kick"
+            : s == Signature.ShadowStep ? "Shadow Step" : s == Signature.BladeStorm ? "Blade Storm" : s == Signature.Whirlwind ? "Whirlwind" : s == Signature.SkyCutter ? "Sky Cutter" : "";
         /// The gorilla landed a Sky Pound (for the shockwave).
         public event Action<GorillaFighter> Pounded;
         public bool IsDizzy => Time.time < stunnedUntil;

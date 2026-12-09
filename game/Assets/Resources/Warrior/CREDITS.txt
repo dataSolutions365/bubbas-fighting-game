@@ -1,0 +1,1 @@
+Hooded Warrior: made by Preston in Hyper3D (Rodin). Skeleton built in Blender (tools/blender/1_warrior_rig.py). Moves: Mixamo animations Preston downloaded (art/moves), retargeted in Blender; sword moves from tools/blender/6_sword_moves.py.

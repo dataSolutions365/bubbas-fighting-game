@@ -17,7 +17,7 @@ namespace Bubba.Backend
         {
             fightPoints = 100,
             equippedAbilities = new List<string> { "roar", "pounce" },
-            ownedAbilities = new HashSet<string> { "roar", "pounce", "arena-smash", "punch-flurry", "speed-kick" },
+            ownedAbilities = new HashSet<string> { "roar", "pounce", "arena-smash", "punch-flurry", "speed-kick", "whirlwind", "sky-cutter" },
         };
 
         private readonly List<CatalogAbility> catalog = new List<CatalogAbility>
@@ -32,6 +32,8 @@ namespace Bubba.Backend
             new CatalogAbility { id = "punch-flurry", name = "Punch Flurry", cost = 50, tier = 1, fighterId = "hedgehog", description = "Twelve punches in one second." },
             new CatalogAbility { id = "speed-kick", name = "Speed Kick", cost = 50, tier = 1, fighterId = "hedgehog", description = "A kick into another arena!" },
             new CatalogAbility { id = "spiky-ball", name = "Spiky Ball", cost = 80, tier = 1, fighterId = "hedgehog", description = "Curl up and roll through them." },
+            new CatalogAbility { id = "whirlwind", name = "Whirlwind", cost = 50, tier = 1, fighterId = "warrior", description = "Spin right through them, blade out." },
+            new CatalogAbility { id = "sky-cutter", name = "Sky Cutter", cost = 80, tier = 1, fighterId = "warrior", description = "A rising cut that throws them into the air." },
             new CatalogAbility { id = "quill-burst", name = "Quill Burst", cost = 120, tier = 2, fighterId = "hedgehog", description = "Spikes blast them away." },
             new CatalogAbility { id = "frenzy", name = "Frenzy", cost = 250, tier = 3, premiumOnly = true, description = "Premium. Attack 40% faster for 5 seconds." },
         };
