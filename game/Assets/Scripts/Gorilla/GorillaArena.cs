@@ -526,7 +526,7 @@ namespace Bubba.Gorilla
                 foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2, m.power, m.uppercut, m.lowKick, m.sweep, m.kick1, m.kick2, m.kick3 }) p.stepIn = 1.1f;
                 // Space is a flying knee.
                 m.slam.clip = "FlyingKnee"; m.slam.speed = 1.3f; m.slam.travel = 2.2f; m.slam.hitAt = 0.4f; m.slam.airFrom = 0.15f; m.slam.airTo = 0.52f; m.slam.endAt = 0.95f;
-                m.tauntClips = new[] { "Speedbag", "Taunt", "Capoeira" };
+                m.tauntClips = new[] { "Speedbag", "Taunt", "Capoeira", "Macaco" };
                 m.comboWindow = 0.6f;
             }
             else
