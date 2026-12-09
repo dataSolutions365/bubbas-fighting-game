@@ -6,41 +6,70 @@ using UnityEngine;
 
 namespace Bubba.Backend
 {
-    /// Stand-in used until Firebase is set up, so the game is playable in
-    /// the editor. It mirrors the server rules loosely and keeps everything
-    /// in memory. Never ship it: anyone can change local data.
+    /// Used in the editor, and on the web until Firebase is set up. It follows
+    /// the same rules as the server and saves on this device (PlayerPrefs; in
+    /// a browser that's the browser's own storage), so coins survive a reload.
+    /// Anyone can edit local data, so the real game uses the Firebase save.
     public class OfflineBackend : IGameBackend
     {
-        public string Name => "Offline (testing only)";
+        public string Name => "Saved on this device";
 
-        private readonly PlayerProfile profile = new PlayerProfile
+        private const string SaveKey = "bubba.save.v1";
+
+        [Serializable]
+        private class Save
         {
-            fightPoints = 100,
-            equippedAbilities = new List<string> { "roar", "pounce" },
-            ownedAbilities = new HashSet<string> { "roar", "pounce", "arena-smash", "punch-flurry", "speed-kick", "quake-slam", "whirlwind", "sky-cutter" },
-        };
+            public long fightPoints = 100;
+            public string selectedFighter = "gorilla";
+            public string[] owned = ShopCatalog.StarterItems;
+            public string[] equippedAbilities = { "roar", "pounce" };
+            public string[] equippedWeapons = new string[0];
+            public string dailyDay = "";
+            public long dailyEarned;
+        }
 
-        private readonly List<CatalogAbility> catalog = new List<CatalogAbility>
-        {
-            new CatalogAbility { id = "roar", name = "Roar", cost = 50, tier = 1, description = "Staggers the opponent if they are close." },
-            new CatalogAbility { id = "pounce", name = "Pounce", cost = 50, tier = 1, description = "Leap forward and strike from mid range." },
-            new CatalogAbility { id = "charge", name = "Charge", cost = 80, tier = 1, description = "Run through the opponent." },
-            new CatalogAbility { id = "thick-hide", name = "Thick Hide", cost = 120, tier = 2, description = "Take half damage for 4 seconds." },
-            new CatalogAbility { id = "maul", name = "Maul", cost = 150, tier = 2, fighterId = "bear", description = "Bear only. Grab and three heavy swipes." },
-            new CatalogAbility { id = "chest-beat", name = "Chest Beat", cost = 150, tier = 2, fighterId = "gorilla", description = "Gorilla only. +30% power for 6 seconds." },
-            new CatalogAbility { id = "arena-smash", name = "Arena Smash", cost = 50, tier = 1, fighterId = "gorilla", description = "A punch into another arena!" },
-            new CatalogAbility { id = "punch-flurry", name = "Punch Flurry", cost = 50, tier = 1, fighterId = "hedgehog", description = "Twelve punches in one second." },
-            new CatalogAbility { id = "speed-kick", name = "Speed Kick", cost = 50, tier = 1, fighterId = "hedgehog", description = "A kick into another arena!" },
-            new CatalogAbility { id = "spiky-ball", name = "Spiky Ball", cost = 80, tier = 1, fighterId = "hedgehog", description = "Curl up and roll through them." },
-            new CatalogAbility { id = "whirlwind", name = "Whirlwind", cost = 50, tier = 1, fighterId = "warrior", description = "Spin right through them, blade out." },
-            new CatalogAbility { id = "sky-cutter", name = "Sky Cutter", cost = 80, tier = 1, fighterId = "warrior", description = "A rising cut that throws them into the air." },
-            new CatalogAbility { id = "quill-burst", name = "Quill Burst", cost = 120, tier = 2, fighterId = "hedgehog", description = "Spikes blast them away." },
-            new CatalogAbility { id = "quake-slam", name = "Quake Slam", cost = 50, tier = 1, fighterId = "dino", description = "Dino only. Jump up and shake the floor so they fall over." },
-            new CatalogAbility { id = "tail-whirl", name = "Tail Whirl", cost = 80, tier = 1, fighterId = "dino", description = "Dino only. Spin round and smack them away with the tail." },
-            new CatalogAbility { id = "frenzy", name = "Frenzy", cost = 250, tier = 3, premiumOnly = true, description = "Premium. Attack 40% faster for 5 seconds." },
-        };
-
+        private readonly PlayerProfile profile = new PlayerProfile();
+        private readonly List<CatalogAbility> catalog = ShopCatalog.All();
         private readonly Dictionary<string, float> openMatches = new Dictionary<string, float>();
+        private string dailyDay = "";
+        private long dailyEarned;
+
+        public OfflineBackend()
+        {
+            Save s = null;
+            try
+            {
+                if (PlayerPrefs.HasKey(SaveKey)) s = JsonUtility.FromJson<Save>(PlayerPrefs.GetString(SaveKey));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Couldn't read the saved game, starting fresh: " + e.Message);
+            }
+            s ??= new Save();
+            profile.fightPoints = s.fightPoints;
+            profile.selectedFighter = s.selectedFighter;
+            profile.ownedAbilities = new HashSet<string>(s.owned ?? ShopCatalog.StarterItems);
+            profile.equippedAbilities = (s.equippedAbilities ?? new string[0]).ToList();
+            profile.equippedWeapons = (s.equippedWeapons ?? new string[0]).ToList();
+            dailyDay = s.dailyDay ?? "";
+            dailyEarned = s.dailyEarned;
+        }
+
+        private void Store()
+        {
+            var s = new Save
+            {
+                fightPoints = profile.fightPoints,
+                selectedFighter = profile.selectedFighter,
+                owned = profile.ownedAbilities.ToArray(),
+                equippedAbilities = profile.equippedAbilities.ToArray(),
+                equippedWeapons = profile.equippedWeapons.ToArray(),
+                dailyDay = dailyDay,
+                dailyEarned = dailyEarned,
+            };
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(s));
+            PlayerPrefs.Save();
+        }
 
         public Task SignInAsync() => Task.CompletedTask;
 
@@ -48,11 +77,14 @@ namespace Bubba.Backend
 
         public Task<List<CatalogAbility>> LoadAbilityCatalogAsync() => Task.FromResult(catalog);
 
+        private CatalogAbility Find(string id) => catalog.FirstOrDefault(a => a.id == id);
+
         public Task SetSelectedFighterAsync(string fighterId)
         {
             profile.selectedFighter = fighterId;
             profile.equippedAbilities = profile.equippedAbilities
-                .Where(id => catalog.First(a => a.id == id).UsableBy(fighterId)).ToList();
+                .Where(id => Find(id)?.UsableBy(fighterId) == true).ToList();
+            Store();
             return Task.CompletedTask;
         }
 
@@ -70,25 +102,30 @@ namespace Bubba.Backend
                 throw new BackendException("That match is already finished.");
             }
             openMatches.Remove(matchId);
-            bool tooShort = Time.realtimeSinceStartup - started < 20f;
-            long award = tooShort ? 0 : result == MatchResult.Win ? 100 : result == MatchResult.Draw ? 50 : 25;
+            string today = DateTime.UtcNow.ToString("yyyy-M-d");
+            if (dailyDay != today) { dailyDay = today; dailyEarned = 0; }
+            float seconds = Time.realtimeSinceStartup - started;
+            long full = result == MatchResult.Win ? 100 : result == MatchResult.Draw ? 50 : 25;
+            string reason = "ok";
+            long award = full;
+            if (seconds < 20f) { award = 0; reason = "too-short"; }
+            else if (seconds > 30 * 60) { award = 0; reason = "abandoned"; }
+            else if (dailyEarned + full > 1000) { award = Math.Max(0, 1000 - dailyEarned); reason = "daily-cap"; }
             profile.fightPoints += award;
-            return Task.FromResult(new MatchReport
-            {
-                pointsAwarded = award,
-                fightPoints = profile.fightPoints,
-                reason = tooShort ? "too-short" : "ok",
-            });
+            dailyEarned += award;
+            Store();
+            return Task.FromResult(new MatchReport { pointsAwarded = award, fightPoints = profile.fightPoints, reason = reason });
         }
 
         public Task<long> PurchaseAbilityAsync(string abilityId)
         {
-            var a = catalog.FirstOrDefault(x => x.id == abilityId) ?? throw new BackendException("That ability does not exist.");
-            if (profile.ownedAbilities.Contains(abilityId)) throw new BackendException("You already own that ability.");
-            if (a.premiumOnly && !profile.isPremium) throw new BackendException("That ability needs the premium version.");
+            var a = Find(abilityId) ?? throw new BackendException("That item does not exist.");
+            if (profile.ownedAbilities.Contains(abilityId)) throw new BackendException("You already own that.");
+            if (a.premiumOnly && !profile.isPremium) throw new BackendException("That needs the premium version.");
             if (profile.fightPoints < a.cost) throw new BackendException("Not enough points.");
             profile.fightPoints -= a.cost;
             profile.ownedAbilities.Add(abilityId);
+            Store();
             return Task.FromResult(profile.fightPoints);
         }
 
@@ -98,12 +135,24 @@ namespace Bubba.Backend
             foreach (var id in abilityIds)
             {
                 if (!profile.ownedAbilities.Contains(id)) throw new BackendException($"You don't own {id}.");
-                if (!catalog.First(a => a.id == id).UsableBy(profile.selectedFighter))
+                if (Find(id)?.UsableBy(profile.selectedFighter) != true)
                 {
                     throw new BackendException($"{id} can't be used by {profile.selectedFighter}.");
                 }
             }
             profile.equippedAbilities = abilityIds.ToList();
+            Store();
+            return Task.CompletedTask;
+        }
+
+        public Task EquipWeaponsAsync(IList<string> weaponIds)
+        {
+            foreach (var id in weaponIds)
+            {
+                if (!profile.ownedAbilities.Contains(id)) throw new BackendException($"You don't own {id}.");
+            }
+            profile.equippedWeapons = weaponIds.ToList();
+            Store();
             return Task.CompletedTask;
         }
     }

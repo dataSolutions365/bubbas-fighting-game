@@ -30,6 +30,8 @@ namespace Bubba.Backend
             DontDestroyOnLoad(gameObject);
 #if FIREBASE_ENABLED
             Backend = new FirebaseBackend();
+#elif UNITY_WEBGL && !UNITY_EDITOR
+            Backend = new WebFirebaseBackend();
 #else
             Backend = new OfflineBackend();
 #endif
@@ -39,7 +41,16 @@ namespace Bubba.Backend
         {
             await Run(async () =>
             {
-                await Backend.SignInAsync();
+                try
+                {
+                    await Backend.SignInAsync();
+                }
+                catch (BackendException e) when (e.Message == WebFirebaseBackend.NotConfigured)
+                {
+                    // Firebase isn't set up in bubba-firebase.js yet: save on this device instead.
+                    Backend = new OfflineBackend();
+                    await Backend.SignInAsync();
+                }
                 Catalog = await Backend.LoadAbilityCatalogAsync();
                 Profile = await Backend.LoadProfileAsync();
                 Ready = true;
@@ -55,6 +66,23 @@ namespace Bubba.Backend
             Profile.ownedAbilities.Add(abilityId);
             return $"Bought {FindAbility(abilityId)?.name ?? abilityId}.";
         });
+
+        /// Equips this weapon on its fighter, or takes it off. One weapon per fighter.
+        public Task ToggleWeapon(string weaponId) => Run(async () =>
+        {
+            var weapon = FindAbility(weaponId);
+            if (weapon == null) return "That weapon does not exist.";
+            var next = Profile.equippedWeapons.Where(id => FindAbility(id)?.fighterId != weapon.fighterId).ToList();
+            bool on = !Profile.equippedWeapons.Contains(weaponId);
+            if (on) next.Add(weaponId);
+            await Backend.EquipWeaponsAsync(next);
+            Profile.equippedWeapons = next;
+            return on ? $"{weapon.name} equipped." : $"{weapon.name} put away.";
+        });
+
+        /// The weapon this fighter carries into a match, or null.
+        public CatalogAbility WeaponFor(string fighterId) =>
+            Profile?.equippedWeapons.Select(FindAbility).FirstOrDefault(a => a != null && a.IsWeapon && a.fighterId == fighterId);
 
         public Task ToggleEquip(string abilityId) => Run(async () =>
         {
@@ -106,6 +134,7 @@ namespace Bubba.Backend
                     "daily-cap" => $"+{report.pointsAwarded} points (daily limit reached).",
                     "too-short" => "Match too short to earn points.",
                     "abandoned" => "Match took too long to earn points.",
+                    "not-saved" => "Couldn't save points for that match (check the clock on this device).",
                     _ => $"+{report.pointsAwarded} points!",
                 };
             });

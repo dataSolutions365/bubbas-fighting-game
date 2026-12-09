@@ -1,65 +1,167 @@
 rules_version = '2';
 
-// Points, owned abilities, matches and the ledger are written ONLY by
-// Cloud Functions (the Admin SDK bypasses these rules). The game client
-// can read its own data and change a few cosmetic profile fields.
+// Bubba's Fighting Game, free (Spark) plan: there are no Cloud Functions, so
+// these rules are what keeps coins honest. The game writes the player's own
+// document directly, and every write must be one of four moves:
+//
+//   settings   name, fighter, which specials and weapons are equipped
+//   purchase   spend exactly the catalog price on one new item
+//   start      open a match; the server stamps when it started
+//   finish     close that match and add at most what it can pay
+//
+// Prices live in price() below. When you add or reprice an item, change it
+// here AND in game/Assets/Scripts/Backend/ShopCatalog.cs (a test checks they
+// match), then publish these rules again.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() {
-      return request.auth != null;
+    // ---------- Catalog ----------
+
+    function price(id) {
+      return {
+        // Specials
+        'roar': 50, 'pounce': 50, 'charge': 80, 'thick-hide': 120,
+        'maul': 150, 'chest-beat': 150, 'arena-smash': 50,
+        'punch-flurry': 50, 'speed-kick': 50, 'spiky-ball': 80,
+        'quill-burst': 120, 'whirlwind': 50, 'sky-cutter': 80,
+        'quake-slam': 50, 'tail-whirl': 80, 'frenzy': 250,
+        // Weapons
+        'iron-hammer': 150, 'spiked-gauntlets': 120,
+        'brass-knuckles': 120, 'spike-sneakers': 120,
+        'razor-claws': 150, 'tail-spikes': 150,
+        'tempered-blade': 150, 'steel-boots': 100
+      }.get(id, -1);
     }
+
+    function premiumOnly(id) {
+      return id in ['frenzy'];
+    }
+
+    // What every new player owns, and the coins they start with.
+    function starterItems() {
+      return ['roar', 'pounce', 'arena-smash', 'punch-flurry', 'speed-kick',
+              'quake-slam', 'whirlwind', 'sky-cutter'];
+    }
+
+    function startingCoins() { return 100; }
+
+    // Coins for a finished match (premium players get half again).
+    function matchCoins(result) {
+      return result == 'win' ? 100 : (result == 'draw' ? 50 : 25);
+    }
+
+    // Most coins a player can earn per UTC day.
+    function dailyCap(premium) { return premium ? 2000 : 1000; }
+
+    // ---------- Helpers ----------
 
     function isOwner(uid) {
-      return signedIn() && request.auth.uid == uid;
+      return request.auth != null && request.auth.uid == uid;
     }
 
-    // Catalogs: readable by any signed-in player, edited only by you
-    // through the console or the seed script.
-    match /abilities/{abilityId} {
-      allow read: if signedIn();
-      allow write: if false;
+    // The UTC day as "2026-12-9" (no leading zeros). The game builds the same string.
+    function today() {
+      return string(request.time.year()) + '-' + string(request.time.month()) + '-'
+        + string(request.time.day());
     }
 
-    match /fighters/{fighterId} {
-      allow read: if signedIn();
-      allow write: if false;
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
     }
+
+    function validSettings(p) {
+      return p.displayName is string && p.displayName.size() >= 1 && p.displayName.size() <= 24
+        && p.selectedFighter is string && p.selectedFighter.size() <= 24
+        && p.equippedAbilities is list && p.equippedAbilities.size() <= 2
+        && p.owned.hasAll(p.equippedAbilities)
+        && p.equippedWeapons is list && p.equippedWeapons.size() <= 8
+        && p.owned.hasAll(p.equippedWeapons);
+    }
+
+    function isNewPlayer() {
+      let p = request.resource.data;
+      return p.keys().hasOnly(['displayName', 'fightPoints', 'isPremium', 'selectedFighter',
+               'equippedAbilities', 'equippedWeapons', 'owned', 'dailyDay', 'dailyEarned', 'createdAt'])
+        && p.fightPoints == startingCoins()
+        && p.isPremium == false
+        && p.owned == starterItems()
+        && p.dailyDay == ''
+        && p.dailyEarned == 0
+        && p.createdAt == request.time
+        && validSettings(p);
+    }
+
+    function isSettings() {
+      return changed().hasOnly(['displayName', 'selectedFighter', 'equippedAbilities', 'equippedWeapons'])
+        && validSettings(request.resource.data);
+    }
+
+    function isPurchase() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let id = after.lastBuy;
+      return changed().hasOnly(['fightPoints', 'owned', 'lastBuy'])
+        && id is string
+        && price(id) >= 0
+        && !(id in before.owned)
+        && (!premiumOnly(id) || before.isPremium == true)
+        && after.owned.size() == before.owned.size() + 1
+        && after.owned.hasAll(before.owned)
+        && id in after.owned
+        && after.fightPoints == before.fightPoints - price(id)
+        && after.fightPoints >= 0;
+    }
+
+    function isMatchStart() {
+      let m = request.resource.data.match;
+      return changed().hasOnly(['match'])
+        && m.keys().hasOnly(['id', 'startedAt', 'open'])
+        && m.id is string && m.id.size() >= 1 && m.id.size() <= 40
+        && m.startedAt == request.time
+        && m.open == true;
+    }
+
+    function isMatchFinish() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let m = before.match;
+      let gained = after.fightPoints - before.fightPoints;
+      let ms = request.time.toMillis() - m.startedAt.toMillis();
+      let premium = before.isPremium == true;
+      let earned = before.dailyDay == today() ? before.dailyEarned : 0;
+      return changed().hasOnly(['match', 'fightPoints', 'dailyDay', 'dailyEarned', 'lastResult'])
+        && m.open == true
+        && after.match == { 'id': m.id, 'startedAt': m.startedAt, 'open': false }
+        && after.lastResult in ['win', 'loss', 'draw']
+        && after.dailyDay == today()
+        && gained >= 0
+        && (gained == 0 || (
+              ms >= 20000 && ms <= 1800000
+              && gained <= matchCoins(after.lastResult) * (premium ? 1.5 : 1.0)
+              && earned + gained <= dailyCap(premium)))
+        && after.dailyEarned == earned + gained;
+    }
+
+    // ---------- Documents ----------
 
     match /players/{uid} {
       allow read: if isOwner(uid);
-      allow create, delete: if false;
-
-      // Only the display name and selected fighter may change from the client.
+      allow create: if isOwner(uid) && isNewPlayer();
       allow update: if isOwner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['displayName', 'selectedFighter'])
-        && (!('displayName' in request.resource.data)
-            || (request.resource.data.displayName is string
-                && request.resource.data.displayName.size() >= 1
-                && request.resource.data.displayName.size() <= 24))
-        && (!('selectedFighter' in request.resource.data)
-            || request.resource.data.selectedFighter is string);
+        && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish());
+      allow delete: if false;
 
-      match /ownedAbilities/{abilityId} {
-        allow read: if isOwner(uid);
-        allow write: if false;
-      }
-
-      match /matches/{matchId} {
-        allow read: if isOwner(uid);
-        allow write: if false;
-      }
-
-      match /ledger/{entryId} {
+      // Written by the optional Cloud Functions (Blaze plan only).
+      match /{sub}/{id} {
         allow read: if isOwner(uid);
         allow write: if false;
       }
     }
 
-    // Real-money receipts (paid tier, later). Server only.
-    match /receipts/{receiptId} {
-      allow read, write: if false;
+    // Catalogs and receipts: console or server only.
+    match /{collection}/{id} {
+      allow read: if request.auth != null && collection in ['abilities', 'fighters'];
+      allow write: if false;
     }
   }
 }

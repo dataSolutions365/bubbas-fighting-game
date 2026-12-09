@@ -17,5 +17,7 @@ namespace Bubba.Backend
         /// Returns the player's new points balance.
         Task<long> PurchaseAbilityAsync(string abilityId);
         Task EquipAbilitiesAsync(IList<string> abilityIds);
+        /// Saves the equipped weapons, at most one per fighter.
+        Task EquipWeaponsAsync(IList<string> weaponIds);
     }
 }

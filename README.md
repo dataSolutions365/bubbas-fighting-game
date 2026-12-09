@@ -18,23 +18,32 @@ prototype scope: [Animal Fighting Game: Plan](https://claude.ai/artifact/XfrVDDy
 | `prototypes/monkey-punch/` | Quick browser game tests (Phaser) using the monkey. Open any `.html` file in `games/` in a web browser. |
 | `ci/` | A compile check that lets GitHub build the C# scripts without Unity. |
 
-### How points stay cheat-proof
+### Saved points, specials and weapons
 
-The game never writes points or abilities itself. It calls Cloud Functions, and
-only they can change that data. The Firestore rules block the app from writing
-to those fields directly.
+Points, bought specials, bought weapons and loadouts are saved in Firebase, so
+they survive a reload. This runs on Firebase's free **Spark** plan: there are no
+Cloud Functions, so `firebase/firestore.rules` is what keeps points honest. The
+game writes the player's own document (`players/{uid}`), and the rules only
+accept four kinds of change:
 
-| Function | What it does |
+| Change | What the rules check |
 | --- | --- |
-| `ensurePlayer` | Creates the profile on first launch: 100 points plus the starter abilities. |
-| `startMatch` | Opens a match record with a server timestamp. |
-| `endMatch` | Pays points once per match: 100 for a win, 50 for a draw, 25 for a loss. Matches under 20 seconds or over 30 minutes earn nothing, and free players can earn at most 1,000 points per day. |
-| `purchaseAbility` | Takes the price from the catalog (never from the app), checks the balance and buys the ability in one transaction. |
-| `equipAbilities` | Saves up to 2 owned abilities that the selected fighter can use. |
-| `billingKillSwitch` | Optional hard spending cap (see [Spending cap](#spending-cap)). |
+| New player | Starts with exactly 100 points, the starter specials, and no premium. |
+| Settings | Name, fighter, up to 2 equipped specials and the equipped weapons, all of which must be owned. |
+| Purchase | Exactly one new item, paid at the price in the rules, never below 0 points, premium items only for premium players. |
+| Match | Starting stamps the server's time. Finishing pays at most 100 for a win, 50 for a draw, 25 for a loss, only if the match ran 20 seconds to 30 minutes, at most 1,000 points a day, and only once. |
 
-Every change to a player's points also writes an entry to
-`players/{uid}/ledger`, so the balance can always be audited.
+Prices are listed twice: in the rules (`price()`) and in
+`game/Assets/Scripts/Backend/ShopCatalog.cs`. Change both together; a test
+fails if they differ. Each fighter can carry one shop weapon, which makes one
+kind of strike hit harder (for example the Iron Hammer: hammer swings +25%).
+
+The web build talks to Firebase through `game/Web/bubba-firebase.js` (the
+Firebase Unity SDK doesn't run in browsers). In the editor, or on the web before
+Firebase is set up, points are saved on the device instead.
+
+The Cloud Functions in `firebase/functions/src` are the older plan for the
+pay-as-you-go **Blaze** plan. They aren't needed now.
 
 ### Controls
 
@@ -207,31 +216,19 @@ To tune a fighter, create **Assets > Create > Bubba > Fighter Stats** and assign
 
 ## 2. Connect Firebase
 
-1. In the [Firebase console](https://console.firebase.google.com), create a project. Then:
+1. In the [Firebase console](https://console.firebase.google.com), create a project (the free Spark plan is enough). Then:
    - Turn on **Authentication > Sign-in method > Anonymous**.
-   - Create a **Firestore database**.
-   - Upgrade to the pay-as-you-go **Blaze** plan, which Cloud Functions require. Set a monthly budget, such as $5, when prompted.
-2. Install the Firebase CLI with `npm install -g firebase-tools`, then run `firebase login`.
-3. In `firebase/`, copy `.firebaserc.example` to `.firebaserc` and put in your project ID.
-4. Deploy the rules and functions:
-   ```sh
-   cd firebase/functions
-   npm install
-   npm run deploy
-   ```
-5. Load the starter catalog of fighters and abilities. Download a service account key from **Project settings > Service accounts** and keep it out of git. Then run:
-   ```sh
-   GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json npm run seed -- your-project-id
-   ```
-6. In Unity, set **Project Settings > Player > Android > Package Name**, for example `com.yourname.bubbafight`. In the Firebase console, add an Android app with that same package name and download `google-services.json` into `game/Assets/`. It is ignored by git.
-7. Download the [Firebase Unity SDK](https://firebase.google.com/download/unity) and import `FirebaseAuth`, `FirebaseFirestore` and `FirebaseFunctions` (**Assets > Import Package > Custom Package**).
-8. Add `FIREBASE_ENABLED` under **Project Settings > Player > Other Settings > Scripting Define Symbols**. The game now uses the real server.
+   - Create a **Firestore database** (production mode).
+   - Under **Project settings > General > Your apps**, add a **Web app** and copy its `firebaseConfig` values into `FIREBASE_CONFIG` at the top of `game/Web/bubba-firebase.js`. They aren't secret.
+2. Publish the rules: open **Firestore Database > Rules**, paste in all of `firebase/firestore.rules`, and click **Publish**. (Or, with the Firebase CLI: copy `firebase/.firebaserc.example` to `.firebaserc`, put in your project ID, and run `firebase deploy --only firestore:rules` in `firebase/`.)
+3. Under **Authentication > Settings > Authorized domains**, add the domain the game is played on, such as `bubba.datasolutions365.com`.
+4. Build the web game (**Bubba > Build Web Game**). Players now get saved points.
 
-Later, turn on [App Check](https://firebase.google.com/docs/app-check) with Play Integrity, then set `ENFORCE_APP_CHECK=true` in `firebase/functions/.env` and redeploy. Calls from modified copies of the app will then be rejected.
+Phone builds (Android/iOS) can use the Firebase Unity SDK later: import `FirebaseAuth` and `FirebaseFirestore` and add `FIREBASE_ENABLED` under **Scripting Define Symbols**. That path still calls the Blaze-plan Cloud Functions, so it needs updating to the rules-only save first.
 
 ## Spending cap
 
-A Google Cloud budget only emails you. It never stops charges. To turn billing
+Only needed if you move to the Blaze plan. A Google Cloud budget only emails you. It never stops charges. To turn billing
 off automatically once spend reaches the budget:
 
 1. In the Google Cloud console, go to **Billing > Budgets & alerts**. Edit your budget and, under **Manage notifications**, connect a new Pub/Sub topic named `billing-budget`.

@@ -366,6 +366,11 @@ namespace Bubba.Gorilla
             if (this == null || player != me) return; // another fight has started meanwhile
             var equipped = session.Profile.equippedAbilities.Where(id => def.abilities.Contains(id)).Select(id => abilityLibrary.Find(id)).Where(a => a != null).ToArray();
             if (equipped.Length > 0) me.specials = equipped;
+            // The shop weapon this fighter carries, if one is equipped.
+            var weapon = session.WeaponFor(def.fighterId);
+            me.gear = weapon?.gear ?? "";
+            me.gearBoost = weapon?.boost ?? 1f;
+            if (weapon != null) Popup($"{weapon.name} equipped!");
             matchId = await session.StartMatch(me.fighterId, rival.fighterId);
         }
 
@@ -1083,35 +1088,55 @@ namespace Bubba.Gorilla
             if ((player.IsKO || rival.IsKO) && session != null && session.Ready) Shop(session, s);
         }
 
-        /// After a fight: spend points on new specials and pick which two to bring.
+        /// After a fight: spend points on new specials and weapons, and pick which two specials
+        /// and which weapon to bring.
         private void Shop(GameSession session, float s)
         {
             var list = session.Catalog.Where(a => a.UsableBy(player.fighterId) && PlayerDef.abilities.Contains(a.id)).ToList();
+            var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == player.fighterId).ToList();
             if (touch.Active) s *= 1.25f; // rows big enough for a finger
-            float rowH = 30 * s, width = 520 * s;
-            var box = new Rect((Screen.width - width) / 2f, Screen.height * (touch.Active ? 0.36f : 0.42f), width, rowH * (list.Count + 2));
+            float rowH = 30 * s, width = 560 * s;
+            int rows = list.Count + (weapons.Count > 0 ? weapons.Count + 1 : 0) + 2;
+            var box = new Rect((Screen.width - width) / 2f, Screen.height * (touch.Active ? 0.3f : 0.36f), width, rowH * rows);
+            box.y = Mathf.Min(box.y, Screen.height - box.height - 4 * s);
             GUI.Box(box, "");
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };
+            var bold = new GUIStyle(label) { fontStyle = FontStyle.Bold };
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(14 * s) };
             GUI.Label(new Rect(box.x + 10 * s, box.y + 4 * s, width, rowH),
-                $"SPECIALS SHOP   Points: {session.Profile.fightPoints}   (bring 2{(touch.Active ? "" : ", then press R, or C to change fighters")})", new GUIStyle(label) { fontStyle = FontStyle.Bold });
+                $"SHOP   Points: {session.Profile.fightPoints}   (bring 2 specials{(touch.Active ? "" : ", then press R, or C to change fighters")})", bold);
             GUI.enabled = !session.Busy;
-            for (int i = 0; i < list.Count; i++)
+            int row = 1;
+            foreach (var a in list)
             {
-                var a = list[i];
-                float y = box.y + rowH * (i + 1) + 4 * s;
-                bool owned = session.Profile.ownedAbilities.Contains(a.id);
-                bool equipped = session.Profile.equippedAbilities.Contains(a.id);
-                GUI.Label(new Rect(box.x + 10 * s, y, width - 140 * s, rowH), $"{a.name}: {a.description}", label);
-                var r = new Rect(box.xMax - 125 * s, y, 115 * s, rowH - 4 * s);
-                if (!owned)
+                ShopRow(session, a, box, row++, rowH, width, s, label, button, session.Profile.equippedAbilities.Contains(a.id), () => session.ToggleEquip(a.id));
+            }
+            if (weapons.Count > 0)
+            {
+                GUI.enabled = true;
+                GUI.Label(new Rect(box.x + 10 * s, box.y + rowH * row++ + 4 * s, width, rowH), "WEAPONS   (carry one at a time)", bold);
+                GUI.enabled = !session.Busy;
+                foreach (var a in weapons)
                 {
-                    if (GUI.Button(r, $"Buy {a.cost}", button)) _ = session.Buy(a.id);
+                    ShopRow(session, a, box, row++, rowH, width, s, label, button, session.Profile.equippedWeapons.Contains(a.id), () => session.ToggleWeapon(a.id));
                 }
-                else if (GUI.Button(r, equipped ? "Equipped ✓" : "Equip", button)) _ = session.ToggleEquip(a.id);
             }
             GUI.enabled = true;
             GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), session.Status, label);
+        }
+
+        private static void ShopRow(GameSession session, Bubba.Backend.CatalogAbility a, Rect box, int row, float rowH, float width, float s,
+            GUIStyle label, GUIStyle button, bool equipped, System.Func<System.Threading.Tasks.Task> toggle)
+        {
+            float y = box.y + rowH * row + 4 * s;
+            bool owned = session.Profile.ownedAbilities.Contains(a.id);
+            GUI.Label(new Rect(box.x + 10 * s, y, width - 140 * s, rowH), $"{a.name}: {a.description}", label);
+            var r = new Rect(box.xMax - 125 * s, y, 115 * s, rowH - 4 * s);
+            if (!owned)
+            {
+                if (GUI.Button(r, $"Buy {a.cost}", button)) _ = session.Buy(a.id);
+            }
+            else if (GUI.Button(r, equipped ? "Equipped ✓" : "Equip", button)) _ = toggle();
         }
 
         /// Rage for the gorilla, hits in a row for the hedgehog.

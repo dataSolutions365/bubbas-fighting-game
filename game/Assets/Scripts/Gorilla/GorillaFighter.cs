@@ -303,6 +303,27 @@ namespace Bubba.Gorilla
         private bool sigHit;
         [Tooltip("How hard this fighter hits. 1 = the numbers in Moves.")]
         public float power = 1f;
+        [Tooltip("Shop weapon: which strikes it strengthens (hammer, blade, fists, feet, jaws, tail). Empty = none.")]
+        public string gear = "";
+        [Tooltip("Shop weapon: damage multiplier on those strikes.")]
+        public float gearBoost = 1f;
+
+        /// How much the equipped shop weapon adds to this strike (1 = nothing).
+        public float GearBoost(GorillaMove m)
+        {
+            if (m == null || string.IsNullOrEmpty(gear) || gearBoost == 1f) return 1f;
+            bool match = gear switch
+            {
+                "hammer" => m.weaponReach > 0f && m.limb.EndsWith("Hand"),
+                "blade" => m.limb == "SwordTip",
+                "fists" => m.limb.EndsWith("Hand") && m.weaponReach <= 0f,
+                "feet" => m.limb.EndsWith("Foot") || m.limb.EndsWith("Leg"),
+                "jaws" => m.limb == "Head",
+                "tail" => m.clip.Contains("Tail") || m.clip == "Sweep",
+                _ => false,
+            };
+            return match ? gearBoost : 1f;
+        }
         /// Blocking strength, 0 to 100. Blocked hits drain it; at 0 the guard breaks.
         public float Guard { get; private set; } = 100f;
         public bool GuardBroken { get; private set; }
@@ -875,7 +896,7 @@ namespace Bubba.Gorilla
                     chain++;
                     // A power punch knocks down at the end of a combo, or when the other fighter is worn out.
                     bool big = Current.bigHit || (Current == moves.power && (impact > 1.5f || chain >= 2 || opponent.Health < opponent.moves.maxHealth * 0.3f));
-                    float dealt = opponent.TakeHit(Current.damage * Strength * power, big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
+                    float dealt = opponent.TakeHit(Current.damage * Strength * power * GearBoost(Current), big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
                     AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt); // strength doesn't fill the meter faster
                     if (dealt > 0f && !opponent.lastBlocked && !Current.special) LandedHit();
                     if (IsClampMove(Current) && dealt > 0f && !opponent.lastBlocked && !opponent.IsKO) StartClamp();
