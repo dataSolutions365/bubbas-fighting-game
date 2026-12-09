@@ -790,12 +790,13 @@ namespace Bubba.Gorilla
             CheckPickup(keys.pickUp);
             stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup);
 
-            if ((player.IsKO || rival.IsKO) && Time.time > bannerUntil && banner != "K.O.!")
+            // Let the knockout's slow-motion fall play out before the K.O. banner and the shop cover it.
+            if ((player.IsKO || rival.IsKO) && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
             {
                 banner = "K.O.!";
                 bannerUntil = Time.time + 999f;
             }
-            if ((player.IsKO || rival.IsKO) && !matchReported)
+            if ((player.IsKO || rival.IsKO) && slowMo == null && !matchReported)
                 ReportMatch(player.IsKO ? MatchResult.Loss : MatchResult.Win);
 
             UpdateFlashes();
