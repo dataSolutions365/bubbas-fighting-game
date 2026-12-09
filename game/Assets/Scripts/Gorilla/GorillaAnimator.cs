@@ -25,6 +25,8 @@ namespace Bubba.Gorilla
         private AnimationMixerPlayable mixer;
         private AnimationClipPlayable current;
         private float fade = 1f;
+        /// The blend used by the move now fading in (blendTime unless Play was given its own).
+        private float activeBlend = 0.12f;
         private float time;
         private bool loop;
 
@@ -64,11 +66,14 @@ namespace Bubba.Gorilla
         /// Seconds the move takes at the given speed.
         public float Duration(string clipName, float speed) => Length(clipName) / Mathf.Max(0.01f, Mathf.Abs(speed));
 
-        public void Play(string clipName, bool shouldLoop, float speed = 1f, bool restart = true)
+        /// blend: seconds to fade into this move; leave it out to use blendTime. Hit reactions snap in
+        /// fast, recoveries back to the stance ease in slowly.
+        public void Play(string clipName, bool shouldLoop, float speed = 1f, bool restart = true, float blend = -1f)
         {
             if (!clips.TryGetValue(clipName, out var clip)) return;
             Speed = speed;
             if (!restart && clipName == CurrentClip) return;
+            activeBlend = blend >= 0f ? blend : blendTime;
 
             if (current.IsValid())
             {
@@ -96,7 +101,7 @@ namespace Bubba.Gorilla
             CurrentClip = clipName;
             loop = shouldLoop;
             time = speed < 0f ? clip.length : 0f;
-            fade = olds.Count > 0 && blendTime > 0f ? 0f : 1f;
+            fade = olds.Count > 0 && activeBlend > 0f ? 0f : 1f;
             Apply();
         }
 
@@ -104,7 +109,7 @@ namespace Bubba.Gorilla
         public void Skip(float part, bool keepBlend = false)
         {
             time = Length(CurrentClip) * part;
-            if (!keepBlend || blendTime <= 0f) fade = 1f;
+            if (!keepBlend || activeBlend <= 0f) fade = 1f;
             Apply();
         }
 
@@ -115,7 +120,7 @@ namespace Bubba.Gorilla
             if (!Paused) time += Time.deltaTime * Speed * Rate;
             if (loop && len > 0f) time = Mathf.Repeat(time, len);
             else time = Mathf.Clamp(time, 0f, len);
-            fade = blendTime <= 0f ? 1f : Mathf.Min(1f, fade + Time.deltaTime * Mathf.Max(0.2f, Rate) / blendTime);
+            fade = activeBlend <= 0f ? 1f : Mathf.Min(1f, fade + Time.deltaTime * Mathf.Max(0.2f, Rate) / activeBlend);
             if (fade >= 1f && olds.Count > 0)
             {
                 for (int i = 0; i < olds.Count; i++)

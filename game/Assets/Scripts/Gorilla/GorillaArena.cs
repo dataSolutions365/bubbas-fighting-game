@@ -217,14 +217,17 @@ namespace Bubba.Gorilla
             {
                 f.GotHit += (victim, dmg, blocked) =>
                 {
-                    hitFlashUntil = Time.time + (blocked ? 0.06f : 0.15f);
-                    shakeSize = blocked ? 0.01f : Mathf.Clamp(dmg * 0.006f, 0.01f, 0.12f);
+                    hitFlashUntil = Time.time + (blocked ? 0.1f : Mathf.Lerp(0.18f, 0.35f, dmg / 14f));
+                    shakeSize = blocked ? 0.02f : Mathf.Clamp(dmg * 0.008f, 0.02f, 0.14f);
                     var foe = victim.opponent;
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
-                    impact.Hit(limb != null ? limb.position : victim.transform.position + Vector3.up, dmg, blocked);
+                    Vector3 at = limb != null ? limb.position : victim.transform.position + Vector3.up;
+                    impact.Hit(at, dmg, blocked);
+                    HitFeel(victim, at, dmg, blocked);
                     flashUntil[victim] = Time.time + 0.1f;
                     flashBlocked[victim] = blocked;
                 };
+                f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f));
                 f.WeaponDropped += OnWeaponDropped;
                 f.Boosted += (who, text) =>
                 {
@@ -343,6 +346,7 @@ namespace Bubba.Gorilla
         /// Equips the player's specials from their profile and opens a match record.
         private async void StartRound()
         {
+            EndSlowMotion();
             banner = "FIGHT!";
             bannerUntil = Time.time + 1.5f;
             matchReported = false;
@@ -537,6 +541,10 @@ namespace Bubba.Gorilla
             f.quick = !def.tough;
             f.impact = def.impact;
             pose.hips = FindDeep(model.transform, "Hips"); pose.chest = FindDeep(model.transform, "Spine2"); pose.head = FindDeep(model.transform, "Head");
+            f.feel = root.AddComponent<GorillaHitFeel>();
+            f.feel.Init(f, model.transform);
+            // The dino's skeleton and hand-made hit poses don't take the snap-back well; the big gorilla gets a lighter one.
+            f.feel.amount = def.fighterId == "dino" ? 0f : def.tough ? 0.55f : 1f;
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
             if (!def.tough)
             {
@@ -761,6 +769,7 @@ namespace Bubba.Gorilla
             if (Key(KeyCode.C, true) || touch.Pressed("Menu"))
             {
                 selecting = true;
+                EndSlowMotion();
                 if (arenaPick != homeArena) GoToArena(homeArena);
                 return;
             }
@@ -781,12 +790,13 @@ namespace Bubba.Gorilla
             CheckPickup(keys.pickUp);
             stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup);
 
-            if ((player.IsKO || rival.IsKO) && Time.time > bannerUntil && banner != "K.O.!")
+            // Let the knockout's slow-motion fall play out before the K.O. banner and the shop cover it.
+            if ((player.IsKO || rival.IsKO) && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
             {
                 banner = "K.O.!";
                 bannerUntil = Time.time + 999f;
             }
-            if ((player.IsKO || rival.IsKO) && !matchReported)
+            if ((player.IsKO || rival.IsKO) && slowMo == null && !matchReported)
                 ReportMatch(player.IsKO ? MatchResult.Loss : MatchResult.Win);
 
             UpdateFlashes();
@@ -840,9 +850,10 @@ namespace Bubba.Gorilla
             dist *= Mathf.Clamp(1.6f / Mathf.Max(0.1f, cam.aspect), 1f, 1.8f); // a narrow window needs more room
             if (slamming) mid += Vector3.up * 0.5f;
             Vector3 target = mid + dir * dist + Vector3.up * (1.1f + dist * 0.1f);
-            float shake = Time.time < hitFlashUntil ? shakeSize : 0f;
-            cam.transform.position = Vector3.Lerp(cam.transform.position, target, onGlobe ? 1f : 1f - Mathf.Exp(-5f * Time.deltaTime))
-                                     + Random.insideUnitSphere * shake;
+            target += (mid - target) * CameraPunch * 0.07f; // push in a little on big hits
+            cam.transform.position = Vector3.Lerp(cam.transform.position - lastShake, target, onGlobe ? 1f : 1f - Mathf.Exp(-5f * Time.deltaTime));
+            lastShake = Shake(cam.transform.right, Vector3.up);
+            cam.transform.position += lastShake;
             cam.transform.rotation = Quaternion.LookRotation(mid + Vector3.up * 1.0f - cam.transform.position);
             onGlobe = false;
             HideNearRopes();
@@ -870,8 +881,8 @@ namespace Bubba.Gorilla
             wantX = Mathf.Clamp(wantX, Mathf.Max(a, b) - room, Mathf.Max(Mathf.Min(a, b) + room, Mathf.Max(a, b) - room));
             camX = Mathf.Lerp(camX, wantX, 1f - Mathf.Exp(-3.5f * Time.deltaTime));
             camDist = Mathf.Lerp(camDist, wantDist, 1f - Mathf.Exp((wantDist > camDist ? -3f : -0.8f) * Time.deltaTime));
-            float shake = Time.time < hitFlashUntil ? shakeSize * 0.3f : 0f;
-            cam.transform.position = new Vector3(camX + aside * camDist, 1.75f + camDist * 0.07f, -camDist) + (Vector3)(Random.insideUnitCircle * shake);
+            float d = camDist * (1f - CameraPunch * 0.06f); // push in a little on big hits
+            cam.transform.position = new Vector3(camX + aside * d, 1.75f + d * 0.07f, -d) + Shake(Vector3.right, Vector3.up);
             cam.transform.rotation = Quaternion.Euler(4.5f, 0f, 0f);
             onGlobe = false;
             HideNearRopes();
@@ -1095,7 +1106,7 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : 0.3f), w, 80 * s), banner == "K.O.!" ? (player.IsKO ? "K.O.!" : "YOU WIN!") + (touch.Active ? "" : "  Press R") : banner,
                     new GUIStyle(big) { fontSize = (int)(54 * s) });
 
-            if ((player.IsKO || rival.IsKO) && session != null && session.Ready) Shop(session, s);
+            if ((player.IsKO || rival.IsKO) && slowMo == null && session != null && session.Ready) Shop(session, s);
         }
 
         /// After a fight: spend points on new specials and pick which two to bring.

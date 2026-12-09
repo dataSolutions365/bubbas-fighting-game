@@ -162,7 +162,7 @@ namespace Bubba.Gorilla
         [Header("Getting hit")]
         [Tooltip("Small hits play one of these at random.")]
         public string[] headFlinchClips = { "HitHead" };
-        public string[] bodyFlinchClips = { "HitStomach", "HitRib" };
+        public string[] bodyFlinchClips = { "HitStomach", "HitRib", "HitBody" };
         public float flinchSpeed = 1.6f;
         [Tooltip("Big hits knock the gorilla down with this, then it gets up.")]
         public GorillaMove knockdown = new GorillaMove("KnockDown", 1.2f);
@@ -560,10 +560,11 @@ namespace Bubba.Gorilla
         public void FaceOpponentNow() { if (body != null) body.rotation = Quaternion.LookRotation(ToOpponent); }
 
         /// Fists up when the other fighter is close, relaxed when it's far away.
-        private void PlayIdle()
+        /// recover: just finished a move, so ease back into the stance instead of snapping.
+        private void PlayIdle(bool recover = false)
         {
             bool near = Distance < 3.2f * Mathf.Max(scale, 0.9f) && anim.Has(moves.guardClip) && !HammerDrawn;
-            anim.Play(near ? moves.guardClip : anim.Has(moves.idleClip) ? moves.idleClip : "Idle", true, 1f, restart: false);
+            anim.Play(near ? moves.guardClip : anim.Has(moves.idleClip) ? moves.idleClip : "Idle", true, 1f, restart: false, blend: recover ? recoverBlend * BlendScale : -1f);
         }
 
         /// Tells the body which limb should reach for what this frame, and whether it may leave the floor.
@@ -863,7 +864,8 @@ namespace Bubba.Gorilla
             moveDuration = anim.Duration(m.clip, speed);
             hitDone = m.damage <= 0f;
             if (m.cooldown > 0f) readyAt[m] = Time.time + moveDuration + m.cooldown;
-            anim.Play(m.clip, false, speed);
+            anim.Play(m.clip, false, speed, blend: StartBlend(m));
+            AfterBegin(m);
         }
 
         private void RunMove()
@@ -908,7 +910,7 @@ namespace Bubba.Gorilla
                     AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt); // strength doesn't fill the meter faster
                     if (dealt > 0f && !opponent.lastBlocked && !Current.special) LandedHit();
                     if (IsClampMove(Current) && dealt > 0f && !opponent.lastBlocked && !opponent.IsKO) StartClamp();
-                    float stop = (big ? 0.12f : Current.damage < 5f ? 0.04f : 0.07f) * (impact > 1.5f ? 1.3f : 1f);
+                    float stop = HitstopFor(Current, big);
                     Hitstop(stop);
                     opponent.Hitstop(stop);
                     DinoStrikeFrame(Current, dealt > 0f);
@@ -917,7 +919,7 @@ namespace Bubba.Gorilla
             }
             if (clamping) RunClamp(p);
             // Combos flow: the next hit starts once this one has landed, without waiting for the full recovery.
-            bool cancel = !clamping && queuedNext != null && hitDone && Current.damage > 0f && p >= Mathf.Min(0.95f, Current.hitAt + (Current.limb.EndsWith("Foot") ? 0.34f : 0.2f));
+            bool cancel = !clamping && queuedNext != null && hitDone && Current.damage > 0f && p >= Mathf.Min(0.95f, Current.hitAt + (Current.limb.EndsWith("Foot") ? comboCancelKick : comboCancelHand));
             if (p >= Current.endAt || cancel)
             {
                 var finished = Current;
@@ -944,7 +946,7 @@ namespace Bubba.Gorilla
                     Begin(moves.getUp, aim: false);
                     return;
                 }
-                PlayIdle();
+                PlayIdle(recover: true);
             }
         }
 
@@ -958,6 +960,8 @@ namespace Bubba.Gorilla
                 float through = damage * damageTakenMul * (InSpecial ? 0.5f : 1f);
                 if (through < Health)
                 {
+                    // It still shows: the body rocks back, but the move goes on.
+                    if (feel != null) feel.Recoil(transform.position - from, big ? 0.6f : 0.35f, toHead);
                     Health -= through;
                     AddSpecial(through * moves.specialPerDamageTaken);
                     AddRage(through * ragePerDamageTaken);
@@ -1003,6 +1007,7 @@ namespace Bubba.Gorilla
             if (blocked)
             {
                 // Pushed back, guard stays up, but it wears down. A special takes a big bite out of it.
+                if (feel != null) feel.Recoil(away, special ? 0.5f : 0.22f, false);
                 Knockback(away, (special ? 3f : 1.5f) * scale);
                 Guard = Mathf.Max(0f, Guard - (special ? moves.specialGuardDrain : damage * moves.guardDrainPerDamage));
                 if (Guard <= 0f)
@@ -1023,15 +1028,19 @@ namespace Bubba.Gorilla
             if (big && heavy > 1.5f && flat) popSpeed = 4f; // off their feet
             // Turn to face whoever hit you (the hit reaction plays facing them).
             if (body != null) body.rotation = Quaternion.LookRotation(-away);
+            // The head or chest snaps away from the hit, harder for heavier hits.
+            if (feel != null) feel.Recoil(away, big ? 1f : Mathf.Clamp(force / 12f, 0.3f, 0.85f) * Mathf.Lerp(1f, 1.25f, heavy - 1f), toHead);
+            reacting = true;
             if (big && anim.Has(moves.knockdown.clip)) Begin(moves.knockdown, aim: false);
             else
             {
                 CountFlinch();
                 var set = toHead ? moves.headFlinchClips : moves.bodyFlinchClips;
-                string clip = set.Length > 0 ? set[UnityEngine.Random.Range(0, set.Length)] : "HitHead";
+                string clip = PickFlinch(set);
                 // Light hits are a quick jolt; heavy ones play out in full.
                 Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f)) { endAt = force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
             }
+            reacting = false;
             return taken;
         }
 
