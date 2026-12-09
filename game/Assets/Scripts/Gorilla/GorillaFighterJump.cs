@@ -18,6 +18,7 @@ namespace Bubba.Gorilla
 
         private const float JumpSeconds = 0.78f;
         private static readonly GorillaMove HopMove = new GorillaMove("JumpAttack", 1f) { passThrough = true, airFrom = -1f, airTo = 0.97f };
+        private bool flipping; // the body turns over in the air, so it may go above the floor freely
         private bool jumping, jumpOver, airStruck, airHeavy, airDone;
         private float jumpPeak, jumpTo, jumpSide, jumpFrom, airAt;
         private float turnLockUntil, shown;
@@ -58,8 +59,15 @@ namespace Bubba.Gorilla
             jumpPeak = jumpOver ? Mathf.Max(1.5f, opponent.height * (opponent.IsDown ? 0.6f : 0.97f)) : 1.35f;
             jumpTo = jumpFrom + way * 2.5f;
             if (jumpOver) opponent.turnLockUntil = Time.time + JumpSeconds + opponent.turnDelay;
-            anim.Play("JumpAttack", false, anim.Length("JumpAttack") * 0.42f / JumpSeconds, restart: false);
-            anim.Skip(0.14f, keepBlend: true);
+            // Light fighters flip: forward over somebody, a backflip away, a twisting flip in place.
+            string flip = way == 0f ? "TwistFlip" : jumpOver || way * ToOpponent.x > 0f ? "FlipOver" : "Backflip";
+            flipping = !tough && anim.Has(flip);
+            if (flipping) anim.Play(flip, false, anim.Length(flip) / JumpSeconds);
+            else
+            {
+                anim.Play("JumpAttack", false, anim.Length("JumpAttack") * 0.42f / JumpSeconds, restart: false);
+                anim.Skip(0.14f, keepBlend: true);
+            }
         }
 
         private void RunJump(float p, GorillaCommand cmd)

@@ -111,6 +111,9 @@ little when you get hit). When it flashes, press G, Q, 1 or 2. Each fighter has 
 Arena Smash and Speed Kick knock the other fighter into another arena, where the fight goes on.
 A rematch goes back to the arena you picked.
 
+The hedgehog flips when he jumps: a forward flip over the gorilla, a backflip when jumping away,
+and a twisting flip straight up. His taunts include a cartwheel (Macaco).
+
 **Boss gorilla.** Small hits don't stop his attacks, and normal hits don't stop his specials.
 His power punch always sends the other fighter flying. Getting hit and landing hits fill
 his red RAGE bar; when it's full he hits harder for 8 seconds.

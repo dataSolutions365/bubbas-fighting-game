@@ -565,7 +565,7 @@ namespace Bubba.Gorilla
             pose.propAt = onCar == null && heldBy == null ? propAt : null;
             if (Helpless || grab != Grab.None) return;
             pose.hop = jumping || popSpeed != 0f;
-            pose.airborne = IsAirborne && !jumping && Current.clip != "RunArc";
+            pose.airborne = (IsAirborne && !jumping && Current.clip != "RunArc") || (jumping && flipping && !airStruck);
             pose.weight = 0f;
             if (Current == null || !connecting || opponent == null || Current.weaponReach > 0f) return;
             if (!Current.limb.EndsWith("Hand") && !Current.limb.EndsWith("Foot")) return; // knees need no help
