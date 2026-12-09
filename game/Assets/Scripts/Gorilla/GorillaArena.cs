@@ -1091,7 +1091,7 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : 0.3f), w, 80 * s), banner == "K.O.!" ? (player.IsKO ? "K.O.!" : "YOU WIN!") + (touch.Active ? "" : "  Press R") : banner,
                     new GUIStyle(big) { fontSize = (int)(54 * s) });
 
-            if ((player.IsKO || rival.IsKO) && session != null && session.Ready) Shop(session, s);
+            if ((player.IsKO || rival.IsKO) && slowMo == null && session != null && session.Ready) Shop(session, s);
         }
 
         /// After a fight: spend points on new specials and pick which two to bring.
