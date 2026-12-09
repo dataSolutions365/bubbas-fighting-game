@@ -1,0 +1,1 @@
+Dino: designed by Preston's son, made by Preston in Hyper3D (Rodin). Cleaned up, hourglass painted, rigged and every move keyframed in Blender by tools/blender/1_dino_from_hyper3d.py and 2_dino_rig_moves.py (no Mixamo).

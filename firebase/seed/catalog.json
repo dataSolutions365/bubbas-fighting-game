@@ -21,6 +21,13 @@
       "premiumOnly": false,
       "enabled": true
     },
+    "dino": {
+      "name": "Dino",
+      "species": "Tyrannosaurus rex with a venom horn",
+      "baseStats": { "health": 1300, "speed": 0.9, "power": 1.15 },
+      "premiumOnly": false,
+      "enabled": true
+    },
     "lion": {
       "name": "African Lion",
       "species": "Panthera leo",
@@ -95,6 +102,18 @@
       "description": "Hedgehog only. Spikes blast them away.",
       "cost": 120, "tier": 2, "fighterId": "hedgehog", "premiumOnly": false,
       "cooldownSec": 14, "damage": 60, "version": 1, "enabled": true
+    },
+    "quake-slam": {
+      "name": "Quake Slam",
+      "description": "Dino only. Jump up and shake the floor so they fall over.",
+      "cost": 50, "tier": 1, "fighterId": "dino", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 80, "version": 1, "enabled": true
+    },
+    "tail-whirl": {
+      "name": "Tail Whirl",
+      "description": "Dino only. Spin round and smack them away with the tail.",
+      "cost": 80, "tier": 1, "fighterId": "dino", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 70, "version": 1, "enabled": true
     },
     "frenzy": {
       "name": "Frenzy",

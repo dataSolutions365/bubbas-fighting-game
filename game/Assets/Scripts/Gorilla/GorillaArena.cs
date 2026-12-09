@@ -37,6 +37,12 @@ namespace Bubba.Gorilla
             public float walkSpeed = 1.3f;
             [Tooltip("Carries the hammer (the model file has one in its right hand).")]
             public bool hasHammer = true;
+            [Tooltip("Boss: small hits don't stop it, and it builds up rage. Off = quick: hits in a row give a speed boost.")]
+            public bool tough = true;
+            [Tooltip("How far its hits send the other fighter. 1 = normal.")]
+            public float impact = 1.9f;
+            [Tooltip("What it fights with, for the select screen.")]
+            public string weapons = "War hammer";
             [Tooltip("How hard it hits. 1 = the numbers in Moves.")]
             public float power = 1f;
             [Tooltip("Its own special on Q.")]
@@ -51,14 +57,20 @@ namespace Bubba.Gorilla
         [Tooltip("The fighters you can pick. Add more here as characters are ready.")]
         public FighterDef[] roster =
         {
-            new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.25f, legLength = 1.18f,
+            new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.4f, legLength = 1.18f,
                              maxHealth = 135f, walkSpeed = 1.15f, hasHammer = true, power = 1.2f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam,
                              abilities = new[] { "roar", "arena-smash", "charge", "thick-hide", "chest-beat" },
                              blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger." },
             new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.75f, legLength = 1f,
                              maxHealth = 110f, walkSpeed = 1.6f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun,
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
+                             tough = false, impact = 1f, weapons = "Fists and feet",
                              blurb = "Small and quick. Land hits in a row without getting hit for a speed boost, then slow motion!" },
+            new FighterDef { displayName = "Dino", folder = "Dino", fighterId = "dino", height = 2.6f, legLength = 1f,
+                             maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam,
+                             tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
+                             abilities = new[] { "quake-slam", "roar", "tail-whirl", "thick-hide", "frenzy" },
+                             blurb = "A T-rex with black widow venom in his horn. U = Jaw Clamp Spin, K K K = stomps and Tail Smack, I = Jump Slam. Q Horn Charge stuns, G Horn Beam!" },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
@@ -79,6 +91,9 @@ namespace Bubba.Gorilla
         public ArenaKind arenaPick = ArenaKind.BoxingRing;
         [Tooltip("Fight left and right, seen from the side by a steady camera. Untick for the old all-around 3D fight.")]
         public bool flat = true;
+        [Tooltip("Testing and showing off: the computer plays both fighters.")]
+        public bool cpuVsCpu;
+        private readonly GorillaCpu playerCpu = new GorillaCpu();
         private float camX, camDist;
         private GorillaStage stage;
         private GorillaGlobe globe;
@@ -223,6 +238,7 @@ namespace Bubba.Gorilla
                     if (text != null) Popup(text);
                 };
                 f.FellOff += who => Popup(who == player ? "YOU FELL OFF THE CLIFF!" : "KNOCKED OFF THE CLIFF!");
+                f.Said += (who, text) => Popup((who == player ? "" : "RIVAL: ") + text);
                 f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.15f; };
                 f.GuardBroke += victim => Popup(victim == player ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
@@ -478,12 +494,12 @@ namespace Bubba.Gorilla
             f.fighterId = def.fighterId;
             f.signature = def.signature;
             f.ultimate = def.ultimate;
-            f.tough = def.hasHammer;
-            f.quick = !def.hasHammer;
-            f.impact = def.hasHammer ? 1.9f : 1f;
+            f.tough = def.tough;
+            f.quick = !def.tough;
+            f.impact = def.impact;
             pose.hips = FindDeep(model.transform, "Hips"); pose.chest = FindDeep(model.transform, "Spine2"); pose.head = FindDeep(model.transform, "Head");
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
-            if (!def.hasHammer)
+            if (!def.tough)
             {
                 var trail = root.AddComponent<GorillaSpeedTrail>();
                 trail.skin = (SkinnedMeshRenderer)renderers[0];
@@ -510,7 +526,8 @@ namespace Bubba.Gorilla
             var m = JsonUtility.FromJson<GorillaMoveSet>(JsonUtility.ToJson(moves));
             m.maxHealth = def.maxHealth;
             m.walkSpeed = def.walkSpeed;
-            if (!def.hasHammer)
+            if (def.fighterId == "dino") DinoMoves(m);
+            else if (!def.hasHammer)
             {
 
                 m.walkLoopDistance = 1.38f; // the hedgehog's legs cover more ground per step for its size
@@ -537,6 +554,38 @@ namespace Bubba.Gorilla
                 m.flipKick.clip = "DropKick"; m.flipKick.speed = 1.3f; m.flipKick.travel = 0.9f; m.flipKick.solid = true; m.flipKick.hitAt = 0.46f; m.flipKick.airFrom = 0.28f; m.flipKick.airTo = 0.5f; m.flipKick.endAt = 0.97f;
             }
             return m;
+        }
+
+        /// The dino bites, claws, stomps and swings his tail instead of punching and kicking.
+        /// Clip timings come from tools/blender/2_dino_rig_moves.py.
+        private static void DinoMoves(GorillaMoveSet m)
+        {
+            m.idleClip = "Idle"; m.guardClip = "BoxIdle";
+            m.walkClip = "GorillaWalk"; m.walkLoopDistance = 1.1f;
+            m.runClip = "GorillaRun"; m.runLoopDistance = 1.6f; m.runSpeed = 1.15f; m.runWhenFartherThan = 3f;
+            // J: claw swipes (J J J = left, right, big right rake). Hold F for low swipes.
+            m.jab = new GorillaMove("Jab", 1f, damage: 3f, hitAt: 0.5f) { limb = "LeftHand", aimAt = "Head" };
+            m.cross = new GorillaMove("Cross", 1f, damage: 5f, hitAt: 0.28f) { limb = "RightHand", aimAt = "Head" };
+            m.hook = new GorillaMove("ClawSwipe", 1f, damage: 7f, hitAt: 0.35f) { limb = "RightHand", aimAt = "Spine2" };
+            m.body = new GorillaMove("BodyJab", 1f, damage: 3f, hitAt: 0.55f) { limb = "LeftHand", aimAt = "Spine1" };
+            m.body2 = new GorillaMove("BodyCross", 1f, damage: 5f, hitAt: 0.25f) { limb = "RightHand", aimAt = "Spine1" };
+            // U: the Jaw Clamp Spin. Bite, hold on, spin round, fling (see GorillaFighterDino). Uppercut = both claws rake up.
+            m.power = new GorillaMove("JawClampSpin", 1f, damage: 6f, hitAt: 0.17f, cooldown: 2.4f, disarmChance: 0.3f) { limb = "Head", aimAt = "Spine2", stepIn = 1.1f };
+            m.uppercut = new GorillaMove("Uppercut", 1f, damage: 11f, hitAt: 0.3f, bigHit: true, disarmChance: 0.3f) { limb = "RightHand", aimAt = "Head" };
+            // K: Foot Stomp, a high stomping kick, then the Tail Smack. F+K = small stomp, then a low tail sweep.
+            m.kick1 = new GorillaMove("FootStomp", 1.1f, damage: 7f, hitAt: 0.43f) { limb = "RightFoot", aimAt = "LeftLeg" };
+            m.kick2 = new GorillaMove("HighKick", 1.1f, damage: 8f, hitAt: 0.43f) { limb = "LeftFoot", aimAt = "Spine1", stepIn = 1f };
+            m.kick3 = new GorillaMove("TailSmack", 1.1f, damage: 12f, range: 2.1f, hitAt: 0.46f, bigHit: true, disarmChance: 0.4f) { limb = "" };
+            m.lowKick = new GorillaMove("KickFront", 1.2f, damage: 4f, hitAt: 0.45f) { limb = "RightFoot", aimAt = "LeftLeg" };
+            m.sweep = new GorillaMove("Sweep", 1.1f, damage: 8f, range: 2f, hitAt: 0.44f, bigHit: true) { limb = "" };
+            m.knee = new GorillaMove("Knee", 1.1f, damage: 7f, hitAt: 0.37f) { limb = "Head", aimAt = "Head" };
+            // I: Jump Slam. Space is a jump (flat fight), or the Jump Slam in the 3D fight.
+            m.flipKick = new GorillaMove("JumpSlam", 1.05f, travel: 1.2f, damage: 14f, range: 1.9f, hitAt: 0.6f, cooldown: 1.5f, bigHit: true, disarmChance: 0.4f)
+                { passThrough = true, solid = true, airFrom = 0.15f, airTo = 0.6f };
+            m.slam = m.flipKick.Copy();
+            // L: run in, then a big claw rake.
+            m.lunge = new GorillaMove("ClawSwipe", 1.1f, damage: 13f, hitAt: 0.35f, cooldown: 2.5f, bigHit: true, disarmChance: 0.5f) { limb = "RightHand", aimAt = "Spine2", stepIn = 1.2f };
+            m.tauntClips = new[] { "Taunt", "Capoeira" };
         }
 
         private Material ApplyMaterial(string folder, Renderer[] renderers, Color tint)
@@ -648,7 +697,7 @@ namespace Bubba.Gorilla
                 if (p.Landed) { pickupAt = p.transform.position; break; }
             }
 
-            var keys = ReadKeys();
+            var keys = cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
             player.Tick(keys);
             if (!player.IsKO) rival.Tick(cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);
@@ -904,7 +953,7 @@ namespace Bubba.Gorilla
                 var def = roster[side == 0 ? playerPick : rivalPick];
                 GUI.Label(new Rect(x, y + 6 * s, colW, 90 * s), def.blurb, label);
                 GUI.Label(new Rect(x, y + 96 * s, colW, 30 * s),
-                    $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {(def.hasHammer ? "War hammer" : "Fists and feet")}", label);
+                    $"Health {def.maxHealth:0}   Power {def.power:0.0}   Speed {def.walkSpeed:0.0}   {def.weapons}", label);
             }
 
             // Arena: pick where you fight. The one you pick shows behind this screen.

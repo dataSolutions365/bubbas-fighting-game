@@ -9,3 +9,17 @@ Run each step with `blender -b --python <script> -- <in> <out> ...`.
 5. `5_grapple_moves.py`: adds the grabs and throws from `art/moves/Grapple`.
 
 Copy the result to `game/Assets/Resources/<Fighter>/<Fighter>.fbx`.
+
+## The dino (no Mixamo: he isn't shaped like a person)
+
+1. `1_dino_from_hyper3d.py <base_basic_pbr.fbx from the Hyper3D zip> <dino_clean.blend> <texture folder>`:
+   deletes the stray floating hourglass piece, slims the mesh to about 60k triangles, and paints the red
+   black-widow hourglass on his back (writes `Dino_Color.png` and `Dino_Normal.png`).
+2. `2_dino_rig_moves.py <dino_clean.blend> <Dino.fbx> [preview folder] [Clip,Clip]`: builds his skeleton
+   (same bone names as the other fighters, plus `Jaw`, `Tail1`-`Tail6` and `HornTip`), skins it with
+   automatic weights, keyframes every move and exports the FBX. With a preview folder it also saves a
+   picture strip of each move (side and front view) to check them. To change a move, edit its `clip(...)`
+   lines and run it again.
+
+Copy `Dino.fbx` and the two textures to `game/Assets/Resources/Dino/`. The move numbers (damage, timing)
+for the dino are in `GorillaArena.DinoMoves`, and his specials are in `GorillaFighterDino.cs`.

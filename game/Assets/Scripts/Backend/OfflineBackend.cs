@@ -33,6 +33,8 @@ namespace Bubba.Backend
             new CatalogAbility { id = "speed-kick", name = "Speed Kick", cost = 50, tier = 1, fighterId = "hedgehog", description = "A kick into another arena!" },
             new CatalogAbility { id = "spiky-ball", name = "Spiky Ball", cost = 80, tier = 1, fighterId = "hedgehog", description = "Curl up and roll through them." },
             new CatalogAbility { id = "quill-burst", name = "Quill Burst", cost = 120, tier = 2, fighterId = "hedgehog", description = "Spikes blast them away." },
+            new CatalogAbility { id = "quake-slam", name = "Quake Slam", cost = 50, tier = 1, fighterId = "dino", description = "Dino only. Jump up and shake the floor so they fall over." },
+            new CatalogAbility { id = "tail-whirl", name = "Tail Whirl", cost = 80, tier = 1, fighterId = "dino", description = "Dino only. Spin round and smack them away with the tail." },
             new CatalogAbility { id = "frenzy", name = "Frenzy", cost = 250, tier = 3, premiumOnly = true, description = "Premium. Attack 40% faster for 5 seconds." },
         };
 

@@ -286,12 +286,13 @@ namespace Bubba.Gorilla
         private bool roarPending;
 
         // ----- Signature specials (Q) -----
-        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick }
+        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
             : s == Signature.FootSlam ? "Rag Doll Slam" : s == Signature.WorldRun ? "Around the World" : s == Signature.Flurry ? "Punch Flurry"
-            : s == Signature.SpikyBall ? "Spiky Ball" : s == Signature.ArenaSmash ? "Arena Smash" : s == Signature.SpeedKick ? "Speed Kick" : "";
+            : s == Signature.SpikyBall ? "Spiky Ball" : s == Signature.ArenaSmash ? "Arena Smash" : s == Signature.SpeedKick ? "Speed Kick"
+            : s == Signature.HornCharge ? "Horn Charge" : s == Signature.HornBeam ? "Horn Beam" : s == Signature.QuakeSlam ? "Quake Slam" : s == Signature.TailWhirl ? "Tail Whirl" : "";
         /// The gorilla landed a Sky Pound (for the shockwave).
         public event Action<GorillaFighter> Pounded;
         public bool IsDizzy => Time.time < stunnedUntil;
@@ -536,6 +537,7 @@ namespace Bubba.Gorilla
             ResetBoost();
             ResetWild();
             ResetGrapple();
+            ResetDino();
             IsBlocking = false;
             charging = false;
             chain = 0;
@@ -710,9 +712,9 @@ namespace Bubba.Gorilla
             else if (cmd.flipKick && Time.time >= ReadyAt(moves.flipKick)) Begin(moves.flipKick);
             else if (cmd.slam && flat) StartJump(cmd.worldMove);
             else if (cmd.slam && Time.time >= ReadyAt(moves.slam)) Begin(moves.slam);
-            else if (follow != null) Begin(follow);
-            else if (cmd.hammer) Begin(HasWeapon ? moves.swing : moves.power);
-            else if (cmd.heavy) Begin(moves.power);
+            else if (follow != null) Begin(follow == moves.power ? PowerMove : follow);
+            else if (cmd.hammer) Begin(HasWeapon ? moves.swing : PowerMove);
+            else if (cmd.heavy) Begin(PowerMove);
             else if (cmd.swing) Begin(cmd.low ? moves.body : moves.jab);
             else if (cmd.kick) Begin(cmd.low ? moves.lowKick : Distance < Gap + 0.2f ? moves.knee : moves.kick1);
             else if (cmd.taunt && moves.tauntClips.Length > 0)
@@ -875,13 +877,15 @@ namespace Bubba.Gorilla
                     float dealt = opponent.TakeHit(Current.damage * Strength * power, big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
                     AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt); // strength doesn't fill the meter faster
                     if (dealt > 0f && !opponent.lastBlocked && !Current.special) LandedHit();
+                    if (IsClampMove(Current) && dealt > 0f && !opponent.lastBlocked && !opponent.IsKO) StartClamp();
                     float stop = (big ? 0.12f : Current.damage < 5f ? 0.04f : 0.07f) * (impact > 1.5f ? 1.3f : 1f);
                     Hitstop(stop);
                     opponent.Hitstop(stop);
                 }
             }
+            if (clamping) RunClamp(p);
             // Combos flow: the next hit starts once this one has landed, without waiting for the full recovery.
-            bool cancel = queuedNext != null && hitDone && Current.damage > 0f && p >= Mathf.Min(0.95f, Current.hitAt + (Current.limb.EndsWith("Foot") ? 0.34f : 0.2f));
+            bool cancel = !clamping && queuedNext != null && hitDone && Current.damage > 0f && p >= Mathf.Min(0.95f, Current.hitAt + (Current.limb.EndsWith("Foot") ? 0.34f : 0.2f));
             if (p >= Current.endAt || cancel)
             {
                 var finished = Current;
@@ -951,6 +955,7 @@ namespace Bubba.Gorilla
             if (fromBehind) GotBackHit?.Invoke(this);
             queuedNext = null; hasLater = false;
             roarPending = false;
+            if (clamping) ReleaseClamp(false);
             if (sigActive) { sigActive = false; Uncurl(); if (body != null) body.localPosition = Vector3.zero; }
 
             if (IsKO)

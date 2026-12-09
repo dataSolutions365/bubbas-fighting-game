@@ -111,7 +111,7 @@ namespace Bubba.Gorilla
             }
             if (onCar != null) { CarTick(); return true; }
             if (heldBy == null) return false;
-            if ((heldBy.sigActive || heldBy.IsGrappling) && !heldBy.IsKO) { anim.Paused = false; return true; }
+            if ((heldBy.sigActive || heldBy.IsGrappling || heldBy.clamping) && !heldBy.IsKO) { anim.Paused = false; return true; }
             LetGo();
             return false;
         }
@@ -146,6 +146,7 @@ namespace Bubba.Gorilla
 
         private void StartWild()
         {
+            if (IsDinoSig(activeSig)) { StartDino(); return; }
             wildPhase = wildCount = ballPasses = 0;
             wildAt = 0f;
             if (activeSig == Signature.SpikyBall)
@@ -188,6 +189,7 @@ namespace Bubba.Gorilla
         private void RunWild()
         {
             if (opponent == null || opponent.IsKO && opponent.heldBy != this) { EndWild(); return; }
+            if (IsDinoSig(activeSig)) { RunDino(); return; }
             if (activeSig == Signature.FootSlam) RunFootSlam();
             else if (activeSig == Signature.WorldRun) RunWorld();
             else if (activeSig == Signature.Flurry) RunFlurry();

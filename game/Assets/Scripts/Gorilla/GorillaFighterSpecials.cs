@@ -28,6 +28,8 @@ namespace Bubba.Gorilla
             "speed-kick" => Signature.SpeedKick,
             "punch-flurry" => Signature.Flurry,
             "spiky-ball" => Signature.SpikyBall,
+            "quake-slam" => Signature.QuakeSlam,
+            "tail-whirl" => Signature.TailWhirl,
             _ => Signature.None,
         };
 
@@ -144,6 +146,7 @@ namespace Bubba.Gorilla
 
         private void Uncurl()
         {
+            DinoCleanup();
             if (ball != null) Destroy(ball);
             ball = null;
             foreach (var r in hidden) if (r != null) r.enabled = true;
