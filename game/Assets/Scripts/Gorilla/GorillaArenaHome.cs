@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    /// The home screen the game opens on: the cover art, a big SIGN IN / CREATE ACCOUNT
-    /// button, and the main menu (Quick Fight, Ladder, Shop). Also the Shop you can open
+    /// The home screen the game opens on: a group shot of every fighter standing together in
+    /// the street, a big SIGN IN / CREATE ACCOUNT button, and the main menu (Quick Fight, Ladder, Shop). Also the Shop you can open
     /// from it, without having to finish a fight first.
     public partial class GorillaArena
     {
@@ -13,15 +13,14 @@ namespace Bubba.Gorilla
         private int shopPick;
         private bool switchingLoadout;
         private string loadoutTried; // tried once for this fighter, so a failure doesn't retry every frame
-        private Texture2D homeArt, homeFade;
-        // cover.png is 1260 x 1000. Unity may resize it to a square on import, so keep its shape here.
-        private const float HomeArtAspect = 1260f / 1000f;
+        private Texture2D homeFade;
 
         private static readonly Color HomeBack = new Color(0.043f, 0.043f, 0.055f, 1f);
         private static readonly Color Gold = new Color(1f, 0.82f, 0.23f);
 
         private void OpenSelect(bool ladder)
         {
+            LeaveHomeScene();
             ladderMode = ladder;
             onHome = false;
             shopOpen = false;
@@ -29,6 +28,7 @@ namespace Bubba.Gorilla
 
         private void OpenShop()
         {
+            LeaveHomeScene();
             shopPick = playerPick;
             loadoutTried = null;
             onHome = false;
@@ -61,23 +61,19 @@ namespace Bubba.Gorilla
         private void HomeScreen(float _)
         {
             float w = Screen.width, h = Screen.height, s = h / 720f;
-            Fill(new Rect(0, 0, w, h), new Color(HomeBack.r, HomeBack.g, HomeBack.b, 0.94f));
+            float pw = HomePanelWidth(w, s);
 
-            // The cover art on the left, fading into the dark menu side.
-            if (homeArt == null) homeArt = Resources.Load<Texture2D>("Home/cover");
-            float artW = h * HomeArtAspect;
-            if (homeArt != null) GUI.DrawTexture(new Rect(0, 0, artW, h), homeArt, ScaleMode.StretchToFill);
+            // The group shot shows on the left (see HomeScene). The menu side fades to dark.
             if (homeFade == null) homeFade = MakeFade();
-            float fadeW = 260 * s;
-            GUI.color = HomeBack;
-            GUI.DrawTexture(new Rect(artW - fadeW, 0, fadeW, h), homeFade);
+            float fadeW = 220 * s, fadeX = w - pw - 140 * s;
+            GUI.color = new Color(HomeBack.r, HomeBack.g, HomeBack.b, 0.88f);
+            GUI.DrawTexture(new Rect(fadeX, 0, fadeW, h), homeFade);
+            GUI.DrawTexture(new Rect(fadeX + fadeW, 0, w - fadeX - fadeW, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            if (artW < w) Fill(new Rect(artW, 0, w - artW, h), HomeBack);
 
-            HomeRoster(s);
+            HomeTitle(new Rect(0, 12 * s, w - pw + 40 * s, 170 * s), s);
 
             // The menu on the right.
-            float pw = Mathf.Max(w - artW + 140 * s, 620 * s);
             float px = w - pw + 36 * s, iw = pw - 72 * s, gap = 14 * s;
             var session = Session;
             bool ready = session != null && session.Profile != null;
@@ -141,34 +137,35 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(px, y, iw, 26 * s), status, note);
         }
 
-        /// All the fighters in a row along the bottom of the cover art. Tap one to pick it.
-        private void HomeRoster(float s)
+        private static float HomePanelWidth(float w, float s) => Mathf.Max(w * 0.5f, 620 * s);
+
+        /// The game's name in big letters with a black outline, over the group shot.
+        private static void HomeTitle(Rect area, float s)
         {
-            float size = 92 * s, gap = 8 * s, x = 16 * s, y = Screen.height - 14 * s - size;
-            var head = new GUIStyle(GUI.skin.label) { fontSize = (int)(18 * s), fontStyle = FontStyle.Bold };
-            head.normal.textColor = new Color(1f, 0.85f, 0.29f);
-            GUI.Label(new Rect(x + 2 * s, y - 28 * s, 300 * s, 26 * s), $"{roster.Length} FIGHTERS", head);
-            var tag = new GUIStyle(GUI.skin.label) { fontSize = (int)(11 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            for (int i = 0; i < roster.Length; i++)
+            var top = new GUIStyle(GUI.skin.label) { fontSize = (int)(52 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
+            var big = new GUIStyle(top) { fontSize = (int)(92 * s) };
+            float wide = big.CalcSize(new GUIContent("STREET FIGHT")).x;
+            if (wide > area.width - 24 * s)
             {
-                var r = new Rect(x + i * (size + gap), y, size, size);
-                Fill(r, Gold);
-                var inner = new Rect(r.x + 2 * s, r.y + 2 * s, r.width - 4 * s, r.height - 4 * s);
-                Fill(inner, new Color(0.1f, 0.08f, 0.04f));
-                var tex = portraits != null && i < portraits.Length ? portraits[i] : null;
-                if (tex != null) GUI.DrawTexture(inner, tex, ScaleMode.ScaleToFit, true);
-                if (roster[i].role == "BOSS")
-                {
-                    var b = new Rect(inner.x + 2 * s, inner.y + 2 * s, 36 * s, 15 * s);
-                    Fill(b, new Color(0.8f, 0.1f, 0.08f, 0.95f));
-                    GUI.Label(b, "BOSS", tag);
-                }
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none))
-                {
-                    playerPick = i;
-                    OpenSelect(false);
-                }
+                float k = (area.width - 24 * s) / wide;
+                big.fontSize = Mathf.Max(10, (int)(big.fontSize * k));
+                top.fontSize = Mathf.Max(8, (int)(top.fontSize * k));
             }
+            float topH = top.fontSize * 1.15f, bigH = big.fontSize * 1.15f;
+            Outlined(new Rect(area.x, area.y, area.width, topH), "BUBBA'S", top, Color.white, 3f * s);
+            Outlined(new Rect(area.x, area.y + topH * 0.85f, area.width, bigH), "STREET FIGHT", big, new Color(1f, 0.58f, 0.12f), 4f * s);
+        }
+
+        private static void Outlined(Rect r, string text, GUIStyle style, Color color, float edge)
+        {
+            style.normal.textColor = Color.black;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                GUI.Label(new Rect(r.x + Mathf.Cos(a) * edge, r.y + Mathf.Sin(a) * edge, r.width, r.height), text, style);
+            }
+            style.normal.textColor = color;
+            GUI.Label(r, text, style);
         }
 
         /// A flat button with a border, a big title and a small line under it. Returns true when tapped.

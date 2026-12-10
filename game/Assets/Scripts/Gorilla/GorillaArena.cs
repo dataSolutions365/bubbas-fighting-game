@@ -796,7 +796,11 @@ namespace Bubba.Gorilla
             if (selecting)
             {
                 if (portraits == null) MakePortraits();
-                if (HomeKeys()) { OrbitIdleCamera(); return; }
+                if (HomeKeys())
+                {
+                    if (onHome) HomeScene(); else OrbitIdleCamera();
+                    return;
+                }
                 // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
                 if (Key(KeyCode.A, true) || Key(KeyCode.LeftArrow, true)) playerPick = (playerPick + roster.Length - 1) % roster.Length;
                 if (Key(KeyCode.D, true) || Key(KeyCode.RightArrow, true)) playerPick = (playerPick + 1) % roster.Length;
