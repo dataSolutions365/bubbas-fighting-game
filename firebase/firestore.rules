@@ -68,6 +68,20 @@ service cloud.firestore {
         + string(request.time.day());
     }
 
+    // Preston's own account gets everything unlocked.
+    function isOwnerAccount() {
+      return request.auth.token.get('email', '') == 'megaton@players.bubba.game';
+    }
+
+    // The owner's account may unlock every item for free (never removes any).
+    function isOwnerGrant() {
+      return isOwnerAccount()
+        && changed().hasOnly(['owned'])
+        && request.resource.data.owned is list
+        && request.resource.data.owned.hasAll(resource.data.owned)
+        && request.resource.data.owned.size() <= 200;
+    }
+
     function changed() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
@@ -151,7 +165,7 @@ service cloud.firestore {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid) && isNewPlayer();
       allow update: if isOwner(uid)
-        && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish());
+        && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish() || isOwnerGrant());
       allow delete: if false;
 
       // Written by the optional Cloud Functions (Blaze plan only).

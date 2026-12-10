@@ -25,5 +25,7 @@ namespace Bubba.Backend
         Task<PlayerProfile> OpenAccountAsync();
         /// Signs out and goes back to a fresh guest. Returns the guest's profile.
         Task<PlayerProfile> SignOutAsync();
+        /// The owner's account only: unlocks these items for free.
+        Task<PlayerProfile> GrantAllAsync(IList<string> itemIds);
     }
 }

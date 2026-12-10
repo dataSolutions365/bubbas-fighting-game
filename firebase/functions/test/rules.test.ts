@@ -193,6 +193,21 @@ describe.skipIf(!emulator)("firestore.rules", () => {
     expect((await getDoc(ref("alice"))).get("match.open")).toBe(false);
   });
 
+  it("unlocks everything for the owner's account (megaton) and nobody else", async () => {
+    const meg = env.authenticatedContext("meg", { email: "megaton@players.bubba.game" }).firestore();
+    const megStore = bridge.createStore(fs, meg, "meg");
+    await megStore.ensure();
+    const p = await megStore.grant(["fighter-dino", "fighter-warrior", "frenzy", "iron-hammer"]);
+    expect(p.owned).toContain("fighter-warrior");
+    expect(p.fightPoints).toBe(100);
+
+    await store("alice").ensure();
+    await assertFails(store("alice").grant(["fighter-dino"]));
+    const faker = env.authenticatedContext("bob", { email: "megaton2@players.bubba.game" }).firestore();
+    await bridge.createStore(fs, faker, "bob").ensure();
+    await assertFails(bridge.createStore(fs, faker, "bob").grant(["fighter-dino"]));
+  });
+
   it("keeps the old server-only collections closed to the game", async () => {
     await store("alice").ensure();
     await assertFails(setDoc(doc(db("alice"), "players/alice/ledger/x"), { delta: 1000 }));

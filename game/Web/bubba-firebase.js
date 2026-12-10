@@ -128,6 +128,15 @@
         });
       },
 
+      /// Adds items for free. The rules only allow this for the owner's account.
+      grant: function (ids) {
+        return read().then(function (p) {
+          var owned = (p.owned || []).slice();
+          ids.forEach(function (id) { if (owned.indexOf(id) < 0) owned.push(id); });
+          return fs.updateDoc(ref, { owned: owned });
+        }).then(this.profile);
+      },
+
       start: function (matchId) {
         return fs.updateDoc(ref, { match: { id: matchId, startedAt: fs.serverTimestamp(), open: true } })
           .then(function () { return { matchId: matchId }; });
@@ -360,6 +369,7 @@
     else if (req.action === "finish") work = store.finish(a.result);
     else if (req.action === "account") work = accountBox();
     else if (req.action === "signout") work = signOut();
+    else if (req.action === "grant") work = store.grant(a.fields || []).then(withAccount);
     else work = Promise.reject(new Error("Unknown request " + req.action));
     work.then(function (data) {
       reply(JSON.stringify({ id: req.id, ok: true, data: JSON.stringify(data) }));

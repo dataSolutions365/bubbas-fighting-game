@@ -119,6 +119,12 @@ namespace Bubba.Backend
             return profile;
         }
 
+        public async Task<PlayerProfile> GrantAllAsync(IList<string> itemIds)
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("grant", new WebFirebaseBridge.Args { fields = itemIds.ToArray() }, 30f));
+            return profile;
+        }
+
         [Serializable]
         private class Profile
         {

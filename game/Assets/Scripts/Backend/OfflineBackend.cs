@@ -76,6 +76,7 @@ namespace Bubba.Backend
         public bool SupportsAccounts => false;
         public Task<PlayerProfile> OpenAccountAsync() => throw new BackendException("Accounts work in the web version.");
         public Task<PlayerProfile> SignOutAsync() => throw new BackendException("Accounts work in the web version.");
+        public Task<PlayerProfile> GrantAllAsync(IList<string> itemIds) => throw new BackendException("Accounts work in the web version.");
 
 
         public Task<PlayerProfile> LoadProfileAsync() => Task.FromResult(profile);

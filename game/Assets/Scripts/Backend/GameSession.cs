@@ -45,14 +45,16 @@ namespace Bubba.Backend
                 {
                     await Backend.SignInAsync();
                 }
-                catch (BackendException e) when (e.Message == WebFirebaseBackend.NotConfigured)
+                catch (BackendException e) when (Backend is WebFirebaseBackend)
                 {
-                    // Firebase isn't set up in bubba-firebase.js yet: save on this device instead.
+                    // Firebase isn't set up yet, or can't be reached: save on this device instead.
+                    if (e.Message != WebFirebaseBackend.NotConfigured) Debug.LogWarning("Online save unavailable: " + e.Message);
                     Backend = new OfflineBackend();
                     await Backend.SignInAsync();
                 }
                 Catalog = await Backend.LoadAbilityCatalogAsync();
                 Profile = await Backend.LoadProfileAsync();
+                await UnlockAllForOwner();
                 Ready = true;
                 return $"Signed in ({Backend.Name}).";
             });
@@ -84,8 +86,19 @@ namespace Bubba.Backend
         public Task OpenAccount() => Run(async () =>
         {
             Profile = await Backend.OpenAccountAsync();
+            await UnlockAllForOwner();
             return string.IsNullOrEmpty(Profile.account) ? "Playing as a guest." : $"Signed in as {Profile.account}.";
         });
+
+        /// Preston's account ("megaton") gets every fighter, special and weapon.
+        public const string OwnerAccount = "megaton";
+
+        private async Task UnlockAllForOwner()
+        {
+            if (Profile == null || Profile.account != OwnerAccount) return;
+            var missing = Catalog.Select(a => a.id).Where(id => !Profile.ownedAbilities.Contains(id)).ToList();
+            if (missing.Count > 0) Profile = await Backend.GrantAllAsync(missing);
+        }
 
         public Task SignOut() => Run(async () =>
         {
