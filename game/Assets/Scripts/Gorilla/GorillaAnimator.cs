@@ -36,6 +36,10 @@ namespace Bubba.Gorilla
         public float Rate { get; set; } = 1f;
         /// While true the pose holds still (used for the short freeze when a hit lands).
         public bool Paused { get; set; }
+        /// The fighter sets where the current move is (DrivenPart, 0 to 1) instead of it playing at an even speed.
+        /// Used to re-time strikes into wind-up, snap and follow-through. Starting a new move turns it off.
+        public bool Driven { get; set; }
+        public float DrivenPart { get; set; }
         /// 0 at the start of the current move, 1 at its end (keeps counting past 1 for loops).
         public float Progress => current.IsValid() && Length(CurrentClip) > 0f ? time / Length(CurrentClip) : 0f;
 
@@ -99,6 +103,7 @@ namespace Bubba.Gorilla
             current.SetApplyFootIK(false);
             graph.Connect(current, 0, mixer, 0);
             CurrentClip = clipName;
+            Driven = false;
             loop = shouldLoop;
             time = speed < 0f ? clip.length : 0f;
             fade = olds.Count > 0 && activeBlend > 0f ? 0f : 1f;
@@ -117,7 +122,8 @@ namespace Bubba.Gorilla
         {
             if (!graph.IsValid() || !current.IsValid()) return;
             float len = Length(CurrentClip);
-            if (!Paused) time += Time.deltaTime * Speed * Rate;
+            if (Driven) time = len * Mathf.Clamp01(DrivenPart);
+            else if (!Paused) time += Time.deltaTime * Speed * Rate;
             if (loop && len > 0f) time = Mathf.Repeat(time, len);
             else time = Mathf.Clamp(time, 0f, len);
             fade = activeBlend <= 0f ? 1f : Mathf.Min(1f, fade + Time.deltaTime * Mathf.Max(0.2f, Rate) / activeBlend);

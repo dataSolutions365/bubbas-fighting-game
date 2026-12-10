@@ -162,7 +162,7 @@ namespace Bubba.Gorilla
         [Header("Getting hit")]
         [Tooltip("Small hits play one of these at random.")]
         public string[] headFlinchClips = { "HitHead" };
-        public string[] bodyFlinchClips = { "HitStomach", "HitRib", "HitBody" };
+        public string[] bodyFlinchClips = { "HitStomach", "HitRib" }; // HitBody ends lying down and lurches forward: not a flinch
         public float flinchSpeed = 1.6f;
         [Tooltip("Big hits knock the gorilla down with this, then it gets up.")]
         public GorillaMove knockdown = new GorillaMove("KnockDown", 1.2f);
@@ -342,6 +342,7 @@ namespace Bubba.Gorilla
                 foreach (var c in clips)
                 {
                     if (!c.name.EndsWith("|" + m.clip) && c.name != m.clip) continue;
+                    MeasureCock(m, c, model);
                     c.SampleAnimation(model, c.length * m.hitAt);
                     var limb = Bone(m.limb);
                     if (limb != null) reach[m.clip] = Vector3.Dot(limb.position - transform.position, Forward) + m.weaponReach * scale;
@@ -499,7 +500,7 @@ namespace Bubba.Gorilla
             Destroy(stars, seconds);
         }
         private AbilityDefinition roarAbility;
-        private float Progress => moveDuration <= 0f ? 1f : moveElapsed / moveDuration;
+        private float Progress => Warp(moveDuration <= 0f ? 1f : moveElapsed / moveDuration);
 
         public void Hitstop(float seconds) => hitstopUntil = Mathf.Max(hitstopUntil, Time.time + seconds);
         /// Pushes this gorilla along dir (flat) at the given speed, slowing down quickly.
@@ -564,7 +565,7 @@ namespace Bubba.Gorilla
         private void PlayIdle(bool recover = false)
         {
             bool near = Distance < 3.2f * Mathf.Max(scale, 0.9f) && anim.Has(moves.guardClip) && !HammerDrawn;
-            anim.Play(near ? moves.guardClip : anim.Has(moves.idleClip) ? moves.idleClip : "Idle", true, 1f, restart: false, blend: recover ? recoverBlend * BlendScale : -1f);
+            anim.Play(near ? moves.guardClip : anim.Has(moves.idleClip) ? moves.idleClip : "Idle", true, 1f, restart: false, blend: recover ? recoverBlend * BlendScale * (1f + 0.5f * Heft) : -1f);
         }
 
         /// Tells the body which limb should reach for what this frame, and whether it may leave the floor.
@@ -611,7 +612,8 @@ namespace Bubba.Gorilla
             RememberSpecial(cmd);
             TurnSooner(cmd.worldMove);
             TickMoves(cmd);
-            crouch = Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
+            if (weightLayer == null) weightLayer = GorillaWeight.Add(this);
+            crouch =Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
             if (pose != null) { pose.crouch = crouch; pose.facing = body != null ? body.forward : Forward; }
             UpdatePose();
             ShowFront();
@@ -872,11 +874,12 @@ namespace Bubba.Gorilla
         {
             moveElapsed += Dt;
             float p = Progress;
+            DriveTiming();
             if (Current.travel != 0f && moveDuration > 0f)
                 Slide(moveDir * (Current.travel * scale * Dt / moveDuration));
             if (stepTotal != 0f && !hitDone)
             {
-                float done = stepTotal * Mathf.SmoothStep(0f, 1f, p / Mathf.Max(0.05f, Current.hitAt));
+                float done = stepTotal * StepCurve(p, Current.hitAt);
                 Slide(moveDir * (done - stepDone));
                 stepDone = done;
             }
