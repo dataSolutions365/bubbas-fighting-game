@@ -38,6 +38,8 @@ namespace Bubba.Gorilla
         private Transform[] legs; // left thigh, shin, foot, right thigh, shin, foot
         public System.Func<Vector3, float, GorillaProp> propAt;
         private Vector3 shove;
+        /// Moves the drawn body back when a move carries it into the other fighter (set by GorillaWeight).
+        [HideInInspector] public Vector3 push;
         private float[] heights = new float[0];
 
         private struct Point { public Transform bone; public Vector3 local; public float w; }
@@ -132,6 +134,7 @@ namespace Bubba.Gorilla
             model.localPosition = new Vector3(baseX, model.localPosition.y, baseZ);
             shove = Vector3.MoveTowards(shove, OutOfProps(), 9f * Time.deltaTime);
             model.position += shove;
+            model.position += push; // kept out of the other fighter (GorillaWeight)
 
             if (crouch > 0.01f && !airborne && !hop) Crouch();
             if (weight > 0.01f && upper != null && lower != null && tip != null) Reach(upper, lower, tip, target, weight);

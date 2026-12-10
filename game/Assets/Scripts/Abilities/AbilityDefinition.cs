@@ -27,6 +27,8 @@ namespace Bubba.Abilities
         public string displayName = "Roar";
         public AbilityEffect effect = AbilityEffect.Stagger;
         public float cooldown = 12f;
+        [Tooltip("Bars of the special meter it costs: 1 = light, 2 = heavy. (The full three-bar super is each fighter's own.)")]
+        [Range(1, 2)] public int bars = 1;
 
         [Header("Strike / Stagger")]
         public float damage;
@@ -40,7 +42,7 @@ namespace Bubba.Abilities
         public float magnitude = 1f;
 
         public static AbilityDefinition Create(string id, string name, AbilityEffect effect, float cooldown,
-            float damage = 0f, float range = 2.5f, float dash = 0f, float duration = 1f, float magnitude = 1f)
+            float damage = 0f, float range = 2.5f, float dash = 0f, float duration = 1f, float magnitude = 1f, int bars = 1)
         {
             var a = CreateInstance<AbilityDefinition>();
             a.name = id;
@@ -53,6 +55,7 @@ namespace Bubba.Abilities
             a.dash = dash;
             a.duration = duration;
             a.magnitude = magnitude;
+            a.bars = bars;
             return a;
         }
     }

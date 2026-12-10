@@ -269,6 +269,7 @@ namespace Bubba.Gorilla
             {
                 "Q " + GorillaFighter.SignatureName(def.signature),
                 "G " + GorillaFighter.SignatureName(def.ultimate),
+                "V SUPER " + GorillaFighter.SignatureName(def.superMove),
             };
             for (int i = 0; i < Mathf.Min(2, def.abilities.Length); i++) parts.Add($"{i + 1} {Name(def.abilities[i])}");
             int more = def.abilities.Length - 2;

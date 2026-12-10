@@ -18,6 +18,7 @@ namespace Bubba.Gorilla
         public bool kick, flipKick, slam, lunge, taunt;
         public bool signature; // this fighter's own special (Q)
         public bool ultimate;  // its wildest special (G)
+        public bool super;     // its cinematic super, a full meter (V)
         public bool grab;    // grapple (O)
         public bool block;   // held
         public bool duck;    // held: crouch down so high punches and kicks go over (joystick down)
@@ -26,7 +27,7 @@ namespace Bubba.Gorilla
         public bool pickUp;  // grab a dropped weapon
         public int special;  // -1 none, 0 or 1 = which equipped special
         public static GorillaCommand None => new GorillaCommand { special = -1 };
-        public bool AnyAttack => swing || heavy || hammer || kick || flipKick || slam || lunge || grab || signature || ultimate || special >= 0;
+        public bool AnyAttack => swing || heavy || hammer || kick || flipKick || slam || lunge || grab || signature || ultimate || super || special >= 0;
     }
 
     /// One move: which animation it plays and, for attacks, how much it hurts.
@@ -162,7 +163,7 @@ namespace Bubba.Gorilla
         [Header("Getting hit")]
         [Tooltip("Small hits play one of these at random.")]
         public string[] headFlinchClips = { "HitHead" };
-        public string[] bodyFlinchClips = { "HitStomach", "HitRib", "HitBody" };
+        public string[] bodyFlinchClips = { "HitStomach", "HitRib" }; // HitBody ends lying down and lurches forward: not a flinch
         public float flinchSpeed = 1.6f;
         [Tooltip("Big hits knock the gorilla down with this, then it gets up.")]
         public GorillaMove knockdown = new GorillaMove("KnockDown", 1.2f);
@@ -186,6 +187,8 @@ namespace Bubba.Gorilla
         public AbilityDefinition[] specials = new AbilityDefinition[2];
         [Tooltip("Hits on the back do this much more damage and can't be blocked.")]
         public float backHitMultiplier = 1.5f;
+        [Tooltip("The assassin's bonus: his hits from behind do this much more again.")]
+        public float backstab = 1f;
         [Tooltip("Degrees per second the gorilla turns to face the other one.")]
         public float turnSpeed = 540f;
 
@@ -203,7 +206,8 @@ namespace Bubba.Gorilla
 
         public float Health { get; private set; }
         public float Special { get; private set; }
-        public bool SpecialReady => Special >= moves.specialMax;
+        /// At least one bar of the meter is full, so some special can be used.
+        public bool SpecialReady => Bars >= 1;
         public bool IsKO => Health <= 0f;
         public bool IsBlocking { get; private set; }
         /// Crouched down: high punches and kicks go over the head.
@@ -292,14 +296,15 @@ namespace Bubba.Gorilla
         private bool roarPending;
 
         // ----- Signature specials (Q) -----
-        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter }
+        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
             : s == Signature.FootSlam ? "Rag Doll Slam" : s == Signature.WorldRun ? "Around the World" : s == Signature.Flurry ? "Punch Flurry"
             : s == Signature.SpikyBall ? "Spiky Ball" : s == Signature.ArenaSmash ? "Arena Smash" : s == Signature.SpeedKick ? "Speed Kick"
             : s == Signature.HornCharge ? "Horn Charge" : s == Signature.HornBeam ? "Horn Beam" : s == Signature.QuakeSlam ? "Quake Slam" : s == Signature.TailWhirl ? "Tail Whirl"
-            : s == Signature.ShadowStep ? "Shadow Step" : s == Signature.BladeStorm ? "Blade Storm" : s == Signature.Whirlwind ? "Whirlwind" : s == Signature.SkyCutter ? "Sky Cutter" : "";
+            : s == Signature.ShadowStep ? "Shadow Step" : s == Signature.BladeStorm ? "Blade Storm" : s == Signature.Whirlwind ? "Whirlwind" : s == Signature.SkyCutter ? "Sky Cutter"
+            : s == Signature.Shuriken ? "Shuriken" : s == Signature.HurricaneKick ? "Hurricane Kick" : SuperName(s);
         /// The gorilla landed a Sky Pound (for the shockwave).
         public event Action<GorillaFighter> Pounded;
         public bool IsDizzy => Time.time < stunnedUntil;
@@ -342,6 +347,7 @@ namespace Bubba.Gorilla
                 foreach (var c in clips)
                 {
                     if (!c.name.EndsWith("|" + m.clip) && c.name != m.clip) continue;
+                    MeasureCock(m, c, model);
                     c.SampleAnimation(model, c.length * m.hitAt);
                     var limb = Bone(m.limb);
                     if (limb != null) reach[m.clip] = Vector3.Dot(limb.position - transform.position, Forward) + m.weaponReach * scale;
@@ -360,7 +366,7 @@ namespace Bubba.Gorilla
         private void UseSignature(Signature which)
         {
             turnLockUntil = 0f;
-            Special = 0f;
+            Spend();
             activeSig = which;
             UsedSpecial?.Invoke(this, SignatureName(which));
             sigActive = true;
@@ -499,7 +505,7 @@ namespace Bubba.Gorilla
             Destroy(stars, seconds);
         }
         private AbilityDefinition roarAbility;
-        private float Progress => moveDuration <= 0f ? 1f : moveElapsed / moveDuration;
+        private float Progress => Warp(moveDuration <= 0f ? 1f : moveElapsed / moveDuration);
 
         public void Hitstop(float seconds) => hitstopUntil = Mathf.Max(hitstopUntil, Time.time + seconds);
         /// Pushes this gorilla along dir (flat) at the given speed, slowing down quickly.
@@ -564,7 +570,7 @@ namespace Bubba.Gorilla
         private void PlayIdle(bool recover = false)
         {
             bool near = Distance < 3.2f * Mathf.Max(scale, 0.9f) && anim.Has(moves.guardClip) && !HammerDrawn;
-            anim.Play(near ? moves.guardClip : anim.Has(moves.idleClip) ? moves.idleClip : "Idle", true, 1f, restart: false, blend: recover ? recoverBlend * BlendScale : -1f);
+            anim.Play(near ? moves.guardClip : anim.Has(moves.idleClip) ? moves.idleClip : "Idle", true, 1f, restart: false, blend: recover ? recoverBlend * BlendScale * (1f + 0.5f * Heft) : -1f);
         }
 
         /// Tells the body which limb should reach for what this frame, and whether it may leave the floor.
@@ -611,7 +617,8 @@ namespace Bubba.Gorilla
             RememberSpecial(cmd);
             TurnSooner(cmd.worldMove);
             TickMoves(cmd);
-            crouch = Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
+            if (weightLayer == null) weightLayer = GorillaWeight.Add(this);
+            crouch =Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
             if (pose != null) { pose.crouch = crouch; pose.facing = body != null ? body.forward : Forward; }
             UpdatePose();
             ShowFront();
@@ -872,11 +879,12 @@ namespace Bubba.Gorilla
         {
             moveElapsed += Dt;
             float p = Progress;
+            DriveTiming();
             if (Current.travel != 0f && moveDuration > 0f)
                 Slide(moveDir * (Current.travel * scale * Dt / moveDuration));
             if (stepTotal != 0f && !hitDone)
             {
-                float done = stepTotal * Mathf.SmoothStep(0f, 1f, p / Mathf.Max(0.05f, Current.hitAt));
+                float done = stepTotal * StepCurve(p, Current.hitAt);
                 Slide(moveDir * (done - stepDone));
                 stepDone = done;
             }
@@ -981,12 +989,12 @@ namespace Bubba.Gorilla
             bool fromBehind = !special && Vector3.Dot(Forward, -away) < -0.3f;
             bool blocked = IsBlocking && Current == null && !fromBehind;
             lastBlocked = blocked;
-            float taken = damage * damageTakenMul * (blocked ? (special ? moves.blockedSpecialDamage : moves.blockedDamage) : 1f) * (fromBehind ? backHitMultiplier : 1f);
+            float taken = damage * damageTakenMul * (blocked ? (special ? moves.blockedSpecialDamage : moves.blockedDamage) : 1f) * (fromBehind ? backHitMultiplier * (opponent != null ? opponent.backstab : 1f) : 1f);
             Health = Mathf.Max(0f, Health - taken);
             AddSpecial(taken * moves.specialPerDamageTaken);
             AddRage(taken * ragePerDamageTaken);
             if (!blocked) Streak = big || special ? 0 : Mathf.Max(0, Streak - 2);
-            if (!blocked && InSpecial && !SpecialLanded) Special = Mathf.Max(Special, moves.specialMax * 0.5f); // stopped before it did anything: half the meter comes back
+            if (!blocked && InSpecial && !SpecialLanded) Refund(); // stopped before it did anything: half of what it cost comes back
             GotHit?.Invoke(this, taken, blocked);
             if (fromBehind) GotBackHit?.Invoke(this);
             queuedNext = null; hasLater = false;
@@ -1061,7 +1069,7 @@ namespace Bubba.Gorilla
                 if (sig != Signature.None) UseSignature(sig);
                 return;
             }
-            Special = 0f;
+            Spend();
             UsedSpecial?.Invoke(this, a.displayName);
             switch (a.effect)
             {

@@ -37,7 +37,8 @@ namespace Bubba.Gorilla
         /// The blend for a move that's starting now.
         private float StartBlend(GorillaMove m)
         {
-            if (reacting) return reactBlend;
+            // Light hits ease in a touch (a jolt, not a pop); heavy ones snap in on the frame they land.
+            if (reacting) return m.endAt < 0.65f ? reactBlend * 1.8f : reactBlend;
             if (m.damage <= 0f) return -1f; // taunts, getting up, specials' own moves: the fighter's normal blend
             bool chained = lastMove != null && Time.time - lastMoveEnd < 0.05f;
             return (chained ? comboBlend : attackBlend) * BlendScale;
@@ -46,16 +47,19 @@ namespace Bubba.Gorilla
         /// Called at the end of Begin.
         private void AfterBegin(GorillaMove m)
         {
+            ShapeTiming(m);
             if (reacting)
             {
                 // Start the reaction at the moment the head or body is thrown back, so the
-                // freeze shows the hit instead of the pose from before it.
-                float part = reactSkip * Mathf.Clamp01(m.endAt) * (m == moves.knockdown ? 0.5f : 1f);
+                // freeze shows the hit instead of the pose from before it. Light hits start
+                // earlier in the reaction, so they read as a small jolt.
+                float part = reactSkip * Mathf.Clamp01(m.endAt) * (m == moves.knockdown ? 0.5f : m.endAt < 0.65f ? 0.6f : 1f);
                 anim.Skip(part, keepBlend: true);
                 moveElapsed = moveDuration * part;
                 return;
             }
-            if (m.damage > 0f) Swung?.Invoke(this, m);
+            // A re-timed strike whooshes when the snap starts, not during the wind-up.
+            if (m.damage > 0f) { if (warped) whooshPending = true; else Swung?.Invoke(this, m); }
         }
 
         private string lastFlinchClip;
@@ -74,7 +78,9 @@ namespace Bubba.Gorilla
         private float HitstopFor(GorillaMove m, bool big)
         {
             float stop = big ? 0.15f : m.damage < 5f ? 0.07f : 0.1f;
-            return stop * (impact > 1.5f ? 1.25f : 1f);
+            // Heavy fighters' big hits hang a little longer, so you feel the mass behind them.
+            float weight = m.damage >= 6f || big ? 1f + 0.3f * Heft : 1f;
+            return stop * (impact > 1.5f ? 1.25f : 1f) * weight;
         }
     }
 }

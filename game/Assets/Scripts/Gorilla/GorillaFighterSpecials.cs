@@ -32,6 +32,8 @@ namespace Bubba.Gorilla
             "tail-whirl" => Signature.TailWhirl,
             "whirlwind" => Signature.Whirlwind,
             "sky-cutter" => Signature.SkyCutter,
+            "shuriken" => Signature.Shuriken,
+            "hurricane-kick" => Signature.HurricaneKick,
             _ => Signature.None,
         };
 
@@ -42,7 +44,7 @@ namespace Bubba.Gorilla
         /// A special that never reached anybody gives back half the meter.
         private void Missed()
         {
-            Special = Mathf.Max(Special, moves.specialMax * 0.5f);
+            Refund();
             EndWild();
         }
 
@@ -149,6 +151,7 @@ namespace Bubba.Gorilla
         private void Uncurl()
         {
             DinoCleanup();
+            SuperCleanup();
             if (ball != null) Destroy(ball);
             ball = null;
             foreach (var r in hidden) if (r != null) r.enabled = true;
