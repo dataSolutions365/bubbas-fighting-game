@@ -94,23 +94,11 @@ namespace Bubba.Backend
 
         public async Task<PlayerProfile> OpenAccountAsync()
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            // Let the page's text boxes have the keyboard while the box is open.
-            WebGLInput.captureAllKeyboardInput = false;
-#endif
-            try
-            {
-                // No time limit: the player may take a while to type.
-                string json = await WebFirebaseBridge.Send("account", new WebFirebaseBridge.Args(), 3600f);
-                if (!string.IsNullOrEmpty(json) && json != "null") profile = ToProfile(json);
-                return profile;
-            }
-            finally
-            {
-#if UNITY_WEBGL && !UNITY_EDITOR
-                WebGLInput.captureAllKeyboardInput = true;
-#endif
-            }
+            // The box is plain HTML; bubba-firebase.js keeps its key presses away from the game.
+            // No time limit: the player may take a while to type.
+            string json = await WebFirebaseBridge.Send("account", new WebFirebaseBridge.Args(), 3600f);
+            if (!string.IsNullOrEmpty(json) && json != "null") profile = ToProfile(json);
+            return profile;
         }
 
         public async Task<PlayerProfile> SignOutAsync()
