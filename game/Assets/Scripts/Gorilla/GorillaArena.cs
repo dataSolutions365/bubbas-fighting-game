@@ -782,6 +782,13 @@ namespace Bubba.Gorilla
                 OrbitIdleCamera();
                 return;
             }
+            if (ShowingTower)
+            {
+                // The ladder tower between fights: Enter, Space or the FIGHT button go on early.
+                if (Time.time - towerStart > TowerSeconds || Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) FinishTower();
+                OrbitIdleCamera();
+                return;
+            }
             if (player == null || rival == null) return;
 
             touch.Tick(player, player.IsKO || rival.IsKO);
@@ -795,6 +802,7 @@ namespace Bubba.Gorilla
             touch.rematchLabel = RematchLabel;
             if (Key(KeyCode.R, true) || touch.Pressed("Rematch")) Rematch();
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
+            if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing: F9 knocks out the rival
 
             Vector3? pickupAt = null;
             foreach (var p in pickups)
@@ -1066,6 +1074,11 @@ namespace Bubba.Gorilla
             if (selecting)
             {
                 SelectScreen(s);
+                return;
+            }
+            if (ShowingTower)
+            {
+                LadderTowerScreen(s);
                 return;
             }
             if (player == null || rival == null) return;
