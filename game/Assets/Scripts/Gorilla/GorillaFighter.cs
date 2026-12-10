@@ -200,7 +200,7 @@ namespace Bubba.Gorilla
         public Renderer weapon;
         /// How much bigger the gorilla is in the game than in its model file.
         public float scale = 1f;
-        public string displayName = "Gorilla";
+        public string displayName = "Jacke Nelson";
         public string fighterId = "gorilla";
         public float height = 1.9f;
 
