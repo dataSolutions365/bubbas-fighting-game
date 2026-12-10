@@ -11,9 +11,9 @@ namespace Bubba.Gorilla
     public class GorillaHitFeel : MonoBehaviour
     {
         [Tooltip("Degrees the upper body snaps back on the hardest hits.")]
-        public float bodyDegrees = 10f;
+        public float bodyDegrees = 20f;
         [Tooltip("Degrees the head snaps back on the hardest hits to the head.")]
-        public float headDegrees = 15f;
+        public float headDegrees = 32f;
         [Tooltip("Stiffness of the spring that brings the body back. Higher = quicker.")]
         public float stiffness = 170f;
         [Tooltip("1 = no bounce, lower = more wobble after the hit.")]
@@ -21,7 +21,7 @@ namespace Bubba.Gorilla
         [Tooltip("Scales all of the above for this fighter (smaller for big, heavy fighters; 0 turns it off).")]
         [Range(0f, 1.5f)] public float amount = 1f;
         [Tooltip("Metres the fighter shudders during the hit freeze (hardest hits, before scaling with size).")]
-        public float shudder = 0.035f;
+        public float shudder = 0.05f;
 
         private GorillaFighter fighter;
         private Transform model;
@@ -34,6 +34,9 @@ namespace Bubba.Gorilla
         private float twist;                    // a small turn around the spine, so no two hits look the same
         private float shake;                    // shudder size for this hit
         private bool frozen;                    // held at the peak during the hit freeze
+        [Tooltip("Metres the whole body is knocked back along the hit on the hardest hits (springs back). Works for every fighter, even with amount 0.")]
+        public float knock = 0.16f;
+        private float knockAt, knockSpeed;      // the whole body thrown back along the hit, and its spring
 
         public void Init(GorillaFighter f, Transform modelRoot)
         {
@@ -52,6 +55,11 @@ namespace Bubba.Gorilla
             hitDir = dir.normalized;
             axis = Vector3.Cross(Vector3.up, hitDir).normalized;
             strength = Mathf.Clamp01(strength);
+            // The whole body is thrown back along the hit, then springs home.
+            float knockPeak = knock * strength * (fighter != null ? Mathf.Clamp(fighter.scale, 0.7f, 1.3f) : 1f);
+            knockAt = Mathf.Max(knockPeak, knockAt * 0.5f + knockPeak * 0.5f);
+            knockSpeed = 0f;
+            frozen = true;
             if (amount <= 0f) return;
             float peak = (toHead ? headDegrees : bodyDegrees) * strength * amount;
             // A new hit snaps straight to its peak (never softer than the one still showing).
@@ -77,7 +85,11 @@ namespace Bubba.Gorilla
                 twist = Mathf.MoveTowards(twist, 0f, 40f * dt);
                 shake = 0f;
                 if (Mathf.Abs(angle) < 0.05f && Mathf.Abs(speed) < 0.5f) { angle = 0f; speed = 0f; }
+                knockSpeed += (-110f * knockAt - 2f * Mathf.Sqrt(110f) * 0.75f * knockSpeed) * dt;
+                knockAt += knockSpeed * dt;
+                if (Mathf.Abs(knockAt) < 0.001f && Mathf.Abs(knockSpeed) < 0.01f) knockAt = knockSpeed = 0f;
             }
+            if (knockAt != 0f && model != null) model.position += hitDir * knockAt;
             if (Mathf.Abs(angle) < 0.01f && twist == 0f && shake == 0f) return;
 
             float body = 1f - headShare;

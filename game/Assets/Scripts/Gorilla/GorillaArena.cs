@@ -149,6 +149,7 @@ namespace Bubba.Gorilla
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, Material> flashMats = new System.Collections.Generic.Dictionary<GorillaFighter, Material>();
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, float> flashUntil = new System.Collections.Generic.Dictionary<GorillaFighter, float>();
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, bool> flashBlocked = new System.Collections.Generic.Dictionary<GorillaFighter, bool>();
+        private readonly System.Collections.Generic.Dictionary<GorillaFighter, float> flashPower = new System.Collections.Generic.Dictionary<GorillaFighter, float>();
 
         /// A faint flash on a hit (the special meter on screen shows when the special is ready).
         private void UpdateFlashes()
@@ -161,7 +162,13 @@ namespace Bubba.Gorilla
                 if (f.IsRaging) c = new Color(0.16f, 0.015f, 0f) * (0.75f + 0.25f * Mathf.Sin(Time.time * 9f));
                 else if (f.IsSlowed) c = new Color(0.02f, 0.05f, 0.16f);
                 if (flashUntil.TryGetValue(f, out var until) && Time.time < until)
-                    c = flashBlocked.TryGetValue(f, out var b) && b ? new Color(0.01f, 0.015f, 0.03f) : new Color(0.1f, 0.07f, 0.05f);
+                {
+                    // A white-hot flash the instant a hit lands, fading fast (a blocked hit only glints blue).
+                    bool b = flashBlocked.TryGetValue(f, out var bl) && bl;
+                    float k = Mathf.Clamp01((until - Time.time) / (b ? 0.1f : 0.16f));
+                    float p = flashPower.TryGetValue(f, out var fp) ? fp : 0.5f;
+                    c = b ? new Color(0.04f, 0.07f, 0.16f) * k : new Color(0.5f, 0.45f, 0.4f) * (k * k * p);
+                }
                 kv.Value.SetColor("_EmissionColor", c);
             }
         }
@@ -220,13 +227,14 @@ namespace Bubba.Gorilla
                 f.GotHit += (victim, dmg, blocked) =>
                 {
                     hitFlashUntil = Time.time + (blocked ? 0.1f : Mathf.Lerp(0.18f, 0.35f, dmg / 14f));
-                    shakeSize = blocked ? 0.02f : Mathf.Clamp(dmg * 0.008f, 0.02f, 0.14f);
+                    shakeSize = blocked ? 0.025f : Mathf.Clamp(dmg * 0.011f, 0.03f, 0.17f);
                     var foe = victim.opponent;
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
                     Vector3 at = limb != null ? limb.position : victim.transform.position + Vector3.up;
                     impact.Hit(at, dmg, blocked);
                     HitFeel(victim, at, dmg, blocked);
-                    flashUntil[victim] = Time.time + 0.1f;
+                    flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);
+                    flashPower[victim] = Mathf.Clamp(dmg / 12f, 0.35f, 1f);
                     flashBlocked[victim] = blocked;
                 };
                 f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f));
@@ -569,7 +577,7 @@ namespace Bubba.Gorilla
             f.feel = root.AddComponent<GorillaHitFeel>();
             f.feel.Init(f, model.transform);
             // The dino's skeleton and hand-made hit poses don't take the snap-back well; the big gorilla gets a lighter one.
-            f.feel.amount = def.fighterId == "dino" ? 0f : def.tough ? 0.55f : 1f;
+            f.feel.amount = def.fighterId == "dino" ? 0.35f : def.tough ? 0.7f : 1f;
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
             if (!def.tough)
             {

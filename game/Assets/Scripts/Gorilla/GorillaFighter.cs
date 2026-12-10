@@ -1051,12 +1051,14 @@ namespace Bubba.Gorilla
                 }
                 return taken;
             }
+            // The heavy finisher of three hits in a row knocks them down.
+            if (!big && !special && Crumples(force)) big = true;
             // A much bigger fighter staggers instead of flying off its feet, until it's worn out.
             if (big && opponent != null && height > opponent.height * 1.15f && Health > moves.maxHealth * 0.35f && !special) big = false;
             if (UnityEngine.Random.value < disarmChance) DropWeapon();
             // Harder hits push further, and small fighters get pushed further than big ones.
             float heavy = opponent != null && !special ? opponent.impact : 1f;
-            Knockback(away, (big ? 4.5f : Mathf.Lerp(0.8f, 3f, force / 12f)) * heavy / Mathf.Max(0.6f, scale));
+            Knockback(away, (big ? 5.5f : Mathf.Lerp(1.1f, 4f, force / 12f)) * heavy / Mathf.Max(0.6f, scale));
             if (big && heavy > 1.5f && flat) popSpeed = 4f; // off their feet
             // Turn to face whoever hit you (the hit reaction plays facing them).
             if (body != null) body.rotation = Quaternion.LookRotation(-away);
@@ -1070,7 +1072,7 @@ namespace Bubba.Gorilla
                 var set = toHead ? moves.headFlinchClips : moves.bodyFlinchClips;
                 string clip = PickFlinch(set);
                 // Light hits are a quick jolt; heavy ones play out in full.
-                Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f)) { endAt = force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
+                Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f) * (force >= 9f ? 0.85f : 1f)) { endAt = force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
             }
             reacting = false;
             return taken;

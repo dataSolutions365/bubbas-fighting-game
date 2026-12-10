@@ -77,10 +77,25 @@ namespace Bubba.Gorilla
         /// The hit freeze for a strike that just landed: longer for heavier hits.
         private float HitstopFor(GorillaMove m, bool big)
         {
-            float stop = big ? 0.15f : m.damage < 5f ? 0.07f : 0.1f;
+            float stop = big ? 0.17f : m.damage < 5f ? 0.08f : 0.115f;
             // Heavy fighters' big hits hang a little longer, so you feel the mass behind them.
             float weight = m.damage >= 6f || big ? 1f + 0.3f * Heft : 1f;
             return stop * (impact > 1.5f ? 1.25f : 1f) * weight;
+        }
+
+        private int hitsInRow;
+        private float lastTakenAt = -99f;
+
+        /// Counts clean hits taken close together. True when a heavy one finishes a run of three or more:
+        /// the combo ender that puts them on the floor. Bosses only go down this way once they are worn out.
+        private bool Crumples(float force)
+        {
+            hitsInRow = Time.time - lastTakenAt < 0.9f ? hitsInRow + 1 : 1;
+            lastTakenAt = Time.time;
+            if (hitsInRow < 3 || force < 9f) return false;
+            if (tough && Health > moves.maxHealth * 0.35f) return false;
+            hitsInRow = 0;
+            return true;
         }
     }
 }
