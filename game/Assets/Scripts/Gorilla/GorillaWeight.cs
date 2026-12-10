@@ -22,7 +22,7 @@ namespace Bubba.Gorilla
         private Transform neck, head;
         private TrailRenderer[] trails;
         private string[] trailLimbs;
-        private float yaw, yawVel, lean, leanVel;
+        private float yaw, yawVel, lean, leanVel, dip, dipVel;
 
         public static GorillaWeight Add(GorillaFighter f)
         {
@@ -32,6 +32,8 @@ namespace Bubba.Gorilla
             w.spine = new[] { f.Bone("Spine"), f.Bone("Spine1"), f.Bone("Spine2") };
             w.neck = f.Bone("Neck");
             w.head = f.Bone("Head");
+            // The dino's hand-keyed moves barely move his body: he gets a stronger layer, and a little less hold.
+            if (f.fighterId == "dino") { w.amount = 1.5f; if (f.heft < 0f) f.heft = 0.7f; }
             w.MakeTrails();
             return w;
         }
@@ -71,7 +73,7 @@ namespace Bubba.Gorilla
             float dt = Time.deltaTime;
             var s = fighter.Strike;
             float H = fighter.Heft;
-            float yawTo = 0f, leanTo = 0f;
+            float yawTo = 0f, leanTo = 0f, dipTo = 0f;
             bool driving = false;
             if (s.side != 0f && amount > 0f)
             {
@@ -80,12 +82,14 @@ namespace Bubba.Gorilla
                 float through = (4f + 9f * H) * hard * (s.kick ? 0.4f : 1f);
                 float back = s.kick ? 0f : 2f + 4f * H;
                 float into = s.kick ? -(2f + 5f * H) : (3f + 9f * H) * hard;
+                float sink = s.kick ? 0f : (0.08f + 0.3f * H) * hard;
                 float p = s.p;
                 if (p < s.cockAt)
                 {
                     float k = Mathf.SmoothStep(0f, 1f, p / Mathf.Max(0.01f, s.cockAt));
                     yawTo = s.side * coil * k;
                     leanTo = -back * k;
+                    dipTo = sink * k; // sink into the legs to load the hit
                     driving = true;
                 }
                 else if (p < s.hitAt)
@@ -94,6 +98,7 @@ namespace Bubba.Gorilla
                     k *= k; // speeds up into the hit
                     yawTo = Mathf.Lerp(s.side * coil, -s.side * through, k);
                     leanTo = Mathf.Lerp(-back, into, k);
+                    dipTo = sink * (1f - k); // and drive up out of them into it
                     driving = true;
                 }
                 else
@@ -102,7 +107,7 @@ namespace Bubba.Gorilla
                     yawTo = -s.side * through * (1f - k);
                     leanTo = into * (1f - k);
                 }
-                yawTo *= amount; leanTo *= amount;
+                yawTo *= amount; leanTo *= amount; dipTo *= amount;
             }
             if (!fighter.InHitstop)
             {
@@ -111,8 +116,10 @@ namespace Bubba.Gorilla
                 float damp = driving ? 0.9f : 0.5f;
                 Spring(ref yaw, ref yawVel, yawTo, stiff, damp, dt);
                 Spring(ref lean, ref leanVel, leanTo, stiff, damp, dt);
+                Spring(ref dip, ref dipVel, dipTo, stiff, damp, dt);
             }
             Apply();
+            if (fighter.pose != null && dip > 0.005f) fighter.pose.crouch = Mathf.Max(fighter.pose.crouch, Mathf.Min(0.6f, dip));
             Streaks(s);
             KeepApart(dt);
         }
