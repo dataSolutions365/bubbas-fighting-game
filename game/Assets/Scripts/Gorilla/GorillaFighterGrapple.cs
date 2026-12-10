@@ -65,6 +65,13 @@ namespace Bubba.Gorilla
 
         private void StartGrab()
         {
+            // The dino has no arms to grab with: his grab is the Jaw Clamp (bite, hold on, spin, fling).
+            if (!anim.Has(GrabMove.clip))
+            {
+                var bite = moves.power;
+                if (bite != null && IsClampMove(bite) && Time.time >= ReadyAt(bite)) Begin(bite);
+                return;
+            }
             Begin(GrabMove);
             if (Current != GrabMove) return; // this model has no grapple moves
             if (HammerDrawn) SetHammer(true, false);
@@ -171,7 +178,7 @@ namespace Bubba.Gorilla
         {
             TurnToward(FaceDir);
             if (grabStep == 0 && t < 0.26f) Slide(Forward * Mathf.Min(3.2f * Dt, Mathf.Max(0f, Distance - Gap)));
-            if (t >= 0.16f && t < 0.32f && Distance <= Gap + 0.3f && opponent.CanBeGrabbed && Vector3.Dot(Forward, ToOpponent) > 0.5f)
+            if (t >= 0.12f && t < 0.38f && Distance <= Gap + 0.45f && opponent.CanBeGrabbed && Vector3.Dot(Forward, ToOpponent) > 0.5f)
             {
                 opponent.DropWeapon();
                 opponent.grab = Grab.None;

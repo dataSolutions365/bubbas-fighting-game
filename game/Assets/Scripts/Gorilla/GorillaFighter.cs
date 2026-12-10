@@ -152,9 +152,9 @@ namespace Bubba.Gorilla
         [Header("Special meter (fills when you land hits)")]
         public float specialMax = 100f;
         [Tooltip("Meter gained per point of damage you deal.")]
-        public float specialPerDamageDealt = 4f;
+        public float specialPerDamageDealt = 1.1f; // about one super and one heavy special in a whole fight
         [Tooltip("Meter gained per point of damage you take.")]
-        public float specialPerDamageTaken = 1.5f;
+        public float specialPerDamageTaken = 0.5f;
         [Tooltip("Special ability damage numbers are made for 1000 health; this shrinks them for gorilla health.")]
         public float abilityDamageScale = 0.2f;
         public GorillaMove roar = new GorillaMove("RoarMutant", 2.0f, hitAt: 0.22f) { special = true };
