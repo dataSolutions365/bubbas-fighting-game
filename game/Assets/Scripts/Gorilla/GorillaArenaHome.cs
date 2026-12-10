@@ -58,7 +58,7 @@ namespace Bubba.Gorilla
             return shopOpen;
         }
 
-        private void HomeScreen(float _)
+        private void HomeScreen(float uiScale)
         {
             float w = Screen.width, h = Screen.height, s = h / 720f;
             float pw = HomePanelWidth(w, s);
