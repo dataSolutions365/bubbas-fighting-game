@@ -196,6 +196,18 @@
   // it), so Firebase stores the password safely hashed instead of in the database.
   var USERNAME_DOMAIN = "@players.bubba.game";
 
+  // The game listens for keys on the whole page and cancels them, so on phones
+  // typed letters never reached the username box. This runs before the game
+  // starts, so it sees key presses first: ones meant for the box don't reach the game.
+  if (typeof window !== "undefined" && window.addEventListener) {
+    ["keydown", "keyup", "keypress"].forEach(function (t) {
+      window.addEventListener(t, function (e) {
+        var box = document.getElementById("bubba-account");
+        if (box && e.target && box.contains(e.target)) e.stopImmediatePropagation();
+      }, true);
+    });
+  }
+
   function load(name) {
     // Written this way so Unity's build tools never try to bundle it.
     return new Function("u", "return import(u)")(SDK + name);
@@ -289,11 +301,8 @@
       var login = el("button", button + ";background:#f5c518;color:#000", "SIGN IN");
       var close = el("button", button + ";background:#444;color:#fff", "Not now");
       [name, pass, msg, create, login, close].forEach(function (e) { box.appendChild(e); });
+      shade.id = "bubba-account";
       shade.appendChild(box);
-      // Keep the game from grabbing the keys while the player types.
-      ["keydown", "keyup", "keypress"].forEach(function (t) {
-        shade.addEventListener(t, function (e) { e.stopPropagation(); });
-      });
       document.body.appendChild(shade);
       setTimeout(function () { name.focus(); }, 50);
 
