@@ -54,7 +54,7 @@ namespace Bubba.Gorilla
             TurnToward(ToOpponent);
             Slide(ToOpponent * Mathf.Min(speed * Dt, Mathf.Max(0f, Distance - Gap)));
             if (moveElapsed > seconds) { Missed(); return false; }
-            if (Distance > Gap + close || opponent.Helpless || opponent.IsDown || (opponent.IsAirborne && !opponent.LowJump)) return false;
+            if (Distance > Gap + close || opponent.Helpless || !opponent.Seizable || opponent.IsDown || (opponent.IsAirborne && !opponent.LowJump)) return false;
             return !Guarded();
         }
 

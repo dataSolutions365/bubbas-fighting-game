@@ -47,7 +47,19 @@ namespace Bubba.Gorilla
 
         /// Can't act: held, falling, on a car or flying through the air.
         private bool Helpless => heldBy != null || falling || onCar != null || flung;
-        private bool CanBeGrabbed => !IsKO && !IsDown && !IsAirborne && !Helpless && !InSpecial && !IsGrappling && Time.time >= grabSafeUntil;
+        private bool CanBeGrabbed => !IsKO && !IsDown && !IsAirborne && !Helpless && Seizable && !IsGrappling && Time.time >= grabSafeUntil;
+        /// Nobody can grab or catch you in a special while you are doing one, or for a moment after it ends.
+        private bool Seizable => !InSpecial && !Untouchable && Time.time >= specialSafeUntil;
+        private float specialSafeUntil;
+        private bool wasInSpecial;
+        private const float SpecialCover = 0.6f;
+
+        private void TrackSpecialCover()
+        {
+            bool now = InSpecial;
+            if (wasInSpecial && !now && !IsKO) specialSafeUntil = Time.time + SpecialCover;
+            wasInSpecial = now;
+        }
 
         // The real motion-captured path of both people in the throw, every 3 frames:
         // metres to the right, height of the hips, metres forward (for someone 1.8 m tall).
@@ -85,7 +97,8 @@ namespace Bubba.Gorilla
         {
             grab = Grab.None;
             flung = false;
-            grabSafeUntil = 0f;
+            grabSafeUntil = specialSafeUntil = 0f;
+            wasInSpecial = false;
             anim.blendTime = anim.DefaultBlend;
         }
 

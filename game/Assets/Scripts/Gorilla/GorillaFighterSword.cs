@@ -71,6 +71,7 @@ namespace Bubba.Gorilla
             {
                 if (t < 0.35f) return;
                 if (opponent.Helpless) { Missed(); return; }
+                if (!opponent.Seizable) return; // wait until their own special is over
                 // Out of the smoke on the far side of them, at sword's length.
                 wildDir = ToOpponent;
                 if (flat) wildDir = Vector3.right * (wildDir.x < 0f ? -1f : 1f);

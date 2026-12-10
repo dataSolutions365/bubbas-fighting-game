@@ -442,8 +442,10 @@ namespace Bubba.Gorilla
                     dizzyTried = true;
                     if (opponent.IsBlocking && opponent.Current == null)
                     {
+                        // Guarded: no spin, just a bit of chip. The run still carries on to the end, so they can't
+                        // stop it dead next to them and grab.
                         opponent.TakeHit(10f * Strength * power, false, 0f, transform.position, special: true);
-                        p = 1f; // the dash is stopped
+                        sigHit = true;
                     }
                     else if (!opponent.IsKO) opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds, 720f);
                 }
@@ -617,6 +619,7 @@ namespace Bubba.Gorilla
             RememberSpecial(cmd);
             TurnSooner(cmd.worldMove);
             TickMoves(cmd);
+            TrackSpecialCover();
             if (weightLayer == null) weightLayer = GorillaWeight.Add(this);
             crouch =Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
             if (pose != null) { pose.crouch = crouch; pose.facing = body != null ? body.forward : Forward; }
