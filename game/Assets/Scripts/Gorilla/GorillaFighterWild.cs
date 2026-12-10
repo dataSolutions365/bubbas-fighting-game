@@ -36,7 +36,7 @@ namespace Bubba.Gorilla
         public bool IsWorldRunning => sigActive && activeSig == Signature.WorldRun;
         public bool IsSlamming => sigActive && activeSig == Signature.FootSlam && wildPhase > 0;
         /// Can't be hit while pulling off an ultimate.
-        private bool Untouchable => IsGrappling || (sigActive && (activeSig == Signature.WorldRun || (IsWild(activeSig) && wildPhase > 0)));
+        private bool Untouchable => IsGrappling || (sigActive && (activeSig == Signature.WorldRun || activeSig == Signature.DizzyDash || (IsWild(activeSig) && wildPhase > 0)));
 
         /// where, how many hits so far
         public event Action<Vector3, int> WildHit;
@@ -218,7 +218,7 @@ namespace Bubba.Gorilla
                 // Charge in and grab: standing, lying down or out of the air.
                 TurnToward(ToOpponent);
                 Slide(ToOpponent * Mathf.Min(9f * Dt, Mathf.Max(0f, Distance - Gap)));
-                if (Distance <= Gap + 0.25f && !opponent.Helpless)
+                if (Distance <= Gap + 0.25f && !opponent.Helpless && opponent.Seizable)
                 {
                     if (opponent.IsBlocking && opponent.Current == null)
                     {
@@ -333,7 +333,7 @@ namespace Bubba.Gorilla
                 // Back home at full speed.
                 transform.position = Vector3.MoveTowards(transform.position, opponent.transform.position, Mathf.Min(38f * Dt, Mathf.Max(0f, Distance - Gap)));
                 FaceOpponentNow();
-                if (Distance > Gap + 0.15f) return;
+                if (Distance > Gap + 0.15f || !opponent.Seizable) return;
                 if (opponent.IsBlocking && opponent.Current == null)
                 {
                     opponent.TakeHit(20f * power, false, 0f, transform.position, special: true);
