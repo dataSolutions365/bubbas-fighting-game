@@ -370,12 +370,7 @@ namespace Bubba.Gorilla
             while (session != null && !session.Ready) await System.Threading.Tasks.Task.Yield();
             if (session == null || this == null) return;
             // Every fighter brings its own specials, and keeps the ones you picked for it.
-            if (session.Profile.selectedFighter != def.fighterId)
-            {
-                loadouts[session.Profile.selectedFighter ?? ""] = session.Profile.equippedAbilities.ToList();
-                await session.SelectFighter(def.fighterId);
-                if (loadouts.TryGetValue(def.fighterId, out var mine)) await session.Equip(mine);
-            }
+            await SwitchLoadout(session, def);
             if (session.Profile.equippedAbilities.Count == 0 || session.Profile.equippedAbilities.Any(id => !def.abilities.Contains(id)))
                 await session.Equip(def.abilities.Take(2).ToList());
             if (this == null || player != me) return; // another fight has started meanwhile
@@ -387,6 +382,15 @@ namespace Bubba.Gorilla
             me.gearBoost = weapon?.boost ?? 1f;
             if (weapon != null) Popup($"{weapon.name} equipped!");
             matchId = await session.StartMatch(me.fighterId, rival.fighterId);
+        }
+
+        /// Every fighter keeps its own two specials: put away the last fighter's and bring out this one's.
+        private async System.Threading.Tasks.Task SwitchLoadout(GameSession session, FighterDef def)
+        {
+            if (session.Profile.selectedFighter == def.fighterId) return;
+            loadouts[session.Profile.selectedFighter ?? ""] = session.Profile.equippedAbilities.ToList();
+            await session.SelectFighter(def.fighterId);
+            if (loadouts.TryGetValue(def.fighterId, out var mine)) await session.Equip(mine);
         }
 
         private async void ReportMatch(MatchResult result)
@@ -792,6 +796,7 @@ namespace Bubba.Gorilla
             if (selecting)
             {
                 if (portraits == null) MakePortraits();
+                if (HomeKeys()) { OrbitIdleCamera(); return; }
                 // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
                 if (Key(KeyCode.A, true) || Key(KeyCode.LeftArrow, true)) playerPick = (playerPick + roster.Length - 1) % roster.Length;
                 if (Key(KeyCode.D, true) || Key(KeyCode.RightArrow, true)) playerPick = (playerPick + 1) % roster.Length;
@@ -1047,7 +1052,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.O => k.oKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.V => k.vKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.O => k.oKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.V => k.vKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey, KeyCode.Escape => k.escapeKey, KeyCode.Backspace => k.backspaceKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -1095,7 +1100,9 @@ namespace Bubba.Gorilla
             }
             if (selecting)
             {
-                SelectScreen(s);
+                if (onHome) HomeScreen(s);
+                else if (shopOpen) HomeShop(s);
+                else SelectScreen(s);
                 return;
             }
             if (ShowingTower)
@@ -1166,21 +1173,25 @@ namespace Bubba.Gorilla
 
         /// After a fight: spend points on new specials and weapons, and pick which two specials
         /// and which weapon to bring.
-        private void Shop(GameSession session, float s)
+        private void Shop(GameSession session, float s) => Shop(session, s, PlayerDef, -1f);
+
+        /// The shop for one fighter. A top below 0 puts it where it sits after a fight.
+        private void Shop(GameSession session, float s, FighterDef def, float top)
         {
-            var list = session.Catalog.Where(a => a.UsableBy(player.fighterId) && PlayerDef.abilities.Contains(a.id)).ToList();
-            var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == player.fighterId).ToList();
+            var list = session.Catalog.Where(a => a.UsableBy(def.fighterId) && def.abilities.Contains(a.id)).ToList();
+            var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == def.fighterId).ToList();
             if (touch.Active) s *= 1.25f; // rows big enough for a finger
             float rowH = 28 * s, width = Mathf.Min(760 * s, Screen.width * 0.9f);
             int rows = list.Count + (weapons.Count > 0 ? weapons.Count + 1 : 0) + 2;
-            var box = new Rect((Screen.width - width) / 2f, Screen.height * (touch.Active ? 0.3f : 0.27f), width, rowH * rows);
+            var box = new Rect((Screen.width - width) / 2f, top >= 0f ? top : Screen.height * (touch.Active ? 0.3f : 0.27f), width, rowH * rows);
             box.y = Mathf.Min(box.y, Screen.height - box.height - 4 * s);
             GUI.Box(box, "");
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), wordWrap = false, clipping = TextClipping.Clip };
             var bold = new GUIStyle(label) { fontStyle = FontStyle.Bold };
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(14 * s) };
             GUI.Label(new Rect(box.x + 10 * s, box.y + 4 * s, width, rowH),
-                $"SHOP   Points: {session.Profile.fightPoints}   (bring 2 specials{(touch.Active ? "" : ", then press R, or C to change fighters")})", bold);
+                top >= 0f ? $"{def.displayName.ToUpper()}   Points: {session.Profile.fightPoints}   (bring 2 specials)"
+                : $"SHOP   Points: {session.Profile.fightPoints}   (bring 2 specials{(touch.Active ? "" : ", then press R, or C to change fighters")})", bold);
             GUI.enabled = !session.Busy;
             int row = 1;
             foreach (var a in list)

@@ -129,6 +129,7 @@ namespace Bubba.Gorilla
             GUI.color = Color.white;
             GUI.Label(new Rect(0, h * 0.04f, w, 56 * s), "CHOOSE YOUR FIGHTER", title);
             ModeAndAccountBar(s);
+            HomeButton(s);
 
             float colW = Mathf.Min(440 * s, w * 0.44f);
             float infoBottom = 0f;
