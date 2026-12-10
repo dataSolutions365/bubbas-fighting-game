@@ -1136,7 +1136,7 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * 0.2f, w, 40 * s), popup, new GUIStyle(big) { normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
 
             if (Time.time < bannerUntil)
-                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : 0.3f), w, 80 * s), banner == "K.O.!" ? KnockoutText() : banner,
+                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : banner == "K.O.!" ? 0.15f : 0.3f), w, 80 * s), banner == "K.O.!" ? KnockoutText() : banner,
                     new GUIStyle(big) { fontSize = (int)(54 * s) });
 
             if ((player.IsKO || rival.IsKO) && slowMo == null && session != null && session.Ready) Shop(session, s);
@@ -1149,12 +1149,12 @@ namespace Bubba.Gorilla
             var list = session.Catalog.Where(a => a.UsableBy(player.fighterId) && PlayerDef.abilities.Contains(a.id)).ToList();
             var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == player.fighterId).ToList();
             if (touch.Active) s *= 1.25f; // rows big enough for a finger
-            float rowH = 30 * s, width = 560 * s;
+            float rowH = 28 * s, width = Mathf.Min(760 * s, Screen.width * 0.9f);
             int rows = list.Count + (weapons.Count > 0 ? weapons.Count + 1 : 0) + 2;
-            var box = new Rect((Screen.width - width) / 2f, Screen.height * (touch.Active ? 0.3f : 0.36f), width, rowH * rows);
+            var box = new Rect((Screen.width - width) / 2f, Screen.height * (touch.Active ? 0.3f : 0.27f), width, rowH * rows);
             box.y = Mathf.Min(box.y, Screen.height - box.height - 4 * s);
             GUI.Box(box, "");
-            var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };
+            var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), wordWrap = false, clipping = TextClipping.Clip };
             var bold = new GUIStyle(label) { fontStyle = FontStyle.Bold };
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(14 * s) };
             GUI.Label(new Rect(box.x + 10 * s, box.y + 4 * s, width, rowH),

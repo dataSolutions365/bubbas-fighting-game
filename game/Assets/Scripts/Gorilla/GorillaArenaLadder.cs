@@ -90,8 +90,7 @@ namespace Bubba.Gorilla
                 var item = UnlockItem(PlayerDef);
                 return $"UNLOCK FOR {item?.cost ?? 0} PTS";
             }
-            string go = ladderMode ? "START LADDER" : "FIGHT!";
-            return touch.Active ? go : go + "  (Enter)";
+            return ladderMode ? "START LADDER" : "FIGHT!";
         }
 
         /// A padlock and price on fighters you haven't bought.
@@ -166,9 +165,10 @@ namespace Bubba.Gorilla
             float t = Mathf.Clamp01((Time.time - towerStart - 0.6f) / 1.4f);
             t = t * t * (3f - 2f * t); // ease in and out
             float at = Mathf.Lerp(towerFrom, towerTo, t);
-            float rungH = Mathf.Clamp(h * 0.2f, 90 * s, 150 * s);
-            float towerW = Mathf.Min(520 * s, w * 0.6f);
-            var box = new Rect((w - towerW) / 2f, 64 * s, towerW, h - 64 * s - 96 * s);
+            float boxH = h - 64 * s - 100 * s;
+            float rungH = Mathf.Clamp(boxH / (ladderOrder.Length + 2.2f), 70 * s, 150 * s);
+            float towerW = Mathf.Min(560 * s, w * 0.7f);
+            var box = new Rect((w - towerW) / 2f, 64 * s, towerW, boxH);
             GUI.BeginGroup(box);
             DrawTower(new Rect(0, 0, box.width, box.height), ladderOrder, towerTo, at, at, rungH, s, true);
             GUI.EndGroup();
@@ -192,14 +192,16 @@ namespace Bubba.Gorilla
             int rungs = order.Length + (big ? 1 : 0);
             float cx = area.x + area.width / 2f;
             // Where rung i sits on screen (rung 0 lowest).
-            float baseY = focus < -0.5f && !big
-                ? area.y + area.height - rungH * 0.5f - 5 * s
+            // The whole ladder fits: stand it on the floor. Too tall: keep the focus rung in the middle.
+            float tall = (rungs + 1) * rungH;
+            float baseY = !big || tall <= area.height
+                ? area.yMax - rungH * (big ? 1.1f : 0.5f) - 5 * s
                 : area.y + area.height * 0.55f + focus * rungH;
             float Y(float i) => baseY - i * rungH;
 
             // Rails and rungs, so it reads as a ladder.
             var wood = new Color(0.55f, 0.36f, 0.16f, 0.95f);
-            float railX = Mathf.Min(area.width * 0.38f, 190 * s);
+            float railX = Mathf.Min(area.width * 0.47f, big ? 260 * s : 200 * s);
             float top = Mathf.Max(area.y, Y(rungs - 0.5f)), bottom = Mathf.Min(area.yMax, Y(-0.6f));
             if (bottom > top)
             {
@@ -219,7 +221,7 @@ namespace Bubba.Gorilla
             {
                 float y = Y(i);
                 if (y < area.y - rungH || y > area.yMax + rungH) continue;
-                var r = new Rect(cx - icon / 2f, y - icon / 2f, icon, icon);
+                var r = new Rect(cx - icon * 0.8f, y - icon / 2f, icon, icon);
                 if (i == order.Length)
                 {
                     // The trophy at the top.
@@ -250,7 +252,7 @@ namespace Bubba.Gorilla
                 }
                 // Name to the right of the icon.
                 name.normal.textColor = isNext ? new Color(1f, 0.88f, 0.3f) : beaten ? Color.gray : Color.white;
-                GUI.Label(new Rect(r.xMax + 12 * s, y - 14 * s, area.xMax - r.xMax - 12 * s, 28 * s), roster[f].displayName, name);
+                GUI.Label(new Rect(r.xMax + 10 * s, y - 14 * s, cx + railX - r.xMax - 14 * s, 28 * s), roster[f].displayName, name);
                 if (boss || isNext)
                 {
                     var sub = new GUIStyle(tag) { alignment = TextAnchor.MiddleLeft };
@@ -264,7 +266,7 @@ namespace Bubba.Gorilla
             {
                 float ty = Y(token);
                 float ts = icon * 0.8f;
-                var tr = new Rect(cx - icon / 2f - ts - 22 * s, ty - ts / 2f, ts, ts);
+                var tr = new Rect(cx - icon * 0.8f - ts - 26 * s, ty - ts / 2f, ts, ts);
                 Fill(new Rect(tr.x - 4 * s, tr.y - 4 * s, tr.width + 8 * s, tr.height + 8 * s), new Color(1f, 0.8f, 0.15f));
                 Fill(tr, new Color(0.1f, 0.08f, 0.02f));
                 var me = portraits != null && playerPick < portraits.Length ? portraits[playerPick] : null;
@@ -275,21 +277,28 @@ namespace Bubba.Gorilla
             }
         }
 
-        /// Quick fight or ladder on the left; points and the account on the right.
+        /// QUICK FIGHT and LADDER, big, either side of the FIGHT button. The picked one is gold.
+        private void ModeButtons(Rect fight, float s)
+        {
+            var mode = new GUIStyle(GUI.skin.button) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold };
+            float bw = 200 * s;
+            for (int i = 0; i < 2; i++)
+            {
+                bool on = (i == 1) == ladderMode;
+                var r = i == 0 ? new Rect(fight.x - bw - 16 * s, fight.y, bw, fight.height) : new Rect(fight.xMax + 16 * s, fight.y, bw, fight.height);
+                GUI.backgroundColor = on ? new Color(1f, 0.8f, 0.2f) : new Color(0.35f, 0.35f, 0.4f);
+                GUI.contentColor = on ? Color.black : Color.white;
+                if (GUI.Button(r, i == 0 ? "QUICK FIGHT" : (touch.Active ? "LADDER" : "LADDER  (L)"), mode)) ladderMode = i == 1;
+            }
+            GUI.backgroundColor = Color.white;
+            GUI.contentColor = Color.white;
+        }
+
+        /// Points and the account on the right.
         private void ModeAndAccountBar(float s)
         {
             float w = Screen.width, y = 10 * s, h = 34 * s;
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold };
-            // Two big mode buttons; the picked one is gold.
-            var mode = new GUIStyle(GUI.skin.button) { fontSize = (int)(20 * s), fontStyle = FontStyle.Bold };
-            for (int i = 0; i < 2; i++)
-            {
-                bool on = (i == 1) == ladderMode;
-                GUI.backgroundColor = on ? new Color(1f, 0.8f, 0.2f) : new Color(0.45f, 0.45f, 0.5f);
-                mode.normal.textColor = mode.hover.textColor = on ? Color.black : Color.white;
-                if (GUI.Button(new Rect(10 * s + i * 186 * s, y, 180 * s, 52 * s), i == 0 ? "QUICK FIGHT" : (touch.Active ? "LADDER" : "LADDER  (L)"), mode)) ladderMode = i == 1;
-            }
-            GUI.backgroundColor = Color.white;
 
             var session = Session;
             if (session == null || session.Profile == null) return;

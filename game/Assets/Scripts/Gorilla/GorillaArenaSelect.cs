@@ -170,8 +170,11 @@ namespace Bubba.Gorilla
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
             float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s), h - 62 * s);
-            if (GUI.Button(new Rect(w / 2f - 160 * s, fy, 320 * s, 58 * s), FightButtonText(), new GUIStyle(button) { fontSize = (int)(26 * s) }))
+            var fightRect = new Rect(w / 2f - 150 * s, fy, 300 * s, 58 * s);
+            if (GUI.Button(fightRect, FightButtonText(), new GUIStyle(button) { fontSize = (int)(26 * s), wordWrap = false }))
                 TryStartFight();
+            GUI.backgroundColor = Color.white;
+            ModeButtons(fightRect, s);
             GUI.backgroundColor = Color.white;
         }
 
