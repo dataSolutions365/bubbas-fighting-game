@@ -26,18 +26,20 @@ namespace Bubba.Abilities
             lib.abilities.Add(AbilityDefinition.Create("roar", "Roar", AbilityEffect.Stagger, 12f, range: 2.5f, duration: 0.9f));
             lib.abilities.Add(AbilityDefinition.Create("pounce", "Pounce", AbilityEffect.Strike, 8f, damage: 70f, range: 1.8f, dash: 2.5f));
             lib.abilities.Add(AbilityDefinition.Create("charge", "Charge", AbilityEffect.Strike, 10f, damage: 90f, range: 1.8f, dash: 4f));
-            lib.abilities.Add(AbilityDefinition.Create("thick-hide", "Thick Hide", AbilityEffect.Armor, 20f, duration: 4f, magnitude: 0.5f));
-            lib.abilities.Add(AbilityDefinition.Create("maul", "Maul", AbilityEffect.Strike, 15f, damage: 180f, range: 1.6f, dash: 0.8f));
-            lib.abilities.Add(AbilityDefinition.Create("chest-beat", "Chest Beat", AbilityEffect.PowerBuff, 18f, duration: 6f, magnitude: 1.3f));
-            lib.abilities.Add(AbilityDefinition.Create("frenzy", "Frenzy", AbilityEffect.Haste, 25f, duration: 5f, magnitude: 1.4f));
+            lib.abilities.Add(AbilityDefinition.Create("thick-hide", "Thick Hide", AbilityEffect.Armor, 20f, duration: 4f, magnitude: 0.5f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("maul", "Maul", AbilityEffect.Strike, 15f, damage: 180f, range: 1.6f, dash: 0.8f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("chest-beat", "Chest Beat", AbilityEffect.PowerBuff, 18f, duration: 6f, magnitude: 1.3f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("frenzy", "Frenzy", AbilityEffect.Haste, 25f, duration: 5f, magnitude: 1.4f, bars: 2));
             // The 3D arena's own moves for one fighter.
-            lib.abilities.Add(AbilityDefinition.Create("arena-smash", "Arena Smash", AbilityEffect.Signature, 15f));
-            lib.abilities.Add(AbilityDefinition.Create("speed-kick", "Speed Kick", AbilityEffect.Signature, 15f));
+            lib.abilities.Add(AbilityDefinition.Create("arena-smash", "Arena Smash", AbilityEffect.Signature, 15f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("speed-kick", "Speed Kick", AbilityEffect.Signature, 15f, bars: 2));
             lib.abilities.Add(AbilityDefinition.Create("punch-flurry", "Punch Flurry", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("spiky-ball", "Spiky Ball", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("whirlwind", "Whirlwind", AbilityEffect.Signature, 12f));
-            lib.abilities.Add(AbilityDefinition.Create("sky-cutter", "Sky Cutter", AbilityEffect.Signature, 15f));
-            lib.abilities.Add(AbilityDefinition.Create("quill-burst", "Quill Burst", AbilityEffect.Stagger, 14f, damage: 60f, range: 2.5f, duration: 0.6f));
+            lib.abilities.Add(AbilityDefinition.Create("sky-cutter", "Sky Cutter", AbilityEffect.Signature, 15f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("shuriken", "Shuriken", AbilityEffect.Signature, 10f));
+            lib.abilities.Add(AbilityDefinition.Create("hurricane-kick", "Hurricane Kick", AbilityEffect.Signature, 14f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("quill-burst", "Quill Burst", AbilityEffect.Stagger, 14f, damage: 60f, range: 2.5f, duration: 0.6f, bars: 2));
             lib.abilities.Add(AbilityDefinition.Create("quake-slam", "Quake Slam", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("tail-whirl", "Tail Whirl", AbilityEffect.Signature, 12f));
             return lib;

@@ -148,11 +148,19 @@ namespace Bubba.Gorilla
             if (Time.time >= nextThink)
             {
                 nextThink = Time.time + thinkEvery * Random.Range(0.6f, 1.5f);
-                if (me.SpecialReady && dist < 3f && (foe == null || (!foe.InSpecial && !foe.IsDizzy && !foe.IsDown)))
+                if ((me.Bars >= GorillaFighter.MaxBars || (me.SpecialReady && Random.value < 0.12f)) && dist < 3f && (foe == null || (!foe.InSpecial && !foe.IsDizzy && !foe.IsDown)))
                 {
                     float roll = Random.value;
-                    if (roll < 0.5f && me.signature != GorillaFighter.Signature.None) { if (Random.value < 0.5f) cmd.ultimate = true; else cmd.signature = true; }
-                    else cmd.special = roll < 0.75f ? 0 : 1;
+                    // Bigger specials when there's more meter: a full meter usually goes on the super.
+                    if (me.SuperReady && roll < 0.65f) cmd.super = true;
+                    else if (me.Bars >= 2 && roll < 0.8f && me.ultimate != GorillaFighter.Signature.None) cmd.ultimate = true;
+                    else if (me.signature != GorillaFighter.Signature.None && roll < 0.55f) cmd.signature = true;
+                    else
+                    {
+                        int pick = Random.value < 0.5f ? 0 : 1;
+                        if (pick < me.specials.Length && me.specials[pick] != null && me.CanAfford(GorillaFighter.BarsFor(me.specials[pick]))) cmd.special = pick;
+                        else cmd.signature = true;
+                    }
                     return cmd;
                 }
 

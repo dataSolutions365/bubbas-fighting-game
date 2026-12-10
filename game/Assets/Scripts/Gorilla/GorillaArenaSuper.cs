@@ -1,0 +1,166 @@
+using System.Collections;
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// Filming the supers: the camera leaves the side view, moves in on whoever is pulling one off,
+    /// follows the action up into the air and back down, and swings round a little as it goes.
+    /// Black bars slide in at the top and bottom like a film, the super's name flies across the
+    /// screen while it powers up, and the big slam plays in slow motion.
+    public partial class GorillaArena
+    {
+        private float superBlend;            // 0 = the normal fight camera, 1 = the super's camera
+        private Vector3 superCamPos, superLook;
+        private Vector3 superForward = Vector3.forward;
+        private GorillaFighter superWho;
+        private float superStartedAt = -99f;
+        private string superTitle = "";
+        private Color superTitleColor = Color.white;
+        private Coroutine superSlow;
+
+        private void HookSuper(GorillaFighter f)
+        {
+            f.SuperImpact += (who, at, size, color) =>
+            {
+                impact.Slam(at);
+                impact.DustRing(at, size);
+                impact.Crash();
+                hitFlashUntil = Time.time + 0.45f;
+                shakeSize = 0.12f * size;
+            };
+            f.SuperSlowMo += (slow, seconds) =>
+            {
+                if (slowMo != null) return; // the knockout's slow motion wins
+                if (superSlow != null) StopCoroutine(superSlow);
+                superSlow = StartCoroutine(SuperSlowMotion(slow, seconds));
+            };
+            f.UsedSpecial += (who, name) =>
+            {
+                if (!who.InSuper) return;
+                superTitle = name.ToUpper() + "!";
+                superTitleColor = who == player ? new Color(1f, 0.82f, 0.2f) : new Color(1f, 0.4f, 0.3f);
+                superStartedAt = Time.unscaledTime;
+            };
+        }
+
+        private IEnumerator SuperSlowMotion(float slow, float seconds)
+        {
+            if (normalFixedStep < 0f) normalFixedStep = Time.fixedDeltaTime;
+            SetTimeScale(slow);
+            yield return new WaitForSecondsRealtime(seconds);
+            for (float t = 0f; t < 0.2f && slowMo == null; t += Time.unscaledDeltaTime)
+            {
+                SetTimeScale(Mathf.Lerp(slow, 1f, t / 0.2f));
+                yield return null;
+            }
+            if (slowMo == null) SetTimeScale(1f);
+            superSlow = null;
+        }
+
+        /// Runs after the normal camera has been placed, and pulls it over to the super's shot.
+        private void LateUpdate()
+        {
+            if (selecting || player == null || rival == null || cam == null)
+            {
+                superBlend = 0f;
+                superWho = null;
+                if (superSlow != null) { StopCoroutine(superSlow); superSlow = null; if (slowMo == null) SetTimeScale(1f); }
+                return;
+            }
+            var who = player.InSuper ? player : rival.InSuper ? rival : null;
+            float dt = Time.unscaledDeltaTime;
+            if (who != null && superWho != who)
+            {
+                // A new super: start the shot from wherever the camera is now.
+                superWho = who;
+                superCamPos = cam.transform.position;
+                superLook = cam.transform.position + cam.transform.forward * 8f;
+                Vector3 f = cam.transform.forward; f.y = 0f;
+                superForward = flat || f.sqrMagnitude < 0.01f ? Vector3.forward : f.normalized;
+            }
+            if (who == null) superWho = null;
+            superBlend = Mathf.MoveTowards(superBlend, who != null ? 1f : 0f, dt / (who != null ? 0.3f : 0.6f));
+            if (superBlend <= 0f) return;
+
+            if (who != null)
+            {
+                Vector3 dir = Quaternion.Euler(0f, who.SuperYaw, 0f) * superForward;
+                float d = who.SuperDistance * Mathf.Clamp(1.6f / Mathf.Max(0.1f, cam.aspect), 1f, 1.6f);
+                Vector3 want = who.SuperFocus - dir * d + Vector3.up * (0.6f + d * 0.08f);
+                want.y = Mathf.Max(want.y, 0.6f);
+                superCamPos = Vector3.Lerp(superCamPos, want, 1f - Mathf.Exp(-9f * dt));
+                superLook = Vector3.Lerp(superLook, who.SuperFocus, 1f - Mathf.Exp(-14f * dt));
+            }
+            float k = Mathf.SmoothStep(0f, 1f, superBlend);
+            Vector3 shake = Shake(cam.transform.right, Vector3.up) * 0.6f;
+            cam.transform.position = Vector3.Lerp(cam.transform.position, superCamPos + shake, k);
+            cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation(superLook - superCamPos), k);
+        }
+
+        /// Film bars, the dark power-up moment and the super's name.
+        private void SuperGui()
+        {
+            if (selecting || superBlend <= 0f) return;
+            float w = Screen.width, h = Screen.height;
+            float k = Mathf.SmoothStep(0f, 1f, superBlend);
+            float bar = h * 0.1f * k;
+            GUI.color = Color.black;
+            GUI.DrawTexture(new Rect(0, 0, w, bar), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0, h - bar, w, bar), Texture2D.whiteTexture);
+            if (superWho != null && superWho.SuperPoweringUp)
+            {
+                GUI.color = new Color(0f, 0f, 0.05f, 0.35f);
+                GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
+            }
+            GUI.color = Color.white;
+            float t = Time.unscaledTime - superStartedAt;
+            if (t > 1.6f) return;
+            // The name flies in from the right, stops in the middle, then flies off left.
+            float x = t < 0.25f ? Mathf.Lerp(w, 0f, Mathf.SmoothStep(0f, 1f, t / 0.25f)) : t < 1.25f ? 0f : Mathf.Lerp(0f, -w, (t - 1.25f) / 0.35f);
+            float s = Mathf.Max(1f, h / 720f);
+            var style = new GUIStyle(GUI.skin.label) { fontSize = (int)(64 * s), fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+            var tag = new GUIStyle(style) { fontSize = (int)(22 * s) };
+            Rect r = new Rect(x, h * 0.36f, w, 90 * s);
+            style.normal.textColor = new Color(0f, 0f, 0f, 0.7f);
+            GUI.Label(new Rect(r.x + 4 * s, r.y + 4 * s, r.width, r.height), superTitle, style);
+            style.normal.textColor = superTitleColor;
+            GUI.Label(r, superTitle, style);
+            tag.normal.textColor = Color.white;
+            GUI.Label(new Rect(x, r.y - 34 * s, w, 34 * s), superWho == rival ? "RIVAL SUPER" : "SUPER", tag);
+        }
+
+        /// The special meter in three bars, each one lighting up gold when it's full.
+        private static void BarMeter(Rect r, GorillaFighter f, bool fromRight)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            float per = f.moves.specialMax / GorillaFighter.MaxBars;
+            float gap = 3f, segW = (r.width - 4f - gap * (GorillaFighter.MaxBars - 1)) / GorillaFighter.MaxBars;
+            bool full = f.Bars >= GorillaFighter.MaxBars;
+            for (int i = 0; i < GorillaFighter.MaxBars; i++)
+            {
+                float fill = Mathf.Clamp01((f.Special - i * per) / per);
+                if (fill <= 0f) continue;
+                bool done = fill >= 0.999f;
+                bool flash = full && Mathf.Repeat(Time.time * 3f, 1f) < 0.5f;
+                GUI.color = flash ? Color.white : done ? (full ? new Color(1f, 0.35f, 0.9f) : new Color(1f, 0.75f, 0.1f)) : new Color(0.65f, 0.5f, 0.15f);
+                float fw = segW * fill;
+                float x0 = fromRight ? r.xMax - 2f - (i + 1) * segW - i * gap : r.x + 2f + i * (segW + gap);
+                GUI.DrawTexture(new Rect(fromRight ? x0 + segW - fw : x0, r.y + 2, fw, r.height - 4), Texture2D.whiteTexture);
+            }
+            GUI.color = Color.white;
+        }
+
+        /// The special keys you can press now, with what each costs.
+        private string SpecialPrompt(GorillaFighter f)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (f.SuperReady) parts.Add($"V = {GorillaFighter.SignatureName(f.superMove).ToUpper()} (SUPER)");
+            if (f.CanAfford(2) && f.ultimate != GorillaFighter.Signature.None) parts.Add($"G = {GorillaFighter.SignatureName(f.ultimate).ToUpper()}");
+            if (f.signature != GorillaFighter.Signature.None) parts.Add($"Q = {GorillaFighter.SignatureName(f.signature).ToUpper()}");
+            for (int i = 0; i < f.specials.Length && i < 2; i++)
+                if (f.specials[i] != null && f.CanAfford(GorillaFighter.BarsFor(f.specials[i]))) parts.Add($"{i + 1} = {f.specials[i].displayName.ToUpper()}");
+            return string.Join("     ", parts);
+        }
+    }
+}
