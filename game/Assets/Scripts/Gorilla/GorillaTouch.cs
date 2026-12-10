@@ -73,11 +73,14 @@ namespace Bubba.Gorilla
                 if (me.HasWeapon && me.weapon != null) Place("Hammer", "HAMMER", 1, 1, new Color(0.4f, 0.4f, 0.45f));
                 if (me.SpecialReady)
                 {
+                    // Each special shows once the meter has enough bars for it.
                     var gold = new Color(0.95f, 0.7f, 0.1f);
-                    Place("Ultimate", GorillaFighter.SignatureName(me.ultimate).ToUpper().Replace(" ", "\n"), 0, 2, gold);
+                    if (me.CanAfford(2)) Place("Ultimate", GorillaFighter.SignatureName(me.ultimate).ToUpper().Replace(" ", "\n"), 0, 2, gold);
                     Place("Signature", GorillaFighter.SignatureName(me.signature).ToUpper().Replace(" ", "\n"), 1, 2, gold);
                     for (int i = 0; i < 2; i++)
-                        if (i < me.specials.Length && me.specials[i] != null) Place("Special" + i, me.specials[i].displayName.ToUpper().Replace(" ", "\n"), 2 + i, 2, gold);
+                        if (i < me.specials.Length && me.specials[i] != null && me.CanAfford(GorillaFighter.BarsFor(me.specials[i])))
+                            Place("Special" + i, me.specials[i].displayName.ToUpper().Replace(" ", "\n"), 2 + i, 2, gold);
+                    if (me.SuperReady) Place("Super", "SUPER!", 0, 3.1f, new Color(0.85f, 0.2f, 0.75f), 1.15f);
                 }
             }
 

@@ -18,6 +18,7 @@ namespace Bubba.Gorilla
         public bool kick, flipKick, slam, lunge, taunt;
         public bool signature; // this fighter's own special (Q)
         public bool ultimate;  // its wildest special (G)
+        public bool super;     // its cinematic super, a full meter (V)
         public bool grab;    // grapple (O)
         public bool block;   // held
         public bool duck;    // held: crouch down so high punches and kicks go over (joystick down)
@@ -26,7 +27,7 @@ namespace Bubba.Gorilla
         public bool pickUp;  // grab a dropped weapon
         public int special;  // -1 none, 0 or 1 = which equipped special
         public static GorillaCommand None => new GorillaCommand { special = -1 };
-        public bool AnyAttack => swing || heavy || hammer || kick || flipKick || slam || lunge || grab || signature || ultimate || special >= 0;
+        public bool AnyAttack => swing || heavy || hammer || kick || flipKick || slam || lunge || grab || signature || ultimate || super || special >= 0;
     }
 
     /// One move: which animation it plays and, for attacks, how much it hurts.
@@ -205,7 +206,8 @@ namespace Bubba.Gorilla
 
         public float Health { get; private set; }
         public float Special { get; private set; }
-        public bool SpecialReady => Special >= moves.specialMax;
+        /// At least one bar of the meter is full, so some special can be used.
+        public bool SpecialReady => Bars >= 1;
         public bool IsKO => Health <= 0f;
         public bool IsBlocking { get; private set; }
         /// Crouched down: high punches and kicks go over the head.
@@ -294,7 +296,7 @@ namespace Bubba.Gorilla
         private bool roarPending;
 
         // ----- Signature specials (Q) -----
-        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick }
+        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
@@ -302,7 +304,7 @@ namespace Bubba.Gorilla
             : s == Signature.SpikyBall ? "Spiky Ball" : s == Signature.ArenaSmash ? "Arena Smash" : s == Signature.SpeedKick ? "Speed Kick"
             : s == Signature.HornCharge ? "Horn Charge" : s == Signature.HornBeam ? "Horn Beam" : s == Signature.QuakeSlam ? "Quake Slam" : s == Signature.TailWhirl ? "Tail Whirl"
             : s == Signature.ShadowStep ? "Shadow Step" : s == Signature.BladeStorm ? "Blade Storm" : s == Signature.Whirlwind ? "Whirlwind" : s == Signature.SkyCutter ? "Sky Cutter"
-            : s == Signature.Shuriken ? "Shuriken" : s == Signature.HurricaneKick ? "Hurricane Kick" : "";
+            : s == Signature.Shuriken ? "Shuriken" : s == Signature.HurricaneKick ? "Hurricane Kick" : SuperName(s);
         /// The gorilla landed a Sky Pound (for the shockwave).
         public event Action<GorillaFighter> Pounded;
         public bool IsDizzy => Time.time < stunnedUntil;
@@ -363,7 +365,7 @@ namespace Bubba.Gorilla
         private void UseSignature(Signature which)
         {
             turnLockUntil = 0f;
-            Special = 0f;
+            Spend();
             activeSig = which;
             UsedSpecial?.Invoke(this, SignatureName(which));
             sigActive = true;
@@ -989,7 +991,7 @@ namespace Bubba.Gorilla
             AddSpecial(taken * moves.specialPerDamageTaken);
             AddRage(taken * ragePerDamageTaken);
             if (!blocked) Streak = big || special ? 0 : Mathf.Max(0, Streak - 2);
-            if (!blocked && InSpecial && !SpecialLanded) Special = Mathf.Max(Special, moves.specialMax * 0.5f); // stopped before it did anything: half the meter comes back
+            if (!blocked && InSpecial && !SpecialLanded) Refund(); // stopped before it did anything: half of what it cost comes back
             GotHit?.Invoke(this, taken, blocked);
             if (fromBehind) GotBackHit?.Invoke(this);
             queuedNext = null; hasLater = false;
@@ -1064,7 +1066,7 @@ namespace Bubba.Gorilla
                 if (sig != Signature.None) UseSignature(sig);
                 return;
             }
-            Special = 0f;
+            Spend();
             UsedSpecial?.Invoke(this, a.displayName);
             switch (a.effect)
             {
