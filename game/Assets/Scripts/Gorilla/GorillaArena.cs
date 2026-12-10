@@ -476,12 +476,26 @@ namespace Bubba.Gorilla
             var stance = clips.FirstOrDefault(c => c.name.EndsWith("BoxIdle"));
             if (stance != null) stance.SampleAnimation(model, 0f);
             var baked = new Mesh();
-            ((SkinnedMeshRenderer)renderers[0]).BakeMesh(baked, true);
+            var smr0 = (SkinnedMeshRenderer)renderers[0];
+            smr0.BakeMesh(baked, true);
             var skin = renderers[0].transform;
+            // A sword is part of the same mesh and sticks up past the head in the stance, which
+            // made the swordsman come out small. Leave out what the sword hand carries.
+            var skipBones = new System.Collections.Generic.HashSet<int>();
+            if (def.hasSword && smr0.bones != null)
+                for (int b = 0; b < smr0.bones.Length; b++)
+                {
+                    var bone = smr0.bones[b];
+                    for (var t = bone; t != null && t != model.transform; t = t.parent)
+                        if (t.name.EndsWith("RightHand") || t.name.EndsWith("SwordTip")) { skipBones.Add(b); break; }
+                }
+            var weights = skipBones.Count > 0 ? smr0.sharedMesh.boneWeights : null;
+            var verts = baked.vertices;
             float low = float.MaxValue, high = float.MinValue;
-            foreach (var v in baked.vertices)
+            for (int i = 0; i < verts.Length; i++)
             {
-                float y = skin.TransformPoint(v).y;
+                if (weights != null && i < weights.Length && skipBones.Contains(weights[i].boneIndex0) && weights[i].weight0 > 0.5f) continue;
+                float y = skin.TransformPoint(verts[i]).y;
                 low = Mathf.Min(low, y); high = Mathf.Max(high, y);
             }
             Destroy(baked);
