@@ -71,7 +71,7 @@ namespace Bubba.Gorilla
             GUI.DrawTexture(new Rect(fadeX + fadeW, 0, w - fadeX - fadeW, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            HomeTitle(new Rect(0, 12 * s, w - pw + 40 * s, 170 * s), s);
+            HomeTitle(new Rect(0, 8 * s, w - pw + 40 * s, 150 * s), s);
 
             // The menu on the right.
             float px = w - pw + 36 * s, iw = pw - 72 * s, gap = 14 * s;
@@ -137,13 +137,13 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(px, y, iw, 26 * s), status, note);
         }
 
-        private static float HomePanelWidth(float w, float s) => Mathf.Max(w * 0.5f, 620 * s);
+        private static float HomePanelWidth(float w, float s) => Mathf.Max(w * 0.46f, 600 * s);
 
         /// The game's name in big letters with a black outline, over the group shot.
         private static void HomeTitle(Rect area, float s)
         {
-            var top = new GUIStyle(GUI.skin.label) { fontSize = (int)(52 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
-            var big = new GUIStyle(top) { fontSize = (int)(92 * s) };
+            var top = new GUIStyle(GUI.skin.label) { fontSize = (int)(46 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
+            var big = new GUIStyle(top) { fontSize = (int)(80 * s) };
             float wide = big.CalcSize(new GUIContent("STREET FIGHT")).x;
             if (wide > area.width - 24 * s)
             {

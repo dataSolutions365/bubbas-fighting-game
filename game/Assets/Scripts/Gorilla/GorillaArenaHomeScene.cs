@@ -9,14 +9,14 @@ namespace Bubba.Gorilla
     public partial class GorillaArena
     {
         private GameObject lineup;
-        private readonly List<(GameObject model, AnimationClip idle)> lineupModels = new List<(GameObject, AnimationClip)>();
+        private readonly List<(GameObject model, AnimationClip pose, float hold)> lineupModels = new List<(GameObject, AnimationClip, float)>();
         private ArenaKind? arenaBeforeHome;
 
         // The group stands a little back from the middle of the street, so the dumpsters and
         // lit windows are behind them and nothing is between them and the camera.
         private const float LineupZ = 1.5f;
-        private const float LineupCenterX = -0.6f;
-        private const float LineupWidth = 6.2f;
+        private const float LineupCenterX = -0.55f;
+        private const float LineupWidth = 5.2f;
 
         /// Where each fighter stands (x, and z from the group's line): the big dino at the back,
         /// the boss and the speedster in front, the warrior on the end.
@@ -24,11 +24,24 @@ namespace Bubba.Gorilla
         {
             switch (fighterId)
             {
-                case "dino": return new Vector2(0.2f, 1.0f);
-                case "gorilla": return new Vector2(-1.3f, 0f);
-                case "hedgehog": return new Vector2(1.4f, -0.3f);
-                case "warrior": return new Vector2(-2.8f, 0.6f);
+                case "dino": return new Vector2(0.3f, 1.1f);
+                case "gorilla": return new Vector2(-1.1f, 0f);
+                case "hedgehog": return new Vector2(1.3f, -0.3f);
+                case "warrior": return new Vector2(-2.4f, 0.5f);
                 default: return new Vector2(-3f + i * 1.6f, 0.4f);
+            }
+        }
+
+        /// A poster pose for each fighter: which move, and how far into it to hold. The
+        /// warrior keeps his sword guard, which loops.
+        private static (string clip, float hold) LineupPose(string fighterId)
+        {
+            switch (fighterId)
+            {
+                case "gorilla": return ("Flex", 0.55f);
+                case "dino": return ("RoarMutant", 0.45f);
+                case "hedgehog": return ("Flex", 0.55f);
+                default: return ("", -1f);
             }
         }
 
@@ -43,8 +56,16 @@ namespace Bubba.Gorilla
             }
             if (lineup == null) BuildLineup();
             if (lineup != null && !lineup.activeSelf) lineup.SetActive(true);
-            foreach (var (model, idle) in lineupModels)
-                if (model != null && idle != null && idle.length > 0f) idle.SampleAnimation(model, Time.time % idle.length);
+            for (int i = 0; i < lineupModels.Count; i++)
+            {
+                var (model, pose, hold) = lineupModels[i];
+                if (model == null || pose == null || pose.length <= 0f) continue;
+                // Held poses breathe a little around their best moment; the sword guard just loops.
+                float at = hold < 0f ? Time.time % pose.length : pose.length * Mathf.Clamp01(hold + 0.025f * Mathf.Sin(Time.time * 1.7f + i * 1.3f));
+                pose.SampleAnimation(model, at);
+            }
+            // Nothing parked in front of anyone's legs.
+            if (stage != null) foreach (var prop in stage.props) if (prop != null) prop.Show(false);
             HomeCamera();
         }
 
@@ -52,6 +73,7 @@ namespace Bubba.Gorilla
         private void LeaveHomeScene()
         {
             if (lineup != null) lineup.SetActive(false);
+            if (stage != null) foreach (var prop in stage.props) if (prop != null) prop.Show(true);
             if (arenaBeforeHome != null)
             {
                 arenaPick = arenaBeforeHome.Value;
@@ -60,17 +82,20 @@ namespace Bubba.Gorilla
             }
         }
 
-        /// Frames the whole group in the part of the screen the menu leaves free, feet near the bottom.
+        /// Frames the whole group in the part of the screen the menu leaves free (it may reach a
+        /// little under the menu's fade), with the feet just above the bottom edge.
         private void HomeCamera()
         {
             if (cam == null) return;
             float w = Screen.width, h = Screen.height, s = h / 720f;
-            float free = Mathf.Clamp((w - HomePanelWidth(w, s) + 60 * s) / w, 0.3f, 1f);
+            float free = Mathf.Clamp((w - HomePanelWidth(w, s) + 160 * s) / w, 0.3f, 1f);
             float tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), aspect = Mathf.Max(0.3f, cam.aspect);
-            float away = Mathf.Max(5.8f, LineupWidth / (free * 2f * tan * aspect));
-            float half = away * tan, wide = 2f * half * aspect;
-            float x = LineupCenterX + (0.5f - free / 2f) * wide + Mathf.Sin(Time.time * 0.3f) * 0.12f; // a slow drift so it feels alive
-            cam.transform.position = new Vector3(x, Mathf.Max(1.2f, half - 0.35f), LineupZ - away);
+            float away = Mathf.Max(4.6f, LineupWidth / (free * 2f * tan * aspect));
+            float wide = 2f * away * tan * aspect;
+            float x = LineupCenterX + (0.5f - free / 2f) * wide + Mathf.Sin(Time.time * 0.3f) * 0.1f; // a slow drift so it feels alive
+            // The floor under the front fighter sits 7% up from the bottom of the screen.
+            float front = away - 0.6f, y = 0.86f * front * tan;
+            cam.transform.position = new Vector3(x, y, LineupZ - away);
             cam.transform.rotation = Quaternion.identity; // looking down the +Z axis, at the group's faces
         }
 
@@ -98,6 +123,9 @@ namespace Bubba.Gorilla
                     var clips = Resources.LoadAll<AnimationClip>(def.folder).Where(c => !c.name.StartsWith("__preview__")).ToArray();
                     var idle = clips.FirstOrDefault(c => c.name.EndsWith(def.hasSword ? "SwordGuard" : "BoxIdle"))
                                ?? clips.FirstOrDefault(c => c.name.EndsWith("Idle"));
+                    var (poseName, hold) = LineupPose(def.fighterId);
+                    var pose = poseName == "" ? null : clips.FirstOrDefault(c => c.name.EndsWith("|" + poseName) || c.name == poseName);
+                    if (pose == null) { pose = idle; hold = -1f; }
                     if (idle != null) idle.SampleAnimation(model, 0f);
 
                     var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r => !r.name.Contains("Hammer")).ToArray<Renderer>();
@@ -105,12 +133,15 @@ namespace Bubba.Gorilla
                     ApplyMaterial(def.folder, skins, Color.white);
                     foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = true;
 
-                    // Size it to the fighter's height and stand it on the road.
-                    float low = LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out float tall);
+                    // Size it to the fighter's height in its fight stance, like in a fight, then strike
+                    // the pose and stand that on the road.
+                    LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out float tall);
+                    if (pose != null) pose.SampleAnimation(model, hold < 0f ? 0f : pose.length * hold);
+                    float low = LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out _);
                     float scale = def.height / Mathf.Max(0.01f, tall);
                     holder.localScale = Vector3.one * scale;
                     holder.position = new Vector3(holder.position.x, -low * scale, holder.position.z);
-                    lineupModels.Add((model, idle));
+                    lineupModels.Add((model, pose, hold));
                 }
                 catch (System.Exception e)
                 {
