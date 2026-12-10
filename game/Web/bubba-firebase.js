@@ -27,7 +27,7 @@
   // Must match firebase/firestore.rules.
   var ECONOMY = {
     startingCoins: 100,
-    starterItems: ["roar", "pounce", "arena-smash", "punch-flurry", "speed-kick", "quake-slam", "whirlwind", "sky-cutter"],
+    starterItems: ["roar", "pounce", "arena-smash", "punch-flurry", "speed-kick", "quake-slam", "whirlwind", "sky-cutter", "shuriken", "hurricane-kick"],
     starterLoadout: ["roar", "pounce"],
     matchCoins: { win: 100, draw: 50, loss: 25 },
     premiumMultiplier: 1.5,

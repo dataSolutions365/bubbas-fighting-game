@@ -146,6 +146,7 @@ namespace Bubba.Gorilla
 
         private void StartWild()
         {
+            if (IsSuper(activeSig)) { wildCount = 0; StartSuper(); return; }
             if (IsDinoSig(activeSig)) { StartDino(); return; }
             wildPhase = wildCount = ballPasses = 0;
             wildAt = 0f;
@@ -190,6 +191,7 @@ namespace Bubba.Gorilla
         private void RunWild()
         {
             if (opponent == null || opponent.IsKO && opponent.heldBy != this) { EndWild(); return; }
+            if (IsSuper(activeSig)) { RunSuper(); return; }
             if (IsDinoSig(activeSig)) { RunDino(); return; }
             if (activeSig == Signature.FootSlam) RunFootSlam();
             else if (activeSig == Signature.WorldRun) RunWorld();

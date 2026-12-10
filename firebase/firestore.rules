@@ -25,6 +25,7 @@ service cloud.firestore {
         'punch-flurry': 50, 'speed-kick': 50, 'spiky-ball': 80,
         'quill-burst': 120, 'whirlwind': 50, 'sky-cutter': 80,
         'quake-slam': 50, 'tail-whirl': 80, 'frenzy': 250,
+        'shuriken': 40, 'hurricane-kick': 70,
         // Weapons
         'iron-hammer': 150, 'spiked-gauntlets': 120,
         'brass-knuckles': 120, 'spike-sneakers': 120,
@@ -40,7 +41,7 @@ service cloud.firestore {
     // What every new player owns, and the coins they start with.
     function starterItems() {
       return ['roar', 'pounce', 'arena-smash', 'punch-flurry', 'speed-kick',
-              'quake-slam', 'whirlwind', 'sky-cutter'];
+              'quake-slam', 'whirlwind', 'sky-cutter', 'shuriken', 'hurricane-kick'];
     }
 
     function startingCoins() { return 100; }

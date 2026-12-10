@@ -51,6 +51,8 @@ namespace Bubba.Gorilla
             public GorillaFighter.Signature signature = GorillaFighter.Signature.SkyPound;
             [Tooltip("Its wildest special, on G.")]
             public GorillaFighter.Signature ultimate = GorillaFighter.Signature.FootSlam;
+            [Tooltip("Its cinematic super, on V (a full meter).")]
+            public GorillaFighter.Signature superMove = GorillaFighter.Signature.None;
             [Tooltip("The specials this fighter can bring on 1 and 2. The first two come free, the rest are in the shop.")]
             public string[] abilities = { "roar", "arena-smash" };
             [TextArea] public string blurb = "";
@@ -67,28 +69,28 @@ namespace Bubba.Gorilla
         public FighterDef[] roster =
         {
             new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.4f, legLength = 1.18f,
-                             maxHealth = 135f, walkSpeed = 1.15f, hasHammer = true, power = 1.2f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam,
+                             maxHealth = 135f, walkSpeed = 1.15f, hasHammer = true, power = 1.2f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam, superMove = GorillaFighter.Signature.CanopyCrash,
                              abilities = new[] { "roar", "arena-smash", "charge", "thick-hide", "chest-beat" },
                              role = "BOSS", statPower = 9, statSpeed = 3, statToughness = 10, statReach = 6,
                              blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger." },
             new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.75f, legLength = 1f,
-                             maxHealth = 110f, walkSpeed = 1.6f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun,
+                             maxHealth = 110f, walkSpeed = 1.6f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun, superMove = GorillaFighter.Signature.TwisterRide,
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
                              tough = false, impact = 1f, weapons = "Fists and feet",
                              role = "SPEEDSTER", statPower = 5, statSpeed = 10, statToughness = 5, statReach = 3,
                              blurb = "Small and quick. Land hits in a row without getting hit for a speed boost, then slow motion!" },
             new FighterDef { displayName = "Dino", folder = "Dino", fighterId = "dino", height = 2.9f, legLength = 1f,
-                             maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam,
+                             maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam, superMove = GorillaFighter.Signature.MeteorStomp,
                              tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
                              abilities = new[] { "quake-slam", "roar", "tail-whirl", "thick-hide", "frenzy" },
                              role = "BRUISER", statPower = 8, statSpeed = 4, statToughness = 8, statReach = 7,
                              blurb = "Bites, claws, stomps and tail smacks. His horn has black widow venom that stuns, and it fires a beam!" },
             new FighterDef { displayName = "Hooded Warrior", folder = "Warrior", fighterId = "warrior", height = 1.9f, legLength = 1f,
-                             maxHealth = 115f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.ShadowStep, ultimate = GorillaFighter.Signature.BladeStorm,
+                             maxHealth = 110f, walkSpeed = 1.75f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.ShadowStep, ultimate = GorillaFighter.Signature.BladeStorm, superMove = GorillaFighter.Signature.HundredShadows,
                              tough = false, impact = 1f, weapons = "Sword",
-                             abilities = new[] { "whirlwind", "sky-cutter", "frenzy" },
-                             role = "SWORDSMAN", statPower = 6, statSpeed = 8, statToughness = 5, statReach = 9,
-                             blurb = "A masked swordsman. His blade reaches further than any fist. He can vanish in smoke and strike from behind." },
+                             abilities = new[] { "shuriken", "hurricane-kick", "whirlwind", "sky-cutter", "frenzy" },
+                             role = "ASSASSIN", statPower = 6, statSpeed = 9, statToughness = 4, statReach = 8,
+                             blurb = "A masked ninja assassin. Fast blade, spinning kicks and throwing stars. He flips over you, vanishes in smoke, and hits hardest from behind." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
@@ -217,14 +219,17 @@ namespace Bubba.Gorilla
             {
                 f.GotHit += (victim, dmg, blocked) =>
                 {
-                    hitFlashUntil = Time.time + (blocked ? 0.06f : 0.15f);
-                    shakeSize = blocked ? 0.01f : Mathf.Clamp(dmg * 0.006f, 0.01f, 0.12f);
+                    hitFlashUntil = Time.time + (blocked ? 0.1f : Mathf.Lerp(0.18f, 0.35f, dmg / 14f));
+                    shakeSize = blocked ? 0.02f : Mathf.Clamp(dmg * 0.008f, 0.02f, 0.14f);
                     var foe = victim.opponent;
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
-                    impact.Hit(limb != null ? limb.position : victim.transform.position + Vector3.up, dmg, blocked);
+                    Vector3 at = limb != null ? limb.position : victim.transform.position + Vector3.up;
+                    impact.Hit(at, dmg, blocked);
+                    HitFeel(victim, at, dmg, blocked);
                     flashUntil[victim] = Time.time + 0.1f;
                     flashBlocked[victim] = blocked;
                 };
+                f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f));
                 f.WeaponDropped += OnWeaponDropped;
                 f.Boosted += (who, text) =>
                 {
@@ -232,6 +237,7 @@ namespace Bubba.Gorilla
                     if (who.tough) { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.25f; shakeSize = 0.08f; }
                 };
                 f.Travelled += OnTravelled;
+                HookSuper(f);
                 f.WildHit += (at, n) =>
                 {
                     bool slam = player.IsSlamming || rival.IsSlamming;
@@ -343,6 +349,7 @@ namespace Bubba.Gorilla
         /// Equips the player's specials from their profile and opens a match record.
         private async void StartRound()
         {
+            EndSlowMotion();
             banner = "FIGHT!";
             bannerUntil = Time.time + 1.5f;
             matchReported = false;
@@ -538,10 +545,17 @@ namespace Bubba.Gorilla
             f.fighterId = def.fighterId;
             f.signature = def.signature;
             f.ultimate = def.ultimate;
+            f.superMove = def.superMove;
             f.tough = def.tough;
             f.quick = !def.tough;
             f.impact = def.impact;
+            f.ninja = def.hasSword;
+            f.backstab = def.hasSword ? 1.4f : 1f; // the assassin: hits from behind do 2.1 times the damage
             pose.hips = FindDeep(model.transform, "Hips"); pose.chest = FindDeep(model.transform, "Spine2"); pose.head = FindDeep(model.transform, "Head");
+            f.feel = root.AddComponent<GorillaHitFeel>();
+            f.feel.Init(f, model.transform);
+            // The dino's skeleton and hand-made hit poses don't take the snap-back well; the big gorilla gets a lighter one.
+            f.feel.amount = def.fighterId == "dino" ? 0f : def.tough ? 0.55f : 1f;
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
             if (!def.tough)
             {
@@ -636,31 +650,38 @@ namespace Bubba.Gorilla
             m.tauntClips = new[] { "Taunt", "Capoeira" };
         }
 
-        /// The hooded warrior: J, U and H swing the sword, I is the flipping sword attack.
-        /// All swings and flips are Preston's Mixamo sword and flip moves (6_sword_moves.py).
+        /// The hooded warrior, a ninja assassin: quick sword cuts, roundhouse kicks, and flips when he jumps.
+        /// Swings, kicks and flips are Preston's Mixamo moves (6_sword_moves.py, 6_flip_moves.py).
         ///   J J J  stab, outward cut, chop     U  heavy cut     J J U / J U  rising cut
+        ///   K K K  front roundhouse, high roundhouse, spinning kick     F+K F+K  low kick, leg sweep
         private static void SwordMoves(GorillaMoveSet m)
         {
             m.walkLoopDistance = 1.71f; // his stride, measured in Blender
             m.runLoopDistance = 1.88f;
-            m.runSpeed = 1.5f; m.runBoost = 1.4f;
-            m.runWhenFartherThan = 3f;
-            m.idleClip = "SwordGuard";
+            m.runSpeed = 1.9f; m.runBoost = 1.5f;
+            m.walkBoost = 1.3f;
+            m.runWhenFartherThan = 2.6f;
+            m.idleClip = "SwordGuard"; // low ninja stance, blade down
             m.guardClip = "SwordGuard";
-            Blade(m.jab, "Cross", 1.15f, 5f, 0.27f);
-            Blade(m.cross, "SwordOutward", 1.2f, 6f, 0.31f);
-            Blade(m.hook, "SwordChop", 1.3f, 8f, 0.47f);
-            Blade(m.power, "SwordHeavy", 1.1f, 11f, 0.5f);
-            Blade(m.uppercut, "Uppercut", 1.1f, 13f, 0.3f);
-            Blade(m.lunge, "SlideSlash", 1.2f, 14f, 0.59f); // charge (L) ends in a sliding cut
+            Blade(m.jab, "Cross", 1.3f, 5f, 0.27f);
+            Blade(m.cross, "SwordOutward", 1.35f, 6f, 0.31f);
+            Blade(m.hook, "SwordChop", 1.45f, 8f, 0.47f);
+            Blade(m.power, "SwordHeavy", 1.25f, 11f, 0.5f);
+            Blade(m.uppercut, "Uppercut", 1.25f, 13f, 0.3f);
+            Blade(m.lunge, "SlideSlash", 1.3f, 14f, 0.59f); // charge (L) ends in a sliding cut
+            m.lunge.travel = 1.6f; m.lunge.stepIn = 1f; // the slide carries him into them
+            // Roundhouse kicks.
+            m.kick1 = new GorillaMove("KickFront", 1.35f, damage: 6f, hitAt: 0.44f) { limb = "RightFoot", aimAt = "Spine1", stepIn = 1f };
+            m.kick2.speed = 1.45f;
+            m.kick3.speed = 1.45f; m.kick3.damage = 12f; m.kick3.stepIn = 1f; // spinning kick
+            foreach (var p in new[] { m.lowKick, m.sweep, m.knee }) p.speed *= 1.2f;
             // I: a front twisting flip, cutting on the way down.
             var f = m.flipKick;
-            f.clip = "FlipSlash"; f.speed = 1.3f; f.travel = 2.2f; f.damage = 16f; f.range = 1.9f;
+            f.clip = "FlipSlash"; f.speed = 1.4f; f.travel = 2.4f; f.damage = 16f; f.range = 1.9f;
             f.hitAt = 0.68f; f.airFrom = 0.15f; f.airTo = 0.72f; f.endAt = 0.92f; f.disarmChance = 0.4f;
-            m.tauntClips = new[] { "Taunt", "SwordPowerUp", "Cartwheel" };
-            m.comboWindow = 0.55f;
+            m.tauntClips = new[] { "Taunt", "SwordPowerUp", "Cartwheel", "Macaco" };
+            m.comboWindow = 0.6f;
         }
-
         /// Turns a punch into a sword cut. Reach is measured at the point of the blade.
         private static void Blade(GorillaMove p, string clip, float speed, float damage, float hitAt)
         {
@@ -766,6 +787,7 @@ namespace Bubba.Gorilla
             if (Key(KeyCode.C, true) || touch.Pressed("Menu"))
             {
                 selecting = true;
+                EndSlowMotion();
                 if (arenaPick != homeArena) GoToArena(homeArena);
                 return;
             }
@@ -786,12 +808,13 @@ namespace Bubba.Gorilla
             CheckPickup(keys.pickUp);
             stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup);
 
-            if ((player.IsKO || rival.IsKO) && Time.time > bannerUntil && banner != "K.O.!")
+            // Let the knockout's slow-motion fall play out before the K.O. banner and the shop cover it.
+            if ((player.IsKO || rival.IsKO) && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
             {
                 banner = "K.O.!";
                 bannerUntil = Time.time + 999f;
             }
-            if ((player.IsKO || rival.IsKO) && !matchReported)
+            if ((player.IsKO || rival.IsKO) && slowMo == null && !matchReported)
                 ReportMatch(player.IsKO ? MatchResult.Loss : MatchResult.Win);
 
             UpdateFlashes();
@@ -845,9 +868,10 @@ namespace Bubba.Gorilla
             dist *= Mathf.Clamp(1.6f / Mathf.Max(0.1f, cam.aspect), 1f, 1.8f); // a narrow window needs more room
             if (slamming) mid += Vector3.up * 0.5f;
             Vector3 target = mid + dir * dist + Vector3.up * (1.1f + dist * 0.1f);
-            float shake = Time.time < hitFlashUntil ? shakeSize : 0f;
-            cam.transform.position = Vector3.Lerp(cam.transform.position, target, onGlobe ? 1f : 1f - Mathf.Exp(-5f * Time.deltaTime))
-                                     + Random.insideUnitSphere * shake;
+            target += (mid - target) * CameraPunch * 0.07f; // push in a little on big hits
+            cam.transform.position = Vector3.Lerp(cam.transform.position - lastShake, target, onGlobe ? 1f : 1f - Mathf.Exp(-5f * Time.deltaTime));
+            lastShake = Shake(cam.transform.right, Vector3.up);
+            cam.transform.position += lastShake;
             cam.transform.rotation = Quaternion.LookRotation(mid + Vector3.up * 1.0f - cam.transform.position);
             onGlobe = false;
             HideNearRopes();
@@ -875,8 +899,8 @@ namespace Bubba.Gorilla
             wantX = Mathf.Clamp(wantX, Mathf.Max(a, b) - room, Mathf.Max(Mathf.Min(a, b) + room, Mathf.Max(a, b) - room));
             camX = Mathf.Lerp(camX, wantX, 1f - Mathf.Exp(-3.5f * Time.deltaTime));
             camDist = Mathf.Lerp(camDist, wantDist, 1f - Mathf.Exp((wantDist > camDist ? -3f : -0.8f) * Time.deltaTime));
-            float shake = Time.time < hitFlashUntil ? shakeSize * 0.3f : 0f;
-            cam.transform.position = new Vector3(camX + aside * camDist, 1.75f + camDist * 0.07f, -camDist) + (Vector3)(Random.insideUnitCircle * shake);
+            float d = camDist * (1f - CameraPunch * 0.06f); // push in a little on big hits
+            cam.transform.position = new Vector3(camX + aside * d, 1.75f + d * 0.07f, -d) + Shake(Vector3.right, Vector3.up);
             cam.transform.rotation = Quaternion.Euler(4.5f, 0f, 0f);
             onGlobe = false;
             HideNearRopes();
@@ -934,6 +958,8 @@ namespace Bubba.Gorilla
             StartRound();
         }
 
+        private bool stickWasUp;
+
         /// W/A/S/D move the way the camera looks: D is right on screen, W is into the screen.
         private GorillaCommand ReadKeys()
         {
@@ -945,23 +971,37 @@ namespace Bubba.Gorilla
             if (Key(KeyCode.S, false) || Key(KeyCode.DownArrow, false)) v -= 1f;
             Vector3 right = cam.transform.right; right.y = 0f; right.Normalize();
             Vector3 fwd = cam.transform.forward; fwd.y = 0f; fwd.Normalize();
-            if (touch.Active) { h += touch.Stick.x; v += touch.Stick.y; }
+            // The joystick works like an arcade stick: up jumps (up-left or up-right jumps that way),
+            // down ducks, and holding away from the other fighter blocks.
+            bool stickUp = false;
+            if (touch.Active)
+            {
+                Vector2 st = touch.Stick;
+                stickUp = st.y > 0.55f && st.y > Mathf.Abs(st.x) * 0.55f;
+                if (stickUp) st.x = Mathf.Abs(st.x) > 0.38f ? Mathf.Sign(st.x) : 0f; // a clear lean picks the jump's direction
+                h += st.x; v += st.y;
+            }
+            bool jumpNow = stickUp && !stickWasUp; // one jump per push, so holding up doesn't keep hopping
+            stickWasUp = stickUp;
             c.worldMove = Vector3.ClampMagnitude(right * h + fwd * v, 1f);
             c.swing = Key(KeyCode.J, true) || touch.Pressed("Punch");
             c.heavy = Key(KeyCode.U, true) || touch.Pressed("Power");
             c.hammer = Key(KeyCode.H, true) || touch.Pressed("Hammer");
-            c.low = Key(KeyCode.F, false) || (flat && v < -0.6f);
+            c.duck = flat && v < -0.6f;
+            c.low = Key(KeyCode.F, false) || c.duck;
+            c.backBlocks = flat;
             c.kick = Key(KeyCode.K, true) || touch.Pressed("Kick");
             c.flipKick = Key(KeyCode.I, true);
-            c.slam = Key(KeyCode.Space, true) || touch.Pressed("Jump") || (flat && (Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)));
+            c.slam = Key(KeyCode.Space, true) || (flat && (jumpNow || Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)));
             if (flat) c.worldMove = Vector3.right * Mathf.Clamp(Mathf.Abs(h) < 0.3f ? 0f : Mathf.Sign(h), -1f, 1f);
             c.taunt = Key(KeyCode.T, true);
             c.lunge = Key(KeyCode.L, true);
             c.grab = Key(KeyCode.O, true) || touch.Pressed("Grab");
             c.pickUp = Key(KeyCode.E, true) || touch.Pressed("Item");
-            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false) || touch.Held("Block");
+            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false);
             c.signature = Key(KeyCode.Q, true) || touch.Pressed("Signature");
             c.ultimate = Key(KeyCode.G, true) || touch.Pressed("Ultimate");
+            c.super = Key(KeyCode.V, true) || touch.Pressed("Super");
             if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true) || touch.Pressed("Special0")) c.special = 0;
             if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true) || touch.Pressed("Special1")) c.special = 1;
             return c;
@@ -975,7 +1015,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.O => k.oKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.O => k.oKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.V => k.vKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -1001,6 +1041,7 @@ namespace Bubba.Gorilla
         private void OnGUI()
         {
             DrawGui();
+            SuperGui();
             if (Time.time >= whiteUntil || selecting) return;
             // A white flash while one arena is swapped for another.
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((whiteUntil - Time.time) / 0.35f));
@@ -1040,15 +1081,15 @@ namespace Bubba.Gorilla
             GuardBar(new Rect(20 * s, 68 * s, w * 0.25f, 6 * s), player, false);
             GuardBar(new Rect(w - 20 * s - w * 0.25f, 68 * s, w * 0.25f, 6 * s), rival, true);
             // Special meters under the names.
-            Meter(new Rect(20 * s, 76 * s, w * 0.25f, 14 * s), player, false);
-            Meter(new Rect(w - 20 * s - w * 0.25f, 76 * s, w * 0.25f, 14 * s), rival, true);
+            BarMeter(new Rect(20 * s, 76 * s, w * 0.25f, 14 * s), player, false);
+            BarMeter(new Rect(w - 20 * s - w * 0.25f, 76 * s, w * 0.25f, 14 * s), rival, true);
             BoostMeter(new Rect(20 * s + w * 0.25f + 8 * s, 76 * s, w * 0.12f, 14 * s), player, false, small, s);
             BoostMeter(new Rect(w - 28 * s - w * 0.37f, 76 * s, w * 0.12f, 14 * s), rival, true, small, s);
             var gold = new GUIStyle(small) { fontStyle = FontStyle.Bold };
             gold.normal.textColor = new Color(1f, 0.85f, 0.2f);
-            string specials = string.Join("   ", player.specials.Select((a, i) => a == null ? "" : $"{i + 1} {a.displayName}"));
+            string specials = $"{player.Bars}/{GorillaFighter.MaxBars} bars   " + string.Join("   ", player.specials.Select((a, i) => a == null ? "" : $"{i + 1} {a.displayName} ({GorillaFighter.BarsFor(a)})"));
             GUI.Label(new Rect(20 * s, 92 * s, w * 0.5f, 26 * s),
-                player.SpecialReady ? $"SPECIAL READY!  {specials}" : $"Special: {specials}", player.SpecialReady ? gold : small);
+                player.SuperReady ? $"SUPER READY!  {specials}" : player.SpecialReady ? $"SPECIAL READY!  {specials}" : $"Special: {specials}", player.SpecialReady ? gold : small);
             string status = (player.HasWeapon || player.weapon == null ? "" : PickupNear(player) != null ? (touch.Active ? "Tap ITEM to pick up the hammer!   " : "Press E to pick up the hammer!   ") : "No hammer! Walk over to it.   ") + (player.BuffText != null ? player.BuffText + " active" : "");
             GUI.Label(new Rect(20 * s, 114 * s, w * 0.6f, 26 * s), status, gold);
 
@@ -1059,7 +1100,7 @@ namespace Bubba.Gorilla
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             if (touch.Active) touch.Draw();
             else GUI.Label(new Rect(20 * s, Screen.height - 56 * s, w - 40 * s, 54 * s),
-                (flat ? "A/D move  W or Space jump (jump over them!)  hold S low  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  E pick up  Q/G/1/2 specials  T taunt  R restart  C change fighters", small);
+                (flat ? "A/D move  W jump (W+A/D jumps that way, over them!)  hold S duck  hold back to block  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  E pick up  Q light  G heavy  V SUPER  1/2 specials  T taunt  R restart  C change fighters", small);
 
             if (player.IsHolding || player.CanEscape)
             {
@@ -1071,11 +1112,9 @@ namespace Bubba.Gorilla
             }
             else if (!touch.Active && player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
             {
-                string one = player.specials.Length > 0 && player.specials[0] != null ? player.specials[0].displayName : "";
-                string two = player.specials.Length > 1 && player.specials[1] != null ? player.specials[1].displayName : "";
-                var prompt = new GUIStyle(big) { fontSize = (int)(30 * s) };
-                prompt.normal.textColor = new Color(1f, 0.8f, 0.15f);
-                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), $"SPECIAL READY!   G = {GorillaFighter.SignatureName(player.ultimate).ToUpper()}     Q = {GorillaFighter.SignatureName(player.signature).ToUpper()}     1 = {one}     2 = {two}", prompt);
+                var prompt = new GUIStyle(big) { fontSize = (int)((player.SuperReady ? 30 : 24) * s) };
+                prompt.normal.textColor = player.SuperReady ? new Color(1f, 0.45f, 0.95f) : new Color(1f, 0.8f, 0.15f);
+                GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), SpecialPrompt(player), prompt);
             }
 
             if (Time.time < popupUntil && !string.IsNullOrEmpty(popup))
@@ -1085,7 +1124,7 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : 0.3f), w, 80 * s), banner == "K.O.!" ? (player.IsKO ? "K.O.!" : "YOU WIN!") + (touch.Active ? "" : "  Press R") : banner,
                     new GUIStyle(big) { fontSize = (int)(54 * s) });
 
-            if ((player.IsKO || rival.IsKO) && session != null && session.Ready) Shop(session, s);
+            if ((player.IsKO || rival.IsKO) && slowMo == null && session != null && session.Ready) Shop(session, s);
         }
 
         /// After a fight: spend points on new specials and weapons, and pick which two specials
@@ -1109,7 +1148,9 @@ namespace Bubba.Gorilla
             int row = 1;
             foreach (var a in list)
             {
-                ShopRow(session, a, box, row++, rowH, width, s, label, button, session.Profile.equippedAbilities.Contains(a.id), () => session.ToggleEquip(a.id));
+                int bars = GorillaFighter.BarsFor(abilityLibrary.Find(a.id));
+                string title = $"{a.name} [{GorillaFighter.TierName(bars)}, {bars} bar{(bars > 1 ? "s" : "")}]";
+                ShopRow(session, a, title, box, row++, rowH, width, s, label, button, session.Profile.equippedAbilities.Contains(a.id), () => session.ToggleEquip(a.id));
             }
             if (weapons.Count > 0)
             {
@@ -1118,19 +1159,19 @@ namespace Bubba.Gorilla
                 GUI.enabled = !session.Busy;
                 foreach (var a in weapons)
                 {
-                    ShopRow(session, a, box, row++, rowH, width, s, label, button, session.Profile.equippedWeapons.Contains(a.id), () => session.ToggleWeapon(a.id));
+                    ShopRow(session, a, a.name, box, row++, rowH, width, s, label, button, session.Profile.equippedWeapons.Contains(a.id), () => session.ToggleWeapon(a.id));
                 }
             }
             GUI.enabled = true;
             GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), session.Status, label);
         }
 
-        private static void ShopRow(GameSession session, Bubba.Backend.CatalogAbility a, Rect box, int row, float rowH, float width, float s,
+        private static void ShopRow(GameSession session, Bubba.Backend.CatalogAbility a, string title, Rect box, int row, float rowH, float width, float s,
             GUIStyle label, GUIStyle button, bool equipped, System.Func<System.Threading.Tasks.Task> toggle)
         {
             float y = box.y + rowH * row + 4 * s;
             bool owned = session.Profile.ownedAbilities.Contains(a.id);
-            GUI.Label(new Rect(box.x + 10 * s, y, width - 140 * s, rowH), $"{a.name}: {a.description}", label);
+            GUI.Label(new Rect(box.x + 10 * s, y, width - 140 * s, rowH), $"{title}: {a.description}", label);
             var r = new Rect(box.xMax - 125 * s, y, 115 * s, rowH - 4 * s);
             if (!owned)
             {

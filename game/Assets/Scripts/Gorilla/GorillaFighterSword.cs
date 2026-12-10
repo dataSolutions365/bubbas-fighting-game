@@ -3,20 +3,21 @@ using UnityEngine;
 namespace Bubba.Gorilla
 {
     /// The hooded warrior's sword specials: Shadow Step (Q), Blade Storm (G),
-    /// and Whirlwind and Sky Cutter, which he can bring on 1 and 2.
+    /// and Whirlwind and Sky Cutter, which he can bring on 1 and 2 (Shuriken and Hurricane Kick are in GorillaFighterNinja).
     public partial class GorillaFighter
     {
         /// The cuts of the Blade Storm, one after another.
         private static readonly string[] Cuts = { "SwordOutward", "SwordChop", "Cross", "Uppercut" };
 
         private static bool IsSword(Signature s) =>
-            s == Signature.ShadowStep || s == Signature.BladeStorm || s == Signature.Whirlwind || s == Signature.SkyCutter;
+            s == Signature.ShadowStep || s == Signature.BladeStorm || s == Signature.Whirlwind || s == Signature.SkyCutter || s == Signature.Shuriken || s == Signature.HurricaneKick;
 
         /// A sword move is happening right now (for the trail behind the blade).
         public bool SwordOut => Current != null && (Current.limb == "SwordTip" || Current.clip == "FlipSlash" || Current.clip == "SlideSlash" || (sigActive && IsSword(activeSig) && wildPhase > 0));
 
         private void StartSword()
         {
+            if (activeSig == Signature.Shuriken || activeSig == Signature.HurricaneKick) { StartNinja(); return; }
             if (activeSig == Signature.ShadowStep)
             {
                 Begin(new GorillaMove(moves.guardClip, 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
@@ -41,7 +42,8 @@ namespace Bubba.Gorilla
 
         private void RunSword()
         {
-            if (activeSig == Signature.ShadowStep) RunShadowStep();
+            if (activeSig == Signature.Shuriken || activeSig == Signature.HurricaneKick) RunNinja();
+            else if (activeSig == Signature.ShadowStep) RunShadowStep();
             else if (activeSig == Signature.Whirlwind) RunWhirlwind();
             else if (activeSig == Signature.BladeStorm) RunBladeStorm();
             else RunSkyCutter();

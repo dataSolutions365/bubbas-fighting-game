@@ -31,8 +31,15 @@ namespace Bubba.Gorilla
 
         /// For lying down flat, and not sinking into cars and dumpsters.
         [HideInInspector] public Transform hips, chest, head;
+        /// 0 standing, 1 crouched: the hips sink and the knees bend while the feet stay put.
+        [HideInInspector] public float crouch;
+        /// Which way the fighter faces, so the knees bend forward.
+        [HideInInspector] public Vector3 facing = Vector3.forward;
+        private Transform[] legs; // left thigh, shin, foot, right thigh, shin, foot
         public System.Func<Vector3, float, GorillaProp> propAt;
         private Vector3 shove;
+        /// Moves the drawn body back when a move carries it into the other fighter (set by GorillaWeight).
+        [HideInInspector] public Vector3 push;
         private float[] heights = new float[0];
 
         private struct Point { public Transform bone; public Vector3 local; public float w; }
@@ -127,13 +134,68 @@ namespace Bubba.Gorilla
             model.localPosition = new Vector3(baseX, model.localPosition.y, baseZ);
             shove = Vector3.MoveTowards(shove, OutOfProps(), 9f * Time.deltaTime);
             model.position += shove;
+            model.position += push; // kept out of the other fighter (GorillaWeight)
 
+            if (crouch > 0.01f && !airborne && !hop) Crouch();
             if (weight > 0.01f && upper != null && lower != null && tip != null) Reach(upper, lower, tip, target, weight);
             if (grip > 0.01f && arms != null && arms.Length == 6)
             {
                 for (int i = 0; i < 6; i += 3)
                     if (arms[i] != null && arms[i + 1] != null && arms[i + 2] != null) Reach(arms[i], arms[i + 1], arms[i + 2], gripAt, grip);
             }
+        }
+
+        /// There's no crouch animation, so the crouch is made here: the whole body drops,
+        /// then each leg is bent back down to where its foot was standing.
+        private void Crouch()
+        {
+            if (legs == null)
+            {
+                string[] names = { "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot" };
+                legs = new Transform[6];
+                for (int i = 0; i < 6; i++) legs[i] = Find(model, names[i]);
+            }
+            for (int i = 0; i < 6; i++) if (legs[i] == null) return;
+            float leg = Vector3.Distance(legs[0].position, legs[1].position) + Vector3.Distance(legs[1].position, legs[2].position);
+            float k = Mathf.SmoothStep(0f, 1f, crouch);
+            Vector3 left = legs[2].position, right = legs[5].position;
+            Quaternion leftTurn = legs[2].rotation, rightTurn = legs[5].rotation;
+            model.position += Vector3.down * (leg * 0.36f * k);
+            // Lean in a little, head down behind the guard.
+            Vector3 fwd = facing; fwd.y = 0f;
+            if (chest != null && fwd.sqrMagnitude > 1e-4f)
+                chest.rotation = Quaternion.AngleAxis(16f * k, Vector3.Cross(Vector3.up, fwd.normalized)) * chest.rotation;
+            Bend(legs[0], legs[1], legs[2], left, fwd);
+            Bend(legs[3], legs[4], legs[5], right, fwd);
+            legs[2].rotation = leftTurn; legs[5].rotation = rightTurn; // feet stay flat
+        }
+
+        /// Like Reach, but the knee always folds toward the front.
+        private static void Bend(Transform upper, Transform lower, Transform tip, Vector3 target, Vector3 front)
+        {
+            Vector3 a = upper.position, b = lower.position;
+            float l1 = Vector3.Distance(a, b), l2 = Vector3.Distance(b, tip.position);
+            Vector3 dir = target - a;
+            if (dir.sqrMagnitude < 1e-6f) return;
+            float d = Mathf.Clamp(dir.magnitude, Mathf.Abs(l1 - l2) * 1.05f + 0.001f, (l1 + l2) * 0.995f);
+            dir.Normalize();
+            Vector3 bend = Vector3.ProjectOnPlane(front.sqrMagnitude > 1e-4f ? front : b - a, dir);
+            if (bend.sqrMagnitude < 1e-6f) bend = Vector3.ProjectOnPlane(b - a, dir);
+            float x = (l1 * l1 - l2 * l2 + d * d) / (2f * d);
+            Vector3 knee = a + dir * x + bend.normalized * Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - x * x));
+            upper.rotation = Quaternion.FromToRotation(b - a, knee - a) * upper.rotation;
+            lower.rotation = Quaternion.FromToRotation(tip.position - lower.position, a + dir * d - lower.position) * lower.rotation;
+        }
+
+        private static Transform Find(Transform root, string name)
+        {
+            if (root.name == name || root.name.EndsWith(":" + name)) return root;
+            foreach (Transform c in root)
+            {
+                var hit = Find(c, name);
+                if (hit != null) return hit;
+            }
+            return null;
         }
 
         /// Two-bone reach that keeps the elbow or knee bending the way the animation has it.

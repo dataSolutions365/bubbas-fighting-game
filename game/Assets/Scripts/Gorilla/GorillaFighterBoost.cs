@@ -113,12 +113,12 @@ namespace Bubba.Gorilla
 
         private void RememberSpecial(GorillaCommand cmd)
         {
-            if (!cmd.signature && !cmd.ultimate && cmd.special < 0) return;
+            if (!cmd.signature && !cmd.ultimate && !cmd.super && cmd.special < 0) return;
             wish = cmd;
             wishUntil = Time.time + 1.5f;
         }
 
-        private bool WantsSpecial => Time.time < wishUntil && SpecialReady && !SpecialLocked;
+        private bool WantsSpecial => Time.time < wishUntil && Bars >= WishBars && !SpecialLocked;
 
         /// Specials cut short the end of your own attack. A boss also powers out of a flinch.
         private bool CanCutShort => Current != null && !jumping && !InSpecial && !IsDown
@@ -127,10 +127,12 @@ namespace Bubba.Gorilla
         private bool StartWish()
         {
             if (!WantsSpecial) return false;
-            if (wish.ultimate && ultimate != Signature.None) UseSignature(ultimate);
+            spendBars = WishBars;
+            if (wish.super && superMove != Signature.None) UseSignature(superMove);
+            else if (wish.ultimate && ultimate != Signature.None) UseSignature(ultimate);
             else if (wish.signature && signature != Signature.None) UseSignature(signature);
             else if (wish.special >= 0 && wish.special < specials.Length && specials[wish.special] != null) UseSpecial(specials[wish.special]);
-            else { wishUntil = 0f; return false; }
+            else { wishUntil = 0f; spendBars = MaxBars; return false; }
             wishUntil = bufferedUntil = slowUntil = 0f;
             return true;
         }

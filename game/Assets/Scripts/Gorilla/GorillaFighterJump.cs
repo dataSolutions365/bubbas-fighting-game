@@ -13,6 +13,8 @@ namespace Bubba.Gorilla
         public float turnDelay = 0.3f;
         [Tooltip("Turns the body a little toward the camera while standing, in degrees.")]
         public float showFront = 30f;
+        /// The hooded warrior: smoke when he flips away.
+        [System.NonSerialized] public bool ninja;
         /// The model inside the body pivot, and how it was turned to begin with.
         [System.NonSerialized] public Quaternion modelTurn = Quaternion.identity;
 
@@ -63,6 +65,8 @@ namespace Bubba.Gorilla
             string flip = way == 0f ? "TwistFlip" : jumpOver || way * ToOpponent.x > 0f ? "FlipOver" : "Backflip";
             flipping = !tough && anim.Has(flip);
             if (flipping) anim.Play(flip, false, anim.Length(flip) / JumpSeconds);
+            // The ninja leaves a puff of smoke behind when he flips away.
+            if (flipping && ninja && flip == "Backflip") GorillaSlash.Puff(transform.position + Vector3.up * height * 0.5f, height * 0.7f);
             else
             {
                 anim.Play("JumpAttack", false, anim.Length("JumpAttack") * 0.42f / JumpSeconds, restart: false);
