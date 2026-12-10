@@ -286,12 +286,21 @@ namespace Bubba.Gorilla
             {
                 bool on = (i == 1) == ladderMode;
                 var r = i == 0 ? new Rect(fight.x - bw - 16 * s, fight.y, bw, fight.height) : new Rect(fight.xMax + 16 * s, fight.y, bw, fight.height);
-                GUI.backgroundColor = on ? new Color(1f, 0.8f, 0.2f) : new Color(0.35f, 0.35f, 0.4f);
-                GUI.contentColor = on ? Color.black : Color.white;
-                if (GUI.Button(r, i == 0 ? "QUICK FIGHT" : (touch.Active ? "LADDER" : "LADDER  (L)"), mode)) ladderMode = i == 1;
+                string text = i == 0 ? "QUICK FIGHT" : (touch.Active ? "LADDER" : "LADDER  (L)");
+                if (on)
+                {
+                    // The picked mode: solid gold with dark letters, easy to read.
+                    Fill(r, new Color(1f, 0.82f, 0.2f));
+                    var picked = new GUIStyle(mode) { alignment = TextAnchor.MiddleCenter };
+                    picked.normal.background = null;
+                    picked.normal.textColor = new Color(0.12f, 0.08f, 0f);
+                    GUI.Label(r, text, picked);
+                    continue;
+                }
+                GUI.backgroundColor = new Color(0.35f, 0.35f, 0.4f);
+                if (GUI.Button(r, text, mode)) ladderMode = i == 1;
             }
             GUI.backgroundColor = Color.white;
-            GUI.contentColor = Color.white;
         }
 
         /// Points and the account on the right.
