@@ -20,6 +20,8 @@ namespace Bubba.Gorilla
 
         private readonly Dictionary<string, Button> buttons = new Dictionary<string, Button>();
         private readonly List<Pointer> pointers = new List<Pointer>();
+        /// What the big button after a knockout says (ladder: NEXT FIGHT).
+        public string rematchLabel = "REMATCH";
         private int stickId = -99;
         private Vector2 stickHome, stickAt;
         private bool showStick;
@@ -57,7 +59,7 @@ namespace Bubba.Gorilla
                 // A short wait, so mashing PUNCH at the end doesn't hit REMATCH and skip the shop.
                 if (Time.unscaledTime - overSince > 2f)
                 {
-                    Place("Rematch", "REMATCH", 0, 0.1f, new Color(0.9f, 0.25f, 0.15f), 1.35f);
+                    Place("Rematch", rematchLabel, 0, 0.1f, new Color(0.9f, 0.25f, 0.15f), 1.35f);
                     Place("Menu", "MENU", 0, 1.5f, new Color(0.3f, 0.3f, 0.35f), 1.1f);
                 }
             }

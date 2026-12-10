@@ -112,6 +112,14 @@ describe.skipIf(!emulator)("firestore.rules", () => {
     await assertSucceeds(store("alice").settings({ equippedWeapons: ["iron-hammer"] }));
   });
 
+  it("unlocks a fighter for 400 points", async () => {
+    await store("alice").ensure();
+    await setCoins("alice", { fightPoints: 450 });
+    await assertFails(store("alice").buy("fighter-dino", 100));
+    expect((await store("alice").buy("fighter-dino", 400)).fightPoints).toBe(50);
+    await assertSucceeds(store("alice").settings({ displayName: "bubba_kid1" }));
+  });
+
   it("rejects a cheap price, a second copy, a premium item, or going below zero", async () => {
     await store("alice").ensure();
     await assertFails(store("alice").buy("iron-hammer", 1)); // rules know the real price

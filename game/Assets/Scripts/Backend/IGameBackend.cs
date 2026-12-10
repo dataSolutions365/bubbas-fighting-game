@@ -19,5 +19,11 @@ namespace Bubba.Backend
         Task EquipAbilitiesAsync(IList<string> abilityIds);
         /// Saves the equipped weapons, at most one per fighter.
         Task EquipWeaponsAsync(IList<string> weaponIds);
+        /// Username and password accounts, so progress follows the player to other devices.
+        bool SupportsAccounts { get; }
+        /// Shows the sign-in / create-account box. Returns the profile afterwards.
+        Task<PlayerProfile> OpenAccountAsync();
+        /// Signs out and goes back to a fresh guest. Returns the guest's profile.
+        Task<PlayerProfile> SignOutAsync();
     }
 }

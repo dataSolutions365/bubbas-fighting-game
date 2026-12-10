@@ -57,7 +57,7 @@ namespace Bubba.Combat
 
             player.Abilities.Equip(profile.equippedAbilities, abilityLibrary);
             var enemyAbilities = session.Catalog
-                .Where(a => !a.IsWeapon && a.UsableBy(enemy.stats.fighterId) && !a.premiumOnly)
+                .Where(a => a.IsSpecial && a.UsableBy(enemy.stats.fighterId) && !a.premiumOnly)
                 .OrderBy(_ => Random.value).Take(2).Select(a => a.id);
             enemy.Abilities.Equip(enemyAbilities, abilityLibrary);
 

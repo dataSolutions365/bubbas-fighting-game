@@ -19,6 +19,7 @@ function gamePrices(): Record<string, number> {
   const out: Record<string, number> = {};
   for (const m of cs.matchAll(/id = "([a-z-]+)".*?cost = (\d+)/g)) out[m[1]] = Number(m[2]);
   for (const m of cs.matchAll(/Weapon\("([a-z-]+)", "[^"]+", (\d+)/g)) out[m[1]] = Number(m[2]);
+  for (const m of cs.matchAll(/Fighter\("([a-z-]+)", "[^"]+", (\d+)\)/g)) out[`fighter-${m[1]}`] = Number(m[2]);
   return out;
 }
 

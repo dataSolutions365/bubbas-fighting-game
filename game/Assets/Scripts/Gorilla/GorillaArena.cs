@@ -350,7 +350,7 @@ namespace Bubba.Gorilla
         private async void StartRound()
         {
             EndSlowMotion();
-            banner = "FIGHT!";
+            banner = FightBanner;
             bannerUntil = Time.time + 1.5f;
             matchReported = false;
             matchId = null;
@@ -777,7 +777,8 @@ namespace Bubba.Gorilla
                 if (Key(KeyCode.S, true) || Key(KeyCode.DownArrow, true)) rivalPick = (rivalPick + 1) % roster.Length;
                 if (Key(KeyCode.Q, true)) PickArena(-1);
                 if (Key(KeyCode.E, true)) PickArena(1);
-                if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) StartFight();
+                if (Key(KeyCode.L, true)) ladderMode = !ladderMode;
+                if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) TryStartFight();
                 OrbitIdleCamera();
                 return;
             }
@@ -791,7 +792,8 @@ namespace Bubba.Gorilla
                 if (arenaPick != homeArena) GoToArena(homeArena);
                 return;
             }
-            if (Key(KeyCode.R, true) || touch.Pressed("Rematch")) Restart();
+            touch.rematchLabel = RematchLabel;
+            if (Key(KeyCode.R, true) || touch.Pressed("Rematch")) Rematch();
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
 
             Vector3? pickupAt = null;
@@ -1121,7 +1123,7 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * 0.2f, w, 40 * s), popup, new GUIStyle(big) { normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
 
             if (Time.time < bannerUntil)
-                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : 0.3f), w, 80 * s), banner == "K.O.!" ? (player.IsKO ? "K.O.!" : "YOU WIN!") + (touch.Active ? "" : "  Press R") : banner,
+                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : 0.3f), w, 80 * s), banner == "K.O.!" ? KnockoutText() : banner,
                     new GUIStyle(big) { fontSize = (int)(54 * s) });
 
             if ((player.IsKO || rival.IsKO) && slowMo == null && session != null && session.Ready) Shop(session, s);

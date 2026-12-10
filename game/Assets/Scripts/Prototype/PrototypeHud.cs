@@ -186,7 +186,7 @@ namespace Bubba.Prototype
             GUILayout.Label($"Equipped: {string.Join(", ", profile.equippedAbilities)} (max 2)", small);
 
             shopScroll = GUILayout.BeginScrollView(shopScroll);
-            foreach (var a in session.Catalog.Where(c => !c.IsWeapon))
+            foreach (var a in session.Catalog.Where(c => c.IsSpecial))
             {
                 GUILayout.BeginHorizontal(GUI.skin.box);
                 GUILayout.BeginVertical();

@@ -90,9 +90,39 @@ namespace Bubba.Backend
             }));
         }
 
+        public bool SupportsAccounts => true;
+
+        public async Task<PlayerProfile> OpenAccountAsync()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Let the page's text boxes have the keyboard while the box is open.
+            WebGLInput.captureAllKeyboardInput = false;
+#endif
+            try
+            {
+                // No time limit: the player may take a while to type.
+                string json = await WebFirebaseBridge.Send("account", new WebFirebaseBridge.Args(), 3600f);
+                if (!string.IsNullOrEmpty(json) && json != "null") profile = ToProfile(json);
+                return profile;
+            }
+            finally
+            {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                WebGLInput.captureAllKeyboardInput = true;
+#endif
+            }
+        }
+
+        public async Task<PlayerProfile> SignOutAsync()
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("signout", new WebFirebaseBridge.Args(), 30f));
+            return profile;
+        }
+
         [Serializable]
         private class Profile
         {
+            public string account;
             public string displayName;
             public long fightPoints;
             public bool isPremium;
@@ -116,6 +146,7 @@ namespace Bubba.Backend
             return new PlayerProfile
             {
                 displayName = string.IsNullOrEmpty(p.displayName) ? "Fighter" : p.displayName,
+                account = p.account ?? "",
                 fightPoints = p.fightPoints,
                 isPremium = p.isPremium,
                 selectedFighter = p.selectedFighter,

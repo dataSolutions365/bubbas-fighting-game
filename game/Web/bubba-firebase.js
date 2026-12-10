@@ -180,6 +180,12 @@
   var starting = null;
   var game = null; // the Unity instance, once the page has it
   var waiting = [];
+  var fb = null; // { authMod, auth, fsMod, db } once Firebase has loaded
+
+  // Players sign in with a username and password. Behind the scenes Firebase
+  // keeps them as a made-up email address (nobody ever sees or gets mail at
+  // it), so Firebase stores the password safely hashed instead of in the database.
+  var USERNAME_DOMAIN = "@players.bubba.game";
 
   function load(name) {
     // Written this way so Unity's build tools never try to bundle it.
@@ -190,26 +196,143 @@
     return !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && FIREBASE_CONFIG.appId);
   }
 
+  /// The username of the signed-in account, or "" for a guest.
+  function accountName() {
+    var u = fb && fb.auth.currentUser;
+    if (!u || u.isAnonymous || !u.email) return "";
+    return u.email.slice(0, u.email.length - USERNAME_DOMAIN.length);
+  }
+
+  function withAccount(profile) {
+    profile.account = accountName();
+    return profile;
+  }
+
+  function useUser(user, fighter) {
+    store = createStore(fb.fsMod, fb.db, user.uid);
+    return store.ensure(fighter).then(withAccount);
+  }
+
   function connect(fighter) {
     if (!starting) {
       starting = Promise.all([load("firebase-app.js"), load("firebase-auth.js"), load("firebase-firestore.js")])
         .then(function (mods) {
           var app = mods[0].initializeApp(FIREBASE_CONFIG);
-          var auth = mods[1].getAuth(app);
-          var db = mods[2].getFirestore(app);
+          fb = { authMod: mods[1], auth: mods[1].getAuth(app), fsMod: mods[2], db: mods[2].getFirestore(app) };
           return new Promise(function (resolve, reject) {
-            var stop = mods[1].onAuthStateChanged(auth, function (user) {
+            var stop = mods[1].onAuthStateChanged(fb.auth, function (user) {
               if (user) { stop(); resolve(user); }
             }, reject);
-            if (!auth.currentUser) mods[1].signInAnonymously(auth).catch(reject);
-          }).then(function (user) {
-            store = createStore(mods[2], db, user.uid);
-            return store;
+            // Stay signed in on this device until the player signs out.
+            mods[1].setPersistence(fb.auth, mods[1].browserLocalPersistence).catch(function () {}).then(function () {
+              if (!fb.auth.currentUser) mods[1].signInAnonymously(fb.auth).catch(reject);
+            });
           });
         });
       starting.catch(function () { starting = null; });
     }
-    return starting.then(function (s) { return s.ensure(fighter); });
+    return starting.then(function (user) { return useUser(fb.auth.currentUser || user, fighter); });
+  }
+
+  function signOut() {
+    var A = fb.authMod;
+    return A.signOut(fb.auth)
+      .then(function () { return A.signInAnonymously(fb.auth); })
+      .then(function (cred) { return useUser(cred.user); });
+  }
+
+  // ---------- The sign-in box (plain HTML, so phones get their own keyboard) ----------
+
+  function authError(err) {
+    var code = String(err && err.code);
+    if (code.indexOf("email-already-in-use") >= 0 || code.indexOf("credential-already-in-use") >= 0) return "That username is taken. Try another.";
+    if (code.indexOf("invalid-credential") >= 0 || code.indexOf("wrong-password") >= 0 || code.indexOf("user-not-found") >= 0 || code.indexOf("invalid-login") >= 0)
+      return "Wrong username or password.";
+    if (code.indexOf("weak-password") >= 0) return "The password needs at least 6 letters or numbers.";
+    if (code.indexOf("too-many-requests") >= 0) return "Too many tries. Wait a minute and try again.";
+    if (code.indexOf("operation-not-allowed") >= 0) return "Turn on Email/Password sign-in in the Firebase console.";
+    if (code.indexOf("network") >= 0) return "Can't reach the server. Check your connection.";
+    return friendly(err);
+  }
+
+  function el(tag, css, text) {
+    var e = document.createElement(tag);
+    if (css) e.style.cssText = css;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  /// Shows the box. Resolves with the profile once signed in, or the current
+  /// profile if the player closes it.
+  function accountBox() {
+    return new Promise(function (resolve) {
+      var A = fb.authMod;
+      var shade = el("div", "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif");
+      var box = el("div", "background:#1c1c22;color:#fff;border:3px solid #f5c518;border-radius:12px;padding:20px;width:300px;max-width:88vw;text-align:center");
+      box.appendChild(el("div", "font-size:22px;font-weight:bold;color:#f5c518;margin-bottom:4px", "SAVE YOUR FIGHTER"));
+      box.appendChild(el("div", "font-size:14px;margin-bottom:12px;color:#ccc", "Pick a username and password to keep your coins and fighters on any device."));
+      var input = "display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:10px;font-size:18px;border-radius:6px;border:1px solid #666;background:#fff;color:#000";
+      var name = el("input", input); name.placeholder = "Username"; name.autocomplete = "username"; name.autocapitalize = "none"; name.spellcheck = false;
+      var pass = el("input", input); pass.type = "password"; pass.placeholder = "Password (6 or more)"; pass.autocomplete = "current-password";
+      var msg = el("div", "min-height:20px;font-size:14px;color:#ff8a80;margin:6px 0");
+      var button = "display:block;width:100%;margin:6px 0;padding:11px;font-size:17px;font-weight:bold;border:none;border-radius:6px;cursor:pointer";
+      var create = el("button", button + ";background:#d63b2a;color:#fff", "CREATE ACCOUNT");
+      var login = el("button", button + ";background:#f5c518;color:#000", "SIGN IN");
+      var close = el("button", button + ";background:#444;color:#fff", "Not now");
+      [name, pass, msg, create, login, close].forEach(function (e) { box.appendChild(e); });
+      shade.appendChild(box);
+      // Keep the game from grabbing the keys while the player types.
+      ["keydown", "keyup", "keypress"].forEach(function (t) {
+        shade.addEventListener(t, function (e) { e.stopPropagation(); });
+      });
+      document.body.appendChild(shade);
+      setTimeout(function () { name.focus(); }, 50);
+
+      var busy = false;
+      function done(result) {
+        document.body.removeChild(shade);
+        resolve(result);
+      }
+      function check() {
+        var u = name.value.trim();
+        if (!/^[A-Za-z0-9_]{3,16}$/.test(u)) { msg.textContent = "Username: 3 to 16 letters, numbers or _"; return null; }
+        if (pass.value.length < 6) { msg.textContent = "The password needs at least 6 letters or numbers."; return null; }
+        return { user: u, email: u.toLowerCase() + USERNAME_DOMAIN, password: pass.value };
+      }
+      function run(work) {
+        if (busy) return;
+        var c = check();
+        if (!c) return;
+        busy = true;
+        msg.style.color = "#ccc";
+        msg.textContent = "One moment...";
+        work(c).then(done, function (err) {
+          busy = false;
+          msg.style.color = "#ff8a80";
+          msg.textContent = authError(err);
+        });
+      }
+      create.onclick = function () {
+        run(function (c) {
+          var me = fb.auth.currentUser;
+          var cred = A.EmailAuthProvider.credential(c.email, c.password);
+          // A guest keeps everything they've earned: the account is added to the same player.
+          var made = me && me.isAnonymous ? A.linkWithCredential(me, cred) : A.createUserWithEmailAndPassword(fb.auth, c.email, c.password);
+          return made.then(function (r) {
+            return useUser(r.user).then(function () { return store.settings({ displayName: c.user }); }).then(withAccount);
+          });
+        });
+      };
+      login.onclick = function () {
+        run(function (c) {
+          return A.signInWithEmailAndPassword(fb.auth, c.email, c.password).then(function (r) { return useUser(r.user); });
+        });
+      };
+      pass.addEventListener("keydown", function (e) { if (e.key === "Enter") login.onclick(); });
+      close.onclick = function () {
+        if (!busy) store.profile().then(withAccount).then(done, function () { done(null); });
+      };
+    });
   }
 
   function reply(message) {
@@ -225,16 +348,18 @@
     if (!configured()) work = Promise.reject(new Error("not-configured"));
     else if (req.action === "init") work = connect(a.fighter);
     else if (!store) work = Promise.reject(new Error("Not signed in yet."));
-    else if (req.action === "profile") work = store.profile();
+    else if (req.action === "profile") work = store.profile().then(withAccount);
     else if (req.action === "settings") {
       // The game names the fields it means; the rest of args are blank defaults.
       var picked = {};
       (a.fields || []).forEach(function (k) { picked[k] = a[k]; });
-      work = store.settings(picked);
+      work = store.settings(picked).then(withAccount);
     }
-    else if (req.action === "buy") work = store.buy(a.itemId, a.price);
+    else if (req.action === "buy") work = store.buy(a.itemId, a.price).then(withAccount);
     else if (req.action === "start") work = store.start(a.matchId);
     else if (req.action === "finish") work = store.finish(a.result);
+    else if (req.action === "account") work = accountBox();
+    else if (req.action === "signout") work = signOut();
     else work = Promise.reject(new Error("Unknown request " + req.action));
     work.then(function (data) {
       reply(JSON.stringify({ id: req.id, ok: true, data: JSON.stringify(data) }));

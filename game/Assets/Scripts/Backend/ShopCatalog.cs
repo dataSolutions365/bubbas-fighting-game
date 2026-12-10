@@ -38,7 +38,17 @@ namespace Bubba.Backend
             Weapon("tail-spikes", "Tail Spikes", 150, "dino", "tail", 1.25f, "Tail smacks and sweeps hit 25% harder."),
             Weapon("tempered-blade", "Tempered Blade", 150, "warrior", "blade", 1.2f, "A sharper sword. Sword cuts hit 20% harder."),
             Weapon("steel-boots", "Steel Boots", 100, "warrior", "feet", 1.2f, "Kicks hit 20% harder."),
+
+            // ----- Fighters to unlock. The gorilla and hedgehog are free. -----
+            Fighter("dino", "Dino", 400),
+            Fighter("warrior", "Hooded Warrior", 400),
         };
+
+        /// The shop item that unlocks a fighter.
+        public static string FighterItem(string fighterId) => "fighter-" + fighterId;
+
+        private static CatalogAbility Fighter(string fighterId, string name, long cost) =>
+            new CatalogAbility { id = FighterItem(fighterId), name = name, cost = cost, tier = 1, fighterId = fighterId, kind = "fighter", description = $"Unlock {name} to fight as them." };
 
         private static CatalogAbility Weapon(string id, string name, long cost, string fighter, string gear, float boost, string description) =>
             new CatalogAbility { id = id, name = name, cost = cost, tier = 1, fighterId = fighter, kind = "weapon", gear = gear, boost = boost, description = description };

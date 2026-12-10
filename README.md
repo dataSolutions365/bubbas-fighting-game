@@ -38,6 +38,19 @@ Prices are listed twice: in the rules (`price()`) and in
 fails if they differ. Each fighter can carry one shop weapon, which makes one
 kind of strike hit harder (for example the Iron Hammer: hammer swings +25%).
 
+**Fighters:** the gorilla and hedgehog are free; the Dino and Hooded Warrior
+are unlocked in the select screen for 400 points each.
+
+**Accounts:** players start as a guest. **SAVE / SIGN IN** on the select screen
+lets them make a username and password, which keeps everything they've earned
+and lets them sign in on another device. Behind the scenes Firebase stores the
+account as `username@players.bubba.game` (no email is ever sent), so the password
+is kept hashed by Firebase Authentication, never in the database. Usernames are
+3 to 16 letters, numbers or `_`; passwords need 6 or more characters.
+
+**Ladder:** pick **LADDER** on the select screen to fight every other fighter in
+a row, with the boss last. Win to move up; lose and you can try again.
+
 The web build talks to Firebase through `game/Web/bubba-firebase.js` (the
 Firebase Unity SDK doesn't run in browsers). In the editor, or on the web before
 Firebase is set up, points are saved on the device instead.
@@ -228,7 +241,7 @@ To tune a fighter, create **Assets > Create > Bubba > Fighter Stats** and assign
 ## 2. Connect Firebase
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project (the free Spark plan is enough). Then:
-   - Turn on **Authentication > Sign-in method > Anonymous**.
+   - Turn on **Authentication > Sign-in method > Anonymous** and **Email/Password** (used for username accounts).
    - Create a **Firestore database** (production mode).
    - Under **Project settings > General > Your apps**, add a **Web app** and copy its `firebaseConfig` values into `FIREBASE_CONFIG` at the top of `game/Web/bubba-firebase.js`. They aren't secret.
 2. Publish the rules: open **Firestore Database > Rules**, paste in all of `firebase/firestore.rules`, and click **Publish**. (Or, with the Firebase CLI: copy `firebase/.firebaserc.example` to `.firebaserc`, put in your project ID, and run `firebase deploy --only firestore:rules` in `firebase/`.)

@@ -80,6 +80,26 @@ namespace Bubba.Backend
             return on ? $"{weapon.name} equipped." : $"{weapon.name} put away.";
         });
 
+        /// Sign in or create an account (username and password).
+        public Task OpenAccount() => Run(async () =>
+        {
+            Profile = await Backend.OpenAccountAsync();
+            return string.IsNullOrEmpty(Profile.account) ? "Playing as a guest." : $"Signed in as {Profile.account}.";
+        });
+
+        public Task SignOut() => Run(async () =>
+        {
+            Profile = await Backend.SignOutAsync();
+            return "Signed out. Playing as a guest.";
+        });
+
+        /// True when this fighter is free or the player has bought it.
+        public bool Unlocked(string fighterId)
+        {
+            var item = ShopCatalog.All().FirstOrDefault(a => a.id == ShopCatalog.FighterItem(fighterId));
+            return item == null || (Profile != null && Profile.ownedAbilities.Contains(item.id));
+        }
+
         /// The weapon this fighter carries into a match, or null.
         public CatalogAbility WeaponFor(string fighterId) =>
             Profile?.equippedWeapons.Select(FindAbility).FirstOrDefault(a => a != null && a.IsWeapon && a.fighterId == fighterId);

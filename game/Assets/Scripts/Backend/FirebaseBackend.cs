@@ -148,6 +148,10 @@ namespace Bubba.Backend
             throw new BackendException("Weapons are saved by the web version for now.");
         }
 
+        public bool SupportsAccounts => false;
+        public Task<PlayerProfile> OpenAccountAsync() => throw new BackendException("Accounts work in the web version.");
+        public Task<PlayerProfile> SignOutAsync() => throw new BackendException("Accounts work in the web version.");
+
         // ---------- helpers ----------
 
         private async Task<Dictionary<string, object>> Call(string name, Dictionary<string, object> data)
