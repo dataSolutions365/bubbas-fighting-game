@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Street Fight">
-    <script src="intro/bubba-intro.js?v=20261211a"></script>
+    <script src="intro/bubba-intro.js?v=20261211b"></script>
     <script src="bubba-firebase.js?v=20261210j"></script>
   </head>
   <body>
@@ -91,12 +91,12 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js?v=20261211a";
+      var loaderUrl = buildUrl + "/Web.loader.js?v=20261211b";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb?v=20261211a",
-        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=20261211a",
-        codeUrl: buildUrl + "/Web.wasm.unityweb?v=20261211a",
+        dataUrl: buildUrl + "/Web.data.unityweb?v=20261211b",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=20261211b",
+        codeUrl: buildUrl + "/Web.wasm.unityweb?v=20261211b",
         cacheControl: function (url) { return "no-cache"; }, // always check for a newer game
         streamingAssetsUrl: "StreamingAssets",
 
@@ -145,7 +145,7 @@
 
         // To lower canvas resolution on mobile devices to gain some
         // performance, uncomment the following line:
-        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 1 : 1.5);
 
 
       } else {
