@@ -1215,7 +1215,7 @@ namespace Bubba.Gorilla
                 }
             }
             GUI.enabled = true;
-            GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), session.Status, label);
+            if (!session.Status.StartsWith("Signed in (")) GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), session.Status, label);
         }
 
         private static void ShopRow(GameSession session, Bubba.Backend.CatalogAbility a, string title, Rect box, int row, float rowH, float width, float s,

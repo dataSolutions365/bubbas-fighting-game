@@ -327,7 +327,8 @@ namespace Bubba.Gorilla
             // Shop and account messages ("Bought Dino.", "Signed in as ...").
             var status = new GUIStyle(label) { fontSize = (int)(13 * s), fontStyle = FontStyle.Normal };
             status.normal.textColor = Color.white;
-            GUI.Label(new Rect(w - 470 * s, y + h, 460 * s, 22 * s), session.Status, status);
+            // "Signed in (Firebase)" is a guest's hidden sign-in: it reads oddly next to "Guest".
+            if (!session.Status.StartsWith("Signed in (")) GUI.Label(new Rect(w - 470 * s, y + h, 460 * s, 22 * s), session.Status, status);
         }
     }
 }

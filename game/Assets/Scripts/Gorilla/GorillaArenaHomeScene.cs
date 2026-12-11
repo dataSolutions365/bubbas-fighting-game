@@ -16,7 +16,7 @@ namespace Bubba.Gorilla
         // lit windows are behind them and nothing is between them and the camera.
         private const float LineupZ = 1.5f;
         private const float LineupCenterX = -0.5f;
-        private const float LineupWidth = 7f;
+        private const float LineupWidth = 6.3f;
 
         /// Where each fighter stands (x, and z from the group's line): the big dino at the back,
         /// the boss and the speedster in front, the warrior on the end.
@@ -27,18 +27,17 @@ namespace Bubba.Gorilla
                 case "dino": return new Vector2(0.45f, 1.0f);
                 case "gorilla": return new Vector2(-1.35f, 0.3f);
                 case "hedgehog": return new Vector2(1.95f, 0f);
-                case "warrior": return new Vector2(-3f, 0.1f);
+                case "warrior": return new Vector2(-2.9f, -0.2f);
                 default: return new Vector2(-3f + i * 1.6f, 0.4f);
             }
         }
 
-        /// A poster pose for each fighter: which move, and how far into it to hold. The
-        /// warrior keeps his sword guard, which loops.
+        /// A poster pose for each fighter: which move, and how far into it to hold. The others
+        /// keep their fight stance, which loops (the boss's fists-up stance faces the camera best).
         private static (string clip, float hold) LineupPose(string fighterId)
         {
             switch (fighterId)
             {
-                case "gorilla": return ("RoarMutant", 0.45f);
                 case "dino": return ("RoarMutant", 0.45f);
                 case "hedgehog": return ("Flex", 0.55f);
                 default: return ("", -1f);
@@ -101,8 +100,8 @@ namespace Bubba.Gorilla
             float away = Mathf.Max(4.6f, LineupWidth / (free * 2f * tan * aspect));
             float wide = 2f * away * tan * aspect;
             float x = LineupCenterX + (0.5f - free / 2f) * wide + Mathf.Sin(Time.time * 0.3f) * 0.1f; // a slow drift so it feels alive
-            // The floor under the front fighters sits 9% up from the bottom of the screen.
-            float front = away - 0.4f, y = 0.82f * front * tan;
+            // The floor under the front fighters sits 6% up from the bottom of the screen.
+            float front = away - 0.4f, y = 0.88f * front * tan;
             cam.transform.position = new Vector3(x, y, LineupZ - away);
             cam.transform.rotation = Quaternion.identity; // looking down the +Z axis, at the group's faces
         }
