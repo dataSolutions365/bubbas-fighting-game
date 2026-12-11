@@ -45,6 +45,8 @@ namespace Bubba.Gorilla
         {
             onHome = true;
             shopOpen = false;
+            trophyCaseOpen = false;
+            trophyNew = null;
         }
 
         /// Keys for the home screen and the shop. Returns true when the select screen's keys should wait.
@@ -55,6 +57,7 @@ namespace Bubba.Gorilla
                 if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) OpenSelect(false);
                 else if (Key(KeyCode.L, true)) OpenSelect(true);
                 else if (Key(KeyCode.T, true)) OpenSelect(false, true);
+                else if (Key(KeyCode.Y, true)) OpenTrophyCase();
                 return true;
             }
             if (Key(KeyCode.Escape, true))
@@ -62,7 +65,7 @@ namespace Bubba.Gorilla
                 GoHome();
                 return true;
             }
-            return shopOpen;
+            return shopOpen || trophyCaseOpen;
         }
 
         private void HomeScreen(float uiScale)
@@ -132,20 +135,26 @@ namespace Bubba.Gorilla
             if (BigButton(new Rect(px, y, iw, 84 * s), "TAG TEAM", "Pick two fighters, tag in and out, climb the tag ladder", new Color(0.12f, 0.36f, 0.7f), new Color(0.3f, 0.6f, 1f), Color.white, 32, 16, 2f, s))
                 OpenSelect(false, true);
             y += 84 * s + gap;
-            float half = (iw - gap) / 2f;
+            float third = (iw - 2 * gap) / 3f;
             var grey = new Color(0.23f, 0.23f, 0.27f);
             var edge = new Color(0.33f, 0.33f, 0.37f);
-            if (BigButton(new Rect(px, y, half, 84 * s), "LADDER", "Beat everyone", grey, edge, Color.white, 28, 16, 2f, s))
+            if (BigButton(new Rect(px, y, third, 84 * s), "LADDER", "Win trophies", grey, edge, Color.white, 28, 16, 2f, s))
                 OpenSelect(true);
-            if (BigButton(new Rect(px + half + gap, y, half, 84 * s), "SHOP", "Specials & weapons", grey, edge, Color.white, 28, 16, 2f, s))
+            if (BigButton(new Rect(px + third + gap, y, third, 84 * s), "SHOP", "Specials, weapons", grey, edge, Color.white, 28, 16, 2f, s))
                 OpenShop();
+            // The Trophy Case: gold edge, a little trophy, and how many are won.
+            var tr = new Rect(px + 2 * (third + gap), y, third, 84 * s);
+            int won = ready ? session.Profile.trophies.Count : 0;
+            if (BigButton(tr, "TROPHIES", won == 0 ? "None yet" : $"{won} won", new Color(0.2f, 0.16f, 0.06f), Gold, Gold, 28, 16, 2f, s))
+                OpenTrophyCase();
+            DrawTrophy(new Rect(tr.xMax - 30 * s, tr.y + 6 * s, 24 * s, 30 * s), won > 0);
             y += 84 * s + 8 * s;
 
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), alignment = TextAnchor.MiddleCenter, wordWrap = false };
             note.normal.textColor = new Color(0.75f, 0.75f, 0.75f);
             // "Signed in (Firebase)" is the guest's hidden sign-in, which reads oddly next to "Playing as Guest".
             string status = ready && !session.Status.StartsWith("Signed in (") ? session.Status : "";
-            if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "     ") + "Enter: Quick Fight   T: Tag Team   L: Ladder";
+            if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "     ") + "Enter: Quick Fight   T: Tag Team   L: Ladder   Y: Trophies";
             GUI.Label(new Rect(px, y, iw, 26 * s), status, note);
         }
 

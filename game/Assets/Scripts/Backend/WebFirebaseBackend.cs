@@ -113,6 +113,12 @@ namespace Bubba.Backend
             return profile;
         }
 
+        public async Task<PlayerProfile> AwardTrophyAsync(string trophyId)
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("trophy", new WebFirebaseBridge.Args { itemId = trophyId }, 30f));
+            return profile;
+        }
+
         [Serializable]
         private class Profile
         {
@@ -124,6 +130,7 @@ namespace Bubba.Backend
             public string[] equippedAbilities;
             public string[] equippedWeapons;
             public string[] owned;
+            public string[] trophies;
         }
 
         [Serializable]
@@ -147,6 +154,7 @@ namespace Bubba.Backend
                 equippedAbilities = (p.equippedAbilities ?? new string[0]).ToList(),
                 equippedWeapons = (p.equippedWeapons ?? new string[0]).ToList(),
                 ownedAbilities = new HashSet<string>(p.owned ?? new string[0]),
+                trophies = (p.trophies ?? new string[0]).ToList(),
             };
         }
     }

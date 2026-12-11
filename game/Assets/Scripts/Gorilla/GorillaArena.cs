@@ -415,10 +415,18 @@ namespace Bubba.Gorilla
         private async void ReportMatch(MatchResult result)
         {
             matchReported = true;
+            // The last fight of a ladder: the trophy is won now, and saved after the points.
+            bool trophy = LadderFinished && !cpuVsCpu;
             var session = GameSession.Instance;
+            if (trophy && (session == null || string.IsNullOrEmpty(matchId)))
+            {
+                AwardTrophy();
+                return;
+            }
             if (session == null || string.IsNullOrEmpty(matchId)) return;
             await session.EndMatch(matchId, result);
             Popup(session.Status);
+            if (trophy) AwardTrophy();
         }
 
         private float popupLockUntil;
@@ -851,7 +859,12 @@ namespace Bubba.Gorilla
             if (ShowingTower)
             {
                 // The ladder tower between fights: Enter, Space or the FIGHT button go on early.
-                if (Time.time - towerStart > TowerSeconds || Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) FinishTower();
+                // The champion screen stays up until the player is done looking at the trophy.
+                if (ChampionTower)
+                {
+                    if (Time.time - towerStart > TrophyPopAt + 0.6f && Key(KeyCode.Return, true)) FinishTower();
+                }
+                else if (Time.time - towerStart > TowerSeconds || Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) FinishTower();
                 OrbitIdleCamera();
                 return;
             }
@@ -1151,6 +1164,7 @@ namespace Bubba.Gorilla
             {
                 if (onHome) HomeScreen(s);
                 else if (shopOpen) HomeShop(s);
+                else if (trophyCaseOpen) TrophyCase(s);
                 else SelectScreen(s);
                 return;
             }
