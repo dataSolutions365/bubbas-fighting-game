@@ -172,6 +172,39 @@ namespace Bubba.Intro
             return c;
         }
 
+        /// The game's name, stacked like on the home screen: CHAMPIONS / ~ OF THE ~ / REALM in bold gold
+        /// with a thick black outline (eight black copies around each line). Slams in like a title.
+        public Card GameTitle(float y, float height, float now)
+        {
+            var c = NewCard("Game title", now);
+            var gold = new Color(1f, 0.8f, 0.36f); // #FFCC5C, the home screen's gold
+            var lines = new[] { ("CHAMPIONS", height, y + height * 0.9f), ("~ OF THE ~", height * 0.42f, y), ("REALM", height, y - height * 0.9f) };
+            foreach (var (text, h, ly) in lines)
+            {
+                float o = h * 0.075f;
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i * Mathf.PI / 4f;
+                    Add(c, Text("Outline", text, Color.black, Mathf.Cos(a) * o, ly + Mathf.Sin(a) * o, h, TextAnchor.MiddleCenter, 61, c.root, FontStyle.Bold));
+                }
+                Add(c, Text("Text", text, gold, 0f, ly, h, TextAnchor.MiddleCenter, 62, c.root, FontStyle.Bold));
+            }
+            c.animate = (card, t, left) =>
+            {
+                float k = Mathf.Clamp01(t / 0.16f);
+                float s = Mathf.Lerp(1.9f, 1f, 1f - Mathf.Pow(1f - k, 3f));
+                if (t > 0.16f) s = 1f + 0.035f * Mathf.Exp(-(t - 0.16f) * 9f) * Mathf.Sin((t - 0.16f) * 40f) + (t - 0.16f) * 0.02f;
+                float a = Mathf.Clamp01(t / 0.08f) * Mathf.Clamp01(left / 0.3f);
+                card.root.localScale = Vector3.one * s;
+                for (int i = 0; i < card.fades.Count; i++)
+                {
+                    var col = card.colors[i]; col.a *= a;
+                    SetColor(card.fades[i], col);
+                }
+            };
+            return c;
+        }
+
         public void Hide(Card c, float now, float after = 0.3f) { if (c != null) c.hideAt = Mathf.Min(c.hideAt, now + after); }
 
         public void ClearCards()
@@ -232,7 +265,7 @@ namespace Bubba.Intro
             return r;
         }
 
-        private Renderer Text(string name, string text, Color c, float x, float y, float height, TextAnchor anchor, int order, Transform parent)
+        private Renderer Text(string name, string text, Color c, float x, float y, float height, TextAnchor anchor, int order, Transform parent, FontStyle fontStyle = FontStyle.BoldAndItalic)
         {
             var go = new GameObject(name) { layer = Layer };
             go.transform.SetParent(parent != null ? parent : root, false);
@@ -240,7 +273,7 @@ namespace Bubba.Intro
             var tm = go.AddComponent<TextMesh>();
             tm.font = font;
             tm.fontSize = 160;
-            tm.fontStyle = FontStyle.BoldAndItalic;
+            tm.fontStyle = fontStyle;
             tm.anchor = anchor;
             tm.alignment = TextAlignment.Left;
             tm.text = text;
