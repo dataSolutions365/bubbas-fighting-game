@@ -540,6 +540,13 @@ namespace Bubba.Gorilla
             var v = dir.normalized * metresPerSecond;
             if (v.sqrMagnitude > knockVel.sqrMagnitude) knockVel = v;
         }
+        /// Tag team: a partner resting outside the ring gets some health back, never past upTo.
+        public void Heal(float amount, float upTo)
+        {
+            upTo = Mathf.Min(upTo, moves.maxHealth);
+            if (IsKO || Health >= upTo) return;
+            Health = Mathf.Min(upTo, Health + amount);
+        }
         /// Testing shortcut: fill the meter right away.
         public void FillSpecial() => Special = moves.specialMax;
         public void PickUpWeapon() { if (weapon != null) SetHammer(true, true); }
