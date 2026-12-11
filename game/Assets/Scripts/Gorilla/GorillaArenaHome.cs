@@ -87,7 +87,7 @@ namespace Bubba.Gorilla
             who.normal.textColor = new Color(0.8f, 0.8f, 0.8f);
             string name = !ready ? "Connecting..." : guest ? "Playing as Guest" : session.Profile.account;
             string points = ready ? $"   ·   <color=#ffd84a>{session.Profile.fightPoints} pts</color>" : "";
-            GUI.Label(new Rect(px, y, iw, 30 * s), name + points, who);
+            GUI.Label(new Rect(px, y - 4 * s, iw, 38 * s), name + points, who);
             y += 30 * s + gap;
 
             GUI.enabled = !(session?.Busy ?? false);
@@ -132,7 +132,8 @@ namespace Bubba.Gorilla
 
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), alignment = TextAnchor.MiddleCenter, wordWrap = false };
             note.normal.textColor = new Color(0.75f, 0.75f, 0.75f);
-            string status = ready ? session.Status : "";
+            // "Signed in (Firebase)" is the guest's hidden sign-in, which reads oddly next to "Playing as Guest".
+            string status = ready && !session.Status.StartsWith("Signed in (") ? session.Status : "";
             if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "     ") + "Enter: Quick Fight   L: Ladder";
             GUI.Label(new Rect(px, y, iw, 26 * s), status, note);
         }
@@ -204,7 +205,7 @@ namespace Bubba.Gorilla
         {
             var style = new GUIStyle(GUI.skin.button) { fontSize = (int)(16 * s), fontStyle = FontStyle.Bold };
             GUI.backgroundColor = new Color(0.35f, 0.35f, 0.4f);
-            if (GUI.Button(new Rect(10 * s, 10 * s, 120 * s, 34 * s), touch.Active ? "< HOME" : "< HOME  (Esc)", style)) GoHome();
+            if (GUI.Button(new Rect(10 * s, 10 * s, (touch.Active ? 110 : 150) * s, 34 * s), touch.Active ? "HOME" : "HOME  (Esc)", style)) GoHome();
             GUI.backgroundColor = Color.white;
         }
 

@@ -15,8 +15,8 @@ namespace Bubba.Gorilla
         // The group stands a little back from the middle of the street, so the dumpsters and
         // lit windows are behind them and nothing is between them and the camera.
         private const float LineupZ = 1.5f;
-        private const float LineupCenterX = -0.55f;
-        private const float LineupWidth = 5.2f;
+        private const float LineupCenterX = -0.5f;
+        private const float LineupWidth = 7f;
 
         /// Where each fighter stands (x, and z from the group's line): the big dino at the back,
         /// the boss and the speedster in front, the warrior on the end.
@@ -24,10 +24,10 @@ namespace Bubba.Gorilla
         {
             switch (fighterId)
             {
-                case "dino": return new Vector2(0.3f, 1.1f);
-                case "gorilla": return new Vector2(-1.1f, 0f);
-                case "hedgehog": return new Vector2(1.3f, -0.3f);
-                case "warrior": return new Vector2(-2.4f, 0.5f);
+                case "dino": return new Vector2(0.45f, 1.0f);
+                case "gorilla": return new Vector2(-1.35f, 0.3f);
+                case "hedgehog": return new Vector2(1.95f, 0f);
+                case "warrior": return new Vector2(-3f, 0.1f);
                 default: return new Vector2(-3f + i * 1.6f, 0.4f);
             }
         }
@@ -38,7 +38,7 @@ namespace Bubba.Gorilla
         {
             switch (fighterId)
             {
-                case "gorilla": return ("Flex", 0.55f);
+                case "gorilla": return ("RoarMutant", 0.45f);
                 case "dino": return ("RoarMutant", 0.45f);
                 case "hedgehog": return ("Flex", 0.55f);
                 default: return ("", -1f);
@@ -64,8 +64,8 @@ namespace Bubba.Gorilla
                 float at = hold < 0f ? Time.time % pose.length : pose.length * Mathf.Clamp01(hold + 0.025f * Mathf.Sin(Time.time * 1.7f + i * 1.3f));
                 pose.SampleAnimation(model, at);
             }
-            // Nothing parked in front of anyone's legs.
-            if (stage != null) foreach (var prop in stage.props) if (prop != null) prop.Show(false);
+            // Nothing parked or lying in front of anyone's legs.
+            ShowStreetClutter(false);
             HomeCamera();
         }
 
@@ -73,7 +73,7 @@ namespace Bubba.Gorilla
         private void LeaveHomeScene()
         {
             if (lineup != null) lineup.SetActive(false);
-            if (stage != null) foreach (var prop in stage.props) if (prop != null) prop.Show(true);
+            ShowStreetClutter(true);
             if (arenaBeforeHome != null)
             {
                 arenaPick = arenaBeforeHome.Value;
@@ -82,19 +82,27 @@ namespace Bubba.Gorilla
             }
         }
 
+        /// The dumpsters, cars, barrels and other things to throw, hidden behind the group shot.
+        private void ShowStreetClutter(bool on)
+        {
+            if (stage == null) return;
+            foreach (var prop in stage.props) if (prop != null) prop.Show(on);
+            foreach (var item in stage.items) if (item != null && item.gameObject.activeSelf != on) item.gameObject.SetActive(on);
+        }
+
         /// Frames the whole group in the part of the screen the menu leaves free (it may reach a
         /// little under the menu's fade), with the feet just above the bottom edge.
         private void HomeCamera()
         {
             if (cam == null) return;
             float w = Screen.width, h = Screen.height, s = h / 720f;
-            float free = Mathf.Clamp((w - HomePanelWidth(w, s) + 160 * s) / w, 0.3f, 1f);
+            float free = Mathf.Clamp((w - HomePanelWidth(w, s) + 40 * s) / w, 0.3f, 1f);
             float tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), aspect = Mathf.Max(0.3f, cam.aspect);
             float away = Mathf.Max(4.6f, LineupWidth / (free * 2f * tan * aspect));
             float wide = 2f * away * tan * aspect;
             float x = LineupCenterX + (0.5f - free / 2f) * wide + Mathf.Sin(Time.time * 0.3f) * 0.1f; // a slow drift so it feels alive
-            // The floor under the front fighter sits 7% up from the bottom of the screen.
-            float front = away - 0.6f, y = 0.86f * front * tan;
+            // The floor under the front fighters sits 9% up from the bottom of the screen.
+            float front = away - 0.4f, y = 0.82f * front * tan;
             cam.transform.position = new Vector3(x, y, LineupZ - away);
             cam.transform.rotation = Quaternion.identity; // looking down the +Z axis, at the group's faces
         }
