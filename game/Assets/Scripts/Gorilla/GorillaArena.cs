@@ -837,7 +837,7 @@ namespace Bubba.Gorilla
                 if (portraits == null) MakePortraits();
                 if (HomeKeys())
                 {
-                    if (onHome) HomeScene(); else OrbitIdleCamera();
+                    OrbitIdleCamera(); // the home and title screens cover it with Champions of the Realm art
                     return;
                 }
                 // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
