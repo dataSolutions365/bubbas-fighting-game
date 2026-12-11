@@ -38,6 +38,9 @@ public static class WebBuild
             FixPage(dir + "/index.html");
             // Saved coins, specials and weapons (Firebase). See game/Web/bubba-firebase.js.
             File.Copy("Web/bubba-firebase.js", dir + "/bubba-firebase.js", true);
+            // The intro video that plays over the page while the game loads. See game/Web/intro/bubba-intro.js.
+            Directory.CreateDirectory(dir + "/intro");
+            foreach (var f in Directory.GetFiles("Web/intro")) File.Copy(f, dir + "/intro/" + Path.GetFileName(f), true);
             if (File.Exists(zip)) File.Delete(zip);
             ZipFile.CreateFromDirectory(dir, zip);
             Debug.Log("Web game ready: " + Path.GetFullPath(zip));
@@ -64,7 +67,7 @@ public static class WebBuild
         const string full = "let fullscreenContainer = document.querySelector(\"#unity-fullscreen-container\");";
         html = Swap(html, full, full + File.ReadAllText("Assets/Editor/WebTurn.txt"));
         // Opened from an iPhone home screen icon, the page has no browser bars.
-        html = Swap(html, "</head>", "  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"Bubba's Fight\">\n    <script src=\"bubba-firebase.js?v=1\"></script>\n  </head>");
+        html = Swap(html, "</head>", "  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"Bubba's Fight\">\n    <script src=\"intro/bubba-intro.js?v=1\"></script>\n    <script src=\"bubba-firebase.js?v=1\"></script>\n  </head>");
         File.WriteAllText(page, html);
     }
 
