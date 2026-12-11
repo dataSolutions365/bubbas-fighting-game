@@ -172,16 +172,19 @@ namespace Bubba.Gorilla
             }
 
             // Arena: pick where you fight. The one you pick shows behind this screen.
-            float ay = Mathf.Max(h * 0.64f, infoBottom + 38 * s), aw = Mathf.Min(190 * s, w * 0.18f);
+            float ay = Mathf.Max(h * 0.6f, infoBottom + 38 * s), aw = Mathf.Min(170 * s, w * 0.18f);
+            int perRow = 5, rows = (GorillaStage.Names.Length + perRow - 1) / perRow; // nine arenas: two rows
             GUI.Label(new Rect(0, ay - 30 * s, w, 28 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
             for (int i = 0; i < GorillaStage.Names.Length; i++)
             {
                 bool picked = (int)arenaPick == i;
                 GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
-                if (GUI.Button(new Rect(w / 2f + (i - GorillaStage.Names.Length / 2f) * (aw + 6 * s), ay, aw, 40 * s), GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(16 * s) }) && !picked)
+                int row = i / perRow, inRow = Mathf.Min(perRow, GorillaStage.Names.Length - row * perRow);
+                if (GUI.Button(new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s), GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(15 * s) }) && !picked)
                     PickArena(i - (int)arenaPick);
             }
             GUI.backgroundColor = Color.white;
+            ay += (rows - 1) * 44 * s;
             GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], new GUIStyle(label) { fontSize = (int)(16 * s) });
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
