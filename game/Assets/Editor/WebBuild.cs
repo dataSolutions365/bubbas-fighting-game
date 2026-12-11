@@ -36,6 +36,8 @@ public static class WebBuild
                 return;
             }
             FixPage(dir + "/index.html");
+            // Saved coins, specials and weapons (Firebase). See game/Web/bubba-firebase.js.
+            File.Copy("Web/bubba-firebase.js", dir + "/bubba-firebase.js", true);
             if (File.Exists(zip)) File.Delete(zip);
             ZipFile.CreateFromDirectory(dir, zip);
             Debug.Log("Web game ready: " + Path.GetFullPath(zip));
@@ -56,11 +58,13 @@ public static class WebBuild
         html = Swap(html, "// config.devicePixelRatio = 1;", "config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);");
         html = Swap(html, "fullscreenContainer.style.width = \"1280px\";", "fullscreenContainer.style.width = \"100vw\"; document.body.style.overflow = \"hidden\";");
         html = Swap(html, "fullscreenContainer.style.height = \"720px\";", "fullscreenContainer.style.height = \"100vh\"; document.querySelector(\"#unity-footer\").style.display = \"none\";");
+        // Hand the save code (loaded in <head> below) the game once it's running.
+        html = Swap(html, "}).then((unityInstance) => {", "}).then((unityInstance) => {\n                if (window.BubbaFirebase) window.BubbaFirebase.attach(unityInstance);");
         html = Swap(html, "let canvas = document.querySelector(\"#unity-canvas\");", "let canvas = document.querySelector(\"#unity-canvas\"); canvas.style.outline = \"none\";");
         const string full = "let fullscreenContainer = document.querySelector(\"#unity-fullscreen-container\");";
         html = Swap(html, full, full + File.ReadAllText("Assets/Editor/WebTurn.txt"));
         // Opened from an iPhone home screen icon, the page has no browser bars.
-        html = Swap(html, "</head>", "  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"Bubba's Fight\">\n  </head>");
+        html = Swap(html, "</head>", "  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"Bubba's Fight\">\n    <script src=\"bubba-firebase.js?v=1\"></script>\n  </head>");
         File.WriteAllText(page, html);
     }
 

@@ -30,6 +30,8 @@ namespace Bubba.Backend
             DontDestroyOnLoad(gameObject);
 #if FIREBASE_ENABLED
             Backend = new FirebaseBackend();
+#elif UNITY_WEBGL && !UNITY_EDITOR
+            Backend = new WebFirebaseBackend();
 #else
             Backend = new OfflineBackend();
 #endif
@@ -39,9 +41,20 @@ namespace Bubba.Backend
         {
             await Run(async () =>
             {
-                await Backend.SignInAsync();
+                try
+                {
+                    await Backend.SignInAsync();
+                }
+                catch (BackendException e) when (Backend is WebFirebaseBackend)
+                {
+                    // Firebase isn't set up yet, or can't be reached: save on this device instead.
+                    if (e.Message != WebFirebaseBackend.NotConfigured) Debug.LogWarning("Online save unavailable: " + e.Message);
+                    Backend = new OfflineBackend();
+                    await Backend.SignInAsync();
+                }
                 Catalog = await Backend.LoadAbilityCatalogAsync();
                 Profile = await Backend.LoadProfileAsync();
+                await UnlockAllForOwner();
                 Ready = true;
                 return $"Signed in ({Backend.Name}).";
             });
@@ -55,6 +68,54 @@ namespace Bubba.Backend
             Profile.ownedAbilities.Add(abilityId);
             return $"Bought {FindAbility(abilityId)?.name ?? abilityId}.";
         });
+
+        /// Equips this weapon on its fighter, or takes it off. One weapon per fighter.
+        public Task ToggleWeapon(string weaponId) => Run(async () =>
+        {
+            var weapon = FindAbility(weaponId);
+            if (weapon == null) return "That weapon does not exist.";
+            var next = Profile.equippedWeapons.Where(id => FindAbility(id)?.fighterId != weapon.fighterId).ToList();
+            bool on = !Profile.equippedWeapons.Contains(weaponId);
+            if (on) next.Add(weaponId);
+            await Backend.EquipWeaponsAsync(next);
+            Profile.equippedWeapons = next;
+            return on ? $"{weapon.name} equipped." : $"{weapon.name} put away.";
+        });
+
+        /// Sign in or create an account (username and password).
+        public Task OpenAccount() => Run(async () =>
+        {
+            Profile = await Backend.OpenAccountAsync();
+            await UnlockAllForOwner();
+            return string.IsNullOrEmpty(Profile.account) ? "Playing as a guest." : $"Signed in as {Profile.account}.";
+        });
+
+        /// Preston's account ("megaton") gets every fighter, special and weapon.
+        public const string OwnerAccount = "megaton";
+
+        private async Task UnlockAllForOwner()
+        {
+            if (Profile == null || Profile.account != OwnerAccount) return;
+            var missing = Catalog.Select(a => a.id).Where(id => !Profile.ownedAbilities.Contains(id)).ToList();
+            if (missing.Count > 0) Profile = await Backend.GrantAllAsync(missing);
+        }
+
+        public Task SignOut() => Run(async () =>
+        {
+            Profile = await Backend.SignOutAsync();
+            return "Signed out. Playing as a guest.";
+        });
+
+        /// True when this fighter is free or the player has bought it.
+        public bool Unlocked(string fighterId)
+        {
+            var item = ShopCatalog.All().FirstOrDefault(a => a.id == ShopCatalog.FighterItem(fighterId));
+            return item == null || (Profile != null && Profile.ownedAbilities.Contains(item.id));
+        }
+
+        /// The weapon this fighter carries into a match, or null.
+        public CatalogAbility WeaponFor(string fighterId) =>
+            Profile?.equippedWeapons.Select(FindAbility).FirstOrDefault(a => a != null && a.IsWeapon && a.fighterId == fighterId);
 
         public Task ToggleEquip(string abilityId) => Run(async () =>
         {
@@ -106,6 +167,7 @@ namespace Bubba.Backend
                     "daily-cap" => $"+{report.pointsAwarded} points (daily limit reached).",
                     "too-short" => "Match too short to earn points.",
                     "abandoned" => "Match took too long to earn points.",
+                    "not-saved" => "Couldn't save points for that match (check the clock on this device).",
                     _ => $"+{report.pointsAwarded} points!",
                 };
             });

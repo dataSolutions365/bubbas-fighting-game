@@ -47,7 +47,19 @@ namespace Bubba.Gorilla
 
         /// Can't act: held, falling, on a car or flying through the air.
         private bool Helpless => heldBy != null || falling || onCar != null || flung;
-        private bool CanBeGrabbed => !IsKO && !IsDown && !IsAirborne && !Helpless && !InSpecial && !IsGrappling && Time.time >= grabSafeUntil;
+        private bool CanBeGrabbed => !IsKO && !IsDown && !IsAirborne && !Helpless && Seizable && !IsGrappling && Time.time >= grabSafeUntil;
+        /// Nobody can grab or catch you in a special while you are doing one, or for a moment after it ends.
+        private bool Seizable => !InSpecial && !Untouchable && Time.time >= specialSafeUntil;
+        private float specialSafeUntil;
+        private bool wasInSpecial;
+        private const float SpecialCover = 0.6f;
+
+        private void TrackSpecialCover()
+        {
+            bool now = InSpecial;
+            if (wasInSpecial && !now && !IsKO) specialSafeUntil = Time.time + SpecialCover;
+            wasInSpecial = now;
+        }
 
         // The real motion-captured path of both people in the throw, every 3 frames:
         // metres to the right, height of the hips, metres forward (for someone 1.8 m tall).
@@ -65,6 +77,13 @@ namespace Bubba.Gorilla
 
         private void StartGrab()
         {
+            // The dino has no arms to grab with: his grab is the Jaw Clamp (bite, hold on, spin, fling).
+            if (!anim.Has(GrabMove.clip))
+            {
+                var bite = moves.power;
+                if (bite != null && IsClampMove(bite) && Time.time >= ReadyAt(bite)) Begin(bite);
+                return;
+            }
             Begin(GrabMove);
             if (Current != GrabMove) return; // this model has no grapple moves
             if (HammerDrawn) SetHammer(true, false);
@@ -78,7 +97,8 @@ namespace Bubba.Gorilla
         {
             grab = Grab.None;
             flung = false;
-            grabSafeUntil = 0f;
+            grabSafeUntil = specialSafeUntil = 0f;
+            wasInSpecial = false;
             anim.blendTime = anim.DefaultBlend;
         }
 
@@ -171,7 +191,7 @@ namespace Bubba.Gorilla
         {
             TurnToward(FaceDir);
             if (grabStep == 0 && t < 0.26f) Slide(Forward * Mathf.Min(3.2f * Dt, Mathf.Max(0f, Distance - Gap)));
-            if (t >= 0.16f && t < 0.32f && Distance <= Gap + 0.3f && opponent.CanBeGrabbed && Vector3.Dot(Forward, ToOpponent) > 0.5f)
+            if (t >= 0.12f && t < 0.38f && Distance <= Gap + 0.45f && opponent.CanBeGrabbed && Vector3.Dot(Forward, ToOpponent) > 0.5f)
             {
                 opponent.DropWeapon();
                 opponent.grab = Grab.None;

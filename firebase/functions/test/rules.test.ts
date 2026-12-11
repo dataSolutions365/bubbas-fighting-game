@@ -1,6 +1,8 @@
-// Firestore security rules tests. Needs the Firestore emulator:
+// Firestore security rules tests, using the same save code the web game runs
+// (game/Web/bubba-firebase.js). Needs the Firestore emulator:
 //   npm run test:rules
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import {
   assertFails,
@@ -8,8 +10,12 @@ import {
   initializeTestEnvironment,
   RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import * as fs from "firebase/firestore";
+import { doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+const require = createRequire(import.meta.url);
+const bridge = require(join(__dirname, "..", "..", "..", "game", "Web", "bubba-firebase.js"));
 
 const emulator = process.env.FIRESTORE_EMULATOR_HOST;
 let env: RulesTestEnvironment;
@@ -29,57 +35,182 @@ describe.skipIf(!emulator)("firestore.rules", () => {
 
   afterAll(() => env?.cleanup());
 
-  beforeEach(async () => {
-    await env.clearFirestore();
+  beforeEach(() => env.clearFirestore());
+
+  const db = (uid: string) => env.authenticatedContext(uid).firestore();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const store = (uid: string): any => bridge.createStore(fs, db(uid), uid);
+  const ref = (uid: string, as = uid) => doc(db(as), "players", uid);
+
+  /** Pretends the open match started this many seconds ago. */
+  async function backdateMatch(uid: string, seconds: number) {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      const db = ctx.firestore();
-      await setDoc(doc(db, "players/alice"), {
-        displayName: "Alice",
-        fightPoints: 100,
-        isPremium: false,
-        selectedFighter: "bear",
-      });
-      await setDoc(doc(db, "players/alice/ownedAbilities/roar"), { pricePaid: 0 });
-      await setDoc(doc(db, "abilities/roar"), { cost: 50 });
+      const r = doc(ctx.firestore(), "players", uid);
+      const snap = await getDoc(r);
+      const m = snap.get("match");
+      await updateDoc(r, { match: { ...m, startedAt: Timestamp.fromMillis(Date.now() - seconds * 1000) } });
     });
+  }
+
+  async function setCoins(uid: string, fields: Record<string, unknown>) {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), "players", uid), fields);
+    });
+  }
+
+  it("creates a new player with 100 coins and the starter specials", async () => {
+    const p = await store("alice").ensure("gorilla");
+    expect(p.fightPoints).toBe(100);
+    expect(p.owned).toContain("arena-smash");
+    // A second launch just loads it.
+    expect((await store("alice").ensure("dino")).selectedFighter).toBe("gorilla");
   });
 
-  const alice = () => env.authenticatedContext("alice").firestore();
-  const bob = () => env.authenticatedContext("bob").firestore();
-
-  it("lets a player read their own profile but not someone else's", async () => {
-    await assertSucceeds(getDoc(doc(alice(), "players/alice")));
-    await assertFails(getDoc(doc(bob(), "players/alice")));
+  it("won't let anyone start with extra coins, premium, or items", async () => {
+    const base = {
+      displayName: "Fighter", fightPoints: 100, isPremium: false, selectedFighter: "gorilla",
+      equippedAbilities: [], equippedWeapons: [], dailyDay: "", dailyEarned: 0,
+      owned: bridge.ECONOMY.starterItems, createdAt: fs.serverTimestamp(),
+    };
+    await assertFails(setDoc(ref("alice"), { ...base, fightPoints: 99999 }));
+    await assertFails(setDoc(ref("alice"), { ...base, isPremium: true }));
+    await assertFails(setDoc(ref("alice"), { ...base, owned: [...base.owned, "frenzy"] }));
+    await assertFails(setDoc(ref("bob", "alice"), base));
+    await assertSucceeds(setDoc(ref("alice"), base));
   });
 
-  it("lets a player rename themselves and pick a fighter", async () => {
-    await assertSucceeds(updateDoc(doc(alice(), "players/alice"), { displayName: "Bubba" }));
-    await assertSucceeds(updateDoc(doc(alice(), "players/alice"), { selectedFighter: "gorilla" }));
+  it("only lets players read their own save", async () => {
+    await store("alice").ensure();
+    await assertSucceeds(getDoc(ref("alice")));
+    await assertFails(getDoc(ref("alice", "bob")));
+    await assertFails(updateDoc(ref("alice", "bob"), { displayName: "Hacked" }));
   });
 
-  it("blocks players from giving themselves points or premium", async () => {
-    await assertFails(updateDoc(doc(alice(), "players/alice"), { fightPoints: 999999 }));
-    await assertFails(updateDoc(doc(alice(), "players/alice"), { isPremium: true }));
-    await assertFails(
-      updateDoc(doc(alice(), "players/alice"), { displayName: "x", fightPoints: 5000 }),
-    );
+  it("saves fighter and loadout, but only with items you own", async () => {
+    await store("alice").ensure();
+    await assertSucceeds(store("alice").settings({ selectedFighter: "dino", equippedAbilities: ["quake-slam", "roar"] }));
+    await assertFails(updateDoc(ref("alice"), { equippedAbilities: ["frenzy"] }));
+    await assertFails(updateDoc(ref("alice"), { equippedWeapons: ["iron-hammer"] }));
+    await assertFails(updateDoc(ref("alice"), { equippedAbilities: ["roar", "pounce", "whirlwind"] }));
+    await assertFails(updateDoc(ref("alice"), { displayName: "" }));
   });
 
-  it("blocks bad display names", async () => {
-    await assertFails(updateDoc(doc(alice(), "players/alice"), { displayName: "" }));
-    await assertFails(updateDoc(doc(alice(), "players/alice"), { displayName: "x".repeat(25) }));
+  it("blocks free coins and premium", async () => {
+    await store("alice").ensure();
+    await assertFails(updateDoc(ref("alice"), { fightPoints: 999999 }));
+    await assertFails(updateDoc(ref("alice"), { isPremium: true }));
+    await assertFails(updateDoc(ref("alice"), { displayName: "x", fightPoints: 5000 }));
+    await assertFails(updateDoc(ref("alice"), { owned: [...bridge.ECONOMY.starterItems, "iron-hammer"] }));
   });
 
-  it("blocks players from creating profiles or granting abilities", async () => {
-    await assertFails(setDoc(doc(bob(), "players/bob"), { fightPoints: 999999 }));
-    await assertFails(setDoc(doc(alice(), "players/alice/ownedAbilities/frenzy"), {}));
-    await assertFails(setDoc(doc(alice(), "players/alice/ledger/x"), { delta: 1000 }));
-    await assertFails(setDoc(doc(alice(), "players/alice/matches/x"), { status: "open" }));
+  it("buys a weapon for exactly its price", async () => {
+    await store("alice").ensure();
+    await setCoins("alice", { fightPoints: 200 });
+    const p = await store("alice").buy("iron-hammer", 150);
+    expect(p.fightPoints).toBe(50);
+    expect((await getDoc(ref("alice"))).get("owned")).toContain("iron-hammer");
+    await assertSucceeds(store("alice").settings({ equippedWeapons: ["iron-hammer"] }));
   });
 
-  it("lets signed-in players read the catalog but never edit it", async () => {
-    await assertSucceeds(getDoc(doc(alice(), "abilities/roar")));
-    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "abilities/roar")));
-    await assertFails(setDoc(doc(alice(), "abilities/roar"), { cost: 0 }));
+  it("unlocks a fighter for 400 points", async () => {
+    await store("alice").ensure();
+    await setCoins("alice", { fightPoints: 450 });
+    await assertFails(store("alice").buy("fighter-dino", 100));
+    expect((await store("alice").buy("fighter-dino", 400)).fightPoints).toBe(50);
+    await assertSucceeds(store("alice").settings({ displayName: "bubba_kid1" }));
+  });
+
+  it("rejects a cheap price, a second copy, a premium item, or going below zero", async () => {
+    await store("alice").ensure();
+    await assertFails(store("alice").buy("iron-hammer", 1)); // rules know the real price
+    // Only 100 coins: the game says so, and a direct write is refused too.
+    await expect(store("alice").buy("iron-hammer", 150)).rejects.toThrow("Not enough coins.");
+    await assertFails(updateDoc(ref("alice"), {
+      fightPoints: -50, owned: [...bridge.ECONOMY.starterItems, "iron-hammer"], lastBuy: "iron-hammer",
+    }));
+    await setCoins("alice", { fightPoints: 1000 });
+    await assertFails(store("alice").buy("frenzy", 250)); // premium only
+    await assertFails(store("alice").buy("not-a-thing", 0));
+    await store("alice").buy("charge", 80);
+    const owned = (await getDoc(ref("alice"))).get("owned");
+    await assertFails(updateDoc(ref("alice"), { fightPoints: 840, owned: [...owned, "charge"], lastBuy: "charge" }));
+    // Buying while also dropping something you own.
+    await assertFails(updateDoc(ref("alice"), { fightPoints: 770, owned: ["thick-hide"], lastBuy: "thick-hide" }));
+  });
+
+  it("pays 100 coins for a win once the match has run 20 seconds", async () => {
+    await store("alice").ensure();
+    await store("alice").start("m1");
+    await backdateMatch("alice", 30);
+    const r = await store("alice").finish("win");
+    expect(r).toMatchObject({ pointsAwarded: 100, fightPoints: 200, reason: "ok" });
+    // The same match can't pay twice.
+    await expect(store("alice").finish("win")).rejects.toThrow();
+  });
+
+  it("pays nothing for a match that was too short, and can't be forced to", async () => {
+    await store("alice").ensure();
+    await store("alice").start("m1");
+    const r = await store("alice").finish("win");
+    expect(r).toMatchObject({ pointsAwarded: 0, fightPoints: 100, reason: "too-short" });
+
+    await store("alice").start("m2");
+    const snap = await getDoc(ref("alice"));
+    const m = snap.get("match");
+    await assertFails(updateDoc(ref("alice"), {
+      match: { ...m, open: false }, fightPoints: 200, dailyDay: bridge.utcDay(Date.now()),
+      dailyEarned: 100, lastResult: "win",
+    }));
+  });
+
+  it("can't claim more than a win pays, or fake when the match started", async () => {
+    await store("alice").ensure();
+    await assertFails(updateDoc(ref("alice"), { match: { id: "x", startedAt: Timestamp.fromMillis(0), open: true } }));
+    await store("alice").start("m1");
+    await backdateMatch("alice", 60);
+    const m = (await getDoc(ref("alice"))).get("match");
+    await assertFails(updateDoc(ref("alice"), {
+      match: { ...m, open: false }, fightPoints: 300, dailyDay: bridge.utcDay(Date.now()),
+      dailyEarned: 200, lastResult: "win",
+    }));
+  });
+
+  it("stops at the daily limit", async () => {
+    await store("alice").ensure();
+    await setCoins("alice", { dailyDay: bridge.utcDay(Date.now()), dailyEarned: 960 });
+    await store("alice").start("m1");
+    await backdateMatch("alice", 30);
+    const r = await store("alice").finish("win");
+    expect(r).toMatchObject({ pointsAwarded: 40, reason: "daily-cap" });
+  });
+
+  it("closes the match with no coins if the clocks disagree", async () => {
+    await store("alice").ensure();
+    await store("alice").start("m1");
+    // The browser's clock runs a minute fast; the server says only a moment passed.
+    const r = await store("alice").finish("win", Date.now() + 60_000);
+    expect(r).toMatchObject({ pointsAwarded: 0, fightPoints: 100, reason: "not-saved" });
+    expect((await getDoc(ref("alice"))).get("match.open")).toBe(false);
+  });
+
+  it("unlocks everything for the owner's account (megaton) and nobody else", async () => {
+    const meg = env.authenticatedContext("meg", { email: "megaton@players.bubba.game" }).firestore();
+    const megStore = bridge.createStore(fs, meg, "meg");
+    await megStore.ensure();
+    const p = await megStore.grant(["fighter-dino", "fighter-warrior", "frenzy", "iron-hammer"]);
+    expect(p.owned).toContain("fighter-warrior");
+    expect(p.fightPoints).toBe(100);
+
+    await store("alice").ensure();
+    await assertFails(store("alice").grant(["fighter-dino"]));
+    const faker = env.authenticatedContext("bob", { email: "megaton2@players.bubba.game" }).firestore();
+    await bridge.createStore(fs, faker, "bob").ensure();
+    await assertFails(bridge.createStore(fs, faker, "bob").grant(["fighter-dino"]));
+  });
+
+  it("keeps the old server-only collections closed to the game", async () => {
+    await store("alice").ensure();
+    await assertFails(setDoc(doc(db("alice"), "players/alice/ledger/x"), { delta: 1000 }));
+    await assertFails(setDoc(doc(db("alice"), "abilities/roar"), { cost: 0 }));
   });
 });

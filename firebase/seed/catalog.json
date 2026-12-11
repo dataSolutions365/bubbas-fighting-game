@@ -15,14 +15,14 @@
       "enabled": true
     },
     "gorilla": {
-      "name": "Silverback Gorilla",
+      "name": "Jacke Nelson",
       "species": "Gorilla beringei",
       "baseStats": { "health": 1000, "speed": 1.0, "power": 1.1 },
       "premiumOnly": false,
       "enabled": true
     },
     "dino": {
-      "name": "Dino",
+      "name": "Intaragias",
       "species": "Tyrannosaurus rex with a venom horn",
       "baseStats": { "health": 1300, "speed": 0.9, "power": 1.15 },
       "premiumOnly": false,
@@ -69,73 +69,73 @@
     },
     "chest-beat": {
       "name": "Chest Beat",
-      "description": "Gorilla only. Raises power by 30% for 6 seconds.",
+      "description": "Jacke Nelson only. Raises power by 30% for 6 seconds.",
       "cost": 150, "tier": 2, "fighterId": "gorilla", "premiumOnly": false,
       "cooldownSec": 18, "damage": 0, "version": 1, "enabled": true
     },
     "arena-smash": {
       "name": "Arena Smash",
-      "description": "Gorilla only. A punch into another arena!",
+      "description": "Jacke Nelson only. A punch into another arena!",
       "cost": 50, "tier": 1, "fighterId": "gorilla", "premiumOnly": false,
       "cooldownSec": 15, "damage": 80, "version": 1, "enabled": true
     },
     "punch-flurry": {
       "name": "Punch Flurry",
-      "description": "Hedgehog only. Twelve punches in one second.",
+      "description": "Speed Zinc only. Twelve punches in one second.",
       "cost": 50, "tier": 1, "fighterId": "hedgehog", "premiumOnly": false,
       "cooldownSec": 12, "damage": 105, "version": 1, "enabled": true
     },
     "speed-kick": {
       "name": "Speed Kick",
-      "description": "Hedgehog only. A kick into another arena!",
+      "description": "Speed Zinc only. A kick into another arena!",
       "cost": 50, "tier": 1, "fighterId": "hedgehog", "premiumOnly": false,
       "cooldownSec": 15, "damage": 80, "version": 1, "enabled": true
     },
     "spiky-ball": {
       "name": "Spiky Ball",
-      "description": "Hedgehog only. Curl up and roll through them.",
+      "description": "Speed Zinc only. Curl up and roll through them.",
       "cost": 80, "tier": 1, "fighterId": "hedgehog", "premiumOnly": false,
       "cooldownSec": 12, "damage": 100, "version": 1, "enabled": true
     },
     "quill-burst": {
       "name": "Quill Burst",
-      "description": "Hedgehog only. Spikes blast them away.",
+      "description": "Speed Zinc only. Spikes blast them away.",
       "cost": 120, "tier": 2, "fighterId": "hedgehog", "premiumOnly": false,
       "cooldownSec": 14, "damage": 60, "version": 1, "enabled": true
     },
     "quake-slam": {
       "name": "Quake Slam",
-      "description": "Dino only. Jump up and shake the floor so they fall over.",
+      "description": "Intaragias only. Jump up and shake the floor so they fall over.",
       "cost": 50, "tier": 1, "fighterId": "dino", "premiumOnly": false,
       "cooldownSec": 12, "damage": 80, "version": 1, "enabled": true
     },
     "tail-whirl": {
       "name": "Tail Whirl",
-      "description": "Dino only. Spin round and smack them away with the tail.",
+      "description": "Intaragias only. Spin round and smack them away with the tail.",
       "cost": 80, "tier": 1, "fighterId": "dino", "premiumOnly": false,
       "cooldownSec": 12, "damage": 70, "version": 1, "enabled": true
     },
     "whirlwind": {
       "name": "Whirlwind",
-      "description": "Hooded Warrior only. Spin right through them, blade out.",
+      "description": "Phantom Warrior only. Spin right through them, blade out.",
       "cost": 50, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
       "cooldownSec": 12, "damage": 95, "version": 1, "enabled": true
     },
     "sky-cutter": {
       "name": "Sky Cutter",
-      "description": "Hooded Warrior only. A rising cut that throws them into the air.",
+      "description": "Phantom Warrior only. A rising cut that throws them into the air.",
       "cost": 80, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
       "cooldownSec": 15, "damage": 70, "version": 1, "enabled": true
     },
     "shuriken": {
       "name": "Shuriken",
-      "description": "Hooded Warrior only. Throw three spinning stars. Duck or jump to dodge them.",
+      "description": "Phantom Warrior only. Throw three spinning stars. Duck or jump to dodge them.",
       "cost": 40, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
       "cooldownSec": 10, "damage": 60, "version": 1, "enabled": true
     },
     "hurricane-kick": {
       "name": "Hurricane Kick",
-      "description": "Hooded Warrior only. Spin through the air, kicking again and again.",
+      "description": "Phantom Warrior only. Spin through the air, kicking again and again.",
       "cost": 70, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
       "cooldownSec": 14, "damage": 80, "version": 1, "enabled": true
     },

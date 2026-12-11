@@ -78,7 +78,7 @@ namespace Bubba.Gorilla
 
         private void StartClamp()
         {
-            if (opponent == null || opponent.IsKO || opponent.Helpless || opponent.IsGrappling) return;
+            if (opponent == null || opponent.IsKO || opponent.Helpless || opponent.IsGrappling || !opponent.Seizable) return;
             clamping = true;
             clampAngle = 0f;
             clampDir = Forward;

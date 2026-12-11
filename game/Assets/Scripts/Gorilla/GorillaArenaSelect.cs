@@ -128,6 +128,8 @@ namespace Bubba.Gorilla
             GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(0, h * 0.04f, w, 56 * s), "CHOOSE YOUR FIGHTER", title);
+            ModeAndAccountBar(s);
+            HomeButton(s);
 
             float colW = Mathf.Min(440 * s, w * 0.44f);
             float infoBottom = 0f;
@@ -135,10 +137,15 @@ namespace Bubba.Gorilla
             {
                 float x = side == 0 ? w * 0.26f - colW / 2f : w * 0.74f - colW / 2f;
                 float y = h * 0.04f + 58 * s;
-                GUI.Label(new Rect(x, y, colW, 30 * s), side == 0 ? (touch.Active ? "YOU" : "YOU  (A / D)") : touch.Active ? "RIVAL CPU" : "RIVAL CPU  (W / S)", head);
+                GUI.Label(new Rect(x, y, colW, 30 * s), side == 0 ? (touch.Active ? "YOU" : "YOU  (A / D)") : ladderMode ? "LADDER: BEAT THEM ALL" : touch.Active ? "RIVAL CPU" : "RIVAL CPU  (W / S)", head);
                 y += 32 * s;
+                if (side == 1 && ladderMode)
+                {
+                    infoBottom = Mathf.Max(infoBottom, LadderList(new Rect(x, y, colW, 0), s));
+                    continue;
+                }
                 int pick = side == 0 ? playerPick : rivalPick;
-                int clicked = FighterCards(new Rect(x, y, colW, 0), pick, s, out float cardsH);
+                int clicked = FighterCards(new Rect(x, y, colW, 0), pick, s, out float cardsH, side == 0);
                 if (clicked >= 0)
                 {
                     if (side == 0) playerPick = clicked; else rivalPick = clicked;
@@ -164,13 +171,16 @@ namespace Bubba.Gorilla
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
             float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s), h - 62 * s);
-            if (GUI.Button(new Rect(w / 2f - 130 * s, fy, 260 * s, 58 * s), touch.Active ? "FIGHT!" : "FIGHT!  (Enter)", new GUIStyle(button) { fontSize = (int)(28 * s) }))
-                StartFight();
+            var fightRect = new Rect(w / 2f - 150 * s, fy, 300 * s, 58 * s);
+            if (GUI.Button(fightRect, FightButtonText(), new GUIStyle(button) { fontSize = (int)(26 * s), wordWrap = false }))
+                TryStartFight();
+            GUI.backgroundColor = Color.white;
+            ModeButtons(fightRect, s);
             GUI.backgroundColor = Color.white;
         }
 
         /// A row of picture cards, one per fighter. Returns the one tapped, or -1.
-        private int FighterCards(Rect area, int pick, float s, out float height)
+        private int FighterCards(Rect area, int pick, float s, out float height, bool showLocks = false)
         {
             int perRow = Mathf.Clamp(roster.Length, 1, 4);
             float gap = 6 * s, cardW = (area.width - gap * (perRow - 1)) / perRow;
@@ -210,6 +220,7 @@ namespace Bubba.Gorilla
                     Fill(tag, new Color(0.8f, 0.1f, 0.08f, 0.95f));
                     GUI.Label(tag, "BOSS", new GUIStyle(name) { fontSize = (int)(11 * s) });
                 }
+                if (showLocks) LockTag(pic, roster[i], s, name);
                 name.normal.textColor = picked ? new Color(1f, 0.88f, 0.35f) : new Color(0.85f, 0.85f, 0.85f);
                 GUI.Label(new Rect(inner.x - 4 * s, r.yMax - nameH - b, inner.width + 8 * s, nameH), roster[i].displayName, name);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) clicked = i;

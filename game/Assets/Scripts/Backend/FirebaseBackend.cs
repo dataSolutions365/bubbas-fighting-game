@@ -142,6 +142,17 @@ namespace Bubba.Backend
             if (cached != null) cached.equippedAbilities = abilityIds.ToList();
         }
 
+        public Task EquipWeaponsAsync(IList<string> weaponIds)
+        {
+            // The Cloud Functions (Blaze plan) don't sell weapons yet; the web save does.
+            throw new BackendException("Weapons are saved by the web version for now.");
+        }
+
+        public bool SupportsAccounts => false;
+        public Task<PlayerProfile> OpenAccountAsync() => throw new BackendException("Accounts work in the web version.");
+        public Task<PlayerProfile> SignOutAsync() => throw new BackendException("Accounts work in the web version.");
+        public Task<PlayerProfile> GrantAllAsync(IList<string> itemIds) => throw new BackendException("Accounts work in the web version.");
+
         // ---------- helpers ----------
 
         private async Task<Dictionary<string, object>> Call(string name, Dictionary<string, object> data)

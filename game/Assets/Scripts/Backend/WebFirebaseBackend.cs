@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+
+// The reply classes below are filled in by JsonUtility, which the compiler can't see.
+#pragma warning disable 0649
+
+namespace Bubba.Backend
+{
+    /// The web build's save: Firebase sign-in and Firestore, through
+    /// game/Web/bubba-firebase.js on the page (the Firebase Unity SDK doesn't
+    /// run in browsers). Free Spark plan: firebase/firestore.rules checks
+    /// every write, so this class can't hand out coins the rules won't allow.
+    public class WebFirebaseBackend : IGameBackend
+    {
+        public string Name => "Firebase";
+
+        /// SignInAsync throws this when bubba-firebase.js has no config yet.
+        public const string NotConfigured = "not-configured";
+
+        private PlayerProfile profile;
+        private readonly List<CatalogAbility> catalog = ShopCatalog.All();
+        private CatalogAbility Find(string id) => catalog.FirstOrDefault(a => a.id == id);
+
+        public async Task SignInAsync()
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("init", new WebFirebaseBridge.Args { fighter = "gorilla" }, 30f));
+        }
+
+        public async Task<PlayerProfile> LoadProfileAsync()
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("profile", new WebFirebaseBridge.Args()));
+            return profile;
+        }
+
+        public Task<List<CatalogAbility>> LoadAbilityCatalogAsync() => Task.FromResult(catalog);
+
+        public async Task SetSelectedFighterAsync(string fighterId)
+        {
+            var keep = profile.equippedAbilities.Where(id => Find(id)?.UsableBy(fighterId) == true).ToArray();
+            profile = ToProfile(await WebFirebaseBridge.Send("settings", new WebFirebaseBridge.Args
+            {
+                fields = new[] { "selectedFighter", "equippedAbilities" },
+                selectedFighter = fighterId,
+                equippedAbilities = keep,
+            }));
+        }
+
+        public async Task<string> StartMatchAsync(string fighterId, string opponentId)
+        {
+            string id = Guid.NewGuid().ToString("N");
+            await WebFirebaseBridge.Send("start", new WebFirebaseBridge.Args { matchId = id });
+            return id;
+        }
+
+        public async Task<MatchReport> EndMatchAsync(string matchId, MatchResult result)
+        {
+            string json = await WebFirebaseBridge.Send("finish", new WebFirebaseBridge.Args { result = result.ToString().ToLowerInvariant() });
+            var r = JsonUtility.FromJson<Finish>(json);
+            if (profile != null) profile.fightPoints = r.fightPoints;
+            return new MatchReport { pointsAwarded = r.pointsAwarded, fightPoints = r.fightPoints, reason = r.reason };
+        }
+
+        public async Task<long> PurchaseAbilityAsync(string abilityId)
+        {
+            var item = Find(abilityId) ?? throw new BackendException("That item does not exist.");
+            if (item.premiumOnly && !profile.isPremium) throw new BackendException("That needs the premium version.");
+            profile = ToProfile(await WebFirebaseBridge.Send("buy", new WebFirebaseBridge.Args { itemId = abilityId, price = item.cost }));
+            return profile.fightPoints;
+        }
+
+        public async Task EquipAbilitiesAsync(IList<string> abilityIds)
+        {
+            if (abilityIds.Count > 2) throw new BackendException("You can equip at most 2 abilities.");
+            profile = ToProfile(await WebFirebaseBridge.Send("settings", new WebFirebaseBridge.Args
+            {
+                fields = new[] { "equippedAbilities" },
+                equippedAbilities = abilityIds.ToArray(),
+            }));
+        }
+
+        public async Task EquipWeaponsAsync(IList<string> weaponIds)
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("settings", new WebFirebaseBridge.Args
+            {
+                fields = new[] { "equippedWeapons" },
+                equippedWeapons = weaponIds.ToArray(),
+            }));
+        }
+
+        public bool SupportsAccounts => true;
+
+        public async Task<PlayerProfile> OpenAccountAsync()
+        {
+            // The box is plain HTML; bubba-firebase.js keeps its key presses away from the game.
+            // No time limit: the player may take a while to type.
+            string json = await WebFirebaseBridge.Send("account", new WebFirebaseBridge.Args(), 3600f);
+            if (!string.IsNullOrEmpty(json) && json != "null") profile = ToProfile(json);
+            return profile;
+        }
+
+        public async Task<PlayerProfile> SignOutAsync()
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("signout", new WebFirebaseBridge.Args(), 30f));
+            return profile;
+        }
+
+        public async Task<PlayerProfile> GrantAllAsync(IList<string> itemIds)
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("grant", new WebFirebaseBridge.Args { fields = itemIds.ToArray() }, 30f));
+            return profile;
+        }
+
+        [Serializable]
+        private class Profile
+        {
+            public string account;
+            public string displayName;
+            public long fightPoints;
+            public bool isPremium;
+            public string selectedFighter;
+            public string[] equippedAbilities;
+            public string[] equippedWeapons;
+            public string[] owned;
+        }
+
+        [Serializable]
+        private class Finish
+        {
+            public long pointsAwarded;
+            public long fightPoints;
+            public string reason;
+        }
+
+        private static PlayerProfile ToProfile(string json)
+        {
+            var p = JsonUtility.FromJson<Profile>(json);
+            return new PlayerProfile
+            {
+                displayName = string.IsNullOrEmpty(p.displayName) ? "Fighter" : p.displayName,
+                account = p.account ?? "",
+                fightPoints = p.fightPoints,
+                isPremium = p.isPremium,
+                selectedFighter = p.selectedFighter,
+                equippedAbilities = (p.equippedAbilities ?? new string[0]).ToList(),
+                equippedWeapons = (p.equippedWeapons ?? new string[0]).ToList(),
+                ownedAbilities = new HashSet<string>(p.owned ?? new string[0]),
+            };
+        }
+    }
+
+    /// Receives replies from the page. Created by the first request.
+    public class WebFirebaseBridge : MonoBehaviour
+    {
+        [Serializable]
+        public class Args
+        {
+            public string fighter;
+            public string itemId;
+            public long price;
+            public string matchId;
+            public string result;
+            public string[] fields;
+            public string selectedFighter;
+            public string[] equippedAbilities;
+            public string[] equippedWeapons;
+        }
+
+        [Serializable]
+        private class Request
+        {
+            public int id;
+            public string action;
+            public Args args;
+        }
+
+        [Serializable]
+        private class Reply
+        {
+            public int id;
+            public bool ok;
+            public string error;
+            public string data;
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void BubbaFirebase_Send(string json);
+#else
+        private static void BubbaFirebase_Send(string json)
+        {
+            // Not a browser: there is no page to talk to.
+            var r = JsonUtility.FromJson<Request>(json);
+            instance.OnReply(JsonUtility.ToJson(new Reply { id = r.id, ok = false, error = WebFirebaseBackend.NotConfigured }));
+        }
+#endif
+
+        private static WebFirebaseBridge instance;
+        private static int nextId;
+        private static readonly Dictionary<int, TaskCompletionSource<string>> pending = new Dictionary<int, TaskCompletionSource<string>>();
+        private static readonly Dictionary<int, float> deadlines = new Dictionary<int, float>();
+
+        /// Sends one request and waits for the reply's data (JSON).
+        public static Task<string> Send(string action, Args args, float timeoutSeconds = 15f)
+        {
+            if (instance == null)
+            {
+                instance = new GameObject("WebFirebaseBridge").AddComponent<WebFirebaseBridge>();
+                DontDestroyOnLoad(instance.gameObject);
+            }
+            int id = ++nextId;
+            var done = new TaskCompletionSource<string>();
+            pending[id] = done;
+            deadlines[id] = Time.realtimeSinceStartup + timeoutSeconds;
+            BubbaFirebase_Send(JsonUtility.ToJson(new Request { id = id, action = action, args = args }));
+            return done.Task;
+        }
+
+        /// Called by the page with SendMessage.
+        public void OnReply(string json)
+        {
+            var r = JsonUtility.FromJson<Reply>(json);
+            if (r == null || !pending.TryGetValue(r.id, out var done)) return;
+            pending.Remove(r.id);
+            deadlines.Remove(r.id);
+            if (r.ok) done.TrySetResult(r.data);
+            else done.TrySetException(new BackendException(string.IsNullOrEmpty(r.error) ? "Save failed." : r.error));
+        }
+
+        private void Update()
+        {
+            if (deadlines.Count == 0) return;
+            float now = Time.realtimeSinceStartup;
+            foreach (var id in deadlines.Where(d => now > d.Value).Select(d => d.Key).ToList())
+            {
+                deadlines.Remove(id);
+                if (pending.TryGetValue(id, out var done))
+                {
+                    pending.Remove(id);
+                    done.TrySetException(new BackendException("The server took too long. Check your connection."));
+                }
+            }
+        }
+    }
+}

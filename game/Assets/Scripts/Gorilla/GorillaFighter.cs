@@ -152,9 +152,9 @@ namespace Bubba.Gorilla
         [Header("Special meter (fills when you land hits)")]
         public float specialMax = 100f;
         [Tooltip("Meter gained per point of damage you deal.")]
-        public float specialPerDamageDealt = 4f;
+        public float specialPerDamageDealt = 1.1f; // about one super and one heavy special in a whole fight
         [Tooltip("Meter gained per point of damage you take.")]
-        public float specialPerDamageTaken = 1.5f;
+        public float specialPerDamageTaken = 0.5f;
         [Tooltip("Special ability damage numbers are made for 1000 health; this shrinks them for gorilla health.")]
         public float abilityDamageScale = 0.2f;
         public GorillaMove roar = new GorillaMove("RoarMutant", 2.0f, hitAt: 0.22f) { special = true };
@@ -200,7 +200,7 @@ namespace Bubba.Gorilla
         public Renderer weapon;
         /// How much bigger the gorilla is in the game than in its model file.
         public float scale = 1f;
-        public string displayName = "Gorilla";
+        public string displayName = "Jacke Nelson";
         public string fighterId = "gorilla";
         public float height = 1.9f;
 
@@ -314,6 +314,27 @@ namespace Bubba.Gorilla
         private bool sigHit;
         [Tooltip("How hard this fighter hits. 1 = the numbers in Moves.")]
         public float power = 1f;
+        [Tooltip("Shop weapon: which strikes it strengthens (hammer, blade, fists, feet, jaws, tail). Empty = none.")]
+        public string gear = "";
+        [Tooltip("Shop weapon: damage multiplier on those strikes.")]
+        public float gearBoost = 1f;
+
+        /// How much the equipped shop weapon adds to this strike (1 = nothing).
+        public float GearBoost(GorillaMove m)
+        {
+            if (m == null || string.IsNullOrEmpty(gear) || gearBoost == 1f) return 1f;
+            bool match = gear switch
+            {
+                "hammer" => m.weaponReach > 0f && m.limb.EndsWith("Hand"),
+                "blade" => m.limb == "SwordTip",
+                "fists" => m.limb.EndsWith("Hand") && m.weaponReach <= 0f,
+                "feet" => m.limb.EndsWith("Foot") || m.limb.EndsWith("Leg"),
+                "jaws" => m.limb == "Head",
+                "tail" => m.clip.Contains("Tail") || m.clip == "Sweep",
+                _ => false,
+            };
+            return match ? gearBoost : 1f;
+        }
         /// Blocking strength, 0 to 100. Blocked hits drain it; at 0 the guard breaks.
         public float Guard { get; private set; } = 100f;
         public bool GuardBroken { get; private set; }
@@ -442,8 +463,10 @@ namespace Bubba.Gorilla
                     dizzyTried = true;
                     if (opponent.IsBlocking && opponent.Current == null)
                     {
+                        // Guarded: no spin, just a bit of chip. The run still carries on to the end, so they can't
+                        // stop it dead next to them and grab.
                         opponent.TakeHit(10f * Strength * power, false, 0f, transform.position, special: true);
-                        p = 1f; // the dash is stopped
+                        sigHit = true;
                     }
                     else if (!opponent.IsKO) opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds, 720f);
                 }
@@ -617,6 +640,7 @@ namespace Bubba.Gorilla
             RememberSpecial(cmd);
             TurnSooner(cmd.worldMove);
             TickMoves(cmd);
+            TrackSpecialCover();
             if (weightLayer == null) weightLayer = GorillaWeight.Add(this);
             crouch =Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
             if (pose != null) { pose.crouch = crouch; pose.facing = body != null ? body.forward : Forward; }
@@ -914,7 +938,7 @@ namespace Bubba.Gorilla
                     chain++;
                     // A power punch knocks down at the end of a combo, or when the other fighter is worn out.
                     bool big = Current.bigHit || (Current == moves.power && (impact > 1.5f || chain >= 2 || opponent.Health < opponent.moves.maxHealth * 0.3f));
-                    float dealt = opponent.TakeHit(Current.damage * Strength * power, big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
+                    float dealt = opponent.TakeHit(Current.damage * Strength * power * GearBoost(Current), big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
                     AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt); // strength doesn't fill the meter faster
                     if (dealt > 0f && !opponent.lastBlocked && !Current.special) LandedHit();
                     if (IsClampMove(Current) && dealt > 0f && !opponent.lastBlocked && !opponent.IsKO) StartClamp();
@@ -1027,12 +1051,14 @@ namespace Bubba.Gorilla
                 }
                 return taken;
             }
+            // The heavy finisher of three hits in a row knocks them down.
+            if (!big && !special && Crumples(force)) big = true;
             // A much bigger fighter staggers instead of flying off its feet, until it's worn out.
             if (big && opponent != null && height > opponent.height * 1.15f && Health > moves.maxHealth * 0.35f && !special) big = false;
             if (UnityEngine.Random.value < disarmChance) DropWeapon();
             // Harder hits push further, and small fighters get pushed further than big ones.
             float heavy = opponent != null && !special ? opponent.impact : 1f;
-            Knockback(away, (big ? 4.5f : Mathf.Lerp(0.8f, 3f, force / 12f)) * heavy / Mathf.Max(0.6f, scale));
+            Knockback(away, (big ? 5.5f : Mathf.Lerp(1.1f, 4f, force / 12f)) * heavy / Mathf.Max(0.6f, scale));
             if (big && heavy > 1.5f && flat) popSpeed = 4f; // off their feet
             // Turn to face whoever hit you (the hit reaction plays facing them).
             if (body != null) body.rotation = Quaternion.LookRotation(-away);
@@ -1046,7 +1072,7 @@ namespace Bubba.Gorilla
                 var set = toHead ? moves.headFlinchClips : moves.bodyFlinchClips;
                 string clip = PickFlinch(set);
                 // Light hits are a quick jolt; heavy ones play out in full.
-                Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f)) { endAt = force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
+                Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f) * (force >= 9f ? 0.85f : 1f)) { endAt = force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
             }
             reacting = false;
             return taken;
