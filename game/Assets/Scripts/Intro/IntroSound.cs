@@ -15,9 +15,12 @@ namespace Bubba.Intro
 
         private struct Event { public Cue cue; public float at, length, size; }
         private readonly List<Event> events = new List<Event>();
-        private readonly List<(float at, bool heavy)> hits = new List<(float, bool)>();
+        /// One-shot sound effects, placed at the film time they really happen.
+        public enum Sfx { HitHeavy, HitLight, Swish, Thump, ThumpBig, Roar, Growl }
+        private readonly List<(float at, Sfx kind, float volume)> hits = new List<(float, Sfx, float)>();
         private float[] music;
-        private float[] hitHeavy, hitLight;
+        private readonly Dictionary<Sfx, float[]> bank = new Dictionary<Sfx, float[]>();
+        private readonly Dictionary<Sfx, AudioClip> clips = new Dictionary<Sfx, AudioClip>();
         private AudioSource musicSource, sfx;
         private System.Random rng = new System.Random(7);
 
@@ -45,8 +48,13 @@ namespace Bubba.Intro
                     case Cue.Heartbeat: Tom(start, 48f, e.size); Tom(start + Rate / 6, 44f, e.size * 0.7f); break;
                 }
             }
-            hitHeavy = Hit(true);
-            hitLight = Hit(false);
+            bank[Sfx.HitHeavy] = Hit(true);
+            bank[Sfx.HitLight] = Hit(false);
+            bank[Sfx.Swish] = Swish();
+            bank[Sfx.Thump] = Thump(false);
+            bank[Sfx.ThumpBig] = Thump(true);
+            bank[Sfx.Roar] = Reverb(Voice(3.0f, 58f, 112f, 1f, 1f, 11), 0.32f);
+            bank[Sfx.Growl] = Reverb(Voice(1.1f, 44f, 56f, 0.3f, 0f, 23), 0.25f);
         }
 
         /// Starts the music (live playback, not while recording frames).
@@ -78,16 +86,20 @@ namespace Bubba.Intro
         }
 
         /// A hit landed at film time t.
-        public void HitAt(float t, bool heavy)
+        public void HitAt(float t, bool heavy) => PlayAt(t, heavy ? Sfx.HitHeavy : Sfx.HitLight);
+
+        /// A sound effect at film time t (heard now when playing live, mixed into the WAV when recording).
+        public void PlayAt(float t, Sfx kind, float volume = 0.9f)
         {
-            hits.Add((t, heavy));
-            if (sfx != null)
+            hits.Add((t, kind, volume));
+            if (sfx == null || !bank.TryGetValue(kind, out var data)) return;
+            if (!clips.TryGetValue(kind, out var clip))
             {
-                var data = heavy ? hitHeavy : hitLight;
-                var clip = AudioClip.Create("hit", data.Length, 1, Rate, false);
+                clip = AudioClip.Create(kind.ToString(), data.Length, 1, Rate, false);
                 clip.SetData(data, 0);
-                sfx.PlayOneShot(clip, 0.9f);
+                clips[kind] = clip;
             }
+            sfx.PlayOneShot(clip, volume);
         }
 
         /// Music plus every hit, as a 16-bit WAV file (for the recorded video).
@@ -96,11 +108,11 @@ namespace Bubba.Intro
             int n = Mathf.CeilToInt(seconds * Rate);
             var mix = new float[n];
             for (int i = 0; i < n && i < music.Length; i++) mix[i] = music[i];
-            foreach (var (at, heavy) in hits)
+            foreach (var (at, kind, volume) in hits)
             {
-                var data = heavy ? hitHeavy : hitLight;
+                var data = bank[kind];
                 int s = Mathf.RoundToInt(at * Rate);
-                for (int i = 0; i < data.Length && s + i < n; i++) if (s + i >= 0) mix[s + i] += data[i] * 0.9f;
+                for (int i = 0; i < data.Length && s + i < n; i++) if (s + i >= 0) mix[s + i] += data[i] * volume;
             }
             mix = Limit(mix, 0.92f);
             using (var w = new BinaryWriter(File.Create(path)))
@@ -325,6 +337,158 @@ namespace Bubba.Intro
                 float body = Mathf.Sin(phase) * Mathf.Exp(-t * (heavy ? 7f : 14f));
                 float crack = lp * Mathf.Exp(-t * (heavy ? 30f : 45f)) * 2.2f;
                 d[i] = (float)System.Math.Tanh((body * 1.3f + crack) * 2f) * (heavy ? 0.85f : 0.6f);
+            }
+            return d;
+        }
+
+        // ------------------------------------------------------------------ creature voice, blade, chest
+
+        /// A resonant band-pass filter (its centre frequency can move while it runs).
+        private class Biquad
+        {
+            private float b0, b2, a1, a2, z1, z2;
+            public void Set(float f, float q)
+            {
+                float w = 2f * Mathf.PI * Mathf.Clamp(f, 20f, Rate * 0.45f) / Rate;
+                float al = Mathf.Sin(w) / (2f * q), a0 = 1f + al;
+                b0 = al / a0; b2 = -al / a0; a1 = -2f * Mathf.Cos(w) / a0; a2 = (1f - al) / a0;
+            }
+            public float P(float x)
+            {
+                float y = b0 * x + z1;
+                z1 = -a1 * y + z2;
+                z2 = b2 * x - a2 * y;
+                return y;
+            }
+        }
+
+        private static float Smooth01(float x) => x <= 0f ? 0f : x >= 1f ? 1f : x * x * (3f - 2f * x);
+
+        private static float[] Normalize(float[] x, float peak)
+        {
+            float m = 1e-6f;
+            foreach (var v in x) m = Mathf.Max(m, Mathf.Abs(v));
+            for (int i = 0; i < x.Length; i++) x[i] *= peak / m;
+            return x;
+        }
+
+        /// A huge creature's voice, built like a real throat: a low, rough buzz (the vocal folds, with
+        /// jitter, period doubling and a rasp) shaped by moving mouth resonances, breath noise on top,
+        /// a sub-bass chest rumble, and for the full roar a brassy scream layer at the peak.
+        /// f0lo/f0hi: pitch at rest and at the peak. open: how wide the mouth opens. screech: 0 to 1.
+        private static float[] Voice(float seconds, float f0lo, float f0hi, float open, float screech, int seed)
+        {
+            var r = new System.Random(seed);
+            float N() => (float)(r.NextDouble() * 2.0 - 1.0);
+            int n = (int)(seconds * Rate);
+            var y = new float[n];
+            Biquad f1 = new Biquad(), f2 = new Biquad(), f3 = new Biquad(), f4 = new Biquad(), nb1 = new Biquad(), nb2 = new Biquad(), s1 = new Biquad(), s2 = new Biquad();
+            float ph = 0f, phSub = 0f, phS = 0f, jitter = 0f, target = 0f, am = 0f, cycleAmp = 1f;
+            float amA = Lp(34f), jA = Lp(10f);
+            int cycle = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate, k = t / seconds;
+                float env = Smooth01(t / 0.22f) * (k < 0.62f ? 1f : Mathf.Pow(Mathf.Max(0f, 1f - (k - 0.62f) / 0.38f), 1.6f));
+                float peak = Smooth01(t / 0.55f) * (k < 0.55f ? 1f : Mathf.Clamp01(1f - (k - 0.55f) / 0.45f));
+                if (i % 3675 == 0) target = N();
+                jitter += jA * (target - jitter);
+                float sag = 1f - 0.3f * Mathf.Max(0f, k - 0.65f) / 0.35f;
+                float f0 = (f0lo + (f0hi - f0lo) * peak) * (1f + 0.07f * jitter + 0.02f * Mathf.Sin(2f * Mathf.PI * 5.3f * t)) * sag;
+                ph += f0 / Rate;
+                if (ph >= 1f) { ph -= 1f; cycle++; cycleAmp = (cycle % 2 == 0 ? 1f : 0.7f) * (0.85f + 0.3f * (float)r.NextDouble()); }
+                float saw = (1f - 2f * ph) * cycleAmp;
+                am += amA * (N() - am);
+                float src = saw * (1f + 0.55f * Mathf.Clamp(am * 9f, -1f, 1f));
+                float o = open * env;
+                if ((i & 31) == 0)
+                {
+                    f1.Set(300f + 380f * o, 4f); f2.Set(850f + 450f * o, 6f); f3.Set(2200f + 300f * o, 8f); f4.Set(3300f, 9f);
+                    nb1.Set(700f + 500f * o, 1.2f); nb2.Set(1800f, 1.5f);
+                    s1.Set(1150f, 3f); s2.Set(2500f, 4f);
+                }
+                float voiced = f1.P(src) + f2.P(src) * 0.7f + f3.P(src) * 0.35f + f4.P(src) * 0.15f;
+                float nz = N() * (0.4f + 0.6f * Mathf.Max(0f, saw));
+                float breath = nb1.P(nz) * 0.5f + nb2.P(nz) * 0.35f;
+                phS = Mathf.Repeat(phS + 4.7f * f0 * (1f + 0.03f * Mathf.Sin(2f * Mathf.PI * 6.2f * t)) / Rate, 1f);
+                float sawS = 1f - 2f * phS;
+                float scr = (float)System.Math.Tanh((s1.P(sawS) + 0.6f * s2.P(sawS)) * 3f) * 0.3f * screech * peak * peak;
+                phSub = Mathf.Repeat(phSub + f0 * 0.5f / Rate, 1f);
+                float sub = Mathf.Sin(2f * Mathf.PI * phSub) * 0.4f;
+                float x = (voiced * 1.6f + breath * 0.9f + scr + sub) * env;
+                y[i] = (float)System.Math.Tanh(x * 2.4f);
+            }
+            return Normalize(y, 0.85f);
+        }
+
+        /// A big hall: parallel damped echoes and two diffusers, mixed under the dry sound.
+        private static float[] Reverb(float[] x, float wet)
+        {
+            int tail = (int)(1.4f * Rate);
+            var y = new float[x.Length + tail];
+            int[] combs = { 1557, 1617, 1491, 1422, 1277, 1356 };
+            var rev = new float[y.Length];
+            foreach (int d in combs)
+            {
+                var buf = new float[d]; int p = 0; float damp = 0f;
+                for (int i = 0; i < y.Length; i++)
+                {
+                    float o = buf[p];
+                    damp += 0.35f * (o - damp);
+                    buf[p] = (i < x.Length ? x[i] : 0f) + damp * 0.82f;
+                    p = (p + 1) % d;
+                    rev[i] += o / combs.Length;
+                }
+            }
+            foreach (int d in new[] { 225, 556 })
+            {
+                var buf = new float[d]; int p = 0;
+                for (int i = 0; i < rev.Length; i++)
+                {
+                    float b = buf[p], v = rev[i];
+                    float o = -v + b;
+                    buf[p] = v + b * 0.5f;
+                    p = (p + 1) % d;
+                    rev[i] = o;
+                }
+            }
+            for (int i = 0; i < y.Length; i++) y[i] = (i < x.Length ? x[i] : 0f) + rev[i] * wet * 3f;
+            return Normalize(y, 0.9f);
+        }
+
+        /// A sword cutting the air: a fast sweep of filtered noise with a faint ring of steel.
+        private float[] Swish()
+        {
+            int n = (int)(0.32f * Rate);
+            var d = new float[n];
+            var bp = new Biquad();
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate, k = (float)i / n;
+                float sweep = Mathf.Pow(Mathf.Sin(Mathf.PI * k), 1.5f);
+                if ((i & 15) == 0) bp.Set(900f + 3600f * sweep, 1.6f);
+                float env = Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(k, 0.6f)), 2f);
+                float ring = (Mathf.Sin(2f * Mathf.PI * 3150f * t) + 0.6f * Mathf.Sin(2f * Mathf.PI * 4720f * t)) * Mathf.Exp(-t * 14f) * 0.05f;
+                d[i] = bp.P(Noise()) * env * 2.5f + ring;
+            }
+            return Normalize(d, 0.75f);
+        }
+
+        /// A fist hitting a big armoured chest: a deep hollow drum note with a slap on top.
+        private float[] Thump(bool big)
+        {
+            int n = (int)(0.5f * Rate);
+            var d = new float[n];
+            var bp = new Biquad(); bp.Set(350f, 1.5f);
+            float phase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                phase += 2f * Mathf.PI * ((big ? 62f : 78f) + 70f * Mathf.Exp(-t * 35f)) / Rate;
+                float body = Mathf.Sin(phase) * Mathf.Exp(-t * (big ? 9f : 13f));
+                float slap = bp.P(Noise()) * Mathf.Exp(-t * 45f) * 2.4f;
+                float knock = Mathf.Sin(2f * Mathf.PI * 170f * t) * Mathf.Exp(-t * 25f) * 0.3f;
+                d[i] = (float)System.Math.Tanh((body * 1.4f + slap + knock) * 1.8f) * (big ? 0.9f : 0.75f);
             }
             return d;
         }

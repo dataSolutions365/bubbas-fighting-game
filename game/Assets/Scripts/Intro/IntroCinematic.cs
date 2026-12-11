@@ -12,11 +12,13 @@ namespace Bubba.Intro
 {
     /// The game's action-movie intro, made in the engine with the real fighters, moves and effects:
     ///   1. Cold open: darkness, a rumble, flashes of each fighter.
-    ///   2. A hero close-up for each fighter: slow push-in, a move in slow motion, freeze frame, name card.
-    ///      Jacke Nelson, the boss, comes last.
+    ///   2. A hero close-up for each fighter, ending in a freeze frame and name card: Speed Zinc's flying knee
+    ///      in the rainy alley, Intaragias roaring at the volcano, Phantom Warrior's sword demonstration at the
+    ///      moonlit shrine, and last Jacke Nelson, the boss, beating his chest in the jungle temple.
     ///   3. A fast fight montage: real hits and hit reactions, speed ramps on every impact, a super.
     ///   4. Face-off, whip to the title, FIGHT!, fade to black.
-    /// About 44 seconds. Any key or tap skips it (Finished fires either way). It isn't hooked into
+    /// The sets are Preston's painted backdrops with matching 3D floors, lights and weather (IntroSets),
+    /// and the picture gets a film look (IntroPost). About 46 seconds. Any key or tap skips it (Finished fires either way). It isn't hooked into
     /// the start of the game yet: open Assets/Scenes/Intro.unity and press Play to watch it.
     ///
     /// Menu Bubba > Record Intro Frames films it to 1920x1080 JPG frames plus a WAV soundtrack.
@@ -45,8 +47,8 @@ namespace Bubba.Intro
         };
 
         // The timeline, in film seconds.
-        private const float HeroLen = 4.6f, BossLen = 6f;
-        private const float T1 = 3.6f, T2 = T1 + HeroLen, T3 = T2 + HeroLen, TBoss = T3 + HeroLen, TMontage = TBoss + BossLen, TFinale = TMontage + 13.2f, TEnd = TFinale + 7.4f;
+        private const float HeroLen = 4.6f, DinoLen = 5.2f, NinjaLen = 6.0f, BossLen = 6f;
+        private const float T1 = 3.6f, T2 = T1 + HeroLen, T3 = T2 + DinoLen, TBoss = T3 + NinjaLen, TMontage = TBoss + BossLen, TFinale = TMontage + 13.2f, TEnd = TFinale + 7.4f;
 
         private GorillaArena arena;
         private readonly GorillaFighter[] fighters = new GorillaFighter[4];
@@ -61,7 +63,10 @@ namespace Bubba.Intro
         private float clock;          // film seconds (real time, not slowed by slow motion)
         private bool recording, done;
         private int frame;
-        private RenderTexture rt;
+        private RenderTexture rt, big;
+        private int supersample = 2;
+        private IntroPost post;
+        private IntroSets sets;
         private Action<float> shot;   // places the camera; gets seconds since the shot started
         private float shotStart;
         private readonly Dictionary<GorillaFighter, Func<float, GorillaCommand>> brains = new Dictionary<GorillaFighter, Func<float, GorillaCommand>>();
@@ -97,13 +102,28 @@ namespace Bubba.Intro
 
             cam.fieldOfView = 32f;
             cam.nearClipPlane = 0.05f;
-            cam.farClipPlane = 200f;
-            QualitySettings.shadowDistance = 30f;
+            cam.farClipPlane = 300f;
+            cam.allowHDR = true;
+            // Offline quality: it's a film, not a game running on a phone.
+            QualitySettings.shadowDistance = 40f;
             QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+            QualitySettings.shadowCascades = 4;
+            QualitySettings.pixelLightCount = 16;
+            QualitySettings.softParticles = true;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
             QualitySettings.antiAliasing = recording ? 8 : QualitySettings.antiAliasing;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            post = cam.gameObject.AddComponent<IntroPost>();
+            arena.IntroStage.gameObject.SetActive(false); // the intro uses its own sets with Preston's backdrops
 
             ui = IntroOverlay.Create(cam);
             snd = gameObject.AddComponent<IntroSound>();
+            gameObject.AddComponent<IntroLate>().late = () => bend?.Invoke();
+            // Test recordings: only save frames between BUBBA_INTRO_FROM and BUBBA_INTRO_TO (film seconds), every BUBBA_INTRO_STEP-th.
+            float.TryParse(Environment.GetEnvironmentVariable("BUBBA_INTRO_FROM") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out recFrom);
+            if (!float.TryParse(Environment.GetEnvironmentVariable("BUBBA_INTRO_TO") ?? "", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out recTo)) recTo = 999f;
+            if (!int.TryParse(Environment.GetEnvironmentVariable("BUBBA_INTRO_STEP") ?? "", out recStep) || recStep < 1) recStep = 1;
+            if (!int.TryParse(Environment.GetEnvironmentVariable("BUBBA_INTRO_SS") ?? "", out supersample) || supersample < 1) supersample = 2;
 
             Vector3 away = new Vector3(500f, 0f, 0f);
             for (int i = 0; i < 4; i++)
@@ -121,16 +141,20 @@ namespace Bubba.Intro
             rimB = MakeLight("Rim B", LightType.Spot, new Color(0.55f, 0.7f, 1f), false);
             fill = MakeLight("Fill", LightType.Point, new Color(0.4f, 0.45f, 0.6f), false);
             embers = Embers();
-            UseArena(ArenaKind.BoxingRing);
 
             if (recording)
             {
                 Directory.CreateDirectory(RecordFolder);
                 Time.captureFramerate = recordFps;
+                // Rendered bigger and shrunk (supersampling) for clean edges; the overlay draws on the final size.
                 rt = new RenderTexture(recordWidth, recordHeight, 24) { antiAliasing = 8 };
-                cam.targetTexture = rt;
+                big = new RenderTexture(recordWidth * supersample, recordHeight * supersample, 24, RenderTextureFormat.DefaultHDR) { antiAliasing = supersample > 1 ? 2 : 8 };
+                cam.targetTexture = big;
+                post.output = rt;
                 ui.view.targetTexture = rt;
             }
+            sets = IntroSets.Build(cam, recording ? recordWidth : Screen.width, recording ? recordHeight : Screen.height);
+            UseSet(IntroSets.Kind.Alley);
 
             Cues();
             snd.Build(TEnd + 1f);
@@ -169,23 +193,33 @@ namespace Bubba.Intro
             return ps;
         }
 
-        private void UseArena(ArenaKind kind)
+        /// Switches to one of the intro's sets (a backdrop picture with a matching floor, lights and weather).
+        private void UseSet(IntroSets.Kind kind)
         {
-            arena.IntroArena(kind);
-            stageLights.Clear();
-            foreach (var l in arena.IntroStage.GetComponentsInChildren<Light>()) stageLights.Add((l, l.intensity));
-            ambSky = RenderSettings.ambientSkyColor; ambEq = RenderSettings.ambientEquatorColor; ambGround = RenderSettings.ambientGroundColor;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = arena.IntroStage.sky;
+            sets.Use(kind);
+            var look = sets.Now;
+            ambSky = look.ambSky; ambEq = look.ambEq; ambGround = look.ambGround;
+            embers.gameObject.SetActive(kind == IntroSets.Kind.Volcano || kind == IntroSets.Kind.Pit);
             SetStage(stageLight, ambient);
         }
 
-        /// Dims the stage's own lights and the ambient light (1 = as in a fight).
+        /// The set colours on the intro's own lights: key, both rims and the fill match the picture's light.
+        private void SetLook()
+        {
+            var look = sets.Now;
+            key.color = look.key; rimA.color = look.rimA; rimB.color = look.rimB; fill.color = look.fill;
+        }
+
+        private static IntroSets.Kind SetFor(ArenaKind kind) =>
+            kind == ArenaKind.Street ? IntroSets.Kind.Alley : kind == ArenaKind.Fire ? IntroSets.Kind.Volcano : IntroSets.Kind.Pit;
+
+        /// Dims the ambient light (1 = as in a fight). lights: kept for the old stage lights (none in the sets).
         private void SetStage(float lights, float amb)
         {
             stageLight = lights; ambient = amb;
             foreach (var (l, p) in stageLights) if (l != null) l.intensity = p * lights;
-            RenderSettings.ambientSkyColor = ambSky * amb; RenderSettings.ambientEquatorColor = ambEq * amb; RenderSettings.ambientGroundColor = ambGround * amb;
+            float k = Mathf.Lerp(0.12f, 1f, Mathf.Clamp01(amb * 1.6f));
+            RenderSettings.ambientSkyColor = ambSky * k; RenderSettings.ambientEquatorColor = ambEq * k; RenderSettings.ambientGroundColor = ambGround * k;
         }
 
         /// The music cues, matched to the timeline.
@@ -195,19 +229,20 @@ namespace Bubba.Intro
             foreach (var t in new[] { 0.35f, 1.6f, 1.95f }) snd.Add(IntroSound.Cue.Boom, t, 1f, 0.9f);
             snd.Add(IntroSound.Cue.Boom, 3.05f, 1f, 1.3f);
             snd.Add(IntroSound.Cue.Riser, 2.3f, T1 - 2.3f, 1f);
-            foreach (var h in new[] { T1, T2, T3 })
+            // Hero close-ups: (start, freeze, length, drum beats until). The dino's roar and the sword's
+            // swishes are sound effects placed where they really happen (see DinoRoar and NinjaKata).
+            foreach (var (h, freeze, len, drums) in new[] { (T1, HeroFreeze, HeroLen, 2.3f), (T2, DinoFreeze, DinoLen, 0.5f), (T3, NinjaFreeze, NinjaLen, 4.2f) })
             {
                 snd.Add(IntroSound.Cue.BigBoom, h, 1f, 0.8f);
-                for (int i = 1; i < 6; i++) snd.Add(IntroSound.Cue.Taiko, h + i * 0.4f, 1f, i % 2 == 1 ? 0.8f : 0.55f);
-                snd.Add(IntroSound.Cue.Whoosh, h + HeroFreeze - 0.55f, 0.6f, 0.8f);
-                snd.Add(IntroSound.Cue.Braam, h + HeroFreeze, 1.6f, 1f);
-                snd.Add(IntroSound.Cue.Boom, h + HeroFreeze, 1f, 1f);
-                snd.Add(IntroSound.Cue.Whoosh, h + HeroLen - 0.45f, 0.45f, 0.6f);
+                for (int i = 1; i * 0.4f < drums; i++) snd.Add(IntroSound.Cue.Taiko, h + i * 0.4f, 1f, (i % 2 == 1 ? 0.8f : 0.55f) * (h == T3 ? 0.7f : 1f));
+                if (h == T1) snd.Add(IntroSound.Cue.Whoosh, h + freeze - 0.55f, 0.6f, 0.8f);
+                snd.Add(IntroSound.Cue.Braam, h + freeze, 1.6f, 1f);
+                snd.Add(IntroSound.Cue.Boom, h + freeze, 1f, 1f);
+                snd.Add(IntroSound.Cue.Whoosh, h + len - 0.45f, 0.45f, 0.6f);
             }
-            // The boss: lights slam on one by one, a heartbeat, then the big reveal.
+            // The boss: lights slam on one by one as he pounds his chest, then the big reveal.
             snd.Add(IntroSound.Cue.Rumble, TBoss, BossFreeze + 0.2f, 0.8f);
             foreach (var t in BossLightsOn) snd.Add(IntroSound.Cue.Boom, TBoss + t, 1f, 1.1f);
-            for (int i = 0; i < 3; i++) snd.Add(IntroSound.Cue.Heartbeat, TBoss + 2.2f + i * 0.55f, 1f, 0.9f);
             snd.Add(IntroSound.Cue.Riser, TBoss + 2.4f, BossFreeze - 2.4f, 1.1f);
             snd.Add(IntroSound.Cue.BossBraam, TBoss + BossFreeze, 2.2f, 1.2f);
             snd.Add(IntroSound.Cue.BigBoom, TBoss + BossFreeze, 1f, 1.2f);
@@ -228,12 +263,16 @@ namespace Bubba.Intro
 
         private IEnumerator Run()
         {
+            dofNow = 0.004f;
             yield return ColdOpen();
+            dofNow = 0.006f; // close-ups: the backdrop goes soft, like a long lens
             yield return Hero(Hog, T1, "BoxIdle", "FlyingKnee", 0.0f, 0.32f, 1f, true);
-            yield return Hero(Dino, T2, "BoxIdle", "RoarMutant", 0.0f, 0.14f, 1f, false);
-            yield return Hero(Ninja, T3, "SwordGuard", "SwordHeavy", 0.0f, 0.43f, 1f, false);
+            yield return DinoRoar();
+            yield return NinjaKata();
             yield return Boss();
+            dofNow = 0.0025f;
             yield return Montage();
+            dofNow = 0.002f;
             yield return Finale();
             Finish();
         }
@@ -247,6 +286,7 @@ namespace Bubba.Intro
         private IEnumerator ColdOpen()
         {
             SetStage(0f, 0.05f);
+            sets.SetLevel(0.4f);
             embers.gameObject.SetActive(false);
             SetLights(0f, 0f, 0f, 0f);
             Shot(t => Cam(new Vector3(0f, 1.5f, -6f), new Vector3(0f, 1.4f, 0f), 30f, 0f));
@@ -298,7 +338,7 @@ namespace Bubba.Intro
             OnlyShow(who);
             PlaceHero(f);
             SetStage(0.2f, 0.4f);
-            embers.gameObject.SetActive(true);
+            UseSet(IntroSets.Kind.Alley); sets.SetLevel(0.85f);
             f.anim.Play(idle, true);
             float s = f.height / 1.8f;
             int side = who == Ninja ? -1 : 1;
@@ -329,7 +369,7 @@ namespace Bubba.Intro
                 AimLights(f, chest);
             });
             SetLights(2.5f, 4.6f, 3.4f, 0.6f);
-            rimA.color = Colors[who];
+            SetLook();
 
             while (clock < start + HeroLen)
             {
@@ -365,6 +405,242 @@ namespace Bubba.Intro
             f.pose.airborne = false;
         }
 
+        /// Freeze frame: white flash, a kick of the camera, and the fighter's name card until the shot ends.
+        private void FreezeCard(int who, float shotEnd)
+        {
+            frozen = true;
+            freezeClock = clock;
+            Flash(1f);
+            shake = 0.9f;
+            punchAt = clock;
+            var def = arena.roster[who];
+            var card = ui.NameCard(def.displayName.ToUpper(), "THE " + def.role, Colors[who], clock, who == Gorilla);
+            card.hideAt = shotEnd - 0.05f;
+            rimA.intensity *= 1.4f;
+        }
+
+        /// The usual close-up camera: a slow push-in from low and to one side, on the head and chest.
+        private Action<float> HeroCam(GorillaFighter f, int side, float freezeAt, Vector3 from, Vector3 to, float headMix, float fovFrom, float fovTo)
+        {
+            float s = f.height / 1.8f;
+            Vector3 look = Vector3.Lerp(Chest(f), Head(f), headMix);
+            return t =>
+            {
+                Vector3 head = Head(f), chest = Chest(f);
+                float push = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / freezeAt));
+                float drift = Mathf.Max(0f, t - freezeAt);
+                Vector3 off = Vector3.Lerp(from, to, push) * s + new Vector3(side * -0.05f, 0.02f, 0.08f) * drift * s;
+                look = Vector3.Lerp(look, Vector3.Lerp(chest, head, headMix), 1f - Mathf.Exp(-10f * RealDt));
+                Vector3 basePos = new Vector3(f.transform.position.x, head.y, f.transform.position.z);
+                Cam(basePos + off, look, Mathf.Lerp(fovFrom, fovTo, push), side * Mathf.Lerp(2f, -3f, push));
+                AimLights(f, chest);
+            };
+        }
+
+        private float freezeClock;
+        private Action bend; // bends bones after the animation (run by IntroLate)
+
+        // ----- Intaragias: a low growl, then he throws his head forward and roars at the camera
+
+        private const float DinoFreeze = 3.95f, RoarAt = 0.95f;
+
+        private IEnumerator DinoRoar()
+        {
+            var f = fighters[Dino];
+            float start = T2;
+            OnlyShow(Dino);
+            PlaceHero(f);
+            SetStage(0.2f, 0.4f);
+            UseSet(IntroSets.Kind.Volcano); sets.SetLevel(0.85f);
+            f.anim.Play("BoxIdle", true);
+            Flash(0.8f);
+            shake = 0.5f;
+            Shot(HeroCam(f, 1, DinoFreeze, new Vector3(2.1f, -0.3f, -3.6f), new Vector3(1.45f, -0.1f, -2.0f), 0.9f, 34f, 28f)); // three-quarter view: the open jaws show
+            SetLights(2.5f, 4.6f, 3.4f, 0.6f);
+            SetLook();
+
+            var jaw = new BoneFix(f.Bone("Jaw"));
+            var neck = new BoneFix(f.Bone("Neck") != null ? f.Bone("Neck") : f.Bone("Spine2"));
+            var head = new BoneFix(f.Bone("Head"));
+            Debug.Log($"INTRO dino bones jaw={jaw.bone != null} neck={neck.bone?.name} head={head.bone != null}");
+            // How wide the jaws are open (0 to 1): a snarl with the growl, then the roar.
+            float Open(float t)
+            {
+                float growl = 0.22f * Smooth(t, 0.15f, 0.45f) * (1f - Smooth(t, 0.7f, 0.9f));
+                float roar = Smooth(t, RoarAt, RoarAt + 0.32f) * (1f + 0.07f * Mathf.Sin(t * 2f * Mathf.PI * 9f));
+                return Mathf.Max(growl, roar);
+            }
+            bend = () =>
+            {
+                jaw.Begin(); neck.Begin(); head.Begin();
+                float t = (frozen ? freezeClock : clock) - start;
+                float j = Open(t), thrust = Smooth(t, RoarAt - 0.05f, RoarAt + 0.45f);
+                Vector3 fwd = f.body.forward; fwd.y = 0f; fwd.Normalize();
+                Vector3 tilt = Vector3.Cross(fwd, Vector3.down).normalized; // turning about this tips the nose down
+                if (neck.bone != null) neck.bone.rotation = Quaternion.AngleAxis(DinoNeck * thrust, tilt) * neck.bone.rotation;
+                if (head.bone != null) head.bone.rotation = Quaternion.AngleAxis(DinoHead * thrust, tilt) * head.bone.rotation;
+                if (jaw.bone != null) jaw.bone.rotation = Quaternion.AngleAxis(DinoJaw * j, tilt) * jaw.bone.rotation;
+                jaw.End(); neck.End(); head.End();
+            };
+
+            const string move = "RoarMutant";
+            bool growled = false, roared = false, started = false;
+            while (clock < start + DinoLen)
+            {
+                float t = clock - start;
+                if (!growled && t >= 0.12f) { growled = true; snd.PlayAt(clock, IntroSound.Sfx.Growl, 0.75f); }
+                if (!roared && t >= RoarAt - 0.06f) { roared = true; snd.PlayAt(clock, IntroSound.Sfx.Roar, 1.1f); }
+                if (!started && t >= RoarAt - 0.15f)
+                {
+                    started = true;
+                    f.anim.Play(move, false, 1f, true, 0.2f);
+                    f.anim.Driven = true;
+                }
+                if (started && !frozen)
+                {
+                    // The roar pose builds fast, then holds and creeps on into the freeze.
+                    float u = Mathf.Clamp01((t - (RoarAt - 0.15f)) / (DinoFreeze - RoarAt + 0.15f));
+                    f.anim.DrivenPart = DinoPose * (1f - Mathf.Pow(1f - u, 2.2f));
+                }
+                if (!frozen && t > RoarAt && t < DinoFreeze) shake = Mathf.Max(shake, 0.5f * Smooth(t, RoarAt, RoarAt + 0.3f) * (1f - Smooth(t, 3.2f, 3.9f)) + 0.12f);
+                if (!frozen && t >= DinoFreeze) FreezeCard(Dino, start + DinoLen);
+                yield return null;
+            }
+            frozen = false;
+            bend = null;
+            f.anim.Driven = false;
+        }
+
+        // Tuned from test stills.
+        private const float DinoJaw = 38f, DinoNeck = 8f, DinoHead = -22f, DinoPose = 0.15f;
+
+        private static float Smooth(float t, float a, float b) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - a) / (b - a)));
+
+        // ----- Phantom Warrior: a sword demonstration. Cuts back and forth in front of him, stepping in
+        // and back, the sword twirling in his hand between cuts, a spinning slash, then a final heavy cut.
+
+        private const float NinjaFreeze = 4.9f;
+
+        private struct KataStep
+        {
+            public string clip; public float at, len, pFrom, pTo, step; public bool easeOut;
+            public KataStep(string c, float a, float l, float pf, float pt, float st, bool e = false) { clip = c; at = a; len = l; pFrom = pf; pTo = pt; step = st; easeOut = e; }
+        }
+
+        private static readonly KataStep[] Kata =
+        {
+            new KataStep("SwordOutward", 0.35f, 0.85f, 0.0f, 1.0f, 0.3f),   // forward: a flat cut across
+            new KataStep("Cross",        1.15f, 0.62f, 0.0f, 1.0f, 0.4f),   // forward again: a backhand cut
+            new KataStep("Uppercut",     2.0f, 0.8f, 0.05f, 0.9f, 0.2f),    // a rising cut
+            new KataStep("SwordOutward", 2.8f, 0.7f, 0.0f, 0.95f, 0.3f),   // stepping back: cut across again
+            new KataStep("Cross",        3.45f, 0.6f, 0.0f, 1.0f, 0.3f),    // in again: backhand
+            new KataStep("SwordHeavy",   4.05f, 0.85f, 0.0f, 0.43f, 0.5f, true), // the last cut, slowing into the freeze
+        };
+        // The sword spins twice round in his hand (start, end).
+        private static readonly (float a, float b)[] Twirls = { (1.66f, 1.98f), (3.18f, 3.45f) };
+
+        private IEnumerator NinjaKata()
+        {
+            var f = fighters[Ninja];
+            float start = T3;
+            OnlyShow(Ninja);
+            PlaceHero(f);
+            SetStage(0.2f, 0.4f);
+            UseSet(IntroSets.Kind.Shrine); sets.SetLevel(0.85f);
+            f.anim.Play("SwordGuard", true);
+            float s = f.height / 1.8f;
+            Flash(0.8f);
+            shake = 0.5f;
+            Shot(HeroCam(f, -1, NinjaFreeze, new Vector3(-1.45f, -0.3f, -4.9f), new Vector3(-1.05f, -0.2f, -3.5f), 0.45f, 37f, 32f));
+            SetLights(2.5f, 4.6f, 3.4f, 0.6f);
+            SetLook();
+
+            // A long red-white trail on the sword's point.
+            var tipBone = f.Bone("SwordTip");
+            TrailRenderer trail = null;
+            if (tipBone != null)
+            {
+                var go = new GameObject("Intro sword trail");
+                go.transform.SetParent(tipBone, false);
+                trail = go.AddComponent<TrailRenderer>();
+                trail.time = 0.14f;
+                trail.minVertexDistance = 0.02f;
+                trail.widthMultiplier = 0.13f * s;
+                trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0f));
+                trail.material = new Material(Shader.Find("Sprites/Default"));
+                trail.startColor = new Color(1f, 0.85f, 0.85f, 0.55f);
+                trail.endColor = new Color(0.9f, 0.08f, 0.1f, 0f);
+                trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                trail.emitting = false;
+            }
+
+            var hand = new BoneFix(f.Bone("RightHand"));
+            var fore = f.Bone("RightForeArm");
+            Vector3 lastTip = tipBone != null ? tipBone.position : Vector3.zero;
+            float lastSwish = -9f;
+            bool fast = false;
+            bend = () =>
+            {
+                hand.Begin();
+                float t = (frozen ? freezeClock : clock) - start;
+                foreach (var (a, b) in Twirls)
+                {
+                    if (t <= a || t >= b || hand.bone == null || fore == null) continue;
+                    float k = Mathf.SmoothStep(0f, 1f, (t - a) / (b - a));
+                    Vector3 axis = (hand.bone.position - fore.position).normalized;
+                    hand.bone.rotation = Quaternion.AngleAxis(720f * k, axis) * hand.bone.rotation;
+                }
+                hand.End();
+                // A swish each time the blade really whips through the air.
+                if (tipBone == null || frozen) return;
+                float speed = (tipBone.position - lastTip).magnitude / RealDt;
+                lastTip = tipBone.position;
+                bool now = speed > 7.5f * s && t > 0.2f;
+                if (now && (!fast || clock - lastSwish > 0.24f) && clock - lastSwish > 0.14f)
+                {
+                    lastSwish = clock;
+                    snd.PlayAt(clock, IntroSound.Sfx.Swish, Mathf.Clamp(speed / (16f * s), 0.45f, 1f));
+                    Debug.Log($"INTRO swish t={t:0.00} speed={speed / s:0.0}");
+                }
+                fast = now;
+            };
+
+            int step = -1;
+            float z0 = 0f;
+            while (clock < start + NinjaLen)
+            {
+                float t = clock - start;
+                while (step + 1 < Kata.Length && t >= Kata[step + 1].at)
+                {
+                    step++;
+                    var k = Kata[step];
+                    f.anim.Play(k.clip, false, 1f, true, step == 0 ? 0.15f : 0.1f);
+                    f.anim.Driven = true;
+                    f.pose.airborne = k.clip == "Whirlwind";
+                    if (trail != null) trail.emitting = true;
+                    z0 = f.transform.position.z;
+                }
+                if (step >= 0 && !frozen)
+                {
+                    var k = Kata[step];
+                    float u = Mathf.Clamp01((t - k.at) / k.len);
+                    float e = k.easeOut ? 1f - Mathf.Pow(1f - u, 2.2f) : u;
+                    f.anim.DrivenPart = Mathf.Lerp(k.pFrom, k.pTo, e);
+                    // Step toward the camera on the first cuts, back on the third, then in again.
+                    float dir = step == 3 ? 1f : -1f;
+                    float z = z0 + dir * k.step * s * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u * 1.6f));
+                    f.transform.position = new Vector3(0f, 0f, Mathf.Clamp(z, -1.3f * s, 0.4f * s));
+                }
+                if (!frozen && t >= NinjaFreeze) FreezeCard(Ninja, start + NinjaLen);
+                yield return null;
+            }
+            frozen = false;
+            bend = null;
+            f.anim.Driven = false;
+            f.pose.airborne = false;
+            if (trail != null) Destroy(trail.gameObject);
+        }
+
         // ----- The boss reveal
 
         private static readonly float[] BossLightsOn = { 0.35f, 0.95f, 1.6f };
@@ -376,16 +652,14 @@ namespace Bubba.Intro
             OnlyShow(Gorilla);
             PlaceHero(f);
             SetStage(0f, 0.04f);
-            embers.gameObject.SetActive(true);
+            UseSet(IntroSets.Kind.Temple); sets.SetLevel(0.06f);
             SetLights(0f, 0f, 0f, 0f);
-            f.anim.Play("FightIdle", true);
+            // He stands tall in the victory pose (fists up, chest out); the chest beat bends his arms down
+            // onto his chest on top of it, and when it stops the fists fly up for the freeze.
+            f.anim.Play("Victory", false, 1f, true, 0f);
+            f.anim.Driven = true;
+            f.anim.DrivenPart = BossPose;
             float s = f.height / 1.8f;
-            const string move = "Victory"; // both fists up, chest out
-            float len = f.anim.Length(move), rate = 1f / Mathf.Max(0.05f, len);
-            const float pFrom = 0.0f, pFreeze = 0.2f, slowK = 0.25f, slowFor = 1f;
-            float moveAt = BossFreeze - slowFor - (pFreeze - pFrom - rate * slowK * slowFor) / rate;
-            float p = pFrom;
-            bool started = false;
             IntroOverlay.Card card = null;
             Vector3 look = Head(f);
             float start = TBoss;
@@ -402,8 +676,64 @@ namespace Bubba.Intro
                 Cam(pos, look, Mathf.Lerp(36f, 31f, push), Mathf.Lerp(-4f, 2f, push));
                 AimLights(f, chest);
             });
-            rimA.color = Colors[Gorilla];
-            int lightsOn = 0;
+            SetLook();
+
+            // The beats: three slow heavy ones as the lights slam on (right, left, right), then a fast flurry.
+            var beats = new List<(float t, int hand, bool big)>();
+            for (int i = 0; i < BossLightsOn.Length; i++) beats.Add((BossLightsOn[i], i % 2 == 0 ? 1 : -1, true));
+            for (int i = 0; i < 11; i++) beats.Add((2.05f + i * 0.12f, i % 2 == 0 ? -1 : 1, false));
+            float lastBeat = beats[beats.Count - 1].t;
+            const float release = 0.45f; // after the last beat the fists fly up
+            var arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" };
+            var fix = new BoneFix[6];
+            for (int i = 0; i < 6; i++) fix[i] = new BoneFix(f.Bone(arms[i]));
+            var spine = f.Bone("Spine2");
+
+            // How far a hand is pulled back from the chest (0 = on it, 1 = all the way back).
+            float Away(float t, int hand)
+            {
+                float prev = -9f, next = -9f;
+                foreach (var b in beats)
+                {
+                    if (b.hand != hand) continue;
+                    if (b.t <= t) prev = b.t;
+                    else { next = b.t; break; }
+                }
+                if (next < 0f) return Smooth(t, prev, prev + 0.12f);
+                if (prev < 0f) prev = next - 0.6f;
+                float u = (t - prev) / (next - prev);
+                if (u < 0.12f) return 0f;
+                if (u < 0.6f) return Mathf.SmoothStep(0f, 1f, (u - 0.12f) / 0.48f);
+                float v = (u - 0.6f) / 0.4f;
+                return 1f - v * v; // speeding up into the chest
+            }
+            bend = () =>
+            {
+                foreach (var b in fix) b.Begin();
+                float t = (frozen ? freezeClock : clock) - start;
+                float w = 1f - Smooth(t, lastBeat + 0.1f, lastBeat + release);
+                if (w > 0.001f && spine != null && fix[0].bone != null && fix[3].bone != null)
+                {
+                    Vector3 fwd = f.body.forward; fwd.y = 0f; fwd.Normalize();
+                    Vector3 across = fix[3].bone.position - fix[0].bone.position; // left shoulder to right
+                    float width = across.magnitude; across /= Mathf.Max(1e-4f, width);
+                    for (int side = 0; side < 2; side++)
+                    {
+                        int hand = side == 0 ? -1 : 1;
+                        var up = fix[side * 3]; var lo = fix[side * 3 + 1]; var tip = fix[side * 3 + 2];
+                        if (lo.bone == null || tip.bone == null) continue;
+                        bool big = t < 2f;
+                        Vector3 on = spine.position + fwd * BeatDepth * s + across * hand * BeatSpread * width + Vector3.up * BeatHigh * s;
+                        Vector3 back = on + (fwd * (big ? 0.42f : 0.24f) + across * hand * 0.12f + Vector3.up * 0.06f) * s;
+                        Vector3 goal = Vector3.Lerp(on, back, Away(t, hand));
+                        Vector3 pole = across * hand + Vector3.down * 0.6f - fwd * 0.2f;
+                        TwoBone(up.bone, lo.bone, tip.bone, Vector3.Lerp(tip.bone.position, goal, w), pole);
+                    }
+                }
+                foreach (var b in fix) b.End();
+            };
+
+            int lightsOn = 0, beat = 0;
             while (clock < start + BossLen)
             {
                 float t = clock - start;
@@ -411,26 +741,23 @@ namespace Bubba.Intro
                 while (lightsOn < BossLightsOn.Length && t >= BossLightsOn[lightsOn])
                 {
                     lightsOn++;
-                    shake = 0.5f;
                     Flash(0.25f);
+                    sets.SetLevel(lightsOn == 1 ? 0.3f : lightsOn == 2 ? 0.55f : 0.85f);
                     if (lightsOn == 1) rimA.intensity = 5f;
                     if (lightsOn == 2) rimB.intensity = 3.6f;
                     if (lightsOn == 3) { key.intensity = 1.3f; fill.intensity = 0.4f; SetStage(0.12f, 0.25f); }
                 }
-                if (!started && t >= moveAt)
+                while (beat < beats.Count && t >= beats[beat].t)
                 {
-                    started = true;
-                    f.anim.Play(move, false, 1f, true, 0.2f);
-                    f.anim.Driven = true;
+                    var b = beats[beat++];
+                    snd.PlayAt(clock, b.big ? IntroSound.Sfx.ThumpBig : IntroSound.Sfx.Thump, b.big ? 1f : 0.75f);
+                    shake = Mathf.Max(shake, b.big ? 0.6f : 0.35f);
                 }
-                if (started && !frozen)
-                {
-                    p += rate * (t < BossFreeze - slowFor ? 1f : slowK) * RealDt;
-                    f.anim.DrivenPart = Mathf.Min(p, 1f);
-                }
+                if (!frozen) f.anim.DrivenPart = BossPose + 0.02f * Smooth(t, lastBeat, BossFreeze);
                 if (!frozen && t >= BossFreeze)
                 {
                     frozen = true;
+                    freezeClock = clock;
                     Flash(1f);
                     shake = 1.4f;
                     punchAt = clock;
@@ -443,14 +770,35 @@ namespace Bubba.Intro
                 yield return null;
             }
             frozen = false;
+            bend = null;
             f.anim.Driven = false;
+        }
+
+        // Tuned from test stills.
+        private const float BossPose = 0.2f, BeatDepth = 0.36f, BeatSpread = 0.36f, BeatHigh = -0.1f;
+
+        /// Two-bone reach with the elbow pushed toward the pole direction.
+        private static void TwoBone(Transform upper, Transform lower, Transform tip, Vector3 target, Vector3 pole)
+        {
+            Vector3 a = upper.position, b = lower.position;
+            float l1 = Vector3.Distance(a, b), l2 = Vector3.Distance(b, tip.position);
+            Vector3 dir = target - a;
+            if (dir.sqrMagnitude < 1e-6f) return;
+            float d = Mathf.Clamp(dir.magnitude, Mathf.Abs(l1 - l2) * 1.05f + 0.001f, (l1 + l2) * 0.995f);
+            dir.Normalize();
+            Vector3 bendDir = Vector3.ProjectOnPlane(pole, dir);
+            if (bendDir.sqrMagnitude < 1e-6f) bendDir = Vector3.ProjectOnPlane(b - a, dir);
+            float x = (l1 * l1 - l2 * l2 + d * d) / (2f * d);
+            Vector3 elbow = a + dir * x + bendDir.normalized * Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - x * x));
+            upper.rotation = Quaternion.FromToRotation(b - a, elbow - a) * upper.rotation;
+            lower.rotation = Quaternion.FromToRotation(tip.position - lower.position, a + dir * d - lower.position) * lower.rotation;
         }
 
         // ----- 3. Fight montage
 
         private IEnumerator Montage()
         {
-            embers.gameObject.SetActive(false);
+
             float t0 = TMontage;
             // Phantom Warrior's sword combo on Speed Zinc, over Speed Zinc's shoulder.
             yield return Fight(t0, 1.6f, ArenaKind.Street, Ninja, Hog, Presses((0.05f, Swing), (0.34f, Swing), (0.64f, Swing)), None,
@@ -499,7 +847,7 @@ namespace Bubba.Intro
         {
             yield return Until(start);
             var A = fighters[a]; var B = fighters[b];
-            if (arena.IntroStage.kind != kind) UseArena(kind);
+            if (sets.Current != SetFor(kind)) UseSet(SetFor(kind));
             SetStage(0.6f, 0.6f);
             OnlyShow(a, b);
             A.opponent = B; B.opponent = A;
@@ -513,7 +861,7 @@ namespace Bubba.Intro
             fightTime = 0f;
             fighting = true;
             rimFollow = true; rimPower = 3.4f;
-            rimA.color = Colors[a]; rimB.color = Colors[b];
+            SetLook();
             key.intensity = 0.6f; fill.intensity = 0f;
             Flash(0.3f);
             Shot(t => camera(A, B, t));
@@ -597,9 +945,9 @@ namespace Bubba.Intro
             float start = TFinale;
             yield return Until(start);
             rush = 1f;
-            UseArena(ArenaKind.BoxingRing);
+            UseSet(IntroSets.Kind.Pit);
             SetStage(0.55f, 0.5f);
-            embers.gameObject.SetActive(true);
+
             OnlyShow(Gorilla, Hog, Dino, Ninja);
             var g = fighters[Gorilla]; var h = fighters[Hog]; var d = fighters[Dino]; var n = fighters[Ninja];
             h.opponent = g; g.opponent = h; n.opponent = d; d.opponent = n;
@@ -611,7 +959,7 @@ namespace Bubba.Intro
             fightTime = 0f;
             fighting = true;
             rimFollow = true; rimPower = 4f;
-            rimA.color = Colors[Gorilla]; rimB.color = Colors[Hog];
+            SetLook();
             key.intensity = 1.1f;
             Flash(0.4f);
             // Face-off: from the floor between their feet, the camera rises and pulls back to show all four.
@@ -639,7 +987,7 @@ namespace Bubba.Intro
             Flash(1f);
             shake = 1.3f;
             ui.Words("BUBBA'S", new Color(1f, 0.8f, 0.25f), 0.07f, 0.2f, clock, 1).hideAt = start + FinaleFight - 0.05f;
-            ui.Words("FIGHTING GAME", Color.white, 0.135f, 0.07f, clock, 1).hideAt = start + FinaleFight - 0.05f;
+            ui.Words("STREET FIGHT", Color.white, 0.135f, 0.07f, clock, 1).hideAt = start + FinaleFight - 0.05f;
             SetStage(0.35f, 0.3f);
             Shot(t =>
             {
@@ -679,6 +1027,7 @@ namespace Bubba.Intro
             if (done) return;
             clock += RealDt;
             if (skippable && !recording && clock > 0.3f && AnyInput()) { Finish(); return; }
+            if (recording && clock > recTo) { Finish(); return; }
 
             // Speed ramps: slow motion on a hit, then back up to full speed. Frozen = a freeze frame.
             float k = 1f;
@@ -703,11 +1052,15 @@ namespace Bubba.Intro
         private void LateUpdate()
         {
             if (done && !recording) return;
-            if (recording && frame > 0) SaveFrame(frame - 1);
+            if (recording && frame > 0 && clock - RealDt >= recFrom && (frame - 1) % recStep == 0) SaveFrame(frame - 1);
             frame++;
             if (shot != null) shot(clock - shotStart);
             KeepCameraOut();
             ApplyShake();
+            sets.Tick(clock);
+            post.focusDistance = focusDist;
+            post.focusRange = Mathf.Max(0.6f, focusDist * 0.35f);
+            post.dof = dofNow;
             if (rimFollow) FollowRims();
             ui.Tick(clock);
             FadeFlash();
@@ -715,6 +1068,8 @@ namespace Bubba.Intro
         }
 
         private bool wrote;
+        private float recFrom, recTo = 999f;
+        private int recStep = 1;
 
         private IEnumerator Wrap()
         {
@@ -745,6 +1100,7 @@ namespace Bubba.Intro
 
         private Vector3 camPos;
         private float camRoll;
+        private float focusDist = 4f, dofNow;
 
         private void Cam(Vector3 pos, Vector3 look, float fov, float roll)
         {
@@ -757,6 +1113,7 @@ namespace Bubba.Intro
             float punch = since >= 0f && since < 0.6f ? (1f - Mathf.Exp(-30f * since)) * Mathf.Exp(-6f * since) : 0f;
             cam.fieldOfView = fov * (1f - 0.12f * punch);
             camPos = pos; camRoll = roll;
+            focusDist = Vector3.Distance(pos, look);
         }
 
         /// Never let the camera end up inside a fighter: push it out to the side.
