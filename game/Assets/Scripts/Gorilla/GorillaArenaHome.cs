@@ -105,11 +105,12 @@ namespace Bubba.Gorilla
             float w = Screen.width, h = Screen.height;
             Fill(new Rect(0, 0, w, h), Color.black);
             if (titleArt == null) titleArt = Resources.Load<Texture2D>("Home/title");
-            if (titleArt != null) DrawCover(titleArt, 0.35f);
+            if (titleArt != null) DrawCover(titleArt, 0.75f); // keep the sky for the name
             // A little darker at the bottom so the words read over the rocks.
             Fill(new Rect(0, h - 110 * s, w, 110 * s), new Color(0f, 0f, 0f, 0.4f));
 
-            RealmLogo(new Rect(0, 14 * s, w, 0), 84, TextAnchor.MiddleCenter, s);
+            // Top left, over the smoke, clear of the three faces.
+            RealmLogo(new Rect(24 * s, 12 * s, Mathf.Min(360 * s, w * 0.3f), 0), 64, TextAnchor.MiddleCenter, s);
 
             var tap = new GUIStyle(GUI.skin.label) { fontSize = (int)(34 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             float pulse = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 2.2f));
@@ -134,7 +135,7 @@ namespace Bubba.Gorilla
             }
             Fill(new Rect(0, 0, w, h), Color.black);
             if (homeArt == null) homeArt = Resources.Load<Texture2D>("Home/home");
-            if (homeArt != null) DrawCover(homeArt, 0.3f);
+            if (homeArt != null) DrawCover(homeArt, 0.6f);
 
             // A darker band down the left for the menu, fading into the art.
             if (homeFade == null) homeFade = MakeFade();
@@ -164,8 +165,9 @@ namespace Bubba.Gorilla
             {
                 var r = new Rect(colX, y, colW, 82 * s);
                 for (int i = 2; i >= 1; i--)
-                    Fill(new Rect(r.x - i * 4 * s, r.y - i * 4 * s, r.width + i * 8 * s, r.height + i * 8 * s), new Color(1f, 0.82f, 0.23f, 0.1f));
-                if (BigButton(r, "SIGN IN / CREATE ACCOUNT", "Save your points on any device", Gold, new Color(1f, 0.95f, 0.69f), new Color(0.1f, 0.07f, 0f), 24, 14, 3f, s))
+                    Fill(new Rect(r.x - i * 4 * s, r.y - i * 4 * s, r.width + i * 8 * s, r.height + i * 8 * s), new Color(0.3f, 0.6f, 1f, 0.12f));
+                // Bright blue, so it stands out but BATTLE stays the main gold button.
+                if (BigButton(r, "SIGN IN / CREATE ACCOUNT", "Save your points on any device", new Color(0.13f, 0.45f, 0.9f), new Color(0.55f, 0.8f, 1f), Color.white, 24, touch.Active ? 17 : 14, 3f, s))
                     _ = session.OpenAccount();
                 y += 82 * s + 18 * s;
             }
@@ -180,11 +182,11 @@ namespace Bubba.Gorilla
             GUI.enabled = true;
 
             // The menu: only modes that work today.
-            if (MenuRow(new Rect(colX, y, colW, 60 * s), "CAMPAIGN", "Beat every fighter, the boss last", s)) OpenSelect(true);
+            if (MenuRow(new Rect(colX, y, colW, 60 * s), "CAMPAIGN", "Beat every fighter, the boss last", s, touch.Active)) OpenSelect(true);
             y += 70 * s;
-            if (MenuRow(new Rect(colX, y, colW, 60 * s), "TAG TEAM", "Two fighters a side, tag in and out", s)) OpenSelect(false, true);
+            if (MenuRow(new Rect(colX, y, colW, 60 * s), "TAG TEAM", "Two fighters a side, tag in and out", s, touch.Active)) OpenSelect(false, true);
             y += 70 * s;
-            if (MenuRow(new Rect(colX, y, colW, 60 * s), "SHOP", "Specials, weapons and fighters", s)) OpenShop();
+            if (MenuRow(new Rect(colX, y, colW, 60 * s), "SHOP", "Specials, weapons and fighters", s, touch.Active)) OpenShop();
             y += 70 * s;
 
             // The big gold battle button, bottom middle, under the fighters' feet.
@@ -192,7 +194,7 @@ namespace Bubba.Gorilla
             float bx = Mathf.Max(band + 10 * s, (w - bw) / 2f);
             var battle = new Rect(bx, h - bh - 22 * s, bw, bh);
             Fill(new Rect(battle.x - 6 * s, battle.y - 6 * s, battle.width + 12 * s, battle.height + 12 * s), new Color(0f, 0f, 0f, 0.45f));
-            if (BigButton(battle, "BATTLE", "Pick your fighter and fight", Gold, new Color(1f, 0.95f, 0.69f), new Color(0.1f, 0.07f, 0f), 40, 16, 3f, s))
+            if (BigButton(battle, "BATTLE", "Pick your fighter and fight", Gold, new Color(1f, 0.95f, 0.69f), new Color(0.1f, 0.07f, 0f), 40, touch.Active ? 18 : 16, 3f, s))
                 OpenSelect(false);
 
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), wordWrap = true };
@@ -204,17 +206,17 @@ namespace Bubba.Gorilla
         }
 
         /// One menu line like the art's: a dark bar with a gold edge, a big name and a short line under it.
-        private static bool MenuRow(Rect r, string title, string sub, float s)
+        private static bool MenuRow(Rect r, string title, string sub, float s, bool phone)
         {
             Fill(r, new Color(0.05f, 0.04f, 0.03f, 0.72f));
             Fill(new Rect(r.x, r.y, 5 * s, r.height), Gold);
             Fill(new Rect(r.x, r.yMax - 1.5f * s, r.width, 1.5f * s), new Color(1f, 0.82f, 0.23f, 0.35f));
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(26 * s), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
             big.normal.textColor = Color.white;
-            var small = new GUIStyle(big) { fontSize = (int)(13 * s), fontStyle = FontStyle.Normal };
+            var small = new GUIStyle(big) { fontSize = (int)((phone ? 16 : 13) * s), fontStyle = FontStyle.Normal }; // phones: big enough to read
             small.normal.textColor = new Color(0.85f, 0.8f, 0.65f);
-            GUI.Label(new Rect(r.x + 18 * s, r.y + 4 * s, r.width - 24 * s, 32 * s), title, big);
-            GUI.Label(new Rect(r.x + 18 * s, r.y + 35 * s, r.width - 24 * s, 20 * s), sub, small);
+            GUI.Label(new Rect(r.x + 18 * s, r.y + (phone ? 1 : 4) * s, r.width - 24 * s, 32 * s), title, big);
+            GUI.Label(new Rect(r.x + 18 * s, r.y + (phone ? 33 : 35) * s, r.width - 24 * s, 24 * s), sub, small);
             return GUI.Button(r, GUIContent.none, GUIStyle.none);
         }
 
