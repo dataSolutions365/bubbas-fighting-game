@@ -231,13 +231,13 @@ namespace Bubba.Gorilla
                     var foe = victim.opponent;
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
                     Vector3 at = limb != null ? limb.position : victim.transform.position + Vector3.up;
-                    impact.Hit(at, dmg, blocked);
+                    impact.Hit(at, dmg, blocked, GorillaImpact.KindOf(foe));
                     HitFeel(victim, at, dmg, blocked);
                     flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);
                     flashPower[victim] = Mathf.Clamp(dmg / 12f, 0.35f, 1f);
                     flashBlocked[victim] = blocked;
                 };
-                f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f));
+                f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f), m.limb == "SwordTip");
                 f.WeaponDropped += OnWeaponDropped;
                 f.Boosted += (who, text) =>
                 {
@@ -289,6 +289,7 @@ namespace Bubba.Gorilla
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
                 f.UsedSpecial += (who, name) =>
                 {
+                    impact.Special(who.fighterId, name, who.InSuper);
                     Popup((who == player ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
                     if (name == "Roar" || name == "Quill Burst") { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.3f; shakeSize = 0.08f; }
                 };
@@ -766,8 +767,11 @@ namespace Bubba.Gorilla
             cam.backgroundColor = new Color(0.02f, 0.022f, 0.03f);
 
             foreach (var l in FindObjectsOfTypeSafe()) l.enabled = false;
-            QualitySettings.shadowDistance = 40f;
-            QualitySettings.pixelLightCount = 8;
+            // Phones: one light per object and hard, shorter shadows (each extra light draws the fighters again).
+            bool phone = Application.isMobilePlatform;
+            QualitySettings.shadowDistance = phone ? 22f : 40f;
+            QualitySettings.pixelLightCount = phone ? 1 : 8;
+            if (phone) { QualitySettings.shadows = ShadowQuality.HardOnly; QualitySettings.realtimeReflectionProbes = false; }
             BuildArena();
         }
 

@@ -46,6 +46,8 @@ namespace Bubba.Gorilla
         private Point[][] points = new Point[0][];
         private float baseX, baseY, baseZ, lift;
         private bool ready;
+        /// How far the lowest point of the body hangs above the floor after this frame's fix (0 in the air).
+        [HideInInspector] public float Floating;
 
         /// Picks a few hundred skin points spread over the mesh, used to find the lowest point of the pose.
         public void Init(SkinnedMeshRenderer skin)
@@ -56,7 +58,7 @@ namespace Bubba.Gorilla
             var mesh = skin.sharedMesh;
             if (mesh == null || !mesh.isReadable) return;
             var verts = mesh.vertices; var weights = mesh.boneWeights; var binds = mesh.bindposes; var bones = skin.bones;
-            int step = Mathf.Max(1, verts.Length / 1500);
+            int step = Mathf.Max(1, verts.Length / 600); // enough to find the lowest point, cheap on phones
             var list = new List<Point[]>();
             for (int i = 0; i < verts.Length; i += step)
             {
@@ -67,6 +69,9 @@ namespace Bubba.Gorilla
                     if (w > 0.01f) p.Add(new Point { bone = bones[bone], local = binds[bone].MultiplyPoint3x4(verts[i]), w = w });
                 }
                 Add(b.boneIndex0, b.weight0); Add(b.boneIndex1, b.weight1); Add(b.boneIndex2, b.weight2); Add(b.boneIndex3, b.weight3);
+                // A sword or club built into the mesh hangs off a hand: it would hold the body up off the floor.
+                if (p.Count == 1 && p[0].bone != null && p[0].bone.name.Contains("Hand")
+                    && Vector3.Distance(p[0].bone.TransformPoint(p[0].local), p[0].bone.position) > 0.3f) continue;
                 if (p.Count > 0) list.Add(p.ToArray());
             }
             points = list.ToArray();
@@ -126,9 +131,10 @@ namespace Bubba.Gorilla
                 model.localPosition = new Vector3(pos.x, baseY, pos.z);
                 // The floor for this fighter is its root; a scripted jump raises the parent.
                 float gap = Lowest() - model.parent.position.y;
-                if (!airborne) lift = -gap > lift || lift + gap < 0.06f ? -gap : Mathf.MoveTowards(lift, -gap, (hop ? 14f : 4f) * Time.deltaTime);
+                if (!airborne) lift = -gap > lift || lift + gap < 0.06f ? -gap : Mathf.MoveTowards(lift, -gap, (hop ? 14f : 24f) * Time.deltaTime);
                 else if (gap + lift < 0f) lift = -gap;
                 model.localPosition = new Vector3(pos.x, baseY + lift, pos.z);
+                Floating = airborne || hop ? 0f : gap + lift;
             }
 
             model.localPosition = new Vector3(baseX, model.localPosition.y, baseZ);

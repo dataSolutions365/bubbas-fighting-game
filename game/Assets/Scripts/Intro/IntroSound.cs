@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ namespace Bubba.Intro
 {
     /// The intro's soundtrack: the trailer track Preston picked (cut into pieces so its big hits land on
     /// the film's beats, and turned down under the roars), with booms, whooshes and risers made in code
-    /// on top, and punchy hit sounds made in code. The cues follow the film's fixed timeline;
+    /// on top, and recorded roars, hits, whooshes and clangs (Resources/Sfx). The cues follow the film's fixed timeline;
     /// hit sounds play whenever a hit really lands.
     public class IntroSound : MonoBehaviour
     {
@@ -121,6 +122,7 @@ namespace Bubba.Intro
             bank[Sfx.Clang] = Clang();
             bank[Sfx.Slam] = Slam();
             bank[Sfx.Bellow] = Bellow();
+            UseRecorded();
         }
 
         /// Starts the music (live playback, not while recording frames).
@@ -174,9 +176,10 @@ namespace Bubba.Intro
             int n = Mathf.CeilToInt(seconds * Rate);
             var mix = new float[n];
             for (int i = 0; i < n && i < music.Length; i++) mix[i] = music[i];
+            int take = 0;
             foreach (var (at, kind, volume) in hits)
             {
-                var data = bank[kind];
+                var data = takes.TryGetValue(kind, out var list) ? list[take++ % list.Length] : bank[kind];
                 int s = Mathf.RoundToInt(at * Rate);
                 for (int i = 0; i < data.Length && s + i < n; i++) if (s + i >= 0) mix[s + i] += data[i] * volume;
             }
@@ -189,6 +192,63 @@ namespace Bubba.Intro
                 w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(n * 2);
                 for (int i = 0; i < n; i++) w.Write((short)Mathf.Clamp(Mathf.RoundToInt(mix[i] * 32767f), -32767, 32767));
             }
+        }
+
+        // ------------------------------------------------------------------ recorded sounds
+
+        /// Several takes of each sound, so repeated hits in the film don't sound identical.
+        private readonly Dictionary<Sfx, float[][]> takes = new Dictionary<Sfx, float[][]>();
+
+        /// A recorded sound from Resources/Sfx (see CREDITS.md there) as mono samples at Rate,
+        /// played back at the given speed (below 1 is deeper and slower). Null if it isn't there.
+        private static float[] Recorded(string name, float speed = 1f)
+        {
+            var clip = Resources.Load<AudioClip>("Sfx/" + name);
+            if (clip == null || !clip.LoadAudioData()) return null;
+            var raw = new float[clip.samples * clip.channels];
+            if (!clip.GetData(raw, 0)) return null;
+            int ch = clip.channels;
+            float step = speed * clip.frequency / Rate;
+            int n = Mathf.FloorToInt((clip.samples - 1) / step);
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float p = i * step; int k = (int)p; float f = p - k, a = 0f, b = 0f;
+                for (int c = 0; c < ch; c++) { a += raw[k * ch + c]; b += raw[(k + 1) * ch + c]; }
+                data[i] = Mathf.Lerp(a, b, f) / ch;
+            }
+            return data;
+        }
+
+        private static float[] Mix(float[] a, float[] b, float bGain)
+        {
+            if (a == null) return b; if (b == null) return a;
+            var m = new float[Mathf.Max(a.Length, b.Length)];
+            for (int i = 0; i < a.Length; i++) m[i] += a[i];
+            for (int i = 0; i < b.Length; i++) m[i] += b[i] * bGain;
+            return m;
+        }
+
+        /// Swaps the made-in-code roars, hits, whooshes, clangs and slams for real recordings
+        /// (the code ones stay where a file is missing). Chest beats stay made in code.
+        private void UseRecorded()
+        {
+            void Set(Sfx kind, params float[][] list)
+            {
+                var have = list.Where(x => x != null).ToArray();
+                if (have.Length == 0) return;
+                takes[kind] = have;
+                bank[kind] = have[0];
+            }
+            Set(Sfx.Roar, Recorded("trex_epic"));
+            Set(Sfx.Growl, Recorded("trex_strong", 0.8f));
+            Set(Sfx.Bellow, Recorded("gorilla_silverback"));
+            Set(Sfx.HitHeavy, Recorded("punch_hard"), Recorded("punch_impact_hit"), Recorded("punch_03"), Recorded("punch_plain"));
+            Set(Sfx.HitLight, Recorded("punch_classic"), Recorded("punch_04"), Recorded("punch_power"), Recorded("punch_06"));
+            Set(Sfx.Whoosh, Recorded("whoosh_simple"), Recorded("whoosh_effect"), Recorded("whoosh_simple", 0.9f));
+            Set(Sfx.Swish, Recorded("whoosh_effect", 1.15f), Recorded("whoosh_simple", 1.2f));
+            Set(Sfx.Clang, Recorded("sword_clashhit"), Recorded("clang_metal"));
+            Set(Sfx.Slam, Mix(Recorded("slam_ground"), Recorded("boom_cinematic05"), 0.6f));
         }
 
         // ------------------------------------------------------------------ the sounds

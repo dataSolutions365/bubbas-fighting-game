@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    /// Thuds, whooshes and a puff of dust or sweat when hits land. The sounds
-    /// are made in code, so no audio files are needed.
+    /// Hit sounds, whooshes and a puff of dust or sweat when hits land. Recorded sounds come from
+    /// Resources/Sfx; the sounds made in code below are the fallback if a file is missing.
     public class GorillaImpact : MonoBehaviour
     {
         private AudioSource source;
@@ -44,6 +44,7 @@ namespace Bubba.Gorilla
             clack = Clack();
             whoosh = Whoosh();
             sparks = MakeSparks(transform);
+            LoadRecorded();
         }
 
         /// Bright streaks that fly out of the spot where a hit lands. They stretch along the way
@@ -129,32 +130,129 @@ namespace Bubba.Gorilla
                 }, 1);
         }
 
-        /// The swish of an arm or leg cutting the air when an attack starts.
-        /// weight: about 1 for a jab, 2 or more for a big swing.
-        public void Whoosh(float weight)
+        // Recorded sounds (Resources/Sfx, see CREDITS.md there). Each kind has a few takes, picked at
+        // random and played at a slightly different pitch and level, so repeats never sound the same.
+        private static readonly string[] JabNames = { "punch_classic", "punch_04", "punch_power", "punch_06" };
+        private static readonly string[] PunchNames = { "punch_hard", "punch_impact_hit", "punch_03", "punch_plain" };
+        private AudioClip[] jabs, punches, swishes, bigSwishes, slashes, clangs, slams, booms, falls, charges, zaps;
+        private AudioSource[] pool;
+        private int poolNext;
+
+        private static AudioClip[] Load(params string[] names)
         {
-            source.pitch = Random.Range(1.05f, 1.2f) / Mathf.Lerp(1f, 1.5f, Mathf.InverseLerp(1f, 3f, weight));
+            var list = new System.Collections.Generic.List<AudioClip>();
+            foreach (var n in names) { var c = Resources.Load<AudioClip>("Sfx/" + n); if (c != null) list.Add(c); }
+            return list.ToArray();
+        }
+
+        private void LoadRecorded()
+        {
+            jabs = Load(JabNames);
+            punches = Load(PunchNames);
+            swishes = Load("whoosh_simple", "whoosh_effect");
+            bigSwishes = Load("whoosh_epic");
+            slashes = Load("sword_swing", "sword_metal");
+            clangs = Load("sword_clashhit", "clang_metal", "clang_metallic", "sword_clash");
+            slams = Load("slam_ground", "impact_hard_heavy", "impact_ground");
+            booms = Load("boom_cinematic05");
+            falls = Load("bodyfall_fast");
+            charges = Load("charge_energy4", "charge_scifi");
+            zaps = Load("magic_whoosh03", "magic_teleport");
+            pool = new AudioSource[8];
+            for (int i = 0; i < pool.Length; i++) { pool[i] = gameObject.AddComponent<AudioSource>(); pool[i].spatialBlend = 0f; pool[i].playOnAwake = false; }
+        }
+
+        /// Plays one take of a kind at its own pitch (each voice has its own source, so the pitch
+        /// of one sound never bends another that is still ringing). False if there are no takes.
+        private bool Play(AudioClip[] takes, float volume, float pitch = 1f, float spread = 0.08f)
+        {
+            if (takes == null || takes.Length == 0 || pool == null) return false;
+            var s = pool[poolNext]; poolNext = (poolNext + 1) % pool.Length;
+            s.pitch = pitch * Random.Range(1f - spread, 1f + spread);
+            s.PlayOneShot(takes[Random.Range(0, takes.Length)], volume * Random.Range(0.88f, 1f));
+            return true;
+        }
+
+        /// The swish of an arm or leg cutting the air when an attack starts.
+        /// weight: about 1 for a jab, 2 or more for a big swing. blade: a sword swing.
+        public void Whoosh(float weight, bool blade = false)
+        {
+            float big = Mathf.InverseLerp(1f, 3f, weight);
+            if (blade && Play(slashes, Mathf.Lerp(0.35f, 0.55f, big), 1.05f)) return;
+            if (Play(big > 0.6f ? bigSwishes : swishes, Mathf.Lerp(0.18f, 0.38f, big), Mathf.Lerp(1.15f, 0.85f, big))) return;
+            source.pitch = Random.Range(1.05f, 1.2f) / Mathf.Lerp(1f, 1.5f, big);
             source.PlayOneShot(whoosh, Mathf.Clamp(0.12f + 0.08f * weight, 0.12f, 0.4f));
         }
 
-        public void Hit(Vector3 at, float damage, bool blocked)
+        /// What the attacker is hitting with: 0 fist or foot, 1 sword, 2 hammer or club.
+        public static int KindOf(GorillaFighter foe)
         {
-            source.pitch = Random.Range(0.9f, 1.1f);
-            float loud = Mathf.Clamp(0.45f + damage * 0.04f, 0.45f, 1f);
-            source.PlayOneShot(blocked ? block : damage >= 9f ? heavy : light, loud);
-            // The sharp front of the hit: a slap for light hits, a crack for heavy ones, a clack on the guard.
-            if (blocked) source.PlayOneShot(clack, 0.55f);
-            else source.PlayOneShot(damage >= 9f ? crack : smack, Mathf.Clamp(0.35f + damage * 0.04f, 0.35f, 0.85f));
+            var m = foe != null ? foe.Current : null;
+            if (m == null) return 0;
+            if (m.limb == "SwordTip") return 1;
+            return m.weaponReach > 0f ? 2 : 0;
+        }
+
+        /// kind: 0 fist or foot, 1 sword, 2 hammer or club.
+        public void Hit(Vector3 at, float damage, bool blocked, int kind = 0)
+        {
+            float heavyness = Mathf.InverseLerp(4f, 14f, damage);
+            bool played;
+            if (blocked) played = Play(clangs, kind == 0 ? 0.35f : 0.6f, kind == 0 ? 1.35f : 1f);
+            else if (kind == 1)
+            {
+                played = Play(clangs, 0.55f, 1.1f);
+                Play(jabs, 0.5f, 0.9f);
+            }
+            else
+            {
+                // The crack of the hit, with a deeper body under the big ones.
+                played = Play(damage >= 9f ? punches : jabs, Mathf.Lerp(0.6f, 1f, heavyness), Mathf.Lerp(1.08f, 0.9f, heavyness));
+                if (damage >= 11f || kind == 2) Play(slams, 0.35f + 0.25f * heavyness, 1.15f);
+            }
+            if (!played)
+            {
+                source.pitch = Random.Range(0.9f, 1.1f);
+                float loud = Mathf.Clamp(0.45f + damage * 0.04f, 0.45f, 1f);
+                source.PlayOneShot(blocked ? block : damage >= 9f ? heavy : light, loud);
+                if (blocked) source.PlayOneShot(clack, 0.55f);
+                else source.PlayOneShot(damage >= 9f ? crack : smack, Mathf.Clamp(0.35f + damage * 0.04f, 0.35f, 0.85f));
+            }
             puff.transform.position = at;
             puff.Emit(blocked ? 4 : Mathf.Clamp(Mathf.RoundToInt(damage * 2.5f), 6, 40));
         }
 
         public void Slam(Vector3 at)
         {
-            source.pitch = 1f;
-            source.PlayOneShot(slam, 1f);
+            if (!Play(slams, 1f, 0.95f))
+            {
+                source.pitch = 1f;
+                source.PlayOneShot(slam, 1f);
+            }
+            Play(falls, 0.5f);
             puff.transform.position = at;
             puff.Emit(50);
+        }
+
+        /// A big boom for supers and arena smashes, on top of the slam.
+        public void Boom() => Play(booms, 0.9f, 1f, 0.05f);
+
+        /// A fighter's roar: the dino and the gorilla have their own recordings.
+        private AudioClip[] dinoRoars, gorillaRoars;
+
+        public void Roar(string fighterId)
+        {
+            if (dinoRoars == null) { dinoRoars = Load("trex_epic", "trex_roar", "trex_strong", "trex_victory"); gorillaRoars = Load("gorilla_silverback", "gorilla_roar"); }
+            var takes = fighterId == "dino" ? dinoRoars : fighterId == "gorilla" ? gorillaRoars : null;
+            Play(takes, 1f, 1f, 0.04f);
+        }
+
+        /// The sound of a special move starting.
+        public void Special(string fighterId, string name, bool super)
+        {
+            if (name == "Roar") { Roar(fighterId); return; }
+            if (super) { Play(charges, 0.7f, 1f, 0.03f); if (fighterId == "dino" || fighterId == "gorilla") Roar(fighterId); return; }
+            Play(zaps, 0.6f);
         }
 
         /// size: 1 = normal, bigger for the dino's stomps (more dust, thicker, flies further).
