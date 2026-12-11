@@ -7,3 +7,4 @@
 | sword_slash_a.mp3 | sword-slashing-game-sound-effect-2-379229 (gargamel10) | sword, layered |
 | sword_slash_b.mp3 | sword-demo-310500 (olivia_parker) | sword, layered |
 | sword_slash_combined.wav | both sword sounds above, lined up on the swing and mixed (0.9 s) | Phantom Warrior sword swings |
+| gorilla_roar_cut.wav | the strongest 2.6 s of gorilla_roar.mp3, faded | Jacke Nelson roar (game and intro) |

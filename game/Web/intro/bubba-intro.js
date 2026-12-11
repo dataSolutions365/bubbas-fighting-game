@@ -10,6 +10,8 @@
   var KEY = "bubbaIntroSeen";
   try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}
   var base = (document.currentScript && document.currentScript.src || "").replace(/[^\/]*$/, "");
+  // The page's version tag (?v=...) goes on the video too, so a new intro is not stuck in browser caches.
+  var version = ((document.currentScript && document.currentScript.src || "").match(/\?.*$/) || [""])[0];
 
   var css =
     "#bubba-intro{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s}" +
@@ -29,7 +31,7 @@
     var box = document.createElement("div");
     box.id = "bubba-intro";
     var video = document.createElement("video");
-    video.src = base + "bubba_intro_web.mp4";
+    video.src = base + "bubba_intro_web.mp4" + version;
     video.poster = base + "poster.jpg";
     video.preload = "auto";
     video.playsInline = true;

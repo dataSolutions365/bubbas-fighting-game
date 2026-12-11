@@ -151,7 +151,7 @@ namespace Bubba.Gorilla
             punches = Load(PunchNames);
             swishes = Load("whoosh_simple", "whoosh_effect");
             bigSwishes = Load("whoosh_epic");
-            slashes = Load("sword_swing", "sword_metal");
+            slashes = Load("Preston/sword_slash_combined"); // Preston's two sword sounds layered
             clangs = Load("sword_clashhit", "clang_metal", "clang_metallic", "sword_clash");
             slams = Load("slam_ground", "impact_hard_heavy", "impact_ground");
             booms = Load("boom_cinematic05");
@@ -242,7 +242,7 @@ namespace Bubba.Gorilla
 
         public void Roar(string fighterId)
         {
-            if (dinoRoars == null) { dinoRoars = Load("trex_epic", "trex_roar", "trex_strong", "trex_victory"); gorillaRoars = Load("gorilla_silverback", "gorilla_roar"); }
+            if (dinoRoars == null) { dinoRoars = Load("Preston/dino_roar"); gorillaRoars = Load("Preston/gorilla_roar_cut"); } // the roars Preston picked
             var takes = fighterId == "dino" ? dinoRoars : fighterId == "gorilla" ? gorillaRoars : null;
             Play(takes, 1f, 1f, 0.04f);
         }

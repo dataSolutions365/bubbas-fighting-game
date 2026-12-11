@@ -4,12 +4,7 @@ All from Pixabay (https://pixabay.com/sound-effects/), under the Pixabay Content
 
 | File | Pixabay page |
 |---|---|
-| trex_epic.wav | https://pixabay.com/sound-effects/nature-epic-t-rex-roaring-sound-effect-powerful-dinosaur-444199/ |
-| trex_victory.wav | https://pixabay.com/sound-effects/horror-t-rex-victory-roar-469053/ |
-| trex_roar.wav | https://pixabay.com/sound-effects/film-special-effects-dinosaur-roar-390283/ |
 | trex_strong.wav | https://pixabay.com/sound-effects/horror-dinosaurs-strong-roar-451040/ |
-| gorilla_roar.wav | https://pixabay.com/sound-effects/film-special-effects-gorilla-roar-523007/ |
-| gorilla_silverback.wav | https://pixabay.com/sound-effects/horror-silverback-gorilla-roar-491076/ |
 | punch_impact_hit.wav | https://pixabay.com/sound-effects/film-special-effects-punch-impact-hit-567196/ |
 | punch_03.wav | https://pixabay.com/sound-effects/film-special-effects-punch-03-352040/ |
 | punch_classic.wav | https://pixabay.com/sound-effects/film-special-effects-classic-punch-impact-352711/ |
@@ -21,8 +16,6 @@ All from Pixabay (https://pixabay.com/sound-effects/), under the Pixabay Content
 | whoosh_simple.wav | https://pixabay.com/sound-effects/film-special-effects-simple-whoosh-382724/ |
 | whoosh_effect.wav | https://pixabay.com/sound-effects/film-special-effects-whoosh-effect-382717/ |
 | whoosh_epic.wav | https://pixabay.com/sound-effects/film-special-effects-epic-whoosh-478371/ |
-| sword_swing.wav | https://pixabay.com/sound-effects/film-special-effects-sword-slash-and-swing-185432/ |
-| sword_metal.wav | https://pixabay.com/sound-effects/film-special-effects-sword-slash-with-metallic-impact-185435/ |
 | sword_clash.wav | https://pixabay.com/sound-effects/film-special-effects-sword-clash-241729/ |
 | sword_clashhit.wav | https://pixabay.com/sound-effects/film-special-effects-sword-clashhit-393837/ |
 | clang_metal.wav | https://pixabay.com/sound-effects/film-special-effects-metal-clang-284809/ |

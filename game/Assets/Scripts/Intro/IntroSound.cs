@@ -240,9 +240,9 @@ namespace Bubba.Intro
                 takes[kind] = have;
                 bank[kind] = have[0];
             }
-            Set(Sfx.Roar, Recorded("trex_epic"));
+            Set(Sfx.Roar, Recorded("Preston/dino_roar")); // the roars Preston picked
             Set(Sfx.Growl, Recorded("trex_strong", 0.8f));
-            Set(Sfx.Bellow, Recorded("gorilla_silverback"));
+            Set(Sfx.Bellow, Recorded("Preston/gorilla_roar_cut"));
             Set(Sfx.HitHeavy, Recorded("punch_hard"), Recorded("punch_impact_hit"), Recorded("punch_03"), Recorded("punch_plain"));
             Set(Sfx.HitLight, Recorded("punch_classic"), Recorded("punch_04"), Recorded("punch_power"), Recorded("punch_06"));
             Set(Sfx.Whoosh, Recorded("whoosh_simple"), Recorded("whoosh_effect"), Recorded("whoosh_simple", 0.9f));
