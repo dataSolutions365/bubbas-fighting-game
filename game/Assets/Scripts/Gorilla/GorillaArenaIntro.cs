@@ -43,14 +43,14 @@ namespace Bubba.Gorilla
                 Vector3 hitAt = limb != null ? limb.position : victim.transform.position + Vector3.up;
                 Vector3 dir = foe != null ? victim.transform.position - foe.transform.position : -victim.Forward;
                 dir.y = 0f;
-                impact.Hit(hitAt, dmg, blocked);
+                impact.Hit(hitAt, dmg, blocked, GorillaImpact.KindOf(foe));
                 impact.Sparks(hitAt, dir, dmg, blocked);
                 flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);
                 flashPower[victim] = Mathf.Clamp(dmg / 12f, 0.35f, 1f);
                 flashBlocked[victim] = blocked;
             };
-            f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f));
-            f.SuperImpact += (who, p, size, color) => { impact.Slam(p); impact.DustRing(p, size); impact.Crash(); };
+            f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f), m.limb == "SwordTip");
+            f.SuperImpact += (who, p, size, color) => { impact.Slam(p); impact.Boom(); impact.DustRing(p, size); impact.Crash(); };
             f.Stomped += (who, p, big) => { impact.Slam(p); impact.DustRing(p, big ? 1.6f : 1f); };
             f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); };
             f.Bit += (who, p) => impact.Bite(p);

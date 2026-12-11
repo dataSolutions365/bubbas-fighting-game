@@ -58,7 +58,7 @@ public static class WebBuild
     private static void FixPage(string page)
     {
         string html = File.ReadAllText(page);
-        html = Swap(html, "// config.devicePixelRatio = 1;", "config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);");
+        html = Swap(html, "// config.devicePixelRatio = 1;", "config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 1 : 1.5);");
         html = Swap(html, "fullscreenContainer.style.width = \"1280px\";", "fullscreenContainer.style.width = \"100vw\"; document.body.style.overflow = \"hidden\";");
         html = Swap(html, "fullscreenContainer.style.height = \"720px\";", "fullscreenContainer.style.height = \"100vh\"; document.querySelector(\"#unity-footer\").style.display = \"none\";");
         // Hand the save code (loaded in <head> below) the game once it's running.
