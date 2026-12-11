@@ -17,9 +17,9 @@
     "#bubba-intro{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s}" +
     "#bubba-intro video{width:100%;height:100%;object-fit:contain;background:#000}" +
     "#bubba-intro .bi-play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(0,0,0,.45);cursor:pointer;font-family:Impact,'Arial Black',sans-serif;color:#fff;text-align:center}" +
-    "#bubba-intro .bi-title{font-size:clamp(28px,6vw,64px);letter-spacing:2px;text-shadow:0 4px 18px #000}" +
+    "#bubba-intro .bi-title{font-size:clamp(28px,6vmax,64px);letter-spacing:2px;text-shadow:0 4px 18px #000}" +
     "#bubba-intro .bi-title span{display:block;color:#e8b43a;font-size:.55em}" +
-    "#bubba-intro .bi-btn{font-size:clamp(18px,3.4vw,30px);padding:.5em 1.4em;border:3px solid #e8b43a;border-radius:8px;background:rgba(0,0,0,.6);animation:bi-pulse 1.2s infinite}" +
+    "#bubba-intro .bi-btn{font-size:clamp(18px,3.4vmax,30px);padding:.5em 1.4em;border:3px solid #e8b43a;border-radius:8px;background:rgba(0,0,0,.6);animation:bi-pulse 1.2s infinite}" +
     "#bubba-intro .bi-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font:bold 16px Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.7);border-radius:6px;padding:8px 16px;cursor:pointer}" +
     "@keyframes bi-pulse{50%{transform:scale(1.06)}}";
 
@@ -48,10 +48,31 @@
     box.appendChild(skip);
     document.body.appendChild(box);
 
+    // A phone held upright (or with its rotation locked) gets the intro turned sideways, like
+    // the game, so turning the phone shows it full size.
+    var phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    function fit() {
+      var w = window.innerWidth, h = window.innerHeight, turned = h > w, s = box.style;
+      s.inset = turned ? "auto" : "";
+      s.left = s.top = turned ? "0" : "";
+      s.width = turned ? h + "px" : "";
+      s.height = turned ? w + "px" : "";
+      s.transformOrigin = "0 0";
+      s.transform = turned ? "translateX(" + w + "px) rotate(90deg)" : "";
+    }
+    var fitTimer = 0;
+    if (phone) {
+      fit();
+      window.addEventListener("resize", fit);
+      fitTimer = setInterval(fit, 400);
+    }
+
     var done = false;
     function finish() {
       if (done) return;
       done = true;
+      clearInterval(fitTimer);
+      window.removeEventListener("resize", fit);
       try { sessionStorage.setItem(KEY, "1"); } catch (e) {}
       try { video.pause(); } catch (e) {}
       document.removeEventListener("keydown", onKey, true);

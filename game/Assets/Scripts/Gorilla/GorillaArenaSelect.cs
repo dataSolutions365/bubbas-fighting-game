@@ -260,13 +260,13 @@ namespace Bubba.Gorilla
         private float FighterBio(Rect area, FighterDef def, float s)
         {
             float pad = 8 * s, x = area.x + pad, w = area.width - 2 * pad, y = area.y + pad;
-            var nameStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold };
+            var nameStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow }; // Overflow: on a short phone screen the text is taller than its box
             nameStyle.normal.textColor = Color.white;
-            var roleStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(13 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
+            var roleStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(13 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight, clipping = TextClipping.Overflow };
             roleStyle.normal.textColor = new Color(1f, 0.8f, 0.2f);
             var text = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), wordWrap = true };
             text.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
-            var small = new GUIStyle(GUI.skin.label) { fontSize = (int)(12 * s), fontStyle = FontStyle.Bold };
+            var small = new GUIStyle(GUI.skin.label) { fontSize = (int)(12 * s), fontStyle = FontStyle.Bold, clipping = TextClipping.Overflow };
             small.normal.textColor = new Color(0.8f, 0.8f, 0.8f);
 
             // Work out the height first so the dark panel can go behind everything.
