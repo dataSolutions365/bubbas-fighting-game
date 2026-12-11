@@ -41,6 +41,7 @@ namespace Bubba.Gorilla
             b.hazeMat.SetColor("_Color", mist);
             b.hazeMat.SetFloat("_Horizon", horizon);
             b.haze = Quad("Horizon mist", b.transform, b.hazeMat);
+            if (Camera.main != null) b.Place(Camera.main); // right away, so the first frame is already right
             return b;
         }
 
