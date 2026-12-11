@@ -133,7 +133,7 @@ namespace Bubba.Gorilla
         private void Street()
         {
             Half = 6f;
-            Backdrop("alley", 0.45f, new Color(0.13f, 0.11f, 0.18f, 0.5f), 24f);
+            Backdrop("alley", 0.47f, new Color(0.13f, 0.11f, 0.18f, 0.5f), 24f);
             Ambient(0.25f, 0.24f, 0.36f);
             Sun(50f, 25f, 0.45f, new Color(0.65f, 0.72f, 1f), true);
             Fog(new Color(0.1f, 0.09f, 0.15f), 16f, 60f);
@@ -213,7 +213,7 @@ namespace Bubba.Gorilla
         private void Cliff()
         {
             Half = 4.6f;
-            Backdrop("cliff", 0.5f, new Color(0.78f, 0.62f, 0.5f, 0.35f), Half + 4f);
+            Backdrop("cliff", 0.58f, new Color(0.78f, 0.62f, 0.5f, 0.35f), Half + 4f);
             Ambient(0.46f, 0.4f, 0.38f);
             Sun(20f, 200f, 1.05f, new Color(1f, 0.8f, 0.55f), true); // the low sun in the picture, behind the fight
             Sun(30f, 20f, 0.45f, new Color(0.75f, 0.72f, 0.85f), false); // soft sky light on the faces
@@ -267,7 +267,7 @@ namespace Bubba.Gorilla
         private void Ice()
         {
             Half = 6.3f;
-            Backdrop("ice_lake", 0.38f, new Color(0.45f, 0.55f, 0.66f, 0.45f), 26f);
+            Backdrop("ice_lake", 0.4f, new Color(0.45f, 0.55f, 0.66f, 0.45f), 26f);
             Ambient(0.34f, 0.4f, 0.5f);
             Sun(30f, 190f, 0.7f, new Color(0.75f, 0.85f, 1f), true); // moonlight off the mountains behind
             Sun(30f, 20f, 0.35f, new Color(0.7f, 1f, 0.85f), false); // a touch of green from the northern lights
@@ -289,7 +289,7 @@ namespace Bubba.Gorilla
         private void Temple()
         {
             Half = 6f;
-            Backdrop("jungle_temple", 0.42f, new Color(0.55f, 0.52f, 0.38f, 0.45f), 24f);
+            Backdrop("jungle_temple", 0.4f, new Color(0.55f, 0.52f, 0.38f, 0.45f), 24f);
             Ambient(0.42f, 0.42f, 0.32f);
             Sun(25f, 180f, 1f, new Color(1f, 0.82f, 0.5f), true); // gold sunlight through the trees behind
             Sun(35f, 25f, 0.4f, new Color(0.8f, 0.9f, 0.7f), false);
@@ -301,7 +301,7 @@ namespace Bubba.Gorilla
         private void Rooftop()
         {
             Half = 6f;
-            Backdrop("rooftop", 0.47f, new Color(0.16f, 0.15f, 0.2f, 0.45f), 24f);
+            Backdrop("rooftop", 0.55f, new Color(0.16f, 0.15f, 0.2f, 0.45f), 24f);
             Ambient(0.26f, 0.26f, 0.34f);
             Sun(45f, 30f, 0.5f, new Color(1f, 0.82f, 0.6f), true); // warm street light from below the roof edge
             Sun(25f, 190f, 0.45f, new Color(0.55f, 0.65f, 1f), false); // the city glow behind
@@ -319,7 +319,7 @@ namespace Bubba.Gorilla
         private void Shrine()
         {
             Half = 6f;
-            Backdrop("shrine", 0.42f, new Color(0.25f, 0.3f, 0.42f, 0.5f), 24f);
+            Backdrop("shrine", 0.36f, new Color(0.25f, 0.3f, 0.42f, 0.5f), 24f);
             Ambient(0.28f, 0.32f, 0.44f);
             Sun(35f, 190f, 0.75f, new Color(0.7f, 0.8f, 1f), true); // the full moon behind the shrine
             Sun(35f, 20f, 0.3f, new Color(0.65f, 0.7f, 0.9f), false);
@@ -333,7 +333,7 @@ namespace Bubba.Gorilla
         private void Pit()
         {
             Half = 6f;
-            Backdrop("fight_pit", 0.42f, new Color(0.26f, 0.24f, 0.21f, 0.5f), 24f);
+            Backdrop("fight_pit", 0.38f, new Color(0.26f, 0.24f, 0.21f, 0.5f), 24f);
             Ambient(0.25f, 0.24f, 0.23f);
             Sun(70f, 10f, 0.95f, new Color(0.95f, 0.95f, 1f), true); // the work lights hanging over the pit
             Sun(25f, 180f, 0.3f, new Color(1f, 0.8f, 0.55f), false);
