@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Street Fight">
-    <script src="intro/bubba-intro.js?v=20261211b"></script>
+    <script src="intro/bubba-intro.js?v=20261211c"></script>
     <script src="bubba-firebase.js?v=20261210j"></script>
   </head>
   <body>
@@ -62,6 +62,25 @@
         window.addEventListener("resize", function () { fit(); });
         setInterval(fit, 400);
         setTimeout(fit, 0);
+        // The first tap (TAP TO PLAY, or any tap in the game) goes full screen and, where the
+        // browser allows it (Android Chrome), locks the phone sideways. iPhones can do neither
+        // from a web page, so there the game simply stays turned sideways as above.
+        var asked = false;
+        function sideways() {
+          if (asked) return;
+          asked = true;
+          var el = document.documentElement, go = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (!go || document.fullscreenElement || document.webkitFullscreenElement) return;
+          var lock = function () {
+            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+          };
+          try {
+            var p = go.call(el, { navigationUI: "hide" });
+            if (p && p.then) p.then(lock, function () {}); else lock();
+          } catch (e) {}
+        }
+        document.addEventListener("click", sideways, true);
+        document.addEventListener("touchend", sideways, true);
       })();
 
 
@@ -91,12 +110,12 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js?v=20261211b";
+      var loaderUrl = buildUrl + "/Web.loader.js?v=20261211c";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb?v=20261211b",
-        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=20261211b",
-        codeUrl: buildUrl + "/Web.wasm.unityweb?v=20261211b",
+        dataUrl: buildUrl + "/Web.data.unityweb?v=20261211c",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=20261211c",
+        codeUrl: buildUrl + "/Web.wasm.unityweb?v=20261211c",
         cacheControl: function (url) { return "no-cache"; }, // always check for a newer game
         streamingAssetsUrl: "StreamingAssets",
 
