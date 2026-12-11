@@ -43,7 +43,8 @@ namespace Bubba.Gorilla
         public bool Held(string name) => buttons.TryGetValue(name, out var b) && b.show && b.held;
 
         /// Call once per frame, before reading the buttons.
-        public void Tick(GorillaFighter me, bool over)
+        /// itemInReach: there is something to pick up or throw right now, so the ITEM button shows.
+        public void Tick(GorillaFighter me, bool over, bool itemInReach = false)
         {
             ReadPointers();
             if (pointers.Count > 0 && !testing) Active = true;
@@ -71,7 +72,8 @@ namespace Bubba.Gorilla
                 Place("Power", hold && me.CanChokeSlam ? "CHOKE\nSLAM" : "POWER", 2, 0, new Color(0.75f, 0.2f, 0.45f));
                 Place("Grab", hold ? "THROW" : "GRAB", 3, 0, new Color(0.25f, 0.6f, 0.3f));
                 // Jump, duck and block are on the joystick: up, down, and away from the other fighter.
-                Place("Item", "ITEM", 0, 1, new Color(0.5f, 0.42f, 0.3f));
+                // ITEM only shows when there is something within reach to pick up (or held to throw).
+                if (itemInReach) Place("Item", "ITEM", 0, 1, new Color(0.5f, 0.42f, 0.3f));
                 if (me.HasWeapon && me.weapon != null) Place("Hammer", "HAMMER", 1, 1, new Color(0.4f, 0.4f, 0.45f));
                 if (me.SpecialReady)
                 {
