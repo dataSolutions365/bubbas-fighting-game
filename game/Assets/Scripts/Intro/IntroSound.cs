@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace Bubba.Intro
 {
-    /// The intro's soundtrack, made entirely in code (no outside music or samples, so nothing to license):
-    /// a low rumble, booms, deep brass-like "braams", risers, whooshes, a drum beat for the fight montage,
-    /// and punchy hit sounds. The music follows a cue list that matches the film's fixed timeline;
+    /// The intro's soundtrack: the trailer track Preston picked (cut into pieces so its big hits land on
+    /// the film's beats, and turned down under the roars), with booms, whooshes and risers made in code
+    /// on top, and punchy hit sounds made in code. The cues follow the film's fixed timeline;
     /// hit sounds play whenever a hit really lands.
     public class IntroSound : MonoBehaviour
     {
@@ -16,7 +16,7 @@ namespace Bubba.Intro
         private struct Event { public Cue cue; public float at, length, size; }
         private readonly List<Event> events = new List<Event>();
         /// One-shot sound effects, placed at the film time they really happen.
-        public enum Sfx { HitHeavy, HitLight, Swish, Thump, ThumpBig, Roar, Growl }
+        public enum Sfx { HitHeavy, HitLight, Swish, Thump, ThumpBig, Roar, Growl, Whoosh, Clang, Slam, Bellow }
         private readonly List<(float at, Sfx kind, float volume)> hits = new List<(float, Sfx, float)>();
         private float[] music;
         private readonly Dictionary<Sfx, float[]> bank = new Dictionary<Sfx, float[]>();
@@ -25,6 +25,67 @@ namespace Bubba.Intro
         private System.Random rng = new System.Random(7);
 
         public void Add(Cue cue, float at, float length = 1f, float size = 1f) => events.Add(new Event { cue = cue, at = at, length = length, size = size });
+
+        // The music track: pieces of it laid on the film, crossfaded where they meet, and dips in its volume.
+        private float[] track;
+        private int trackRate;
+        private readonly List<(float from, float to, float offset)> pieces = new List<(float, float, float)>();
+        private readonly List<(float from, float to, float gain, float ramp)> dips = new List<(float, float, float, float)>();
+        public float trackVolume = 0.8f;
+
+        /// The music track to lay under the film (mixed to mono; the clip must be decompressed on load).
+        public void UseTrack(AudioClip clip)
+        {
+            if (clip == null) return;
+            if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
+            int ch = Mathf.Max(1, clip.channels);
+            var d = new float[clip.samples * ch];
+            if (!clip.GetData(d, 0)) { Debug.LogWarning("Intro: couldn't read the music track"); return; }
+            track = new float[clip.samples];
+            for (int i = 0; i < track.Length; i++) { float v = 0f; for (int c = 0; c < ch; c++) v += d[i * ch + c]; track[i] = v / ch; }
+            trackRate = clip.frequency;
+            Debug.Log($"INTRO music track {clip.name}: {clip.length:0.0}s at {trackRate} Hz");
+        }
+
+        /// Plays the track from film time `from` to `to`, starting at `trackAt` seconds into the track.
+        public void Piece(float from, float to, float trackAt) => pieces.Add((from, to, trackAt - from));
+
+        /// Turns the track down to `gain` between from and to, easing in and out over `ramp` seconds.
+        public void Dip(float from, float to, float gain, float ramp = 0.2f) => dips.Add((from, to, gain, ramp));
+
+        private float TrackAt(float sec)
+        {
+            float x = sec * trackRate;
+            int i = (int)x;
+            if (i < 0 || i + 1 >= track.Length) return 0f;
+            float k = x - i;
+            return track[i] * (1f - k) + track[i + 1] * k;
+        }
+
+        private void LayTrack()
+        {
+            if (track == null || pieces.Count == 0) return;
+            const float fade = 0.2f;
+            for (int i = 0; i < music.Length; i++)
+            {
+                float t = (float)i / Rate, v = 0f;
+                foreach (var p in pieces)
+                {
+                    if (t < p.from - fade || t > p.to + fade) continue;
+                    float w = p.from <= 0.001f ? Smooth01(t / 0.3f) : Smooth01((t - (p.from - fade)) / (2f * fade));
+                    w *= Smooth01(((p.to + fade) - t) / (2f * fade));
+                    v += TrackAt(t + p.offset) * w;
+                }
+                if (v == 0f) continue;
+                float g = 1f;
+                foreach (var d in dips)
+                {
+                    float r = Mathf.Max(0.01f, d.ramp);
+                    g *= Mathf.Lerp(1f, d.gain, Smooth01((t - d.from) / r) * Smooth01((d.to - t) / r));
+                }
+                music[i] += v * g * trackVolume;
+            }
+        }
 
         /// Renders the music bed for the whole film.
         public void Build(float seconds)
@@ -48,6 +109,7 @@ namespace Bubba.Intro
                     case Cue.Heartbeat: Tom(start, 48f, e.size); Tom(start + Rate / 6, 44f, e.size * 0.7f); break;
                 }
             }
+            LayTrack();
             bank[Sfx.HitHeavy] = Hit(true);
             bank[Sfx.HitLight] = Hit(false);
             bank[Sfx.Swish] = Swish();
@@ -55,6 +117,10 @@ namespace Bubba.Intro
             bank[Sfx.ThumpBig] = Thump(true);
             bank[Sfx.Roar] = Reverb(Voice(3.0f, 58f, 112f, 1f, 1f, 11), 0.32f);
             bank[Sfx.Growl] = Reverb(Voice(1.1f, 44f, 56f, 0.3f, 0f, 23), 0.25f);
+            bank[Sfx.Whoosh] = Whoosh();
+            bank[Sfx.Clang] = Clang();
+            bank[Sfx.Slam] = Slam();
+            bank[Sfx.Bellow] = Bellow();
         }
 
         /// Starts the music (live playback, not while recording frames).
@@ -323,22 +389,113 @@ namespace Bubba.Intro
             }
         }
 
-        /// A punch landing: a deep thump with a sharp crack.
+        /// A punch landing, built like a film punch: a sharp crack right at the start (the "hit" you hear),
+        /// a meaty smack in the middle of the range, and a short low thump under it. The low part is kept
+        /// short so it reads as a hit, not a thud.
         private float[] Hit(bool heavy)
         {
-            int n = (int)((heavy ? 0.7f : 0.35f) * Rate);
+            int n = (int)((heavy ? 0.55f : 0.3f) * Rate);
             var d = new float[n];
-            float phase = 0f, lp = 0f, a = Lp(heavy ? 2600f : 3800f);
+            var smack = new Biquad(); smack.Set(heavy ? 1500f : 2100f, 1.1f);
+            var snap = new Biquad(); snap.Set(5200f, 0.8f);
+            float phase = 0f;
             for (int i = 0; i < n; i++)
             {
-                float t = (float)i / Rate;
-                phase += 2f * Mathf.PI * ((heavy ? 48f : 75f) + 130f * Mathf.Exp(-t * 40f)) / Rate;
-                lp += a * (Noise() - lp);
-                float body = Mathf.Sin(phase) * Mathf.Exp(-t * (heavy ? 7f : 14f));
-                float crack = lp * Mathf.Exp(-t * (heavy ? 30f : 45f)) * 2.2f;
-                d[i] = (float)System.Math.Tanh((body * 1.3f + crack) * 2f) * (heavy ? 0.85f : 0.6f);
+                float t = (float)i / Rate, nz = Noise();
+                float crack = snap.P(nz) * Mathf.Exp(-t * 160f) * 3.2f;                 // the snap: a few milliseconds
+                float mid = smack.P(nz) * Mathf.Exp(-t * (heavy ? 38f : 55f)) * 3.4f;     // the slap of skin and leather
+                phase += 2f * Mathf.PI * ((heavy ? 62f : 95f) + 160f * Mathf.Exp(-t * 55f)) / Rate;
+                float body = Mathf.Sin(phase) * Mathf.Exp(-t * (heavy ? 16f : 26f)) * (heavy ? 1.1f : 0.7f); // a short punch of low end
+                float click = i < 30 ? (1f - i / 30f) * (i % 2 == 0 ? 1f : -1f) * 0.8f : 0f;
+                d[i] = (float)System.Math.Tanh((crack + mid + body + click) * 1.8f);
             }
-            return d;
+            d = Normalize(d, heavy ? 0.95f : 0.75f);
+            return heavy ? Room(d, 0.12f) : d;
+        }
+
+        /// A short room around a sound (a few quick reflections), so it doesn't sound pasted on.
+        private static float[] Room(float[] x, float wet)
+        {
+            int[] taps = { 613, 1031, 1499, 2203, 2917 };
+            var y = new float[x.Length + 4000];
+            for (int i = 0; i < x.Length; i++)
+            {
+                y[i] += x[i];
+                for (int k = 0; k < taps.Length; k++) y[i + taps[k]] += x[i] * wet * (1f - k * 0.17f);
+            }
+            return Normalize(y, 0.95f);
+        }
+
+        /// A fist or a foot cutting the air just before it lands: a short, low whoosh with no metal in it.
+        private float[] Whoosh()
+        {
+            int n = (int)(0.2f * Rate);
+            var d = new float[n];
+            var bp = new Biquad();
+            for (int i = 0; i < n; i++)
+            {
+                float k = (float)i / n;
+                if ((i & 15) == 0) bp.Set(450f + 1500f * k, 1.4f);
+                d[i] = bp.P(Noise()) * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(k, 0.8f)), 2f);
+            }
+            return Normalize(d, 0.6f);
+        }
+
+        /// Steel on steel: a bright strike and a ring that dies away (bell-like, out-of-tune partials).
+        private float[] Clang()
+        {
+            int n = (int)(1.1f * Rate);
+            var d = new float[n];
+            float[] f = { 1180f, 1735f, 2490f, 3310f, 4720f, 6150f };
+            float[] a = { 1f, 0.8f, 0.6f, 0.45f, 0.3f, 0.2f };
+            float[] decay = { 4.5f, 6f, 7f, 9f, 12f, 16f };
+            var hp = new Biquad(); hp.Set(4000f, 0.7f);
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate, v = 0f;
+                for (int k = 0; k < f.Length; k++) v += Mathf.Sin(2f * Mathf.PI * f[k] * t) * a[k] * Mathf.Exp(-t * decay[k]);
+                float strike = hp.P(Noise()) * Mathf.Exp(-t * 90f) * 2.5f;
+                d[i] = v * 0.35f + strike;
+            }
+            return Room(Normalize(d, 0.7f), 0.15f);
+        }
+
+        /// The super landing: a huge low boom that falls in pitch, a crack on top and rubble settling after.
+        private float[] Slam()
+        {
+            int n = (int)(2.2f * Rate);
+            var d = new float[n];
+            var snap = new Biquad(); snap.Set(3000f, 0.7f);
+            var rubble = new Biquad(); rubble.Set(600f, 0.9f);
+            float phase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate, nz = Noise();
+                phase += 2f * Mathf.PI * (34f + 90f * Mathf.Exp(-t * 9f)) / Rate;
+                float boom = Mathf.Sin(phase) * Mathf.Exp(-t * 2.6f) * 1.3f;
+                float crack = snap.P(nz) * Mathf.Exp(-t * 60f) * 3f;
+                float debris = rubble.P(nz) * Mathf.Exp(-t * 3.5f) * Smooth01(t / 0.08f) * 0.9f * (0.6f + 0.4f * Mathf.Sin(t * 37f));
+                d[i] = (float)System.Math.Tanh((boom + crack + debris) * 1.6f);
+            }
+            return Reverb(Normalize(d, 0.95f), 0.18f);
+        }
+
+        /// The gorilla's roar: a few rising hoots, then a big, hoarse bellow from the chest
+        /// (higher and rougher than the dino's, with more breath and bark in it).
+        private float[] Bellow()
+        {
+            var y = new float[(int)(2.3f * Rate)];
+            float[] hoots = { 0f, 0.2f, 0.36f };
+            for (int h = 0; h < hoots.Length; h++)
+            {
+                var hoot = Voice(0.22f, 120f + h * 25f, 150f + h * 30f, 0.45f, 0f, 31 + h);
+                int s0 = (int)(hoots[h] * Rate);
+                for (int i = 0; i < hoot.Length && s0 + i < y.Length; i++) y[s0 + i] += hoot[i] * (0.35f + 0.1f * h);
+            }
+            var roar = Voice(1.75f, 82f, 165f, 1f, 0.45f, 47);
+            int r0 = (int)(0.5f * Rate);
+            for (int i = 0; i < roar.Length && r0 + i < y.Length; i++) y[r0 + i] += roar[i];
+            return Reverb(Normalize(y, 0.85f), 0.26f);
         }
 
         // ------------------------------------------------------------------ creature voice, blade, chest
@@ -474,23 +631,27 @@ namespace Bubba.Intro
             return Normalize(d, 0.75f);
         }
 
-        /// A fist hitting a big armoured chest: a deep hollow drum note with a slap on top.
+        /// A fist hitting a big chest: a hard slap you can hear on top, and a short hollow drum note under it
+        /// (the low part is short, so it reads as a hit and not a thud).
         private float[] Thump(bool big)
         {
-            int n = (int)(0.5f * Rate);
+            int n = (int)(0.42f * Rate);
             var d = new float[n];
-            var bp = new Biquad(); bp.Set(350f, 1.5f);
+            var slapF = new Biquad(); slapF.Set(big ? 1100f : 1400f, 1.2f);
+            var snap = new Biquad(); snap.Set(4500f, 0.8f);
             float phase = 0f;
             for (int i = 0; i < n; i++)
             {
-                float t = (float)i / Rate;
-                phase += 2f * Mathf.PI * ((big ? 62f : 78f) + 70f * Mathf.Exp(-t * 35f)) / Rate;
-                float body = Mathf.Sin(phase) * Mathf.Exp(-t * (big ? 9f : 13f));
-                float slap = bp.P(Noise()) * Mathf.Exp(-t * 45f) * 2.4f;
-                float knock = Mathf.Sin(2f * Mathf.PI * 170f * t) * Mathf.Exp(-t * 25f) * 0.3f;
-                d[i] = (float)System.Math.Tanh((body * 1.4f + slap + knock) * 1.8f) * (big ? 0.9f : 0.75f);
+                float t = (float)i / Rate, nz = Noise();
+                phase += 2f * Mathf.PI * ((big ? 70f : 85f) + 90f * Mathf.Exp(-t * 45f)) / Rate;
+                float body = Mathf.Sin(phase) * Mathf.Exp(-t * (big ? 13f : 18f));
+                float slap = slapF.P(nz) * Mathf.Exp(-t * 48f) * 3.6f;
+                float crack = snap.P(nz) * Mathf.Exp(-t * 150f) * 2.4f;
+                float knock = Mathf.Sin(2f * Mathf.PI * 210f * t) * Mathf.Exp(-t * 30f) * 0.35f;
+                d[i] = (float)System.Math.Tanh((body * 1.1f + slap + crack + knock) * 1.7f);
             }
-            return d;
+            d = Normalize(d, big ? 0.95f : 0.8f);
+            return big ? Room(d, 0.14f) : d;
         }
     }
 }
