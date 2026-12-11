@@ -147,7 +147,7 @@ namespace Bubba.Gorilla
             int won = ready ? session.Profile.trophies.Count : 0;
             if (BigButton(tr, "TROPHIES", won == 0 ? "None yet" : $"{won} won", new Color(0.2f, 0.16f, 0.06f), Gold, Gold, 28, 16, 2f, s))
                 OpenTrophyCase();
-            DrawTrophy(new Rect(tr.xMax - 30 * s, tr.y + 6 * s, 24 * s, 30 * s), won > 0);
+            DrawTrophy(new Rect(tr.x + 6 * s, tr.y + 6 * s, 20 * s, 25 * s), won > 0); // top left corner, clear of the title
             y += 84 * s + 8 * s;
 
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), alignment = TextAnchor.MiddleCenter, wordWrap = false };
