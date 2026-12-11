@@ -28,6 +28,8 @@ namespace Bubba.Gorilla
         private readonly Dictionary<GorillaFighter, Renderer[]> benchShown = new Dictionary<GorillaFighter, Renderer[]>();
         private readonly Dictionary<GorillaFighter, float> benchHealth = new Dictionary<GorillaFighter, float>();
         private float rivalTagThinkAt;
+        /// P pressed while a tag can't happen yet (mid-move, knocked down...): it still happens if it can within a moment.
+        private float tagWantedUntil;
 
         private bool TagFight => tagMode && playerMate != null && rivalMate != null;
 
@@ -157,8 +159,8 @@ namespace Bubba.Gorilla
             shakeSize = 0.06f;
             camReady = false;
             string name = inF.displayName.ToUpper();
-            if (forced) Popup(playerSide ? $"{name} JUMPS IN!" : $"RIVAL: {name} JUMPS IN!");
-            else Popup(playerSide ? $"TAG! {name} IS IN!" : $"RIVAL TAGS IN {name}!");
+            ImportantPopup(forced ? (playerSide ? $"{name} JUMPS IN!" : $"RIVAL: {name} JUMPS IN!")
+                : playerSide ? $"TAG! {name} IS IN!" : $"RIVAL TAGS IN {name}!");
             if (forced) slowMoDone = false; // the last knockout gets its slow motion too
         }
 
@@ -167,7 +169,12 @@ namespace Bubba.Gorilla
         private void TagTick(bool playerPressedTag)
         {
             if (!TagFight) return;
-            if (playerPressedTag && CanTag(true)) TagIn(true, false);
+            if (playerPressedTag) tagWantedUntil = Time.time + 1.5f;
+            if (Time.time < tagWantedUntil && CanTag(true))
+            {
+                tagWantedUntil = 0f;
+                TagIn(true, false);
+            }
 
             for (int side = 0; side < 2; side++)
             {
@@ -184,7 +191,7 @@ namespace Bubba.Gorilla
                 if (downSince[side] < 0f)
                 {
                     downSince[side] = Time.time;
-                    Popup(mine ? $"{f.displayName.ToUpper()} IS DOWN!" : $"{f.displayName.ToUpper()} IS DOWN! ONE MORE!");
+                    ImportantPopup(mine ? $"{f.displayName.ToUpper()} IS DOWN!" : $"{f.displayName.ToUpper()} IS DOWN! ONE MORE!");
                 }
                 else if (Time.time - downSince[side] > 1.3f)
                 {
@@ -222,11 +229,25 @@ namespace Bubba.Gorilla
             if (tex != null) GUI.DrawTexture(picRect, tex, ScaleMode.ScaleToFit, true);
             GUI.color = Color.white;
             float tx = fromRight ? picRect.xMax + 4 * s : r.x + 4 * s, tw = r.width - pic - 10 * s;
-            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(11 * s), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip, alignment = fromRight ? TextAnchor.UpperLeft : TextAnchor.UpperRight };
+            var name = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(7, (int)(r.height * 0.44f)), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip,
+                alignment = fromRight ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, padding = new RectOffset(0, 0, 0, 0) };
             name.normal.textColor = mate.IsKO ? Color.gray : ready ? new Color(0.45f, 0.8f, 1f) : Color.white;
             string state = mate.IsKO ? "OUT" : ready ? "TAG READY" : "PARTNER";
-            GUI.Label(new Rect(tx, r.y, tw, r.height * 0.6f), $"{state}  {mate.displayName}", name);
+            string text = $"{state}  {mate.displayName}";
+            // Too long for the box: drop the word in front, then shrink the letters.
+            if (name.CalcSize(new GUIContent(text)).x > tw && !ready && !mate.IsKO) text = mate.displayName;
+            float wide = name.CalcSize(new GUIContent(text)).x;
+            if (wide > tw) name.fontSize = Mathf.Max(6, (int)(name.fontSize * tw / wide));
+            GUI.Label(new Rect(tx, r.y + 1 * s, tw, r.height * 0.55f), text, name);
             Bar(new Rect(tx, r.y + r.height * 0.6f, tw, r.height * 0.34f), mate.Health / mate.moves.maxHealth, fromRight);
+        }
+
+        /// A popup that the next few small ones ("3 HITS!", "RAGE!") don't cover for a moment.
+        private void ImportantPopup(string text)
+        {
+            popupLockUntil = 0f;
+            Popup(text);
+            popupLockUntil = Time.time + 1.4f;
         }
 
         /// What the TAG button says on a phone, or null to hide it.

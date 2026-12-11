@@ -421,8 +421,11 @@ namespace Bubba.Gorilla
             Popup(session.Status);
         }
 
+        private float popupLockUntil;
+
         private void Popup(string text)
         {
+            if (Time.time < popupLockUntil) return; // a tag team "JUMPS IN!" is still showing
             popup = text;
             popupUntil = Time.time + 2.5f;
         }
@@ -1218,8 +1221,14 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * 0.2f, w, 40 * s), popup, new GUIStyle(big) { normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
 
             if (Time.time < bannerUntil)
-                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : banner == "K.O.!" ? 0.15f : 0.3f), w, 80 * s), banner == "K.O.!" ? KnockoutText() : banner,
-                    new GUIStyle(big) { fontSize = (int)(54 * s) });
+            {
+                // One line, shrunk to fit the screen (ladder team names can be long).
+                string text = banner == "K.O.!" ? KnockoutText() : banner;
+                var style = new GUIStyle(big) { fontSize = (int)(54 * s), wordWrap = false, clipping = TextClipping.Overflow };
+                float wide = style.CalcSize(new GUIContent(text)).x;
+                if (wide > w - 40 * s) style.fontSize = Mathf.Max(10, (int)(style.fontSize * (w - 40 * s) / wide));
+                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : banner == "K.O.!" ? 0.15f : 0.3f), w, 80 * s), text, style);
+            }
 
             if (FightOver && slowMo == null && session != null && session.Ready) Shop(session, s);
         }
@@ -1237,6 +1246,12 @@ namespace Bubba.Gorilla
             float rowH = 28 * s, width = Mathf.Min(760 * s, Screen.width * 0.9f);
             int rows = list.Count + (weapons.Count > 0 ? weapons.Count + 1 : 0) + 2;
             var box = new Rect((Screen.width - width) / 2f, top >= 0f ? top : Screen.height * (touch.Active ? 0.3f : 0.27f), width, rowH * rows);
+            if (touch.Active && top < 0f)
+            {
+                // After a fight on a phone: keep clear of the NEXT FIGHT / REMATCH and MENU buttons on the right.
+                box.width = width = Mathf.Min(width, Screen.width - Screen.height * 0.32f - 12 * s);
+                box.x = 8 * s;
+            }
             box.y = Mathf.Min(box.y, Screen.height - box.height - 4 * s);
             GUI.Box(box, "");
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), wordWrap = false, clipping = TextClipping.Clip };

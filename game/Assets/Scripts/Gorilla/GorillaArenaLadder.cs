@@ -155,7 +155,9 @@ namespace Bubba.Gorilla
         private float LadderList(Rect area, float s)
         {
             var order = CurrentLadder();
-            float rungH = Mathf.Min(78 * s, (Screen.height * 0.5f) / (order.Length + 1));
+            // Short enough that the arenas and the FIGHT button still fit under it.
+            float room = Screen.height - 214 * s - area.y - 58 * s;
+            float rungH = Mathf.Max(26 * s, Mathf.Min(78 * s, (Screen.height * 0.5f) / (order.Length + 1), room / (order.Length + 1)));
             var box = new Rect(area.x, area.y, area.width, rungH * (order.Length + 1) + 10 * s);
             DrawTower(box, order, -1, -1, -1f, rungH, s, false);
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), wordWrap = true, alignment = TextAnchor.UpperCenter };
@@ -211,7 +213,8 @@ namespace Bubba.Gorilla
             t = t * t * (3f - 2f * t); // ease in and out
             float at = Mathf.Lerp(towerFrom, towerTo, t);
             float boxH = h - 64 * s - 100 * s;
-            float rungH = Mathf.Clamp(boxH / (ladderOrder.Length + 2.2f), 70 * s, 150 * s);
+            // The whole ladder fits on the screen, phones too.
+            float rungH = Mathf.Min(boxH / (ladderOrder.Length + 2.2f), 150 * s);
             float towerW = Mathf.Min(560 * s, w * 0.7f);
             var box = new Rect((w - towerW) / 2f, 64 * s, towerW, boxH);
             GUI.BeginGroup(box);
@@ -260,7 +263,8 @@ namespace Bubba.Gorilla
             }
 
             float icon = rungH * 0.72f;
-            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(Mathf.Max(11f, rungH * 0.17f)), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(Mathf.Max(11f, rungH * 0.17f)), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Overflow };
+            int nameSize = name.fontSize;
             var tag = new GUIStyle(name) { fontSize = (int)(Mathf.Max(9f, rungH * 0.13f)), alignment = TextAnchor.MiddleCenter };
             for (int i = 0; i < rungs; i++)
             {
@@ -305,7 +309,12 @@ namespace Bubba.Gorilla
                 }
                 // Name to the right of the icon.
                 name.normal.textColor = isNext ? new Color(1f, 0.88f, 0.3f) : beaten ? Color.gray : Color.white;
-                GUI.Label(new Rect(r.xMax + 10 * s, y - 14 * s, cx + railX - r.xMax - 14 * s, 28 * s), RungName(team), name);
+                // One line: shrink a long team name until it fits between the picture and the rail.
+                float nameW = cx + railX - r.xMax - 14 * s;
+                name.fontSize = nameSize;
+                float wide = name.CalcSize(new GUIContent(RungName(team))).x;
+                if (wide > nameW) name.fontSize = Mathf.Max(7, (int)(nameSize * nameW / wide));
+                GUI.Label(new Rect(r.xMax + 10 * s, y - 14 * s, nameW, 28 * s), RungName(team), name);
                 if (boss || isNext)
                 {
                     var sub = new GUIStyle(tag) { alignment = TextAnchor.MiddleLeft };
