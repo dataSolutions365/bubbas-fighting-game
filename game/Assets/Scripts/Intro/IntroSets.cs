@@ -34,7 +34,7 @@ namespace Bubba.Intro
         {
             [Kind.Alley] = new Look
             {
-                picture = "alley", horizon = 0.5f, floor = new Color(0.1f, 0.1f, 0.13f), style = 0, wet = 1f,
+                picture = "alley", horizon = 0.52f, floor = new Color(0.1f, 0.1f, 0.13f), style = 0, wet = 1f,
                 rimA = new Color(1f, 0.3f, 0.75f), rimB = new Color(0.3f, 0.7f, 1f), key = new Color(0.65f, 0.72f, 1f), fill = new Color(0.4f, 0.3f, 0.6f),
                 ambSky = new Color(0.16f, 0.15f, 0.26f), ambEq = new Color(0.12f, 0.1f, 0.18f), ambGround = new Color(0.05f, 0.05f, 0.08f), sky = new Color(0.05f, 0.05f, 0.08f),
                 fog = new Color(0.08f, 0.065f, 0.11f), fogDensity = 0.015f,
@@ -48,21 +48,21 @@ namespace Bubba.Intro
             },
             [Kind.Shrine] = new Look
             {
-                picture = "shrine", horizon = 0.4f, floor = new Color(0.26f, 0.27f, 0.3f), style = 2, wet = 0.55f,
+                picture = "shrine", horizon = 0.34f, floor = new Color(0.26f, 0.27f, 0.3f), style = 2, wet = 0.55f,
                 rimA = new Color(0.72f, 0.82f, 1f), rimB = new Color(1f, 0.62f, 0.3f), key = new Color(0.58f, 0.68f, 0.95f), fill = new Color(0.4f, 0.35f, 0.5f),
                 ambSky = new Color(0.16f, 0.2f, 0.32f), ambEq = new Color(0.12f, 0.14f, 0.22f), ambGround = new Color(0.06f, 0.06f, 0.09f), sky = new Color(0.07f, 0.09f, 0.17f),
                 fog = new Color(0.16f, 0.2f, 0.3f), fogDensity = 0.015f,
             },
             [Kind.Temple] = new Look
             {
-                picture = "jungle_temple", horizon = 0.42f, floor = new Color(0.34f, 0.31f, 0.24f), style = 3, wet = 0f,
+                picture = "jungle_temple", horizon = 0.4f, floor = new Color(0.34f, 0.31f, 0.24f), style = 3, wet = 0f,
                 rimA = new Color(1f, 0.76f, 0.42f), rimB = new Color(1f, 0.6f, 0.32f), key = new Color(1f, 0.82f, 0.6f), fill = new Color(0.45f, 0.55f, 0.35f),
                 ambSky = new Color(0.4f, 0.38f, 0.3f), ambEq = new Color(0.3f, 0.28f, 0.2f), ambGround = new Color(0.14f, 0.13f, 0.09f), sky = new Color(0.5f, 0.42f, 0.3f),
                 fog = new Color(0.55f, 0.47f, 0.33f), fogDensity = 0.012f,
             },
             [Kind.Pit] = new Look
             {
-                picture = "fight_pit", horizon = 0.42f, floor = new Color(0.27f, 0.25f, 0.22f), style = 4, wet = 0.1f,
+                picture = "fight_pit", horizon = 0.38f, floor = new Color(0.27f, 0.25f, 0.22f), style = 4, wet = 0.1f,
                 rimA = new Color(1f, 0.86f, 0.62f), rimB = new Color(0.6f, 0.7f, 0.95f), key = new Color(1f, 0.88f, 0.7f), fill = new Color(0.35f, 0.33f, 0.3f),
                 ambSky = new Color(0.2f, 0.19f, 0.17f), ambEq = new Color(0.15f, 0.14f, 0.12f), ambGround = new Color(0.07f, 0.065f, 0.06f), sky = new Color(0.09f, 0.08f, 0.07f),
                 fog = new Color(0.14f, 0.13f, 0.12f), fogDensity = 0.018f,
