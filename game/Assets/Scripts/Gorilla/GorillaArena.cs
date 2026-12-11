@@ -435,6 +435,19 @@ namespace Bubba.Gorilla
             return null;
         }
 
+        /// True when pressing ITEM would do something right now: throw what the
+        /// fighter is holding, or pick up a dropped hammer or a brick, rock,
+        /// snowball or trash can within reach. The ITEM button only shows then.
+        private bool ItemInReach(GorillaFighter f)
+        {
+            if (f == null || f.IsKO) return false;
+            if (f.held != null || PickupNear(f) != null) return true;
+            return stage != null && stage.ItemName != null && stage.Nearest(f) != null;
+        }
+
+        /// The arena has things to pick up, or this fighter can drop its hammer.
+        private bool ArenaHasItems => (stage != null && stage.ItemName != null) || (player != null && player.weapon != null);
+
         /// A gorilla with empty hands standing next to the dropped hammer grabs it
         /// when it presses pick up (E for the player; the CPU grabs it on its own).
         private void CheckPickup(bool playerPressed)
@@ -822,7 +835,7 @@ namespace Bubba.Gorilla
             }
             if (player == null || rival == null) return;
 
-            touch.Tick(player, player.IsKO || rival.IsKO);
+            touch.Tick(player, player.IsKO || rival.IsKO, ItemInReach(player));
             if (Key(KeyCode.C, true) || touch.Pressed("Menu"))
             {
                 selecting = true;
@@ -1148,7 +1161,7 @@ namespace Bubba.Gorilla
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             if (touch.Active) touch.Draw();
             else GUI.Label(new Rect(20 * s, Screen.height - 56 * s, w - 40 * s, 54 * s),
-                (flat ? "A/D move  W jump (W+A/D jumps that way, over them!)  hold S duck  hold back to block  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  E pick up  Q light  G heavy  V SUPER  1/2 specials  T taunt  R restart  C change fighters", small);
+                (flat ? "A/D move  W jump (W+A/D jumps that way, over them!)  hold S duck  hold back to block  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  {(ArenaHasItems ? "E pick up  " : "")}Q light  G heavy  V SUPER  1/2 specials  T taunt  R restart  C change fighters", small);
 
             if (player.IsHolding || player.CanEscape)
             {
