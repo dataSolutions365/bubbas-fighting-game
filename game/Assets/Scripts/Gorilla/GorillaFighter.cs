@@ -1150,6 +1150,7 @@ namespace Bubba.Gorilla
                 case AbilityEffect.Stagger:
                     // Roar: the blast happens when the roar peaks (see RoarBlast).
                     if (a.abilityId == "quill-burst") Begin(new GorillaMove("Flex", 2.4f, hitAt: moves.roar.hitAt) { special = true, endAt = 0.6f });
+                    else if (human) Begin(new GorillaMove(anim.Has("Flex") ? "Flex" : "Taunt", 2.4f, hitAt: moves.roar.hitAt) { special = true, endAt = 0.6f }); // people don't roar: a show of strength instead
                     else Begin(moves.roar);
                     roarPending = true;
                     roarAbility = a;
