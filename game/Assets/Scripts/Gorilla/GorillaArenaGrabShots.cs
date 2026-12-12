@@ -112,7 +112,9 @@ namespace Bubba.Gorilla
                     if (Vector3.Dot(side, camFwd) < 0f) side = -side;
                     for (int view = 0; view < 2; view++)
                     {
-                        Vector3 look = view == 0 ? side : (side * 0.55f - line).normalized;
+                        // behind the grabbed fighter's back (where a climber hangs and the hands hold on)
+                        Vector3 back = rival.body != null ? rival.body.forward : -line; back.y = 0f;
+                        Vector3 look = view == 0 ? side : (side * 0.55f + back.normalized).normalized;
                         shotCam.CopyFrom(cam);
                         shotCam.fieldOfView = 35f;
                         Vector3 focus = mid + Vector3.up * tall * 0.5f;

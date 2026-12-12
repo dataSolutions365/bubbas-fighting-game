@@ -276,7 +276,8 @@ namespace Bubba.Gorilla
             // Nobody throws or swings round someone a fifth taller or more (warrior or hedgehog on the gorilla, anyone
             // on the dino): they go for the legs instead.
             // U (heavy) climbs onto their back instead.
-            if (v.height > height * 1.2f) nextGrab = climbAsked ? Grab.Climb : Grab.Takedown;
+            // Nobody lifts the dino (his tail and bulk), whatever their size.
+            if (v.height > height * 1.2f || v.fighterId == "dino") nextGrab = climbAsked ? Grab.Climb : Grab.Takedown;
             switch (nextGrab)
             {
                 case Grab.Fling:
@@ -474,7 +475,7 @@ namespace Bubba.Gorilla
             {
                 body.rotation = Quaternion.LookRotation(grabDir);
                 // A small fighter sits on top of a big one, not inside it.
-                body.localPosition = Vector3.up * Mathf.Max(0f, v.height - height) * 0.8f * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 25f);
+                body.localPosition = Vector3.up * Mathf.Max(0f, v.Radius - Radius) * 1.2f * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 25f);
             }
             if (v.body != null) v.body.rotation = Quaternion.LookRotation(-grabDir);
             if (grabStep == 0 && frame >= 5f)
@@ -482,7 +483,9 @@ namespace Bubba.Gorilla
                 grabStep = 1;
                 v.anim.Play("KnockDown", false, 1.7f);
             }
-            if (grabStep == 1 && frame >= 22f && v.anim.CurrentClip == "KnockDown") v.LieOnBack(0.3f);
+            // A bigger fighter (or the dino) just falls with their own knockdown; blending them into the
+            // throw's lying pose flipped them over.
+            if (grabStep == 1 && frame >= 22f && v.anim.CurrentClip == "KnockDown" && v.height <= height && v.fighterId != "dino") v.LieOnBack(0.3f);
             if (grabStep == 1 && frame >= 32f)
             {
                 grabStep = 2;
@@ -628,7 +631,7 @@ namespace Bubba.Gorilla
             v.pose.elbowsOut = new Vector3(0.35f, -1f, 0f);
             v.pose.holding = pose;
             // Chest to chest: just far enough apart that the two bodies touch.
-            clinch = Mathf.Clamp(pose.Front(f) + v.pose.Front(-f) + 0.04f * PairSize, Gap * 0.45f, Gap);
+            clinch = Mathf.Clamp(pose.Front(f) + v.pose.Front(-f) + 0.04f * PairSize, Gap * 0.6f, Gap);
         }
 
         /// Moves my hands to new spots (smoothly, as pose.swap goes from 0 to 1).
@@ -696,9 +699,12 @@ namespace Bubba.Gorilla
             NextGrab(Grab.Climb, "Grab", 1.4f);
             presses = 0;
             climbFwd = -grabDir; // they face me: their back is on the far side
-            var back = v.Bone("Spine2");
-            float backY = back != null ? back.position.y - v.transform.position.y : v.height * 0.65f;
-            climbLift = Mathf.Max(0f, backY - height * 0.62f);
+            // Up at their shoulders: my chest level with their neck.
+            var neck = v.Bone("Neck") != null ? v.Bone("Neck") : v.Bone("Spine2");
+            var chest = Bone("Spine2");
+            float neckY = neck != null ? neck.position.y - v.transform.position.y : v.height * 0.8f;
+            float chestY = chest != null ? chest.position.y - transform.position.y - (body != null ? body.localPosition.y : 0f) : height * 0.7f;
+            climbLift = Mathf.Max(0f, neckY - chestY);
             if (pose != null)
             {
                 pose.free = true;
@@ -781,7 +787,9 @@ namespace Bubba.Gorilla
             if (ko) v.Collapse(); else v.PlayIdle();
             transform.position = ClampToArena(v.transform.position + away * (v.Radius + Radius + 0.2f));
             Knockback(away, 4f);
-            Begin(new GorillaMove("HitStomach", moves.flinchSpeed) { endAt = 0.6f }, aim: false);
+            // Thrown off onto the floor, then up again.
+            if (anim.Has(moves.knockdown.clip)) Begin(moves.knockdown, aim: false);
+            else Begin(new GorillaMove("HitStomach", moves.flinchSpeed) { endAt = 0.6f }, aim: false);
             if (!ko && presses >= pressesToEscape) Grappled?.Invoke(v, "SHOOK HIM OFF!", v.transform.position + Vector3.up * v.height * 0.8f, false);
         }
     }

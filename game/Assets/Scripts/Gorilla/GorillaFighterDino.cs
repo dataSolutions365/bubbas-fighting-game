@@ -80,7 +80,6 @@ namespace Bubba.Gorilla
 
         private bool IsBite(GorillaMove m) => m != null && (m.clip == "JawClampSpin" || m.clip == "PowerPunch");
         private GorillaMove aimedMove;
-        private float clampTipHeight;
 
         /// Inside his mouth, held on his head: between the front of the upper teeth (the snout's skin furthest
         /// forward) and the lower ones (the jaw's), a quarter of the way back toward the hinge. That's where a
@@ -133,8 +132,9 @@ namespace Bubba.Gorilla
             opponent.DropWeapon();
             opponent.GetHeld(this, lifted: true);
             // Hanging from his jaws, hunched round the bite and facing him (not the rolling Thrown clip).
-            string hang = opponent.anim.Has("HitStomach") ? "HitStomach" : opponent.anim.Has("Dizzy") ? "Dizzy" : "Thrown";
-            opponent.anim.Play(hang, false, 0.6f);
+            // Upright and struggling (their hands go to his snout), not hunched over his head.
+            string hang = opponent.anim.Has("Dizzy") ? "Dizzy" : opponent.anim.Has("Idle") ? "Idle" : "HitStomach";
+            opponent.anim.Play(hang, true, 1.4f);
             Clamp(opponent);
             Said?.Invoke(this, (opponent.displayName ?? "THEM").ToUpper() + " IS IN HIS JAWS!");
         }
@@ -166,14 +166,7 @@ namespace Bubba.Gorilla
                 // The real height comes from the pin: they hang from his teeth wherever his head goes.
                 opponent.body.localPosition = Vector3.zero;
             }
-            if (pose != null && pose.aimTip.Ok)
-            {
-                // He lifts his head as he spins, hauling them off their feet.
-                Vector3 tip = pose.aimTip.At;
-                tip.y = clampTipHeight + 0.35f * scale * Mathf.Sin(k * Mathf.PI);
-                pose.aimAt = tip + f * 0.3f * scale;
-                pose.aimWeight = 0.7f; // some of his own thrashing still shows
-            }
+            if (pose != null) pose.aimWeight = 0f; // his own thrash; they hang from the teeth wherever it goes
             if (p >= to) ReleaseClamp(true);
         }
 
@@ -206,8 +199,8 @@ namespace Bubba.Gorilla
             if (!pose.aimTip.Ok) return;
             v.pose.size = v.scale; pose.size = scale;
             Vector3 mouth = pose.aimTip.At;
-            clampTipHeight = mouth.y;
-            v.pose.pinMine = v.pose.Nearest(mouth, v.Bone("Neck"), v.Bone("Spine2"), v.Bone("Spine1"), v.Bone("LeftShoulder"), v.Bone("RightShoulder"), v.Bone("LeftArm"), v.Bone("RightArm"));
+            // The front of the upper chest or a shoulder, never the belly: so they hang below his jaws.
+            v.pose.pinMine = v.pose.Nearest(mouth, v.Bone("Neck"), v.Bone("Spine2"), v.Bone("LeftShoulder"), v.Bone("RightShoulder"));
             v.pose.pinTo = GorillaBody.Anchor.On(pose.aimTip.bone, mouth);
             v.pose.pinBody = pose;
             v.pose.pin = 1f; // in his jaws from the moment they shut, never pulled in afterward
