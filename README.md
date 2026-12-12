@@ -194,6 +194,23 @@ wrong way, select **Gorilla Arena** and set **Model Yaw** to 180.
 
 In Unity, choose **Bubba > Build Web Game**. It makes `game/Builds/bubbas-fighting-game-web.zip`, ready to upload to a host such as itch.io. Phones get a joystick and buttons by themselves. The joystick works like an arcade stick: up jumps, up-left or up-right jumps that way, down ducks, and holding away from the other fighter blocks, so there are no jump or block buttons. Add `?touch` to the web address to see them on a computer.
 
+### Backup copy on Firebase
+
+The live game is the `gh-pages` branch, served at bubba.datasolutions365.com.
+A second copy lives on Firebase Hosting at
+**https://bubba-street-fight-b7f9f.web.app**, so the game stays up when GitHub
+Pages is down. Publish to `gh-pages` as usual: the workflow
+`.github/workflows/firebase-backup.yml` copies every new version to Firebase by
+itself (it needs the `FIREBASE_SERVICE_ACCOUNT_BUBBA_STREET_FIGHT_B7F9F` secret).
+To update the backup by hand, for example while GitHub Actions is down, run
+`powershell -ExecutionPolicy Bypass -File hosting\deploy-backup.ps1` on a PC
+signed in to the Firebase CLI (`npx firebase-tools login`). The hosting
+settings are in `hosting/firebase.json`.
+
+The free Firebase plan serves 360 MB a day, and a first visit downloads about
+67 MB, so it covers roughly five new players a day before the backup stops
+until the next day. Returning players load mostly from their browser's cache.
+
 ## 1. Open the game in Unity
 
 1. Install [Unity Hub](https://unity.com/download), then install **Unity 6 LTS** with **Android Build Support** (add **iOS Build Support** if you're on a Mac).
