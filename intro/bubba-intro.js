@@ -22,6 +22,8 @@
     "#bubba-intro .bi-title .bi-of{font-size:.42em;margin:.15em 0}" +
     "#bubba-intro .bi-btn{font-size:clamp(18px,3.4vmax,30px);padding:.5em 1.4em;border:3px solid #ffcc5c;border-radius:8px;background:rgba(0,0,0,.6);animation:bi-pulse 1.2s infinite}" +
     "#bubba-intro .bi-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font:bold 16px Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.7);border-radius:6px;padding:8px 16px;cursor:pointer}" +
+    // Phones held sideways are wider than the film: fill the screen (the thin black bars fall off the edges).
+    "@media (orientation:landscape) and (max-height:540px){#bubba-intro video{object-fit:cover}}" +
     "@keyframes bi-pulse{50%{transform:scale(1.06)}}";
 
   function start() {
