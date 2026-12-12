@@ -160,6 +160,9 @@ namespace Bubba.Gorilla
             return most;
         }
 
+        /// A bone shrunk to nothing after the animation (a sword put away for a move made without one).
+        [HideInInspector] public Transform shrink;
+
         private void LateUpdate() => Settle();
 
         /// Finishes this frame's pose (once a frame, whoever asks first).
@@ -167,6 +170,7 @@ namespace Bubba.Gorilla
         {
             if (settledFrame == Time.frameCount) return;
             settledFrame = Time.frameCount;
+            if (shrink != null) shrink.localScale = Vector3.one * 0.01f;
             Place();
             if (holding != null) holding.Place();
             Aim();
