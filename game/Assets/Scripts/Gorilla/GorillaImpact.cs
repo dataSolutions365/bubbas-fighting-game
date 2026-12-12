@@ -220,8 +220,11 @@ namespace Bubba.Gorilla
         {
             if (m == null) return damage >= 9f ? Blow.Heavy : damage >= 5f ? Blow.Punch : Blow.Jab;
             if (m.special) return Blow.Special;
-            if (m.limb == "") return Blow.Body; // jumps, flips and slams: the whole body lands
-            if (m.limb.EndsWith("Foot") || m.limb.EndsWith("Leg")) return Blow.Kick;
+            string c = m.clip ?? "";
+            bool kick = m.limb.EndsWith("Foot") || m.limb.EndsWith("Leg") || c.Contains("Kick") || c.Contains("Knee") || c.Contains("Sweep") || c.Contains("Stomp");
+            // Jumps, flips, dives and slams: the whole body lands.
+            if (m.limb == "" && (c.Contains("Jump") || c.Contains("Flip") || c.Contains("Slam") || c.Contains("Dive") || c.Contains("Pound") || c.Contains("DropKick"))) return Blow.Body;
+            if (kick) return Blow.Kick;
             return damage >= 9f || m.bigHit ? Blow.Heavy : damage >= 5f ? Blow.Punch : Blow.Jab;
         }
 
