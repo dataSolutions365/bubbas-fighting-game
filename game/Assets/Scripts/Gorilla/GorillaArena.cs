@@ -114,7 +114,7 @@ namespace Bubba.Gorilla
         [Tooltip("Testing and showing off: the computer plays both fighters.")]
         public bool cpuVsCpu;
         private readonly GorillaCpu playerCpu = new GorillaCpu();
-        private float camX, camDist;
+        private float camX, camDist, camLift;
         private GorillaStage stage;
         private GorillaGlobe globe;
         private bool onGlobe;
@@ -982,19 +982,50 @@ namespace Bubba.Gorilla
             wide -= aside * 2f;
             zoom = Mathf.Clamp(zoom - MouseScroll() * 0.1f, 0.6f, 2.2f);
             float wantDist = Mathf.Clamp((Mathf.Abs(a - b) + 3.4f) / wide, 8.2f, 16f) * zoom;
+            // Up and down too: when one is thrown high (a super's launch, a big slam) the camera rises
+            // and backs off so both stay in the picture, the one on the floor included.
+            float half = cam.fieldOfView * 0.5f, pitch = 4.5f;
+            float upSlope = 0.07f + Mathf.Tan((half - pitch) * Mathf.Deg2Rad), downSlope = Mathf.Tan((half + pitch) * Mathf.Deg2Rad) - 0.07f;
+            bool travel = player.IsTravelling || rival.IsTravelling;
+            float top = travel ? 0f : Mathf.Max(TopOf(player), TopOf(rival)) + 0.3f;
+            float low = travel ? 0f : Mathf.Max(0f, Mathf.Min(LowOf(player), LowOf(rival))) - 0.15f;
+            float wantLift = 0f;
+            if (top > 1.75f + upSlope * wantDist)
+            {
+                wantDist = Mathf.Clamp(Mathf.Max(wantDist, (top - low) / (upSlope + downSlope)), wantDist, 26f);
+                wantLift = Mathf.Clamp(top - 1.75f - upSlope * wantDist, 0f, Mathf.Max(0f, low - 1.75f + downSlope * wantDist));
+            }
             float mid = (a + b) * 0.5f, loose = 0.5f;
-            if (!camReady) { camReady = true; camX = mid; camDist = wantDist; onGlobe = true; }
+            if (!camReady) { camReady = true; camX = mid; camDist = wantDist; camLift = wantLift; onGlobe = true; }
+            camLift = Mathf.Lerp(camLift, wantLift, 1f - Mathf.Exp((wantLift > camLift ? -10f : -1.5f) * Time.deltaTime));
             float wantX = Mathf.Abs(mid - camX) > loose ? mid - Mathf.Sign(mid - camX) * loose : camX;
             // Both have to stay in view.
             float room = Mathf.Max(0f, wantDist * wide * 0.5f - 1.3f);
             wantX = Mathf.Clamp(wantX, Mathf.Max(a, b) - room, Mathf.Max(Mathf.Min(a, b) + room, Mathf.Max(a, b) - room));
             camX = Mathf.Lerp(camX, wantX, 1f - Mathf.Exp(-3.5f * Time.deltaTime));
-            camDist = Mathf.Lerp(camDist, wantDist, 1f - Mathf.Exp((wantDist > camDist ? -3f : -0.8f) * Time.deltaTime));
+            camDist = Mathf.Lerp(camDist, wantDist, 1f - Mathf.Exp((wantDist > camDist ? (wantLift > 0f ? -10f : -3f) : -0.8f) * Time.deltaTime));
             float d = camDist * (1f - CameraPunch * 0.06f); // push in a little on big hits
-            cam.transform.position = new Vector3(camX + aside * d, 1.75f + d * 0.07f, -d) + Shake(Vector3.right, Vector3.up);
+            cam.transform.position = new Vector3(camX + aside * d, 1.75f + camLift + d * 0.07f, -d) + Shake(Vector3.right, Vector3.up);
             cam.transform.rotation = Quaternion.Euler(4.5f, 0f, 0f);
             onGlobe = false;
             HideNearRopes();
+        }
+
+        /// The top of the drawn body (the head, with room for horns and hair), wherever a move has put it.
+        private static float TopOf(GorillaFighter f)
+        {
+            var head = f.Bone("Head");
+            var hips = f.Bone("Hips");
+            float top = head != null ? head.position.y + 0.7f * f.scale : f.transform.position.y + 2.2f;
+            if (hips != null) top = Mathf.Max(top, hips.position.y + 1.1f * f.scale); // arms up, or upside down in a flip
+            return top;
+        }
+
+        /// The bottom of the drawn body (roughly: the hips less a leg).
+        private static float LowOf(GorillaFighter f)
+        {
+            var hips = f.Bone("Hips");
+            return hips != null ? hips.position.y - 1.1f * f.scale : f.transform.position.y;
         }
 
         private void PickArena(int step)

@@ -82,14 +82,16 @@ namespace Bubba.Gorilla
             {
                 // Camera check: computer-vs-computer fights for every pairing, logging each stretch of
                 // time a fighter is out of the camera's view, with what both were doing.
-                Time.captureFramerate = 30;
+                int fps = int.Parse(System.Environment.GetEnvironmentVariable("BUBBA_FEEL_FPS") ?? "30"); // low = a slow phone or a background tab
+                Time.captureFramerate = fps;
                 float secs = float.Parse(System.Environment.GetEnvironmentVariable("BUBBA_FEEL_SECONDS") ?? "45");
                 string arenas = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_ARENAS") ?? "0";
                 var cam2 = new StringBuilder("arena  player vs rival  |  out-of-view stretches (t0-t1 who state...)\n");
-                int total = 0, shots = 0;
+                int total = 0, shots = 0, highShots = 0;
                 string only = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_PAIRS"); // e.g. "0-1,2-0"
                 var shotRt = new RenderTexture(960, 540, 24);
                 var shotTex = new Texture2D(960, 540, TextureFormat.RGB24, false);
+                var probe = gameObject.AddComponent<CamProbe>();
                 foreach (var ak in arenas.Split(','))
                 for (int pp = 0; pp < roster.Length; pp++)
                 for (int rr = 0; rr < roster.Length; rr++)
@@ -100,19 +102,35 @@ namespace Bubba.Gorilla
                     StartFight();
                     var outSince = new Dictionary<GorillaFighter, float>();
                     var why = new Dictionary<GorillaFighter, string>();
-                    cam2.AppendLine($"{GorillaStage.Names[(int)arenaPick]}  {player.fighterId} vs {rival.fighterId}  flat={flat}");
+                    cam2.AppendLine($"{GorillaStage.Names[(int)arenaPick]}  {player.fighterId} vs {rival.fighterId}  flat={flat}  fps={fps}");
                     var snapAt = new List<int>();
-                    for (int i = 0; i < secs * 30; i++)
+                    bool highFrames = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_HIGHFRAMES") == "1";
+                    int highTail = 0;
+                    // BUBBA_FEEL_SNAPTIMES="7,9.5": pictures at these seconds whatever happens (for before/after).
+                    foreach (var st in (System.Environment.GetEnvironmentVariable("BUBBA_FEEL_SNAPTIMES") ?? "").Split(','))
+                        if (float.TryParse(st, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float sec)) snapAt.Add(Mathf.RoundToInt(sec * fps));
+                    int i = 0;
+                    // The check runs after every camera step of the frame (the super's shot is placed in LateUpdate).
+                    probe.run = () =>
                     {
-                        yield return null;
-                        float t = i / 30f;
+                        float t = i / (float)fps;
+                        // BUBBA_FEEL_HIGHFRAMES=1: film every frame while someone is up high (frames for a clip).
+                        if (highFrames && highShots < 900 && (TopOf(player) > 3.8f || TopOf(rival) > 3.8f || highTail > 0))
+                        {
+                            highTail = TopOf(player) > 3.8f || TopOf(rival) > 3.8f ? 20 : highTail - 1;
+                            var prevT = cam.targetTexture; cam.targetTexture = shotRt; cam.Render(); cam.targetTexture = prevT;
+                            var prevA = RenderTexture.active; RenderTexture.active = shotRt;
+                            shotTex.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); shotTex.Apply(); RenderTexture.active = prevA;
+                            Directory.CreateDirectory(Path.Combine(folder, "high"));
+                            File.WriteAllBytes(Path.Combine(folder, "high", $"f{highShots++:00000}.jpg"), shotTex.EncodeToJPG(88));
+                        }
                         if (snapAt.Contains(i) && shots < 40)
                         {
                             var prevT = cam.targetTexture; cam.targetTexture = shotRt; cam.Render(); cam.targetTexture = prevT;
                             var prevA = RenderTexture.active; RenderTexture.active = shotRt;
                             shotTex.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); shotTex.Apply(); RenderTexture.active = prevA;
                             File.WriteAllBytes(Path.Combine(folder, $"cam_{shots:00}_{player.fighterId}_{rival.fighterId}_{t:00.0}.jpg"), shotTex.EncodeToJPG(85));
-                            cam2.AppendLine($"   snapshot cam_{shots:00} at {t:0.0}  cam=({cam.transform.position.x:0.0},{cam.transform.position.y:0.0},{cam.transform.position.z:0.0}) fwd=({cam.transform.forward.x:0.00},{cam.transform.forward.y:0.00},{cam.transform.forward.z:0.00}) fov={cam.fieldOfView:0} p=({player.transform.position.x:0.0},{player.transform.position.y:0.0}) r=({rival.transform.position.x:0.0},{rival.transform.position.y:0.0}) superBlend={superBlend:0.00}");
+                            cam2.AppendLine($"   snapshot cam_{shots:00} at {t:0.0}  cam=({cam.transform.position.x:0.0},{cam.transform.position.y:0.0},{cam.transform.position.z:0.0}) fwd=({cam.transform.forward.x:0.00},{cam.transform.forward.y:0.00},{cam.transform.forward.z:0.00}) p=({player.transform.position.x:0.0},{player.transform.position.y:0.0}) r=({rival.transform.position.x:0.0},{rival.transform.position.y:0.0}) superBlend={superBlend:0.00}");
                             shots++;
                         }
                         var planes = GeometryUtility.CalculateFrustumPlanes(cam);
@@ -123,19 +141,42 @@ namespace Bubba.Gorilla
                             var rends = f.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy && !(r is ParticleSystemRenderer) && !(r is TrailRenderer)).ToArray();
                             bool seen = false;
                             foreach (var r in rends) if (GeometryUtility.TestPlanesAABB(planes, r.bounds)) { seen = true; break; }
-                            if (camBad) seen = false;
-                            string state = $"pos=({f.transform.position.x:0.0},{f.transform.position.y:0.0},{f.transform.position.z:0.0}) rends={rends.Length} clip={(f.Current != null ? f.Current.clip : "-")} travel={f.IsTravelling} world={f.IsWorldRunning} globe={f.OnGlobe} down={f.IsDown} ko={f.IsKO} cam=({cam.transform.position.x:0.0},{cam.transform.position.y:0.0},{cam.transform.position.z:0.0}){(camBad ? " NaN" : "")} other={(f == player ? rival : player).transform.position.x:0.0}/{((f == player ? rival : player).Current != null ? (f == player ? rival : player).Current.clip : "-")}";
-                            if (!seen && !outSince.ContainsKey(f)) { outSince[f] = t; why[f] = state; snapAt.Add(i + 6); snapAt.Add(i + 24); }
+                            if (camBad || f.OnGlobe || (f.opponent != null && f.opponent.OnGlobe)) seen = !camBad; // the trip round the planet is filmed on purpose
+                            var o = f == player ? rival : player;
+                            string state = $"pos=({f.transform.position.x:0.0},{f.transform.position.y:0.0}) rends={rends.Length} clip={(f.Current != null ? f.Current.clip : "-")} super={f.InSuper}/{o.InSuper} blend={superBlend:0.00} travel={f.IsTravelling} down={f.IsDown} cam=({cam.transform.position.x:0.0},{cam.transform.position.y:0.0},{cam.transform.position.z:0.0}) fwd=({cam.transform.forward.x:0.00},{cam.transform.forward.y:0.00},{cam.transform.forward.z:0.00}){(camBad ? " NaN" : "")} other=({o.transform.position.x:0.0},{o.transform.position.y:0.0})/{(o.Current != null ? o.Current.clip : "-")}";
+                            if (!seen && !outSince.ContainsKey(f))
+                            {
+                                var detail = new StringBuilder();
+                                foreach (var r in f.GetComponentsInChildren<Renderer>(true))
+                                {
+                                    if (r is ParticleSystemRenderer || r is TrailRenderer) continue;
+                                    var smr = r as SkinnedMeshRenderer;
+                                    detail.Append($"\n        {r.name} en={r.enabled} act={r.gameObject.activeInHierarchy} layer={r.gameObject.layer} inMask={((cam.cullingMask >> r.gameObject.layer) & 1)} shadows={r.shadowCastingMode} visible={r.isVisible} bounds=({r.bounds.center.x:0.0},{r.bounds.center.y:0.0},{r.bounds.center.z:0.0}) size=({r.bounds.size.x:0.0},{r.bounds.size.y:0.0},{r.bounds.size.z:0.0}) mat={(r.sharedMaterial != null ? r.sharedMaterial.shader.name : "-")} alpha={(r.sharedMaterial != null && r.sharedMaterial.HasProperty("_Color") ? r.sharedMaterial.color.a : -1f):0.00} offscreen={(smr != null && smr.updateWhenOffscreen)} root={(smr != null && smr.rootBone != null ? smr.rootBone.name + "@" + smr.rootBone.position.y.ToString("0.0") : "-")} scale={r.transform.lossyScale.x:0.00}");
+                                }
+                                if (f.pose != null)
+                                {
+                                    var hb = f.Bone("Hips");
+                                    detail.Append($"\n        chain: root=({f.transform.position.x:0.0},{f.transform.position.y:0.0}) model=({f.pose.model.position.x:0.0},{f.pose.model.position.y:0.0},{f.pose.model.position.z:0.0}) push=({f.pose.push.x:0.0},{f.pose.push.z:0.0}) hips={(hb != null ? hb.position.ToString("0.0") : "-")} hipsLocal={(hb != null ? hb.localPosition.ToString("0.00") : "-")}");
+                                    for (var tr = f.pose.model.parent; tr != null && tr != f.transform.parent; tr = tr.parent) detail.Append($" | {tr.name}@{tr.position.x:0.0},{tr.position.y:0.0} s{tr.localScale.x:0.00}");
+                                    var wt = f.GetComponent<GorillaWeight>();
+                                }
+                                outSince[f] = t; why[f] = state + detail; snapAt.Add(i + Mathf.Max(1, fps / 5)); snapAt.Add(i + Mathf.Max(2, fps * 4 / 5));
+                            }
                             if (seen && outSince.TryGetValue(f, out float t0))
                             {
                                 if (t - t0 >= 0.5f) { cam2.AppendLine($"   {t0,5:0.0}-{t,5:0.0}  {f.fighterId,-8} start: {why[f]}"); total++; }
                                 outSince.Remove(f);
                             }
                         }
+                    };
+                    for (i = 0; i < secs * fps; i++)
+                    {
+                        yield return null;
                         if (player.IsKO || rival.IsKO) break;
                     }
                     foreach (var kv in outSince) { cam2.AppendLine($"   {kv.Value,5:0.0}-end   {kv.Key.fighterId,-8} start: {why[kv.Key]}"); total++; }
                 }
+                probe.run = null; Destroy(probe);
                 Time.captureFramerate = 0;
                 File.WriteAllText(Path.Combine(folder, "camcheck.txt"), cam2.ToString());
                 Debug.Log($"FEEL camcheck {total} out-of-view stretches");
@@ -225,6 +266,14 @@ namespace Bubba.Gorilla
                 foreach (var v in data) w.Write((short)Mathf.Clamp(Mathf.RoundToInt(v * gain * 32767f), -32767, 32767));
             }
         }
+    }
+
+    /// Runs a check after every other LateUpdate of the frame (the feel check's camera pass).
+    [DefaultExecutionOrder(32000)]
+    public class CamProbe : MonoBehaviour
+    {
+        public System.Action run;
+        private void LateUpdate() => run?.Invoke();
     }
 }
 #endif
