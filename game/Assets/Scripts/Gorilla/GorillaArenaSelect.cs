@@ -124,10 +124,14 @@ namespace Bubba.Gorilla
             float picH = cardW, nameH = 22 * s, cardH = picH + nameH;
             int rows = (roster.Length + perRow - 1) / perRow;
             height = rows * cardH + (rows - 1) * gap;
-            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
+            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Clip };
             // One line under every card: shrink the type until the longest name fits.
             float widest = roster.Max(f => name.CalcSize(new GUIContent(f.displayName)).x);
             if (widest > cardW - 8 * s) name.fontSize = Mathf.Max(8, (int)(name.fontSize * (cardW - 8 * s) / widest * (touch.Active ? 0.8f : 0.92f))); // the browser's text runs wider than measured, phones most
+            // Measuring isn't always right in the browser, so also cap the size by letter count
+            // (a bold capital-and-lowercase name is about 0.62 of the type size per letter).
+            int longest = roster.Max(f => f.displayName.Length);
+            name.fontSize = Mathf.Max(8, Mathf.Min(name.fontSize, (int)((cardW - 8 * s) / (longest * 0.62f))));
             int clicked = -1;
             for (int i = 0; i < roster.Length; i++)
             {
@@ -177,7 +181,8 @@ namespace Bubba.Gorilla
                     GUI.Label(badge, i == pick ? "1" : "2", num);
                 }
                 name.normal.textColor = picked ? new Color(1f, 0.88f, 0.35f) : new Color(0.85f, 0.85f, 0.85f);
-                GUI.Label(new Rect(inner.x - 4 * s, r.yMax - nameH - b, inner.width + 8 * s, nameH), roster[i].displayName, name);
+                // Clipped to the card, so a long name can never run into the next one.
+                GUI.Label(new Rect(inner.x, r.yMax - nameH - b, inner.width, nameH), roster[i].displayName, name);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) clicked = i;
             }
             return clicked;

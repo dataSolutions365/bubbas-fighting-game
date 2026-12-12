@@ -325,7 +325,7 @@ namespace Bubba.Gorilla
                     second = !tagMode ? -1 : side == 0 ? playerPartner : rivalPartner;
                 }
                 y += cardsH + 6 * s;
-                if (second >= 0)
+                if (second >= 0 && !touch.Active) // phones: the 1 and 2 badges on the cards say it, and the room is needed
                 {
                     // Tag team: who starts and who waits to be tagged in.
                     var team = new GUIStyle(label) { fontSize = (int)(16 * s), fontStyle = FontStyle.Bold };
