@@ -26,6 +26,7 @@ namespace Bubba.Backend
             public string[] equippedWeapons = new string[0];
             public string dailyDay = "";
             public long dailyEarned;
+            public string[] trophies = new string[0];
         }
 
         private readonly PlayerProfile profile = new PlayerProfile();
@@ -53,6 +54,7 @@ namespace Bubba.Backend
             profile.equippedWeapons = (s.equippedWeapons ?? new string[0]).ToList();
             dailyDay = s.dailyDay ?? "";
             dailyEarned = s.dailyEarned;
+            profile.trophies = (s.trophies ?? new string[0]).ToList();
         }
 
         private void Store()
@@ -66,6 +68,7 @@ namespace Bubba.Backend
                 equippedWeapons = profile.equippedWeapons.ToArray(),
                 dailyDay = dailyDay,
                 dailyEarned = dailyEarned,
+                trophies = profile.trophies.ToArray(),
             };
             PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(s));
             PlayerPrefs.Save();
@@ -80,6 +83,16 @@ namespace Bubba.Backend
 
 
         public Task<PlayerProfile> LoadProfileAsync() => Task.FromResult(profile);
+
+        public Task<PlayerProfile> AwardTrophyAsync(string trophyId)
+        {
+            if (!profile.trophies.Contains(trophyId))
+            {
+                profile.trophies.Add(trophyId);
+                Store();
+            }
+            return Task.FromResult(profile);
+        }
 
         public Task<List<CatalogAbility>> LoadAbilityCatalogAsync() => Task.FromResult(catalog);
 

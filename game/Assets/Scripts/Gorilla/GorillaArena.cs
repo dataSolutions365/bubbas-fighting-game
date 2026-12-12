@@ -114,7 +114,7 @@ namespace Bubba.Gorilla
         [Tooltip("Testing and showing off: the computer plays both fighters.")]
         public bool cpuVsCpu;
         private readonly GorillaCpu playerCpu = new GorillaCpu();
-        private float camX, camDist;
+        private float camX, camDist, camLift;
         private GorillaStage stage;
         private GorillaGlobe globe;
         private bool onGlobe;
@@ -203,10 +203,8 @@ namespace Bubba.Gorilla
             foreach (var i in stage.items) if (i != null) Destroy(i.gameObject);
             stage.items.Clear();
             ringHalfWidth = stage.Half;
-            foreach (var f in new[] { player, rival })
-            {
-                if (f != null) Destroy(f.gameObject);
-            }
+            foreach (var f in AllFighters) Destroy(f.gameObject);
+            playerMate = rivalMate = null;
             foreach (var p in pickups)
             {
                 if (p != null) Destroy(p.gameObject);
@@ -216,13 +214,14 @@ namespace Bubba.Gorilla
             var me = roster[Mathf.Clamp(playerPick, 0, roster.Length - 1)];
             var them = roster[Mathf.Clamp(rivalPick, 0, roster.Length - 1)];
             player = BuildGorilla(me, "You", PlayerStart, Color.white);
-            rival = BuildGorilla(them, "Rival", RivalStart, playerPick == rivalPick ? rivalTint : Color.white);
+            rival = BuildGorilla(them, "Rival", RivalStart, PlayerTeam.Contains(rivalPick) ? rivalTint : Color.white);
             if (player == null || rival == null) return;
             player.opponent = rival;
             rival.opponent = player;
+            BuildPartners();
             player.FaceOpponentNow();
             rival.FaceOpponentNow();
-            foreach (var f in new[] { player, rival })
+            foreach (var f in AllFighters)
             {
                 f.GotHit += (victim, dmg, blocked) =>
                 {
@@ -231,13 +230,19 @@ namespace Bubba.Gorilla
                     var foe = victim.opponent;
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
                     Vector3 at = limb != null ? limb.position : victim.transform.position + Vector3.up;
-                    impact.Hit(at, dmg, blocked);
+                    impact.Hit(at, dmg, blocked, GorillaImpact.KindOf(foe), victim.SwordOut);
+                    if (!blocked) impact.Say(victim, victim.IsKO ? GorillaImpact.Voice.KO : dmg >= 9f ? GorillaImpact.Voice.Heavy : GorillaImpact.Voice.Light);
                     HitFeel(victim, at, dmg, blocked);
                     flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);
                     flashPower[victim] = Mathf.Clamp(dmg / 12f, 0.35f, 1f);
                     flashBlocked[victim] = blocked;
                 };
-                f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f));
+                f.Swung += (who, m) =>
+                {
+                    impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f), m.limb == "SwordTip");
+                    if (m.damage >= 8f) impact.Say(who, GorillaImpact.Voice.Effort);
+                };
+                impact.Watch(f);
                 f.WeaponDropped += OnWeaponDropped;
                 f.Boosted += (who, text) =>
                 {
@@ -265,6 +270,7 @@ namespace Bubba.Gorilla
                 f.Grappled += (who, text, at, slam) =>
                 {
                     if (slam) { impact.Slam(at); Shockwave(at); } else impact.Hit(at, 5f, false);
+                    if (slam || text == "THROWN!") impact.Say(who.opponent, GorillaImpact.Voice.Heavy);
                     hitFlashUntil = Time.time + (slam ? 0.25f : 0.08f);
                     shakeSize = slam ? 0.12f : 0.03f;
                     if (text != null) Popup(text);
@@ -274,6 +280,7 @@ namespace Bubba.Gorilla
                 f.Bit += (who, at) =>
                 {
                     impact.Bite(at);
+                    impact.Say(who.opponent, GorillaImpact.Voice.Heavy);
                     hitFlashUntil = Time.time + 0.18f;
                     shakeSize = 0.1f;
                 };
@@ -289,19 +296,22 @@ namespace Bubba.Gorilla
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
                 f.UsedSpecial += (who, name) =>
                 {
+                    impact.Special(who.fighterId, name, who.InSuper);
                     Popup((who == player ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
                     if (name == "Roar" || name == "Quill Burst") { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.3f; shakeSize = 0.08f; }
                 };
             }
+            BenchPartners();
             UseArena();
             rival.specials = them.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
+            if (rivalMate != null) rivalMate.specials = roster[rivalPartner].abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
             StartRound();
         }
 
         /// Tells both fighters about the arena they're in: its size, cliff, ice, cars and dumpsters.
         private void UseArena()
         {
-            foreach (var f in new[] { player, rival })
+            foreach (var f in AllFighters)
             {
                 f.arenaHalfWidth = ringHalfWidth;
                 f.ledge = arenaPick == ArenaKind.Cliff;
@@ -352,6 +362,8 @@ namespace Bubba.Gorilla
             shakeSize = 0.15f;
         }
 
+        private int roundSerial;
+
         private FighterDef PlayerDef => roster[Mathf.Clamp(playerPick, 0, roster.Length - 1)];
 
         /// Equips the player's specials from their profile and opens a match record.
@@ -362,23 +374,22 @@ namespace Bubba.Gorilla
             bannerUntil = Time.time + 1.5f;
             matchReported = false;
             matchId = null;
+            int round = ++roundSerial;
             var me = player;
             var def = PlayerDef;
+            var mate = playerMate;
+            var mateDef = PartnerDef;
             me.specials = def.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
+            if (mate != null) mate.specials = mateDef.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
 
             var session = GameSession.Instance;
             while (session != null && !session.Ready) await System.Threading.Tasks.Task.Yield();
             if (session == null || this == null) return;
             // Every fighter brings its own specials, and keeps the ones you picked for it.
-            if (session.Profile.selectedFighter != def.fighterId)
-            {
-                loadouts[session.Profile.selectedFighter ?? ""] = session.Profile.equippedAbilities.ToList();
-                await session.SelectFighter(def.fighterId);
-                if (loadouts.TryGetValue(def.fighterId, out var mine)) await session.Equip(mine);
-            }
+            await SwitchLoadout(session, def);
             if (session.Profile.equippedAbilities.Count == 0 || session.Profile.equippedAbilities.Any(id => !def.abilities.Contains(id)))
                 await session.Equip(def.abilities.Take(2).ToList());
-            if (this == null || player != me) return; // another fight has started meanwhile
+            if (this == null || round != roundSerial) return; // another fight has started meanwhile
             var equipped = session.Profile.equippedAbilities.Where(id => def.abilities.Contains(id)).Select(id => abilityLibrary.Find(id)).Where(a => a != null).ToArray();
             if (equipped.Length > 0) me.specials = equipped;
             // The shop weapon this fighter carries, if one is equipped.
@@ -386,20 +397,52 @@ namespace Bubba.Gorilla
             me.gear = weapon?.gear ?? "";
             me.gearBoost = weapon?.boost ?? 1f;
             if (weapon != null) Popup($"{weapon.name} equipped!");
+            if (mate != null)
+            {
+                // Tag team partner: the specials you last picked for it, and its shop weapon.
+                if (loadouts.TryGetValue(mateDef.fighterId, out var picked))
+                {
+                    var mine = picked.Where(id => mateDef.abilities.Contains(id) && session.Profile.ownedAbilities.Contains(id)).Select(id => abilityLibrary.Find(id)).Where(a => a != null).ToArray();
+                    if (mine.Length > 0) mate.specials = mine;
+                }
+                var mateWeapon = session.WeaponFor(mateDef.fighterId);
+                mate.gear = mateWeapon?.gear ?? "";
+                mate.gearBoost = mateWeapon?.boost ?? 1f;
+            }
             matchId = await session.StartMatch(me.fighterId, rival.fighterId);
+        }
+
+        /// Every fighter keeps its own two specials: put away the last fighter's and bring out this one's.
+        private async System.Threading.Tasks.Task SwitchLoadout(GameSession session, FighterDef def)
+        {
+            if (session.Profile.selectedFighter == def.fighterId) return;
+            loadouts[session.Profile.selectedFighter ?? ""] = session.Profile.equippedAbilities.ToList();
+            await session.SelectFighter(def.fighterId);
+            if (loadouts.TryGetValue(def.fighterId, out var mine)) await session.Equip(mine);
         }
 
         private async void ReportMatch(MatchResult result)
         {
             matchReported = true;
+            // The last fight of a ladder: the trophy is won now, and saved after the points.
+            bool trophy = LadderFinished && !cpuVsCpu;
             var session = GameSession.Instance;
+            if (trophy && (session == null || string.IsNullOrEmpty(matchId)))
+            {
+                AwardTrophy();
+                return;
+            }
             if (session == null || string.IsNullOrEmpty(matchId)) return;
             await session.EndMatch(matchId, result);
             Popup(session.Status);
+            if (trophy) AwardTrophy();
         }
+
+        private float popupLockUntil;
 
         private void Popup(string text)
         {
+            if (Time.time < popupLockUntil) return; // a tag team "JUMPS IN!" is still showing
             popup = text;
             popupUntil = Time.time + 2.5f;
         }
@@ -430,6 +473,19 @@ namespace Bubba.Gorilla
             }
             return null;
         }
+
+        /// True when pressing ITEM would do something right now: throw what the
+        /// fighter is holding, or pick up a dropped hammer or a brick, rock,
+        /// snowball or trash can within reach. The ITEM button only shows then.
+        private bool ItemInReach(GorillaFighter f)
+        {
+            if (f == null || f.IsKO) return false;
+            if (f.held != null || PickupNear(f) != null) return true;
+            return stage != null && stage.ItemName != null && stage.Nearest(f) != null;
+        }
+
+        /// The arena has things to pick up, or this fighter can drop its hammer.
+        private bool ArenaHasItems => (stage != null && stage.ItemName != null) || (player != null && player.weapon != null);
 
         /// A gorilla with empty hands standing next to the dropped hammer grabs it
         /// when it presses pick up (E for the player; the CPU grabs it on its own).
@@ -578,6 +634,7 @@ namespace Bubba.Gorilla
             f.feel.Init(f, model.transform);
             // The dino's skeleton and hand-made hit poses don't take the snap-back well; the big gorilla gets a lighter one.
             f.feel.amount = def.fighterId == "dino" ? 0.35f : def.tough ? 0.7f : 1f;
+            if (def.fighterId != "dino") GorillaJaw.Add(f); // the gorilla's mouth (the dino's jaw is in his clips)
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
             if (!def.tough)
             {
@@ -749,8 +806,11 @@ namespace Bubba.Gorilla
             cam.backgroundColor = new Color(0.02f, 0.022f, 0.03f);
 
             foreach (var l in FindObjectsOfTypeSafe()) l.enabled = false;
-            QualitySettings.shadowDistance = 40f;
-            QualitySettings.pixelLightCount = 8;
+            // Phones: one light per object and hard, shorter shadows (each extra light draws the fighters again).
+            bool phone = Application.isMobilePlatform;
+            QualitySettings.shadowDistance = phone ? 22f : 40f;
+            QualitySettings.pixelLightCount = phone ? 1 : 8;
+            if (phone) { QualitySettings.shadows = ShadowQuality.HardOnly; QualitySettings.realtimeReflectionProbes = false; }
             BuildArena();
         }
 
@@ -792,11 +852,16 @@ namespace Bubba.Gorilla
             if (selecting)
             {
                 if (portraits == null) MakePortraits();
+                if (HomeKeys())
+                {
+                    OrbitIdleCamera(); // the home and title screens cover it with Champions of the Realm art
+                    return;
+                }
                 // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
-                if (Key(KeyCode.A, true) || Key(KeyCode.LeftArrow, true)) playerPick = (playerPick + roster.Length - 1) % roster.Length;
-                if (Key(KeyCode.D, true) || Key(KeyCode.RightArrow, true)) playerPick = (playerPick + 1) % roster.Length;
-                if (Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)) rivalPick = (rivalPick + roster.Length - 1) % roster.Length;
-                if (Key(KeyCode.S, true) || Key(KeyCode.DownArrow, true)) rivalPick = (rivalPick + 1) % roster.Length;
+                if (Key(KeyCode.A, true) || Key(KeyCode.LeftArrow, true)) playerPick = StepPick(playerPick, playerPartner, -1);
+                if (Key(KeyCode.D, true) || Key(KeyCode.RightArrow, true)) playerPick = StepPick(playerPick, playerPartner, 1);
+                if (Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)) rivalPick = StepPick(rivalPick, rivalPartner, -1);
+                if (Key(KeyCode.S, true) || Key(KeyCode.DownArrow, true)) rivalPick = StepPick(rivalPick, rivalPartner, 1);
                 if (Key(KeyCode.Q, true)) PickArena(-1);
                 if (Key(KeyCode.E, true)) PickArena(1);
                 if (Key(KeyCode.L, true)) ladderMode = !ladderMode;
@@ -807,13 +872,20 @@ namespace Bubba.Gorilla
             if (ShowingTower)
             {
                 // The ladder tower between fights: Enter, Space or the FIGHT button go on early.
-                if (Time.time - towerStart > TowerSeconds || Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) FinishTower();
+                // The champion screen stays up until the player is done looking at the trophy.
+                if (ChampionTower)
+                {
+                    if (Time.time - towerStart > TrophyPopAt + 0.6f && Key(KeyCode.Return, true)) FinishTower();
+                }
+                else if (Time.time - towerStart > TowerSeconds || Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) FinishTower();
                 OrbitIdleCamera();
                 return;
             }
             if (player == null || rival == null) return;
 
-            touch.Tick(player, player.IsKO || rival.IsKO);
+            touch.tagLabel = TagButtonText();
+            touch.tagReady = CanTag(true);
+            touch.Tick(player, FightOver, ItemInReach(player));
             if (Key(KeyCode.C, true) || touch.Pressed("Menu"))
             {
                 selecting = true;
@@ -839,15 +911,16 @@ namespace Bubba.Gorilla
             bool nearHammer = PickupNear(player) != null;
             CheckPickup(keys.pickUp);
             stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup);
+            TagTick(Key(KeyCode.P, true) || touch.Pressed("Tag"));
 
             // Let the knockout's slow-motion fall play out before the K.O. banner and the shop cover it.
-            if ((player.IsKO || rival.IsKO) && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
+            if (FightOver && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
             {
                 banner = "K.O.!";
                 bannerUntil = Time.time + 999f;
             }
-            if ((player.IsKO || rival.IsKO) && slowMo == null && !matchReported)
-                ReportMatch(player.IsKO ? MatchResult.Loss : MatchResult.Win);
+            if (FightOver && slowMo == null && !matchReported)
+                ReportMatch(PlayerBeaten ? MatchResult.Loss : MatchResult.Win);
 
             UpdateFlashes();
             UpdateCamera();
@@ -923,19 +996,50 @@ namespace Bubba.Gorilla
             wide -= aside * 2f;
             zoom = Mathf.Clamp(zoom - MouseScroll() * 0.1f, 0.6f, 2.2f);
             float wantDist = Mathf.Clamp((Mathf.Abs(a - b) + 3.4f) / wide, 8.2f, 16f) * zoom;
+            // Up and down too: when one is thrown high (a super's launch, a big slam) the camera rises
+            // and backs off so both stay in the picture, the one on the floor included.
+            float half = cam.fieldOfView * 0.5f, pitch = 4.5f;
+            float upSlope = 0.07f + Mathf.Tan((half - pitch) * Mathf.Deg2Rad), downSlope = Mathf.Tan((half + pitch) * Mathf.Deg2Rad) - 0.07f;
+            bool travel = player.IsTravelling || rival.IsTravelling;
+            float top = travel ? 0f : Mathf.Max(TopOf(player), TopOf(rival)) + 0.3f;
+            float low = travel ? 0f : Mathf.Max(0f, Mathf.Min(LowOf(player), LowOf(rival))) - 0.15f;
+            float wantLift = 0f;
+            if (top > 1.75f + upSlope * wantDist)
+            {
+                wantDist = Mathf.Clamp(Mathf.Max(wantDist, (top - low) / (upSlope + downSlope)), wantDist, 26f);
+                wantLift = Mathf.Clamp(top - 1.75f - upSlope * wantDist, 0f, Mathf.Max(0f, low - 1.75f + downSlope * wantDist));
+            }
             float mid = (a + b) * 0.5f, loose = 0.5f;
-            if (!camReady) { camReady = true; camX = mid; camDist = wantDist; onGlobe = true; }
+            if (!camReady) { camReady = true; camX = mid; camDist = wantDist; camLift = wantLift; onGlobe = true; }
+            camLift = Mathf.Lerp(camLift, wantLift, 1f - Mathf.Exp((wantLift > camLift ? -10f : -1.5f) * Time.deltaTime));
             float wantX = Mathf.Abs(mid - camX) > loose ? mid - Mathf.Sign(mid - camX) * loose : camX;
             // Both have to stay in view.
             float room = Mathf.Max(0f, wantDist * wide * 0.5f - 1.3f);
             wantX = Mathf.Clamp(wantX, Mathf.Max(a, b) - room, Mathf.Max(Mathf.Min(a, b) + room, Mathf.Max(a, b) - room));
             camX = Mathf.Lerp(camX, wantX, 1f - Mathf.Exp(-3.5f * Time.deltaTime));
-            camDist = Mathf.Lerp(camDist, wantDist, 1f - Mathf.Exp((wantDist > camDist ? -3f : -0.8f) * Time.deltaTime));
+            camDist = Mathf.Lerp(camDist, wantDist, 1f - Mathf.Exp((wantDist > camDist ? (wantLift > 0f ? -10f : -3f) : -0.8f) * Time.deltaTime));
             float d = camDist * (1f - CameraPunch * 0.06f); // push in a little on big hits
-            cam.transform.position = new Vector3(camX + aside * d, 1.75f + d * 0.07f, -d) + Shake(Vector3.right, Vector3.up);
+            cam.transform.position = new Vector3(camX + aside * d, 1.75f + camLift + d * 0.07f, -d) + Shake(Vector3.right, Vector3.up);
             cam.transform.rotation = Quaternion.Euler(4.5f, 0f, 0f);
             onGlobe = false;
             HideNearRopes();
+        }
+
+        /// The top of the drawn body (the head, with room for horns and hair), wherever a move has put it.
+        private static float TopOf(GorillaFighter f)
+        {
+            var head = f.Bone("Head");
+            var hips = f.Bone("Hips");
+            float top = head != null ? head.position.y + 0.7f * f.scale : f.transform.position.y + 2.2f;
+            if (hips != null) top = Mathf.Max(top, hips.position.y + 1.1f * f.scale); // arms up, or upside down in a flip
+            return top;
+        }
+
+        /// The bottom of the drawn body (roughly: the hips less a leg).
+        private static float LowOf(GorillaFighter f)
+        {
+            var hips = f.Bone("Hips");
+            return hips != null ? hips.position.y - 1.1f * f.scale : f.transform.position.y;
         }
 
         private void PickArena(int step)
@@ -982,6 +1086,13 @@ namespace Bubba.Gorilla
         private void Restart()
         {
             if (arenaPick != homeArena) GoToArena(homeArena);
+            if (TagFight)
+            {
+                // Everybody back in their corner with full health: build the four again.
+                orbitYaw = 0f;
+                StartFight();
+                return;
+            }
             player.ResetFighter(PlayerStart);
             rival.ResetFighter(RivalStart);
             orbitYaw = 0f;
@@ -1047,7 +1158,7 @@ namespace Bubba.Gorilla
             var control = key switch
             {
                 KeyCode.A => k.aKey, KeyCode.D => k.dKey, KeyCode.W => k.wKey, KeyCode.S => k.sKey,
-                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.O => k.oKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.V => k.vKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey,
+                KeyCode.J => k.jKey, KeyCode.K => k.kKey, KeyCode.L => k.lKey, KeyCode.R => k.rKey, KeyCode.E => k.eKey, KeyCode.Q => k.qKey, KeyCode.M => k.mKey, KeyCode.I => k.iKey, KeyCode.O => k.oKey, KeyCode.T => k.tKey, KeyCode.B => k.bKey, KeyCode.U => k.uKey, KeyCode.G => k.gKey, KeyCode.V => k.vKey, KeyCode.H => k.hKey, KeyCode.F => k.fKey, KeyCode.P => k.pKey, KeyCode.LeftShift => k.leftShiftKey, KeyCode.C => k.cKey, KeyCode.Return => k.enterKey, KeyCode.Escape => k.escapeKey, KeyCode.Backspace => k.backspaceKey,
                 KeyCode.Keypad1 => k.numpad1Key, KeyCode.Keypad2 => k.numpad2Key,
                 KeyCode.Space => k.spaceKey, KeyCode.Alpha1 => k.digit1Key, KeyCode.Alpha2 => k.digit2Key,
                 KeyCode.LeftArrow => k.leftArrowKey, KeyCode.RightArrow => k.rightArrowKey,
@@ -1095,7 +1206,10 @@ namespace Bubba.Gorilla
             }
             if (selecting)
             {
-                SelectScreen(s);
+                if (onHome) HomeScreen(s);
+                else if (shopOpen) HomeShop(s);
+                else if (trophyCaseOpen) TrophyCase(s);
+                else SelectScreen(s);
                 return;
             }
             if (ShowingTower)
@@ -1113,6 +1227,13 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(20 * s, 48 * s, 300 * s, 30 * s), "YOU  " + player.displayName, small);
             var right = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
             GUI.Label(new Rect(w - 320 * s, 48 * s, 300 * s, 30 * s), rival.displayName + "  CPU", right);
+            if (TagFight)
+            {
+                // The partners resting outside the ring, at the inner end of each health bar.
+                float pw = w * 0.15f, ph = 26 * s;
+                PartnerPanel(new Rect(20 * s + w * 0.4f - pw, 48 * s, pw, ph), playerMate, false, CanTag(true), s);
+                PartnerPanel(new Rect(w - 20 * s - w * 0.4f, 48 * s, pw, ph), rivalMate, true, false, s);
+            }
 
             // Guard: shown in blue above the special meter once it has been worn down.
             GuardBar(new Rect(20 * s, 68 * s, w * 0.25f, 6 * s), player, false);
@@ -1137,7 +1258,7 @@ namespace Bubba.Gorilla
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
             if (touch.Active) touch.Draw();
             else GUI.Label(new Rect(20 * s, Screen.height - 56 * s, w - 40 * s, 54 * s),
-                (flat ? "A/D move  W jump (W+A/D jumps that way, over them!)  hold S duck  hold back to block  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  E pick up  Q light  G heavy  V SUPER  1/2 specials  T taunt  R restart  C change fighters", small);
+                (flat ? "A/D move  W jump (W+A/D jumps that way, over them!)  hold S duck  hold back to block  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  {(ArenaHasItems ? "E pick up  " : "")}{(TagFight ? "P TAG  " : "")}Q light  G heavy  V SUPER  1/2 specials  T taunt  R restart  C change fighters", small);
 
             if (player.IsHolding || player.CanEscape)
             {
@@ -1158,29 +1279,45 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * 0.2f, w, 40 * s), popup, new GUIStyle(big) { normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
 
             if (Time.time < bannerUntil)
-                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : banner == "K.O.!" ? 0.15f : 0.3f), w, 80 * s), banner == "K.O.!" ? KnockoutText() : banner,
-                    new GUIStyle(big) { fontSize = (int)(54 * s) });
+            {
+                // One line, shrunk to fit the screen (ladder team names can be long).
+                string text = banner == "K.O.!" ? KnockoutText() : banner;
+                var style = new GUIStyle(big) { fontSize = (int)(54 * s), wordWrap = false, clipping = TextClipping.Overflow };
+                float wide = style.CalcSize(new GUIContent(text)).x;
+                if (wide > w - 40 * s) style.fontSize = Mathf.Max(10, (int)(style.fontSize * (w - 40 * s) / wide));
+                GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : banner == "K.O.!" ? 0.15f : 0.3f), w, 80 * s), text, style);
+            }
 
-            if ((player.IsKO || rival.IsKO) && slowMo == null && session != null && session.Ready) Shop(session, s);
+            if (FightOver && slowMo == null && session != null && session.Ready) Shop(session, s);
         }
 
         /// After a fight: spend points on new specials and weapons, and pick which two specials
         /// and which weapon to bring.
-        private void Shop(GameSession session, float s)
+        private void Shop(GameSession session, float s) => Shop(session, s, PlayerDef, -1f);
+
+        /// The shop for one fighter. A top below 0 puts it where it sits after a fight.
+        private void Shop(GameSession session, float s, FighterDef def, float top)
         {
-            var list = session.Catalog.Where(a => a.UsableBy(player.fighterId) && PlayerDef.abilities.Contains(a.id)).ToList();
-            var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == player.fighterId).ToList();
+            var list = session.Catalog.Where(a => a.UsableBy(def.fighterId) && def.abilities.Contains(a.id)).ToList();
+            var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == def.fighterId).ToList();
             if (touch.Active) s *= 1.25f; // rows big enough for a finger
             float rowH = 28 * s, width = Mathf.Min(760 * s, Screen.width * 0.9f);
             int rows = list.Count + (weapons.Count > 0 ? weapons.Count + 1 : 0) + 2;
-            var box = new Rect((Screen.width - width) / 2f, Screen.height * (touch.Active ? 0.3f : 0.27f), width, rowH * rows);
+            var box = new Rect((Screen.width - width) / 2f, top >= 0f ? top : Screen.height * (touch.Active ? 0.3f : 0.27f), width, rowH * rows);
+            if (touch.Active && top < 0f)
+            {
+                // After a fight on a phone: keep clear of the NEXT FIGHT / REMATCH and MENU buttons on the right.
+                box.width = width = Mathf.Min(width, Screen.width - Screen.height * 0.32f - 12 * s);
+                box.x = 8 * s;
+            }
             box.y = Mathf.Min(box.y, Screen.height - box.height - 4 * s);
             GUI.Box(box, "");
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), wordWrap = false, clipping = TextClipping.Clip };
             var bold = new GUIStyle(label) { fontStyle = FontStyle.Bold };
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(14 * s) };
             GUI.Label(new Rect(box.x + 10 * s, box.y + 4 * s, width, rowH),
-                $"SHOP   Points: {session.Profile.fightPoints}   (bring 2 specials{(touch.Active ? "" : ", then press R, or C to change fighters")})", bold);
+                top >= 0f ? $"{def.displayName.ToUpper()}   Points: {session.Profile.fightPoints}   (bring 2 specials)"
+                : $"SHOP   Points: {session.Profile.fightPoints}   (bring 2 specials{(touch.Active ? "" : ", then press R, or C to change fighters")})", bold);
             GUI.enabled = !session.Busy;
             int row = 1;
             foreach (var a in list)
@@ -1200,7 +1337,7 @@ namespace Bubba.Gorilla
                 }
             }
             GUI.enabled = true;
-            GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), session.Status, label);
+            if (!session.Status.StartsWith("Signed in (")) GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), session.Status, label);
         }
 
         private static void ShopRow(GameSession session, Bubba.Backend.CatalogAbility a, string title, Rect box, int row, float rowH, float width, float s,

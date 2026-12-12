@@ -10,23 +10,56 @@ namespace Bubba.Gorilla
     {
         [Tooltip("Ladder: fight through the whole roster, one after another, the boss last.")]
         public bool ladderMode;
-        private int[] ladderOrder = new int[0];
+        /// The ladder's fights from the bottom up: one rival per rung, or two in tag team.
+        private int[][] ladderOrder = new int[0][];
         private int ladderRung;
 
         private GameSession Session => GameSession.Instance;
 
-        private bool PlayerLocked => Session != null && !Session.Unlocked(PlayerDef.fighterId);
+        /// The first fighter of your team (your fighter, or both in tag team) you haven't bought yet.
+        private FighterDef LockedDef => Session == null ? null : PlayerTeam.Select(i => roster[i]).FirstOrDefault(d => !Session.Unlocked(d.fighterId));
+        private bool PlayerLocked => LockedDef != null;
 
         private CatalogAbility UnlockItem(FighterDef def) =>
             Session?.FindAbility(ShopCatalog.FighterItem(def.fighterId)) ?? ShopCatalog.All().FirstOrDefault(a => a.id == ShopCatalog.FighterItem(def.fighterId));
 
         /// The others in roster order, with the boss saved for last.
-        private int[] LadderFor(int me) =>
+        private int[][] LadderFor(int me) =>
             Enumerable.Range(0, roster.Length).Where(i => i != me)
-                .OrderBy(i => roster[i].role == "BOSS" ? 1 : 0).ThenBy(i => i).ToArray();
+                .OrderBy(i => roster[i].role == "BOSS" ? 1 : 0).ThenBy(i => i).Select(i => new[] { i }).ToArray();
+
+        [Tooltip("Tag team ladder: at most this many teams to beat, however big the roster gets.")]
+        public int tagLadderRungs = 6;
+
+        /// The tag team ladder: rival teams from the weakest to the strongest, teams with the boss last.
+        /// Every pair of fighters (except your own pair) can be a team. With a big roster it keeps
+        /// tagLadderRungs of them, spread from easy to hard, and always ends on the toughest team.
+        private int[][] TagLadderFor(int lead, int partner)
+        {
+            float Score(int i) => roster[i].statPower + roster[i].statSpeed + roster[i].statToughness + roster[i].statReach + roster[i].maxHealth * 0.05f;
+            bool Boss(int i) => roster[i].role == "BOSS";
+            var teams = new System.Collections.Generic.List<int[]>();
+            for (int i = 0; i < roster.Length; i++)
+                for (int j = i + 1; j < roster.Length; j++)
+                {
+                    if ((i == lead && j == partner) || (i == partner && j == lead)) continue;
+                    // The weaker one starts, so the bigger name comes in as the partner.
+                    teams.Add(Score(i) <= Score(j) ? new[] { i, j } : new[] { j, i });
+                }
+            var sorted = teams.OrderBy(t => t.Any(Boss) ? 1 : 0).ThenBy(t => Score(t[0]) + Score(t[1])).ThenBy(t => t[0]).ToList();
+            int keep = Mathf.Max(1, tagLadderRungs);
+            if (sorted.Count <= keep) return sorted.ToArray();
+            // Spread the picks from the easiest team to the hardest.
+            return Enumerable.Range(0, keep).Select(k => sorted[Mathf.RoundToInt(k * (sorted.Count - 1) / (float)(keep - 1))]).Distinct().ToArray();
+        }
+
+        /// The ladder for the team picked on the select screen.
+        private int[][] CurrentLadder() => tagMode && roster.Length >= 2 ? TagLadderFor(playerPick, playerPartner) : LadderFor(playerPick);
+
+        private string RungName(int[] rung) => TeamName(rung);
 
         private bool InLadder => ladderMode && ladderOrder.Length > 0;
-        private bool WonThisFight => player != null && rival != null && rival.IsKO && !player.IsKO;
+        private bool WonThisFight => player != null && rival != null && RivalBeaten && !PlayerBeaten;
         private bool LadderFinished => InLadder && WonThisFight && ladderRung >= ladderOrder.Length - 1;
 
         /// FIGHT on the select screen: buys a locked fighter first, sets up the ladder if picked.
@@ -34,24 +67,34 @@ namespace Bubba.Gorilla
         {
             if (PlayerLocked)
             {
-                var item = UnlockItem(PlayerDef);
+                var item = UnlockItem(LockedDef);
                 if (item != null && Session.Ready && !Session.Busy) _ = Session.Buy(item.id);
                 return;
             }
+            if (tagMode) playerPartner = FixPartner(playerPick, playerPartner);
             if (ladderMode)
             {
-                ladderOrder = LadderFor(playerPick);
+                ladderOrder = CurrentLadder();
                 ladderRung = 0;
                 if (ladderOrder.Length > 0)
                 {
-                    rivalPick = ladderOrder[0];
+                    PickRung(0);
                     selecting = false;
                     ShowTower(-1, 0); // climb onto the first rung, then fight
                     return;
                 }
             }
-            else ladderOrder = new int[0];
+            else ladderOrder = new int[0][];
+            if (tagMode) rivalPartner = FixPartner(rivalPick, rivalPartner);
             StartFight();
+        }
+
+        /// The rival (and in tag team its partner) on this rung of the ladder.
+        private void PickRung(int rung)
+        {
+            var team = ladderOrder[rung];
+            rivalPick = team[0];
+            if (team.Length > 1) rivalPartner = team[1];
         }
 
         /// R / REMATCH after a fight. In the ladder a win moves on to the next fighter.
@@ -68,28 +111,30 @@ namespace Bubba.Gorilla
             Restart();
         }
 
-        private string RematchLabel => !InLadder ? "REMATCH" : LadderFinished ? "TROPHY!" : WonThisFight ? "NEXT\nFIGHT" : "TRY\nAGAIN";
+        private string RematchLabel => !InLadder ? "REMATCH" : LadderFinished ? "GET\nTROPHY!" : WonThisFight ? "NEXT\nFIGHT" : "TRY\nAGAIN";
 
         /// The big words after a knockout.
         private string KnockoutText()
         {
             string key = touch.Active ? "" : "  Press R";
-            if (!InLadder) return (player.IsKO ? "K.O.!" : "YOU WIN!") + key;
-            if (LadderFinished) return "LADDER CHAMPION!" + key;
-            if (WonThisFight) return $"YOU WIN!  Next: {roster[ladderOrder[ladderRung + 1]].displayName}" + key;
-            return $"K.O.!  Try {roster[rivalPick].displayName} again" + key;
+            if (!InLadder) return (PlayerBeaten ? "K.O.!" : "YOU WIN!") + key;
+            if (LadderFinished) return (tagMode ? "TAG TEAM CHAMPIONS!" : "LADDER CHAMPION!") + key;
+            if (WonThisFight) return $"YOU WIN!  Next: {RungName(ladderOrder[ladderRung + 1])}" + key;
+            return $"K.O.!  Try {RungName(ladderOrder[ladderRung])} again" + key;
         }
 
         /// "FIGHT!", or which fight of the ladder this is.
-        private string FightBanner => InLadder ? $"FIGHT {ladderRung + 1} OF {ladderOrder.Length}!" : "FIGHT!";
+        private string FightBanner => InLadder ? $"{(tagMode ? "TAG " : "")}FIGHT {ladderRung + 1} OF {ladderOrder.Length}!" : tagMode ? "TAG TEAM FIGHT!" : "FIGHT!";
 
         private string FightButtonText()
         {
             if (PlayerLocked)
             {
-                var item = UnlockItem(PlayerDef);
-                return $"UNLOCK FOR {item?.cost ?? 0} PTS";
+                var def = LockedDef;
+                var item = UnlockItem(def);
+                return tagMode ? $"UNLOCK {def.displayName.ToUpper()}: {item?.cost ?? 0}" : $"UNLOCK FOR {item?.cost ?? 0} PTS";
             }
+            if (tagMode) return ladderMode ? "START TAG LADDER" : "TAG FIGHT!";
             return ladderMode ? "START LADDER" : "FIGHT!";
         }
 
@@ -109,12 +154,14 @@ namespace Bubba.Gorilla
         /// Returns where it ends.
         private float LadderList(Rect area, float s)
         {
-            var order = LadderFor(playerPick);
-            float rungH = Mathf.Min(78 * s, (Screen.height * 0.5f) / (order.Length + 1));
+            var order = CurrentLadder();
+            // Short enough that the arenas and the FIGHT button still fit under it.
+            float room = Screen.height - 214 * s - area.y - 58 * s;
+            float rungH = Mathf.Max(26 * s, Mathf.Min(78 * s, (Screen.height * 0.5f) / (order.Length + 1), room / (order.Length + 1)));
             var box = new Rect(area.x, area.y, area.width, rungH * (order.Length + 1) + 10 * s);
             DrawTower(box, order, -1, -1, -1f, rungH, s, false);
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), wordWrap = true, alignment = TextAnchor.UpperCenter };
-            GUI.Label(new Rect(area.x, box.yMax + 4 * s, area.width, 44 * s), "Beat each fighter to climb. Lose and you can try that fighter again.", note);
+            GUI.Label(new Rect(area.x, box.yMax + 4 * s, area.width, 44 * s), tagMode ? "Beat each team to climb. Lose and you can try that team again." : "Beat each fighter to climb. Lose and you can try that fighter again.", note);
             return box.yMax + 48 * s;
         }
 
@@ -134,18 +181,19 @@ namespace Bubba.Gorilla
             if (portraits == null) MakePortraits();
         }
 
-        private void FinishTower()
+        private void FinishTower(bool openTrophyCase = false)
         {
             towerStart = -1f;
             if (towerTo >= ladderOrder.Length)
             {
-                // Champion: back to Choose Your Fighter.
-                ladderOrder = new int[0];
+                // Champion: back to Choose Your Fighter, or to the Trophy Case to see the new trophy.
+                ladderOrder = new int[0][];
                 selecting = true;
+                if (openTrophyCase) OpenTrophyCase();
                 return;
             }
             ladderRung = towerTo;
-            rivalPick = ladderOrder[ladderRung];
+            PickRung(ladderRung);
             StartFight();
         }
 
@@ -160,13 +208,14 @@ namespace Bubba.Gorilla
             var title = new GUIStyle(GUI.skin.label) { fontSize = (int)(40 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             title.normal.textColor = new Color(1f, 0.85f, 0.2f);
             bool champion = towerTo >= ladderOrder.Length;
-            GUI.Label(new Rect(0, 8 * s, w, 50 * s), champion ? "LADDER CHAMPION!" : "LADDER", title);
+            GUI.Label(new Rect(0, 8 * s, w, 50 * s), champion ? (tagMode ? "TAG TEAM CHAMPIONS!" : "LADDER CHAMPION!") : tagMode ? "TAG TEAM LADDER" : "LADDER", title);
 
             float t = Mathf.Clamp01((Time.time - towerStart - 0.6f) / 1.4f);
             t = t * t * (3f - 2f * t); // ease in and out
             float at = Mathf.Lerp(towerFrom, towerTo, t);
             float boxH = h - 64 * s - 100 * s;
-            float rungH = Mathf.Clamp(boxH / (ladderOrder.Length + 2.2f), 70 * s, 150 * s);
+            // The whole ladder fits on the screen, phones too.
+            float rungH = Mathf.Min(boxH / (ladderOrder.Length + 2.2f), 150 * s);
             float towerW = Mathf.Min(560 * s, w * 0.7f);
             var box = new Rect((w - towerW) / 2f, 64 * s, towerW, boxH);
             GUI.BeginGroup(box);
@@ -175,8 +224,15 @@ namespace Bubba.Gorilla
 
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(28 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             big.normal.textColor = Color.white;
-            string next = champion ? $"You beat them all with {PlayerDef.displayName}!"
-                : $"NEXT: {roster[ladderOrder[towerTo]].displayName}   (fight {towerTo + 1} of {ladderOrder.Length})";
+            string next = champion ? $"You beat them all with {TeamName(PlayerTeam)}!"
+                : $"NEXT: {RungName(ladderOrder[towerTo])}   (fight {towerTo + 1} of {ladderOrder.Length})";
+            if (champion && Time.time - towerStart >= TrophyPopAt)
+            {
+                // The trophy pops up over the tower, with its own buttons.
+                TrophyCelebration(s);
+                if (ChampionButtons(s, out bool openCase)) FinishTower(openCase);
+                return;
+            }
             GUI.Label(new Rect(0, h - 92 * s, w, 40 * s), next, big);
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold };
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
@@ -187,7 +243,7 @@ namespace Bubba.Gorilla
         /// Draws the ladder: rails, one rung per fighter from the bottom up, a trophy on top
         /// (big version only), and your fighter's token at rung "token" (fractions slide).
         /// focus: the rung kept in the middle of the area (-1 = fit everything, from the bottom).
-        private void DrawTower(Rect area, int[] order, int next, float focus, float token, float rungH, float s, bool big)
+        private void DrawTower(Rect area, int[][] order, int next, float focus, float token, float rungH, float s, bool big)
         {
             int rungs = order.Length + (big ? 1 : 0);
             float cx = area.x + area.width / 2f;
@@ -215,7 +271,8 @@ namespace Bubba.Gorilla
             }
 
             float icon = rungH * 0.72f;
-            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(Mathf.Max(11f, rungH * 0.17f)), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(Mathf.Max(11f, rungH * 0.17f)), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Overflow };
+            int nameSize = name.fontSize;
             var tag = new GUIStyle(name) { fontSize = (int)(Mathf.Max(9f, rungH * 0.13f)), alignment = TextAnchor.MiddleCenter };
             for (int i = 0; i < rungs; i++)
             {
@@ -224,35 +281,46 @@ namespace Bubba.Gorilla
                 var r = new Rect(cx - icon * 0.8f, y - icon / 2f, icon, icon);
                 if (i == order.Length)
                 {
-                    // The trophy at the top.
-                    Fill(r, new Color(0.35f, 0.25f, 0.02f, 0.95f));
-                    var cup = new GUIStyle(tag) { fontSize = (int)(icon * 0.22f) };
-                    cup.normal.textColor = new Color(1f, 0.85f, 0.2f);
-                    GUI.Label(r, "TROPHY", cup);
+                    // The trophy at the top, glowing.
+                    DrawRays(r.center, icon * 0.9f, 1f);
+                    DrawTrophy(new Rect(r.x - icon * 0.1f, r.y - icon * 0.15f, icon * 1.2f, icon * 1.3f));
                     continue;
                 }
-                int f = order[i];
+                var team = order[i];
                 bool beaten = next >= 0 && i < next;
                 bool isNext = i == next;
-                bool boss = roster[f].role == "BOSS";
+                bool boss = team.Any(f => roster[f].role == "BOSS");
                 float pulse = isNext ? 0.5f + 0.5f * Mathf.Sin(Time.time * 6f) : 0f;
-                Fill(new Rect(r.x - 4 * s, r.y - 4 * s, r.width + 8 * s, r.height + 8 * s),
-                    isNext ? Color.Lerp(new Color(1f, 0.6f, 0.1f), new Color(1f, 0.95f, 0.4f), pulse) : boss ? new Color(0.75f, 0.1f, 0.08f) : new Color(0.3f, 0.3f, 0.34f));
-                Fill(r, new Color(0.07f, 0.07f, 0.09f, 1f));
-                var tex = portraits != null && f < portraits.Length ? portraits[f] : null;
-                GUI.color = beaten ? new Color(0.4f, 0.4f, 0.4f, 1f) : Color.white;
-                if (tex != null) GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit, true);
-                else GUI.Label(r, roster[f].displayName.Substring(0, 1), new GUIStyle(tag) { fontSize = (int)(icon * 0.4f) });
-                GUI.color = Color.white;
-                if (beaten)
+                // One picture per fighter; a tag team's two sit side by side, ending where a single one does.
+                float each = team.Length > 1 ? icon * 0.82f : icon, gap = 6 * s;
+                float left = r.xMax - team.Length * each - (team.Length - 1) * gap;
+                for (int k = 0; k < team.Length; k++)
                 {
-                    var x = new GUIStyle(tag) { fontSize = (int)(icon * 0.2f) };
-                    x.normal.textColor = new Color(0.3f, 1f, 0.4f);
-                    GUI.Label(r, "BEATEN", x);
+                    int f = team[k];
+                    var pic = new Rect(left + k * (each + gap), y - each / 2f, each, each);
+                    Fill(new Rect(pic.x - 4 * s, pic.y - 4 * s, pic.width + 8 * s, pic.height + 8 * s),
+                        isNext ? Color.Lerp(new Color(1f, 0.6f, 0.1f), new Color(1f, 0.95f, 0.4f), pulse) : roster[f].role == "BOSS" ? new Color(0.75f, 0.1f, 0.08f) : new Color(0.3f, 0.3f, 0.34f));
+                    Fill(pic, new Color(0.07f, 0.07f, 0.09f, 1f));
+                    var tex = portraits != null && f < portraits.Length ? portraits[f] : null;
+                    GUI.color = beaten ? new Color(0.4f, 0.4f, 0.4f, 1f) : Color.white;
+                    if (tex != null) GUI.DrawTexture(pic, tex, ScaleMode.ScaleToFit, true);
+                    else GUI.Label(pic, roster[f].displayName.Substring(0, 1), new GUIStyle(tag) { fontSize = (int)(each * 0.4f) });
+                    GUI.color = Color.white;
+                    if (beaten)
+                    {
+                        var x = new GUIStyle(tag) { fontSize = (int)(each * 0.2f) };
+                        x.normal.textColor = new Color(0.3f, 1f, 0.4f);
+                        GUI.Label(pic, "BEATEN", x);
+                    }
                 }
                 // Name to the right of the icon.
                 name.normal.textColor = isNext ? new Color(1f, 0.88f, 0.3f) : beaten ? Color.gray : Color.white;
-                GUI.Label(new Rect(r.xMax + 10 * s, y - 14 * s, cx + railX - r.xMax - 14 * s, 28 * s), roster[f].displayName, name);
+                // One line: shrink a long team name until it fits between the picture and the rail.
+                float nameW = cx + railX - r.xMax - 14 * s;
+                name.fontSize = nameSize;
+                float wide = name.CalcSize(new GUIContent(RungName(team))).x;
+                if (wide > nameW) name.fontSize = Mathf.Max(7, (int)(nameSize * nameW / wide));
+                GUI.Label(new Rect(r.xMax + 10 * s, y - 14 * s, nameW, 28 * s), RungName(team), name);
                 if (boss || isNext)
                 {
                     var sub = new GUIStyle(tag) { alignment = TextAnchor.MiddleLeft };
@@ -265,15 +333,23 @@ namespace Bubba.Gorilla
             if (big)
             {
                 float ty = Y(token);
-                float ts = icon * 0.8f;
-                var tr = new Rect(cx - icon * 0.8f - ts - 26 * s, ty - ts / 2f, ts, ts);
-                Fill(new Rect(tr.x - 4 * s, tr.y - 4 * s, tr.width + 8 * s, tr.height + 8 * s), new Color(1f, 0.8f, 0.15f));
-                Fill(tr, new Color(0.1f, 0.08f, 0.02f));
-                var me = portraits != null && playerPick < portraits.Length ? portraits[playerPick] : null;
-                if (me != null) GUI.DrawTexture(tr, me, ScaleMode.ScaleToFit, true);
+                var mine = PlayerTeam;
+                float ts = icon * (mine.Length > 1 ? 0.62f : 0.8f);
+                float leftmost = order.Length > 0 && order[0].Length > 1 ? cx + icon * 0.2f - 2 * icon * 0.82f - 6 * s : cx - icon * 0.8f;
+                float right = leftmost - 22 * s, tokensRight = right;
+                Rect tr = default;
+                for (int k = mine.Length - 1; k >= 0; k--)
+                {
+                    tr = new Rect(right - ts, ty - ts / 2f, ts, ts);
+                    Fill(new Rect(tr.x - 4 * s, tr.y - 4 * s, tr.width + 8 * s, tr.height + 8 * s), new Color(1f, 0.8f, 0.15f));
+                    Fill(tr, new Color(0.1f, 0.08f, 0.02f));
+                    var me = portraits != null && mine[k] < portraits.Length ? portraits[mine[k]] : null;
+                    if (me != null) GUI.DrawTexture(tr, me, ScaleMode.ScaleToFit, true);
+                    right = tr.x - 10 * s;
+                }
                 var you = new GUIStyle(tag) { alignment = TextAnchor.MiddleCenter };
                 you.normal.textColor = new Color(1f, 0.85f, 0.2f);
-                GUI.Label(new Rect(tr.x - 10 * s, tr.yMax + 4 * s, tr.width + 20 * s, 20 * s), "YOU", you);
+                GUI.Label(new Rect(tr.x - 10 * s, tr.yMax + 4 * s, tokensRight - tr.x + 20 * s, 20 * s), mine.Length > 1 ? "YOUR TEAM" : "YOU", you);
             }
         }
 
@@ -286,7 +362,7 @@ namespace Bubba.Gorilla
             {
                 bool on = (i == 1) == ladderMode;
                 var r = i == 0 ? new Rect(fight.x - bw - 16 * s, fight.y, bw, fight.height) : new Rect(fight.xMax + 16 * s, fight.y, bw, fight.height);
-                string text = i == 0 ? "QUICK FIGHT" : (touch.Active ? "LADDER" : "LADDER  (L)");
+                string text = i == 0 ? (tagMode ? "TAG MATCH" : "QUICK FIGHT") : tagMode ? (touch.Active ? "TAG LADDER" : "TAG LADDER (L)") : (touch.Active ? "LADDER" : "LADDER  (L)");
                 if (on)
                 {
                     // The picked mode: solid gold with dark letters, easy to read.
@@ -327,7 +403,8 @@ namespace Bubba.Gorilla
             // Shop and account messages ("Bought Dino.", "Signed in as ...").
             var status = new GUIStyle(label) { fontSize = (int)(13 * s), fontStyle = FontStyle.Normal };
             status.normal.textColor = Color.white;
-            GUI.Label(new Rect(w - 470 * s, y + h, 460 * s, 22 * s), session.Status, status);
+            // "Signed in (Firebase)" is a guest's hidden sign-in: it reads oddly next to "Guest".
+            if (!session.Status.StartsWith("Signed in (")) GUI.Label(new Rect(w - 470 * s, y + h, 460 * s, 22 * s), session.Status, status);
         }
     }
 }
