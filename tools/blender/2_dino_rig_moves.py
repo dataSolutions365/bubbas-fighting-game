@@ -201,6 +201,9 @@ def apply(pose, frame, last):
     pose = dict(pose)
     for k, v in TALL_X.items():
         pose[k] = tuple(a + b for a, b in zip(pose.get(k, (0, 0, 0)), v))
+    # the fit file can curve the tail up a little in every pose (Intaragias: his scan's tail droops to the floor)
+    for k, v in FIT.get('tail_lift', {}).items():
+        pose[k] = tuple(a + b for a, b in zip(pose.get(k, (0, 0, 0)), v))
     for pb in arm.pose.bones:
         pb.rotation_mode = 'QUATERNION'
         r = pose.get(pb.name, (0, 0, 0))
@@ -322,6 +325,40 @@ def secondary(poses, loop):
     for s in ('Left', 'Right'):
         chain_follow(poses, s + 'Arm', [s + 'ForeArm', s + 'Hand'], [6.5, 5.0], 0.5, loop, axes=(0, 1, 2), limit=18.0)
 
+# The tail never goes under the floor (Intaragias's tail is longer than he is tall: when a heavy move drops
+# his hips or throws his body forward it sank through the floor). With "tail_floor" in the fit file (a height,
+# in the model's units), every keyed frame is checked from the root of the tail to the tip, and a joint whose end
+# would be lower turns up, round the level line across it, until the end is on that height.
+TAIL_FLOOR = FIT.get('tail_floor')
+def clamp_tail(f0, f1):
+    sc = bpy.context.scene; mw = arm.matrix_world; mwi = mw.inverted(); fixed = 0
+    mesh.hide_viewport = True   # only the bones are needed: much quicker
+    prev = {}
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        for b in TAIL:
+            pb = arm.pose.bones.get(b)
+            if pb is None: continue
+            bpy.context.view_layer.update()
+            head = mw @ pb.head; end = mw @ pb.tail
+            if end.z < TAIL_FLOOR:
+                seg = end - head; L = seg.length
+                axis = seg.cross(Vector((0, 0, 1)))
+                if L > 1e-5 and axis.length > 1e-6:
+                    want = math.asin(max(-1, min(1, (TAIL_FLOOR - head.z) / L)))
+                    now = math.asin(max(-1, min(1, seg.z / L)))
+                    R = Matrix.Rotation(want - now, 4, axis.normalized())
+                    Mw = mw @ pb.matrix
+                    Mw = Matrix.Translation(head) @ R @ Matrix.Translation(-head) @ Mw
+                    pb.matrix = mwi @ Mw
+                    fixed += 1
+            q = pb.rotation_quaternion.copy()
+            if b in prev and prev[b].dot(q) < 0: q = -q
+            prev[b] = q; pb.rotation_quaternion = q
+            pb.keyframe_insert('rotation_quaternion', frame=f)
+    mesh.hide_viewport = False
+    return fixed
+
 bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'  # every frame is keyed
 CLIPS = {}
 CLIP_KEYS = {}
@@ -344,6 +381,9 @@ def clip(name, keys, loop=False, lead=True, follow=True):
     arm.animation_data_create(); arm.animation_data.action = act
     last = {}
     for i, p in enumerate(poses): apply(p, F0 + i + 1, last)
+    if TAIL_FLOOR is not None:
+        n = clamp_tail(F0 + 1, F0 + len(poses))
+        if n: print('DINO: %s tail kept above the floor on %d joints' % (name, n))
     CLIPS[name] = act
     CLIP_KEYS[name] = [k[0] for k in keys]
 

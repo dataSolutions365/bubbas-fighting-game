@@ -544,8 +544,9 @@ namespace Bubba.Gorilla
                     float j = Mathf.Clamp01((t - 0.3f) / 0.6f);
                     Lift((apex + 1.2f) * (1f - (1f - j) * (1f - j)));
                 }
-                SuperFocus = under + Vector3.up * Mathf.Lerp(1.4f, apex * 0.75f, k);
-                SuperDistance = 7f + apex * 0.6f * k;
+                // Follow them all the way up (he ends a metre above them), so neither leaves the top of the picture.
+                SuperFocus = under + Vector3.up * Mathf.Lerp(1.4f, apex + 0.4f, k);
+                SuperDistance = 7f + apex * 0.8f * k;
                 if (t < 0.95f) return;
                 wildPhase = 5;
                 wildAt = moveElapsed;
@@ -561,7 +562,7 @@ namespace Bubba.Gorilla
                 HoldAt(under, y, OnBack);
                 Lift(y + 1.1f);
                 anim.Speed = 0.3f;
-                SuperFocus = under + Vector3.up * Mathf.Max(1f, y * 0.6f);
+                SuperFocus = under + Vector3.up * Mathf.Max(1f, y + 0.4f);
                 if (k < 1f) return;
                 Impact(under, 2.6f);
                 Finish(18f);
