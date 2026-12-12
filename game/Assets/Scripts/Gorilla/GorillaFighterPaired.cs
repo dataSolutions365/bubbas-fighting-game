@@ -33,7 +33,8 @@ namespace Bubba.Gorilla
         };
         private static readonly PairedMove ChestSlam = new PairedMove
         {
-            name = "ChestSlam", text = "CHEST SLAM!", apart = 0.72f, thuds = new[] { 28 }, thudDamage = 11f,
+            name = "ChestSlam", text = "CHEST SLAM!", apart = 0.72f, thuds = new[] { 28 }, thudDamage = 8f,
+            blows = new[] { 56, 66, 76, 108 }, blowDamage = 1.5f, endFrame = 0, // short punches, then a two-fist hammer blow
         };
 
         private PairedMove paired;
