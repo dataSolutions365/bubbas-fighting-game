@@ -1,0 +1,1 @@
+Jacke Nelson (new Rodin model, not yet used by the game): made by Preston in Hyper3D (Rodin). tools/blender/0_slim_rodin.py, 1_humanoid_rig.py (shoulder=0.14 hips=0.46 knee=0.23 neck=0.79 head=0.815 shz=0.76 hand=0.09 hipx=0.07 reach=0.08), steps 3-5 and 6_get_up.py.

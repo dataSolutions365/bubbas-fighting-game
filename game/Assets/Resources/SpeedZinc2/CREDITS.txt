@@ -1,0 +1,1 @@
+Speed Zinc (new Rodin model, not yet used by the game): made by Preston in Hyper3D (Rodin). tools/blender/0_slim_rodin.py, 1_humanoid_rig.py (shoulder=0.115 hips=0.37 knee=0.19 neck=0.66 head=0.68 shz=0.59 hand=0.13 hipx=0.09 reach=0.08), steps 3-5, 6_flip_moves.py and 6_get_up.py.

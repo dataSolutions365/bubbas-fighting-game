@@ -5,6 +5,10 @@
 # LeftArm, LeftForeArm, LeftHand, LeftUpLeg, LeftLeg, LeftFoot ...) so the game's aiming, reach and
 # foot-on-floor code works unchanged. Extra bones: Jaw (lower jaw), Tail1-6, HornTip (where the beam
 # starts, not skinned).
+# Another dino-shaped model (Intaragias): set DINO_FIT to a JSON file with "mesh" (object name), "J" (the joints,
+# same layout as below), "loc_scale" (hip moves in metres are scaled by it), and "jaw": [ay, by, az, bz, ax] to map
+# the jaw/mouth cut-out (written for this dino) onto the other head: y_old = (y - by) / ay, z_old = (z - bz) / az + 1.16,
+# x_old = x / ax. DINO_TALL (JSON pose, {} for none) replaces the standing-taller fix below.
 # With a preview folder, it also renders the key frames of each clip there (side and front view) to check
 # the moves (DINO_CLOSE=1: a close-up of the head instead, for the bites).
 # Moves are written frame by frame with easing curves (wind-ups settle, strikes speed up into the hit,
@@ -17,7 +21,10 @@ src, dst = args[0], args[1]
 preview = args[2] if len(args) > 2 else None
 only = set(args[3].split(',')) if len(args) > 3 else None
 bpy.ops.wm.open_mainfile(filepath=src)
-mesh = bpy.data.objects['Dino']
+import json as _json0
+FIT = _json0.load(open(os.environ['DINO_FIT'])) if 'DINO_FIT' in os.environ else {}
+mesh = bpy.data.objects[FIT.get('mesh', 'Dino')]
+LOC_S = FIT.get('loc_scale', 1.0)
 FPS = 30
 bpy.context.scene.render.fps = FPS
 
@@ -47,6 +54,7 @@ J = {  # bone: (head, tail, parent)
     'Tail5':         ((0, 0.70, 0.39), (0, 0.83, 0.31), 'Tail4'),
     'Tail6':         ((0, 0.83, 0.31), (0, 0.96, 0.23), 'Tail5'),
 }
+if 'J' in FIT: J = {k: (tuple(v[0]), tuple(v[1]), v[2]) for k, v in FIT['J'].items()}
 for n in list(J):
     if n.startswith('Left'):
         h, t, p = J[n]
@@ -96,13 +104,15 @@ import heapq
 hinge = Vector((0, -0.57, 1.16))
 jg, hg = mesh.vertex_groups['Jaw'], mesh.vertex_groups['Head']
 mverts = mesh.data.vertices
+_ay, _by, _az, _bz, _ax = FIT.get('jaw', [1, 0, 1, 1.16, 1])
+MC = [Vector((v.co.x / _ax, (v.co.y - _by) / _ay, (v.co.z - _bz) / _az + 1.16)) for v in mverts]   # positions in this dino's frame
 def mouth_line(p): return 1.16 + (p.y - hinge.y) * 0.05   # from the hinge down to the front of the snout
-region = {v.index for v in mverts if v.co.y < -0.5 and 0.9 < v.co.z < 1.32 and abs(v.co.x) < 0.22}
+region = {v.index for v in mverts if MC[v.index].y < -0.5 and 0.9 < MC[v.index].z < 1.32 and abs(MC[v.index].x) < 0.22}
 nbr = {i: [] for i in region}
 for e in mesh.data.edges:
     a, b = e.vertices
     if a in region and b in region:
-        d = (mverts[a].co - mverts[b].co).length
+        d = (MC[a] - MC[b]).length
         nbr[a].append((b, d)); nbr[b].append((a, d))
 BAND = 0.075
 def walk(seeds):
@@ -115,10 +125,10 @@ def walk(seeds):
             if d + l < dist.get(j, 9e9):
                 dist[j] = d + l; heapq.heappush(q, (d + l, j))
     return dist
-dH = walk([i for i in region if mverts[i].co.z > mouth_line(mverts[i].co) + BAND])
-dJ = walk([i for i in region if mverts[i].co.z < mouth_line(mverts[i].co) - BAND])
+dH = walk([i for i in region if MC[i].z > mouth_line(MC[i]) + BAND])
+dJ = walk([i for i in region if MC[i].z < mouth_line(MC[i]) - BAND])
 for i in region:
-    p = mverts[i].co
+    p = MC[i]
     if p.y > -0.55 or p.z > 1.25 or p.z < 0.95 or abs(p.x) > 0.2: continue
     line = mouth_line(p)
     if p.z > line + BAND: w = 0.0
@@ -201,7 +211,7 @@ def apply(pose, frame, last):
         last[pb.name] = q
         pb.rotation_quaternion = q
         pb.keyframe_insert('rotation_quaternion', frame=frame)
-        loc = Vector(pose.get('_loc', (0, 0, 0))) if pb.name == 'Hips' else Vector()
+        loc = Vector(pose.get('_loc', (0, 0, 0))) * LOC_S if pb.name == 'Hips' else Vector()
         pb.location = rq.inverted() @ loc
         pb.keyframe_insert('location', frame=frame)
 
