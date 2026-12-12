@@ -8,6 +8,9 @@ namespace Bubba.Gorilla
     /// full, and going after a dropped hammer.
     public class GorillaCpu
     {
+        /// Editor recordings only: when set, this decides instead (a scripted fighter).
+        public System.Func<GorillaFighter, GorillaCommand> script;
+
         public float thinkEvery = 0.95f;
         [Range(0f, 1f)] public float blockChance = 0.25f;
         [Tooltip("Seconds it pauses after its own attack before it picks the next thing to do (a real fighter breathes).")]
@@ -34,10 +37,12 @@ namespace Bubba.Gorilla
         private int lastChoice = -1;
         private bool wasHeld;
         private float mash;
+        private bool sawDown, chaseDown;
 
         /// pickup: where a dropped hammer lies, or null.
         public GorillaCommand Decide(GorillaFighter me, Vector3? pickup)
         {
+            if (script != null) return script(me);
             var cmd = GorillaCommand.None;
             var foe = me.opponent;
             float dist = me.Distance / Mathf.Max(0.01f, me.scale);
@@ -76,6 +81,16 @@ namespace Bubba.Gorilla
                 else cmd.heavy = true;
                 return cmd;
             }
+            // Knocked them down: often go in and keep hitting them on the floor.
+            bool down = foe != null && foe.LyingOpen;
+            if (down && !sawDown) chaseDown = Random.value < 0.6f;
+            sawDown = down;
+            if (down && chaseDown && me.Current == null)
+            {
+                if (me.CanHitDowned) { cmd.swing = Random.value < 6f * Time.deltaTime; return cmd; }
+                if (dist < 4f) { cmd.worldMove = to; return cmd; }
+            }
+
             // A fighter hiding behind its guard can be grabbed.
             if (foe != null && foe.IsBlocking && me.Current == null && dist < 1.7f && Random.value < 1.2f * Time.deltaTime)
             {
