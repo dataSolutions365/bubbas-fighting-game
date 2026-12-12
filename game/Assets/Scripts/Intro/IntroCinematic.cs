@@ -133,6 +133,14 @@ namespace Bubba.Intro
             if (!int.TryParse(Environment.GetEnvironmentVariable("BUBBA_INTRO_SS") ?? "", out supersample) || supersample < 1) supersample = 2;
 
             Vector3 away = new Vector3(500f, 0f, 0f);
+            // Preston's height chart for the newest fighters (the intro's own copy of the roster; the game is untouched):
+            // Fire King 6'1", Chrome Sea 5'6", Megaton a 9-foot giant.
+            foreach (var d in arena.roster)
+            {
+                if (d.fighterId == "fireking") d.height = 1.85f;
+                if (d.fighterId == "chromesea") d.height = 1.68f;
+                if (d.fighterId == "megaton") d.height = 2.74f;
+            }
             Debug.Log("INTRO roster: " + string.Join(", ", arena.roster.Select(d => d.displayName + "/" + d.folder)));
             for (int i = 0; i < FighterCount; i++)
             {
@@ -143,6 +151,14 @@ namespace Bubba.Intro
                 f.SuperImpact += (who, at, size, color) => { superLanded = true; rush = 1f; Slow(0.12f, 0.6f); shake = 1.2f; Flash(0.6f); punchAt = clock; snd.HitAt(clock, true); snd.PlayAt(clock, IntroSound.Sfx.Slam, 1f); };
                 f.SuperSlowMo += (s, sec) => { }; // the intro does its own slow motion
             }
+            if (Environment.GetEnvironmentVariable("BUBBA_INTRO_SIZES") == "1")
+                foreach (var f in fighters)
+                {
+                    var b = new Bounds(f.transform.position, Vector3.zero);
+                    foreach (var r in f.GetComponentsInChildren<SkinnedMeshRenderer>()) { r.updateWhenOffscreen = true; b.Encapsulate(r.bounds); }
+                    var head = f.Bone("Head");
+                    Debug.Log($"INTRO size {f.displayName}: height={f.height:0.00} scale={f.scale:0.000} bounds={b.size.y:0.00} head={(head != null ? head.position.y - f.transform.position.y : -1f):0.00}");
+                }
 
             key = MakeLight("Key", LightType.Spot, new Color(1f, 0.86f, 0.7f), true);
             rimA = MakeLight("Rim A", LightType.Spot, Color.white, false);
@@ -887,12 +903,13 @@ namespace Bubba.Intro
         {
 
             // The new fighters open it: Fire King's lava sword on Speed Zinc, Megaton's Piston Punch on
-            // Intaragias, Chrome Sea's Tide Dash straight through Phantom Warrior.
+            // Phantom Warrior, Chrome Sea's Tide Dash straight through Intaragias.
             yield return Fight(TMontage, 1.1f, ArenaKind.Street, FireKing, Hog, Presses((0.05f, Swing), (0.45f, Swing)), None,
                 (a, b, t) => Low(a, b, 1, 9f, t));
-            yield return Fight(TMontage + 1.1f, 1.2f, ArenaKind.Fire, Megaton, Dino, Presses((0.05f, Signature)), None,
-                (a, b, t) => Wide(a, b, -1, -5f, t), superReady: true);
-            yield return Fight(TMontage + 2.3f, NewMontage - 2.3f, ArenaKind.BoxingRing, ChromeSea, Ninja, Presses((0.05f, Signature)), None,
+            // Megaton on Phantom Warrior, from low down: the ninja's head comes up to the giant's chest.
+            yield return Fight(TMontage + 1.1f, 1.2f, ArenaKind.Fire, Megaton, Ninja, Presses((0.05f, Signature)), None,
+                (a, b, t) => Towering(a, b, t), superReady: true);
+            yield return Fight(TMontage + 2.3f, NewMontage - 2.3f, ArenaKind.BoxingRing, ChromeSea, Dino, Presses((0.05f, Signature)), None,
                 (a, b, t) => Low(a, b, -1, -11f, t), superReady: true);
 
             float t0 = TMontage + NewMontage;
@@ -1002,6 +1019,16 @@ namespace Bubba.Intro
             Vector3 pos = mid - axis * 2.3f * s + right * -2.7f * s + Vector3.up * 0.45f;
             pos += right * 0.35f * t;
             Cam(pos, mid + Vector3.up * 1.0f * s, 40f, roll);
+        }
+
+        /// Low and to the side, both fighters whole in frame, looking up at the bigger one (a in Megaton's shot).
+        private void Towering(GorillaFighter a, GorillaFighter b, float t)
+        {
+            Vector3 axis = Axis(a, b), right = Vector3.Cross(Vector3.up, axis);
+            float big = Mathf.Max(a.height, b.height);
+            Vector3 mid = (a.transform.position + b.transform.position) * 0.5f;
+            Vector3 pos = mid - right * (1.55f * big + 0.6f) - axis * 0.35f * big + Vector3.up * 0.35f + right * 0.25f * t;
+            Cam(pos, mid + Vector3.up * 0.5f * big, 50f, 4f);
         }
 
         /// A wider side view that slides along with the fight.

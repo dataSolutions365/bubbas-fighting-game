@@ -172,8 +172,8 @@ namespace Bubba.Intro
             var f = fighters[Megaton];
             float start = TNew + 2f * NewLen, s = f.height / 1.8f;
             NewHeroSetup(f, Megaton, IntroSets.Kind.Alley);
-            // Low down and close, looking up: he's 9 feet tall.
-            Shot(HeroCam(f, 1, NewFreeze, new Vector3(1.7f, -1.45f, -3.9f), new Vector3(1.3f, -1.2f, -2.8f), 0.6f, 40f, 35f));
+            widen = null; // not pulled back: close and low on the floor, looking up, so the 9-foot giant fills the frame
+            Shot(HeroCam(f, 1, NewFreeze, new Vector3(1.25f, -1.15f, -2.95f), new Vector3(1.1f, -1.12f, -2.7f), 0.4f, 56f, 52f));
             var fist = f.Bone("RightHand"); var leftFist = f.Bone("LeftHand");
             string punch = ClipOf(f, "PowerPunch", "Cross"), pound = ClipOf(f, "GroundPunch", "PowerPunch");
             int step = 0;
@@ -209,8 +209,7 @@ namespace Bubba.Intro
                         step = 4;
                         Vector3 at = (fist != null ? fist.position : f.transform.position + f.Forward * 0.8f * s);
                         at = new Vector3(at.x, 0f, at.z);
-                        GorillaSuperFx.Crater(at, 1.4f * s);
-                        GorillaSuperFx.Ring(at + Vector3.up * 0.05f, SteelGlow, 0.8f * s, 0.6f);
+                        // No crater or ring here: with the camera this low and close to the floor, their discs filled the frame.
                         arena.IntroImpact.DustRing(at, 1.8f);
                         shake = Mathf.Max(shake, 1.1f);
                         Flash(0.35f);
