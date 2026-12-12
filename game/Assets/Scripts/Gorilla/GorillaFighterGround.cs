@@ -16,6 +16,8 @@ namespace Bubba.Gorilla
         public float stompDamage = 7f;
         [Tooltip("How far (metres, past touching) a fighter can be from someone lying down and still hit them there.")]
         public float groundReach = 1.3f;
+        [Tooltip("Extra reach for heavy hitters, whose hits throw people further (times impact past 1).")]
+        public float groundReachPerImpact = 1.2f;
 
         private int groundHitsTaken;   // this fall
         private bool pounding;         // the takedown's ground punches, joined after the tackle
@@ -29,7 +31,9 @@ namespace Bubba.Gorilla
 
         /// Close enough to a fighter on the floor to hit them there, and has a move for it.
         public bool CanHitDowned => opponent != null && opponent.LyingOpen && !jumping && !InSpecial && grab == Grab.None
-            && Distance <= Gap + groundReach * Mathf.Max(1f, scale) && (anim.Has("GroundPunch") || anim.Has("FootStomp"));
+            && Distance <= Gap + GroundReach && (anim.Has("GroundPunch") || anim.Has("FootStomp"));
+
+        private float GroundReach => (groundReach + groundReachPerImpact * Mathf.Max(0f, impact - 1f)) * Mathf.Max(1f, scale);
 
         /// Called every frame: a fighter back on its feet can be punished again next time it falls.
         private void GroundTick()
@@ -44,8 +48,13 @@ namespace Bubba.Gorilla
             v.groundHitsTaken++;
             if (anim.Has("GroundPunch")) { StartPound(); return; }
             // The dino has no hands for it: a big stomp on them instead.
-            var stomp = new GorillaMove("FootStomp", 1.1f, damage: stompDamage, hitAt: 0.444f) { limb = "RightFoot", aimAt = "Spine1", stepIn = 0.6f, groundHit = true };
+            var stomp = new GorillaMove("FootStomp", 1.1f, damage: stompDamage, hitAt: 0.444f) { limb = "RightFoot", aimAt = "Hips", stepIn = 1.6f, groundHit = true };
             Begin(stomp);
+            // Step up to the middle of the body: it lies further back than where they stood.
+            float lying = v.height * 0.35f;
+            float off = Distance + lying - Mathf.Max(ContactDistance(stomp), Gap);
+            stepTotal = Mathf.Clamp(off, 0f, GroundReach + lying);
+            connecting = true;
         }
 
         /// Drop on top of them and punch, using the end of the takedown.
@@ -56,7 +65,7 @@ namespace Bubba.Gorilla
             v.flung = false;
             v.DropWeapon();
             v.GetHeld(this, lifted: false);
-            v.LieOnBack(0.2f);
+            v.LieOnBack(0.45f); // a soft roll onto the back, not a snap
             grabDir = ToOpponent;
             float size = height / 1.8f;
             // Line the takedown up so the one on the floor stays where they fell.
@@ -89,7 +98,7 @@ namespace Bubba.Gorilla
         private Vector3 PoundEase(Vector3 me, float frame)
         {
             if (!pounding) return me;
-            float k = Mathf.SmoothStep(0f, 1f, (frame - PoundStartFrame) / 7f);
+            float k = Mathf.SmoothStep(0f, 1f, (frame - PoundStartFrame) / 10f);
             return Vector3.Lerp(new Vector3(poundFrom.x, me.y, poundFrom.z), me, k);
         }
 
@@ -100,6 +109,7 @@ namespace Bubba.Gorilla
             v.Health = Mathf.Max(0f, v.Health - dealt);
             v.AddSpecial(dealt * v.moves.specialPerDamageTaken);
             v.GotHit?.Invoke(v, dealt, false);
+            Grappled?.Invoke(this, "STOMP!", v.transform.position, true);
             if (v.feel != null) v.feel.Recoil(v.transform.position - transform.position, 0.6f, false);
             if (v.IsKO) { v.DropWeapon(); v.Collapse(); return dealt; }
             // Knocked flat again if it was already getting up.

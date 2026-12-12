@@ -940,7 +940,7 @@ namespace Bubba.Gorilla
                 if (Current.groundHit)
                 {
                     // A stomp on someone lying down.
-                    bool reach = Distance <= Gap + (groundReach + 0.3f) * Mathf.Max(1f, scale);
+                    bool reach = Distance <= Gap + GroundReach + 0.3f * Mathf.Max(1f, scale);
                     if (opponent != null && !opponent.IsKO && opponent.IsDown && opponent.heldBy == null && reach)
                     {
                         float dealt = GroundHit(opponent, Current.damage * Strength * power);
@@ -1171,7 +1171,8 @@ namespace Bubba.Gorilla
             if (flat) { SlideOnLine(p); return; }
             p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
             p.z = Mathf.Clamp(p.z, -arenaHalfWidth, arenaHalfWidth);
-            bool over = (IsAirborne && !Current.solid) || (opponent != null && opponent.IsAirborne && !opponent.Current.solid);
+            bool over = (IsAirborne && !Current.solid) || (opponent != null && opponent.IsAirborne && !opponent.Current.solid)
+                || (Current != null && Current.groundHit); // stepping onto someone lying down
             if (opponent != null && !over)
             {
                 Vector3 o = opponent.transform.position; o.y = 0f;
