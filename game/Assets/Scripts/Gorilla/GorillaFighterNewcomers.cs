@@ -5,7 +5,7 @@ namespace Bubba.Gorilla
 {
     /// The new fighters' own specials.
     ///
-    /// Fire King (sword, lava):
+    /// Fire King (sword, lava). Every cut and kick that lands also burns:
     ///   Q  Magma Lunge: dashes in and cuts with the burning blade, setting them on fire.
     ///   G  Eruption: drives the sword into the floor and a line of lava geysers races at them.
     ///   V  Volcano Crown (super): a rising cut throws them up over erupting lava, then he leaps and brings the blade down.
@@ -17,18 +17,24 @@ namespace Bubba.Gorilla
     ///   Q  Piston Punch: winds up a steel arm and fires a shockwave straight ahead.
     ///   G  Megaton Drop: leaps high and lands with both steel fists; the floor shakes the whole arena.
     ///   V  Steel Storm (super): a blur of steel punches, a rocket uppercut, then a double-fist hammer back down.
+    /// Ice Queen (ice). Every hit that lands chills (slows them); four in a row freeze them solid:
+    ///   Q  Frost Bolt: an ice bolt from her hand that freezes them in a block of ice.
+    ///   G  Glacier Spikes: ice spikes burst out of the floor in a line toward them.
+    ///   V  Absolute Zero (super): frozen in the air, spiked from below, then shattered.
     public partial class GorillaFighter
     {
         private static readonly Color Lava = new Color(1f, 0.4f, 0.05f);
         private static readonly Color Chrome = new Color(0.55f, 0.95f, 1f);
         private static readonly Color Steel = new Color(0.8f, 0.85f, 0.95f);
+        private static readonly Color Ice = new Color(0.6f, 0.9f, 1f);
 
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
-            || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop;
+            || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes;
 
         private static bool IsNewcomerSuper(Signature s) =>
-            s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm;
+            s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero;
 
         /// Fire King's blade is out for these (it moves from his back to his hand).
         private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown;
@@ -44,12 +50,16 @@ namespace Bubba.Gorilla
             Signature.PistonPunch => "Piston Punch",
             Signature.MegatonDrop => "Megaton Drop",
             Signature.SteelStorm => "Steel Storm",
+            Signature.FrostBolt => "Frost Bolt",
+            Signature.GlacierSpikes => "Glacier Spikes",
+            Signature.AbsoluteZero => "Absolute Zero",
             _ => "",
         };
 
         private static Color NewcomerColor(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown ? Lava
             : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
+            : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero ? Ice
             : Steel;
 
         private Vector3 geyserAt;
@@ -87,13 +97,19 @@ namespace Bubba.Gorilla
                 case Signature.PistonPunch:
                     Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.75f));
                     break;
+                case Signature.FrostBolt:
+                    Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.8f));
+                    break;
+                case Signature.GlacierSpikes:
+                    Begin(new GorillaMove(Clip("GroundPunch", "PowerPunch", "Uppercut"), 0.9f));
+                    break;
                 default: // Megaton Drop
-                    Begin(new GorillaMove(Clip("JumpSlam", "HammerSmash", moves.slam.clip), 0.9f) { passThrough = true, solid = true, airFrom = 0.15f, airTo = 0.6f });
+                    Begin(new GorillaMove(Clip("JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 0.9f) { passThrough = true, solid = true, airFrom = 0.15f, airTo = 0.6f });
                     sigTarget = opponent != null ? opponent.transform.position : transform.position + Forward * 3f;
                     break;
             }
             moveDuration = activeSig == Signature.MegatonDrop || activeSig == Signature.PistonPunch || activeSig == Signature.Eruption
-                ? moveDuration : 30f; // the moving ones end when the special says so
+                || activeSig == Signature.FrostBolt || activeSig == Signature.GlacierSpikes ? moveDuration : 30f; // the moving ones end when the special says so
         }
 
         private void RunNewcomer()
@@ -105,6 +121,8 @@ namespace Bubba.Gorilla
                 case Signature.TideDash: RunTideDash(); break;
                 case Signature.Riptide: RunRiptide(); break;
                 case Signature.PistonPunch: RunPistonPunch(); break;
+                case Signature.FrostBolt: RunFrostBolt(); break;
+                case Signature.GlacierSpikes: RunEruption(); break; // the same line of bursts, in ice
                 default: RunMegatonDrop(); break;
             }
         }
@@ -162,7 +180,8 @@ namespace Bubba.Gorilla
             if (t >= 0.6f) EndWild();
         }
 
-        /// The sword goes into the floor and lava geysers burst out one after another, racing at them.
+        /// Fire King: the sword goes into the floor and lava geysers burst out one after another, racing at them.
+        /// Ice Queen (Glacier Spikes): her fist hits the floor and ice spikes burst out the same way, and freeze them.
         private void RunEruption()
         {
             float p = Progress;
@@ -176,7 +195,7 @@ namespace Bubba.Gorilla
                 geyserAt.y = 0f;
                 lastGeyser = -1f;
                 Pounded?.Invoke(this);
-                Said?.Invoke(this, "ERUPTION!");
+                Said?.Invoke(this, IceSig ? "GLACIER SPIKES!" : "ERUPTION!");
                 anim.Paused = true; // holds the blade in the floor
                 moveDuration = 30f;
                 return;
@@ -189,17 +208,17 @@ namespace Bubba.Gorilla
                 lastGeyser = t;
                 geyserAt += dir * 0.85f;
                 geyserAt = ClampToArena(geyserAt);
-                Geyser(geyserAt, 1f);
+                Burst(geyserAt, 1f);
                 Vector3 them = opponent.transform.position; them.y = 0f;
                 if (OpponentHittable && Vector3.Distance(them, geyserAt) < opponent.Radius + 0.6f)
                 {
                     sigHit = true;
-                    Geyser(them, 1.6f);
+                    Burst(them, 1.6f);
                     SpecialHit(15f, true, 0.14f);
                     if (!opponent.lastBlocked && !opponent.IsKO)
                     {
                         opponent.popSpeed = Mathf.Max(opponent.popSpeed, 4.5f); // thrown up by the blast
-                        opponent.Burn(5f * power);
+                        if (IceSig) opponent.Freeze(1.6f); else opponent.Burn(5f * power);
                     }
                     WildHit?.Invoke(them + Vector3.up, 1);
                 }
@@ -350,6 +369,7 @@ namespace Bubba.Gorilla
             {
                 case Signature.VolcanoCrown: RunVolcanoCrown(); break;
                 case Signature.ChromeTsunami: RunChromeTsunami(); break;
+                case Signature.AbsoluteZero: RunAbsoluteZero(); break;
                 default: RunSteelStorm(); break;
             }
         }
@@ -545,6 +565,170 @@ namespace Bubba.Gorilla
                 if (k < 1f) return;
                 Impact(under, 2.6f);
                 Finish(18f);
+            }
+        }
+        // ----- Fire and ice in every hit -----
+
+        private bool IceSig => activeSig == Signature.GlacierSpikes || activeSig == Signature.FrostBolt || activeSig == Signature.AbsoluteZero;
+
+        /// Called on the hit frame of every normal strike. Fire King's cuts and kicks burn,
+        /// the Ice Queen's chill (the other fighter slows down for a moment).
+        private void ElementStrikeFrame(GorillaMove m, bool landed)
+        {
+            if (m == null || !landed || opponent == null || opponent.IsKO) return;
+            Vector3 at = ChestOf(opponent);
+            if (fighterId == "fireking")
+            {
+                opponent.Burn(1.2f * power);
+                GorillaSuperFx.Flash(at, Lava, 0.45f, 0.18f);
+            }
+            else if (fighterId == "icequeen")
+            {
+                opponent.slowUntil = Mathf.Max(opponent.slowUntil, Time.time + 0.9f);
+                GorillaSuperFx.Flash(at, Ice, 0.45f, 0.18f);
+                if (++chillHits >= 4 && !opponent.IsDown)
+                {
+                    // Four chilling hits in a row freeze them solid for a moment.
+                    chillHits = 0;
+                    opponent.Freeze(1.1f);
+                    Said?.Invoke(this, "FROZEN!");
+                }
+            }
+        }
+
+        private int chillHits;
+        private GameObject iceBlock;
+
+        /// Frozen in a block of ice: can't move until it melts.
+        private void Freeze(float seconds)
+        {
+            MakeDizzy(seconds, 0f);
+            if (stars != null)
+                foreach (var r in stars.GetComponentsInChildren<Renderer>()) r.material.color = new Color(0.75f, 0.95f, 1f);
+            if (iceBlock != null) Destroy(iceBlock);
+            {
+                iceBlock = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                iceBlock.name = "Ice block";
+                Destroy(iceBlock.GetComponent<Collider>());
+                iceBlock.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.6f, 0.88f, 1f, 0.35f) };
+                iceBlock.transform.SetParent(transform, false);
+            }
+            iceBlock.transform.localPosition = Vector3.up * height * 0.5f;
+            iceBlock.transform.localScale = new Vector3(Radius * 2.6f, height * 1.08f, Radius * 2.6f);
+            Destroy(iceBlock, seconds);
+        }
+
+        /// A burst out of the floor: lava for the Fire King, ice spikes for the Ice Queen.
+        private void Burst(Vector3 at, float size)
+        {
+            if (IceSig) IceSpike(at, size); else Geyser(at, size);
+        }
+
+        private void IceSpike(Vector3 at, float size)
+        {
+            at.y = 0.03f;
+            GorillaSuperFx.Ring(at, Ice, 0.5f * size * Mathf.Max(1f, scale * 0.8f), 0.4f);
+            var spike = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            spike.name = "Ice spike";
+            Destroy(spike.GetComponent<Collider>());
+            spike.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.7f, 0.93f, 1f, 0.8f) };
+            spike.transform.position = at + Vector3.up * 0.7f * size;
+            spike.transform.rotation = Quaternion.Euler(UnityEngine.Random.Range(-12f, 12f), UnityEngine.Random.Range(0f, 90f), UnityEngine.Random.Range(-12f, 12f)) * Quaternion.Euler(0f, 45f, 0f);
+            spike.transform.localScale = new Vector3(0.22f, 1.4f, 0.22f) * size;
+            Destroy(spike, 0.6f);
+            GorillaSuperFx.Flash(at + Vector3.up * 0.6f * size, Ice, 0.6f * size, 0.3f);
+        }
+
+        // ----- Ice Queen -----
+
+        /// A bolt of ice shot from her hand. It freezes them solid.
+        private void RunFrostBolt()
+        {
+            float p = Progress;
+            TurnToward(ToOpponent);
+            if (wildPhase == 0)
+            {
+                if (p < Current.hitAt) return;
+                wildPhase = 1;
+                var hand = Bone("RightHand");
+                Vector3 from = hand != null ? hand.position : transform.position + Vector3.up * height * 0.6f;
+                Vector3 dir = wildDir; dir.y = 0f; dir.Normalize();
+                const float reach = 8f;
+                Vector3 d = opponent.transform.position - transform.position; d.y = 0f;
+                float along = Vector3.Dot(d, dir), off = (d - dir * along).magnitude;
+                bool hit = OpponentHittable && along > 0f && along < reach && off < opponent.Radius + 0.45f;
+                Vector3 to = hit ? ChestOf(opponent) : from + dir * reach;
+                GorillaSuperFx.Streak(from, to, Ice, 0.22f, 0.3f);
+                GorillaSuperFx.Flash(from, Ice, 0.4f, 0.2f);
+                Said?.Invoke(this, "FROST BOLT!");
+                if (hit)
+                {
+                    sigHit = true;
+                    SpecialHit(9f, false, 0.1f);
+                    if (!opponent.lastBlocked && !opponent.IsKO) opponent.Freeze(1.4f);
+                    GorillaSuperFx.Flash(to, Color.white, 0.8f);
+                    WildHit?.Invoke(to, 1);
+                }
+            }
+            if (p >= 1f)
+            {
+                if (!sigHit) { Missed(); return; }
+                EndWild();
+            }
+        }
+
+        /// Ice Queen's super: frozen in a block of ice in the air, ice spikes from below, then she shatters it.
+        private void RunAbsoluteZero()
+        {
+            if (ShowingOff()) return;
+            float t = moveElapsed - wildAt;
+            Vector3 under = superBase;
+            const float up = 2.2f;
+            if (wildPhase == 3)
+            {
+                if (Fresh())
+                {
+                    anim.Play(Clip("PowerPunch", "Cross"), false, 1.2f);
+                    opponent.Freeze(2.6f);
+                    if (opponent.pose != null) opponent.pose.free = true;
+                    Said?.Invoke(this, "ABSOLUTE ZERO!");
+                }
+                HoldAt(under, Mathf.Lerp(0f, up, Mathf.SmoothStep(0f, 1f, t / 0.7f)), Quaternion.LookRotation(-wildDir));
+                SuperFocus = under + Vector3.up * 1.8f;
+                SuperDistance = 7f;
+                SuperYaw = Mathf.Lerp(0f, 22f, t / 1.5f);
+                int n = Mathf.FloorToInt(t / 0.3f);
+                if (t > 0.5f && n > wildCount + 1 && wildCount < 4)
+                {
+                    IceSpike(under + UnityEngine.Random.insideUnitSphere * 0.4f, 2f);
+                    WildDamage(2.5f, opponent.transform.position + Vector3.up * 0.4f);
+                }
+                if (t < 1.6f) return;
+                wildPhase = 4;
+                wildAt = moveElapsed;
+                anim.Play(Clip("Uppercut", "PowerPunch"), false, 1.3f);
+                SuperSlowMo?.Invoke(0.3f, 0.45f);
+                return;
+            }
+            if (wildPhase == 4)
+            {
+                // The palm strike: the ice shatters and they drop.
+                HoldAt(under, up, Quaternion.LookRotation(-wildDir));
+                if (t < 0.25f) return;
+                if (opponent.iceBlock != null) Destroy(opponent.iceBlock);
+                for (int i = 0; i < 8; i++) IceSpike(under + UnityEngine.Random.insideUnitSphere * 0.8f, 1.2f);
+                GorillaSuperFx.Flash(opponent.transform.position + Vector3.up * opponent.height * 0.5f, Color.white, 1.6f);
+                wildPhase = 5;
+                wildAt = moveElapsed;
+                return;
+            }
+            if (wildPhase == 5)
+            {
+                float k = Mathf.Clamp01(t / 0.3f);
+                HoldAt(under, Mathf.Lerp(up, 0f, k * k), OnBack);
+                if (k < 1f) return;
+                Impact(under, 1.8f);
+                Finish(16f);
             }
         }
     }

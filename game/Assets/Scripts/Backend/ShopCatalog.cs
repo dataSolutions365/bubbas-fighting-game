@@ -45,6 +45,7 @@ namespace Bubba.Backend
             Fighter("fireking", "Fire King", 400),
             Fighter("chromesea", "Chrome Sea", 400),
             Fighter("megaton", "Megaton", 600),
+            Fighter("icequeen", "Ice Queen", 400),
         };
 
         /// The shop item that unlocks a fighter.

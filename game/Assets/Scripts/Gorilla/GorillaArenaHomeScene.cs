@@ -151,7 +151,9 @@ namespace Bubba.Gorilla
                     float low = LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out _);
                     float scale = def.height / Mathf.Max(0.01f, tall);
                     holder.localScale = Vector3.one * scale;
-                    holder.position = new Vector3(holder.position.x, -low * scale, holder.position.z);
+                    // Chrome Sea floats above the road, like in a fight.
+                    float hover = def.hovers ? 0.32f * def.height / 1.65f : 0f;
+                    holder.position = new Vector3(holder.position.x, -low * scale + hover, holder.position.z);
                     lineupModels.Add((model, pose, hold));
                 }
                 catch (System.Exception e)

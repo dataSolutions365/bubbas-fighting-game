@@ -9,7 +9,7 @@ namespace Bubba.Gorilla
         private TrailRenderer trail;
 
         /// Hangs a trail on the sword's point. tip: the "SwordTip" bone.
-        public static void Add(GorillaFighter fighter, Transform tip, float scale)
+        public static void Add(GorillaFighter fighter, Transform tip, float scale, Color? tail = null)
         {
             var go = new GameObject("Sword trail");
             go.transform.SetParent(tip, false);
@@ -22,7 +22,8 @@ namespace Bubba.Gorilla
             s.trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0f));
             s.trail.material = new Material(Shader.Find("Sprites/Default"));
             s.trail.startColor = new Color(1f, 0.95f, 0.95f, 0.7f);
-            s.trail.endColor = new Color(0.9f, 0.1f, 0.1f, 0f);
+            s.trail.endColor = tail ?? new Color(0.9f, 0.1f, 0.1f, 0f);
+            if (tail != null) s.trail.startColor = new Color(1f, 0.85f, 0.5f, 0.8f); // white-hot
             s.trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             s.trail.emitting = false;
         }
