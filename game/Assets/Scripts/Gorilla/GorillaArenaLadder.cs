@@ -174,6 +174,7 @@ namespace Bubba.Gorilla
                 // Champion: back to Choose Your Fighter, or to the Trophy Case to see the new trophy.
                 ladderOrder = new int[0][];
                 selecting = true;
+                HideLastFight();
                 GoToStep(SelectStep.Fighter);
                 if (openTrophyCase) OpenTrophyCase();
                 return;
@@ -311,7 +312,14 @@ namespace Bubba.Gorilla
                 {
                     var sub = new GUIStyle(tag) { alignment = TextAnchor.MiddleLeft };
                     sub.normal.textColor = boss ? new Color(1f, 0.35f, 0.3f) : new Color(1f, 0.85f, 0.2f);
-                    GUI.Label(new Rect(r.xMax + 12 * s, y + 10 * s, area.xMax - r.xMax, 22 * s), isNext ? (boss ? "NEXT · BOSS" : "NEXT") : "BOSS", sub);
+                    string subText = isNext ? (boss ? "NEXT · BOSS" : "NEXT") : "BOSS";
+                    if (rungH >= 60 * s) GUI.Label(new Rect(r.xMax + 12 * s, y + 10 * s, area.xMax - r.xMax, 22 * s), subText, sub);
+                    else
+                    {
+                        // Short rungs (a phone): beside the name, so it doesn't sit on the rung below.
+                        float nameEnd = r.xMax + 10 * s + Mathf.Min(nameW, name.CalcSize(new GUIContent(RungName(team))).x) + 8 * s;
+                        GUI.Label(new Rect(nameEnd, y - 11 * s, area.xMax - nameEnd, 22 * s), subText, sub);
+                    }
                 }
             }
 
@@ -339,6 +347,11 @@ namespace Bubba.Gorilla
             }
         }
 
+        /// Shop and account messages worth showing. "Signed in (Firebase)" is a guest's hidden sign-in,
+        /// and "Fight!" is left over from starting the last match.
+        private static bool ShowStatus(string status) =>
+            !string.IsNullOrEmpty(status) && !status.StartsWith("Signed in (") && status != "Fight!";
+
         /// Points and the account on the right.
         private void ModeAndAccountBar(float s)
         {
@@ -364,7 +377,7 @@ namespace Bubba.Gorilla
             var status = new GUIStyle(label) { fontSize = (int)(13 * s), fontStyle = FontStyle.Normal };
             status.normal.textColor = Color.white;
             // "Signed in (Firebase)" is a guest's hidden sign-in: it reads oddly next to "Guest".
-            if (!session.Status.StartsWith("Signed in (")) GUI.Label(new Rect(w - 470 * s, y + h, 460 * s, 22 * s), session.Status, status);
+            if (ShowStatus(session.Status)) GUI.Label(new Rect(w - 470 * s, y + h, 460 * s, 22 * s), session.Status, status);
         }
     }
 }

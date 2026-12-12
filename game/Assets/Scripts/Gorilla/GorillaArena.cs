@@ -965,9 +965,10 @@ namespace Bubba.Gorilla
             touch.tagLabel = TagButtonText();
             touch.tagReady = CanTag(true);
             touch.Tick(player, FightOver, ItemInReach(player));
-            if (Key(KeyCode.C, true) || touch.Pressed("Menu"))
+            if (Key(KeyCode.C, true) || Key(KeyCode.Escape, true) || touch.Pressed("Menu"))
             {
                 selecting = true;
+                HideLastFight();
                 GoToStep(SelectStep.Fighter); // back to the fighters, same kind of match
                 EndSlowMotion();
                 if (arenaPick != homeArena) GoToArena(homeArena);

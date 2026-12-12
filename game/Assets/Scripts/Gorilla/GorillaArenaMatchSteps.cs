@@ -214,7 +214,7 @@ namespace Bubba.Gorilla
             StepHeader("CHOOSE YOUR MATCH", s);
             float top = h * 0.04f + 64 * s, bottom = BarTop(s) - 12 * s, gap = 14 * s;
             float tileW = Mathf.Min(440 * s, (w - 48 * s - gap) / 2f);
-            float tileH = Mathf.Min(200 * s, (bottom - top - gap) / 2f);
+            float tileH = Mathf.Min(240 * s, (bottom - top - gap) / 2f);
             float x0 = w / 2f - tileW - gap / 2f;
             int picked = -1;
             for (int i = 0; i < 4; i++)
@@ -368,6 +368,8 @@ namespace Bubba.Gorilla
                     if (big == null) continue;
                     var rt = new RenderTexture(320, 180, 0, RenderTextureFormat.ARGB32) { name = GorillaStage.Names[i] + " tile", filterMode = FilterMode.Bilinear };
                     Graphics.Blit(big, rt);
+                    // Blit leaves the copy as the place everything draws to; put the screen back.
+                    RenderTexture.active = null;
                     arenaThumbs[i] = rt;
                 }
                 catch (System.Exception ex)
@@ -376,7 +378,15 @@ namespace Bubba.Gorilla
                     Debug.LogWarning("GorillaArena: no tile picture for " + GorillaStage.Names[i] + ". " + ex.Message);
                 }
             }
+            RenderTexture.active = null;
             Resources.UnloadUnusedAssets();
+        }
+
+        /// Back to the menus after a fight: the fighters are put away (the next fight makes new ones),
+        /// so they don't stand behind the fighter and ladder screens.
+        private void HideLastFight()
+        {
+            foreach (var f in AllFighters) f.gameObject.SetActive(false);
         }
 
         private void ArenaScreen(float s)
@@ -398,7 +408,7 @@ namespace Bubba.Gorilla
             var homeStyle = new GUIStyle(blurbStyle) { fontStyle = FontStyle.Bold };
             homeStyle.normal.textColor = new Color(1f, 0.78f, 0.2f);
             string owner = ArenaOwnerLine(arenaPick);
-            float infoH = 26 * s + (owner != null ? 22 * s : 0f);
+            float infoH = 48 * s; // room for the home line always, so the tiles don't jump when it appears
             float infoY = BarTop(s) - 8 * s - infoH;
 
             // Tiles: as big as they can be in the space left, in whichever number of columns fits best.
@@ -466,11 +476,12 @@ namespace Bubba.Gorilla
             string home = string.Join(" & ", team.Distinct().Where(f => IsHome(roster[f].fighterId, (ArenaKind)i)).Select(f => roster[f].displayName.ToUpper()));
             if (home.Length > 0)
             {
-                var tagStyle = new GUIStyle(nameStyle) { fontSize = (int)(11 * s) };
+                var tagStyle = new GUIStyle(nameStyle) { fontSize = (int)((touch.Active ? 14 : 11) * s) };
                 tagStyle.normal.textColor = new Color(0.15f, 0.08f, 0f);
                 string text = "HOME: " + home;
                 float tw = Mathf.Min(pic.width - 6 * s, tagStyle.CalcSize(new GUIContent(text)).x + 10 * s);
-                var tag = new Rect(pic.x + 3 * s, pic.yMax - 19 * s, tw, 16 * s);
+                float th = (touch.Active ? 20 : 16) * s;
+                var tag = new Rect(pic.x + 3 * s, pic.yMax - th - 3 * s, tw, th);
                 Fill(tag, new Color(1f, 0.75f, 0.12f, 0.95f));
                 GUI.Label(tag, text, tagStyle);
             }
@@ -496,11 +507,12 @@ namespace Bubba.Gorilla
             // The arena the ladder is fought in, with arrows to change it.
             float arenaH = 34 * s, arenaY = BarTop(s) - 8 * s - arenaH;
             float boxH = arenaY - 6 * s - top;
-            float rungH = Mathf.Min(boxH / (order.Length + 2.2f), 110 * s);
+            float rungH = Mathf.Min(boxH / (order.Length + 2.8f), 110 * s); // room under the tower for your picture
             float towerW = Mathf.Min(560 * s, w * 0.6f);
             var box = new Rect((w - towerW) / 2f, top, towerW, boxH);
             GUI.BeginGroup(box);
-            DrawTower(new Rect(0, 0, box.width, box.height), order, 0, 0f, -1f, rungH, s, true);
+            // Stand the tower a little up from the bottom, so your picture and YOU fit under it.
+            DrawTower(new Rect(0, 0, box.width, box.height - rungH * 0.7f), order, 0, 0f, -1f, rungH, s, true);
             GUI.EndGroup();
 
             var arenaStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(18 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };

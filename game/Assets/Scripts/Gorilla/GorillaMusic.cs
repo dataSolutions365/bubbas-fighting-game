@@ -9,6 +9,8 @@ namespace Bubba.Gorilla
     {
         /// True on the home screen, in the shop and on the Choose Your Fighter screen (not in a fight).
         public bool InMenus => onHome || shopOpen || selecting;
+        /// On the screens with a HOME button the music button sits next to it, clear of BACK at the bottom.
+        public bool MusicNextToHome => selecting && !onHome;
     }
 
     /// The game's theme music (Resources/Music/theme_epic.mp3, see CREDITS.md there). It loops all the time:
@@ -75,7 +77,9 @@ namespace Bubba.Gorilla
             if (source == null || arena == null || !arena.InMenus) return; // in a fight the corner is busy: N still works
             GUI.depth = -10;
             float s = Mathf.Max(0.6f, Screen.height / 720f);
-            var r = new Rect(10f * s, Screen.height - 40f * s, 132f * s, 30f * s);
+            var r = arena.MusicNextToHome
+                ? new Rect(170f * s, 12f * s, 132f * s, 30f * s)
+                : new Rect(10f * s, Screen.height - 40f * s, 132f * s, 30f * s);
             var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(14f * s), fontStyle = FontStyle.Bold };
             if (GUI.Button(r, muted ? "MUSIC: OFF (N)" : "MUSIC: ON (N)", style))
             {

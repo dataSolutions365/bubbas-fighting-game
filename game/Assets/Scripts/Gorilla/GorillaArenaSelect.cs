@@ -127,7 +127,7 @@ namespace Bubba.Gorilla
             var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
             // One line under every card: shrink the type until the longest name fits.
             float widest = roster.Max(f => name.CalcSize(new GUIContent(f.displayName)).x);
-            if (widest > cardW - 4 * s) name.fontSize = Mathf.Max(8, (int)(name.fontSize * (cardW - 4 * s) / widest));
+            if (widest > cardW - 8 * s) name.fontSize = Mathf.Max(8, (int)(name.fontSize * (cardW - 8 * s) / widest * 0.92f)); // the browser's text runs a little wider than measured
             int clicked = -1;
             for (int i = 0; i < roster.Length; i++)
             {

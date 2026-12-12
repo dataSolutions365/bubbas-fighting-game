@@ -217,7 +217,7 @@ namespace Bubba.Gorilla
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), wordWrap = true };
             note.normal.textColor = new Color(0.8f, 0.8f, 0.8f);
             // "Signed in (Firebase)" is the guest's hidden sign-in, which reads oddly next to "Guest".
-            string status = ready && !session.Status.StartsWith("Signed in (") ? session.Status : "";
+            string status = ready && ShowStatus(session.Status) ? session.Status : "";
             if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "\n") + "Enter Battle  L Campaign  T Tag  F Cards  Y Trophies";
             GUI.Label(new Rect(colX, Mathf.Max(y, h - 60 * s), colW, 50 * s), status, note);
         }
@@ -287,7 +287,7 @@ namespace Bubba.Gorilla
         {
             var style = new GUIStyle(GUI.skin.button) { fontSize = (int)(16 * s), fontStyle = FontStyle.Bold };
             GUI.backgroundColor = new Color(0.35f, 0.35f, 0.4f);
-            if (GUI.Button(new Rect(10 * s, 10 * s, (touch.Active ? 110 : 150) * s, 34 * s), touch.Active ? "HOME" : "HOME  (Esc)", style)) GoHome();
+            if (GUI.Button(new Rect(10 * s, 10 * s, (touch.Active ? 110 : 150) * s, 34 * s), touch.Active || !(shopOpen || trophyCaseOpen || cardsOpen) ? "HOME" : "HOME  (Esc)", style)) GoHome();
             GUI.backgroundColor = Color.white;
         }
 
