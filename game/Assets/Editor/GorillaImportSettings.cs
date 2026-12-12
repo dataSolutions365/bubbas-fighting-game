@@ -9,7 +9,11 @@ namespace Bubba.EditorTools
     /// keeps its own colours, and the normal map marked as a normal map.
     public class GorillaImportSettings : AssetPostprocessor
     {
-        private bool IsGorilla => assetPath.Contains("/Resources/ArmoredGorilla/") || assetPath.Contains("/Resources/Hedgehog/") || assetPath.Contains("/Resources/Dino/") || assetPath.Contains("/Resources/Warrior/");
+        // every fighter folder in Resources (the Rodin fighters too: FireKing, ChromeSea, Megaton, PhantomMask, ...)
+        private static readonly string[] Folders = { "ArmoredGorilla", "Hedgehog", "Dino", "Warrior",
+            "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "SpeedZinc2", "Intaragias2" };
+
+        private bool IsGorilla => System.Array.Exists(Folders, f => assetPath.Contains("/Resources/" + f + "/"));
 
         private void OnPreprocessModel()
         {

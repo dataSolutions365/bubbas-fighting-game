@@ -296,7 +296,8 @@ namespace Bubba.Gorilla
         private bool roarPending;
 
         // ----- Signature specials (Q) -----
-        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows }
+        public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows,
+            MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
@@ -304,7 +305,7 @@ namespace Bubba.Gorilla
             : s == Signature.SpikyBall ? "Spiky Ball" : s == Signature.ArenaSmash ? "Arena Smash" : s == Signature.SpeedKick ? "Speed Kick"
             : s == Signature.HornCharge ? "Horn Charge" : s == Signature.HornBeam ? "Horn Beam" : s == Signature.QuakeSlam ? "Quake Slam" : s == Signature.TailWhirl ? "Tail Whirl"
             : s == Signature.ShadowStep ? "Shadow Step" : s == Signature.BladeStorm ? "Blade Storm" : s == Signature.Whirlwind ? "Whirlwind" : s == Signature.SkyCutter ? "Sky Cutter"
-            : s == Signature.Shuriken ? "Shuriken" : s == Signature.HurricaneKick ? "Hurricane Kick" : SuperName(s);
+            : s == Signature.Shuriken ? "Shuriken" : s == Signature.HurricaneKick ? "Hurricane Kick" : IsNewcomerSig(s) ? NewcomerName(s) : SuperName(s);
         /// The gorilla landed a Sky Pound (for the shockwave).
         public event Action<GorillaFighter> Pounded;
         public bool IsDizzy => Time.time < stunnedUntil;
