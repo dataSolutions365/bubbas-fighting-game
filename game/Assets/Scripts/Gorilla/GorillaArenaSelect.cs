@@ -124,14 +124,25 @@ namespace Bubba.Gorilla
             float picH = cardW, nameH = 22 * s, cardH = picH + nameH;
             int rows = (roster.Length + perRow - 1) / perRow;
             height = rows * cardH + (rows - 1) * gap;
-            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Clip };
-            // One line under every card: shrink the type until the longest name fits.
-            float widest = roster.Max(f => name.CalcSize(new GUIContent(f.displayName)).x);
-            if (widest > cardW - 8 * s) name.fontSize = Mathf.Max(8, (int)(name.fontSize * (cardW - 8 * s) / widest * (touch.Active ? 0.8f : 0.92f))); // the browser's text runs wider than measured, phones most
-            // Measuring isn't always right in the browser, so also cap the size by letter count
-            // (a bold capital-and-lowercase name is about 0.62 of the type size per letter).
-            int longest = roster.Max(f => f.displayName.Length);
-            name.fontSize = Mathf.Max(8, Mathf.Min(name.fontSize, (int)((cardW - 8 * s) / (longest * 0.62f))));
+            var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
+            // Badges (BOSS, HOME, LOCKED, 1 / 2) keep their own size, whatever the names shrink to.
+            var badgeBase = new GUIStyle(name);
+            bool twoLines = touch.Active;
+            if (twoLines)
+            {
+                // Phones: the name may take two lines ("Phantom / Warrior"), on a dark strip over the
+                // bottom of the picture, sized so the longest single word fits the card.
+                name.wordWrap = true;
+                name.alignment = TextAnchor.LowerCenter;
+                int longestWord = roster.Max(f => f.displayName.Split(' ').Max(word => word.Length));
+                name.fontSize = Mathf.Max(8, Mathf.Min(name.fontSize, (int)((cardW - 8 * s) / (longestWord * 0.62f))));
+            }
+            else
+            {
+                // One line under every card: shrink the type until the longest name fits.
+                float widest = roster.Max(f => name.CalcSize(new GUIContent(f.displayName)).x);
+                if (widest > cardW - 8 * s) name.fontSize = Mathf.Max(8, (int)(name.fontSize * (cardW - 8 * s) / widest * 0.92f));
+            }
             int clicked = -1;
             for (int i = 0; i < roster.Length; i++)
             {
@@ -157,32 +168,38 @@ namespace Bubba.Gorilla
                 }
                 if (roster[i].role == "BOSS")
                 {
-                    var tag = new Rect(pic.x + 3 * s, pic.y + 3 * s, 40 * s, 16 * s);
+                    var tag = twoLines ? new Rect(pic.x + 3 * s, pic.y + 3 * s, 46 * s, 18 * s) : new Rect(pic.x + 3 * s, pic.y + 3 * s, 40 * s, 16 * s);
                     Fill(tag, new Color(0.8f, 0.1f, 0.08f, 0.95f));
-                    GUI.Label(tag, "BOSS", new GUIStyle(name) { fontSize = (int)(11 * s) });
+                    GUI.Label(tag, "BOSS", new GUIStyle(badgeBase) { fontSize = (int)((twoLines ? 13 : 11) * s) });
                 }
                 if (IsHome(roster[i].fighterId, arenaPick))
                 {
                     // This arena is its home: it fights a level up here.
-                    var tag = new Rect(pic.x + 3 * s, pic.yMax - 19 * s, 44 * s, 16 * s);
+                    // Phones: under the BOSS badge, clear of the two-line name at the bottom.
+                    var tag = twoLines ? new Rect(pic.x + 3 * s, pic.y + 24 * s, 50 * s, 18 * s) : new Rect(pic.x + 3 * s, pic.yMax - 19 * s, 44 * s, 16 * s);
                     Fill(tag, new Color(1f, 0.75f, 0.12f, 0.95f));
-                    var dark = new GUIStyle(name) { fontSize = (int)(11 * s) };
+                    var dark = new GUIStyle(badgeBase) { fontSize = (int)((twoLines ? 13 : 11) * s) };
                     dark.normal.textColor = new Color(0.15f, 0.08f, 0f);
                     GUI.Label(tag, "HOME", dark);
                 }
-                if (showLocks) LockTag(pic, roster[i], s, name);
+                if (showLocks) LockTag(pic, roster[i], s, badgeBase);
                 if (pick2 >= 0 && picked)
                 {
                     // 1 = starts the fight, 2 = the partner.
                     var badge = new Rect(pic.xMax - 24 * s, pic.y + 3 * s, 21 * s, 21 * s);
                     Fill(badge, i == pick ? new Color(1f, 0.78f, 0.15f) : new Color(0.25f, 0.6f, 1f));
-                    var num = new GUIStyle(name) { fontSize = (int)(15 * s) };
+                    var num = new GUIStyle(badgeBase) { fontSize = (int)(15 * s) };
                     num.normal.textColor = new Color(0.1f, 0.07f, 0f);
                     GUI.Label(badge, i == pick ? "1" : "2", num);
                 }
                 name.normal.textColor = picked ? new Color(1f, 0.88f, 0.35f) : new Color(0.85f, 0.85f, 0.85f);
-                // Clipped to the card, so a long name can never run into the next one.
-                GUI.Label(new Rect(inner.x, r.yMax - nameH - b, inner.width, nameH), roster[i].displayName, name);
+                if (twoLines)
+                {
+                    var strip = new Rect(inner.x, r.yMax - b - nameH * 1.9f, inner.width, nameH * 1.9f);
+                    Fill(new Rect(strip.x, strip.y, strip.width, strip.height - nameH), new Color(0f, 0f, 0f, 0.45f));
+                    GUI.Label(new Rect(strip.x + 2 * s, strip.y, strip.width - 4 * s, strip.height - 2 * s), roster[i].displayName, name);
+                }
+                else GUI.Label(new Rect(inner.x - 4 * s, r.yMax - nameH - b, inner.width + 8 * s, nameH), roster[i].displayName, name);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) clicked = i;
             }
             return clicked;
