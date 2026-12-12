@@ -23,6 +23,7 @@ namespace Bubba.Gorilla
             f.SuperImpact += (who, at, size, color) =>
             {
                 impact.Slam(at);
+                impact.Boom();
                 impact.DustRing(at, size);
                 impact.Crash();
                 hitFlashUntil = Time.time + 0.45f;

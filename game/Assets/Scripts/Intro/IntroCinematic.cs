@@ -1048,8 +1048,7 @@ namespace Bubba.Intro
             // The title, over the four of them seen from high above the ring.
             Flash(1f);
             shake = 1.3f;
-            ui.Words("BUBBA'S", new Color(1f, 0.8f, 0.25f), 0.07f, 0.2f, clock, 1).hideAt = start + FinaleFight - 0.05f;
-            ui.Words("STREET FIGHT", Color.white, 0.135f, 0.07f, clock, 1).hideAt = start + FinaleFight - 0.05f;
+            ui.GameTitle(0.1f, 0.11f, clock).hideAt = start + FinaleFight - 0.05f;
             SetStage(0.35f, 0.3f);
             Shot(t =>
             {

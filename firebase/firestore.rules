@@ -8,6 +8,7 @@ rules_version = '2';
 //   purchase   spend exactly the catalog price on one new item
 //   start      open a match; the server stamps when it started
 //   finish     close that match and add at most what it can pay
+//   trophy     add one trophy (no coins, so nothing to cheat)
 //
 // Prices live in price() below. When you add or reprice an item, change it
 // here AND in game/Assets/Scripts/Backend/ShopCatalog.cs (a test checks they
@@ -159,13 +160,28 @@ service cloud.firestore {
         && after.dailyEarned == earned + gained;
     }
 
+    // A trophy: exactly one new name added to the end of the list, nothing else
+    // changes. "ladder-<fighter>" or "tag-<fighter>+<fighter>".
+    function isTrophy() {
+      let before = resource.data.get('trophies', []);
+      let after = request.resource.data.trophies;
+      return changed().hasOnly(['trophies'])
+        && after is list
+        && after.size() == before.size() + 1
+        && after.size() <= 100
+        && after[before.size()] is string
+        && after[before.size()].matches('^(ladder|tag)-[a-z0-9_+-]{1,40}$')
+        && !(after[before.size()] in before)
+        && after == before.concat([after[before.size()]]);
+    }
+
     // ---------- Documents ----------
 
     match /players/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid) && isNewPlayer();
       allow update: if isOwner(uid)
-        && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish() || isOwnerGrant());
+        && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish() || isOwnerGrant() || isTrophy());
       allow delete: if false;
 
       // Written by the optional Cloud Functions (Blaze plan only).

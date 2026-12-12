@@ -1,4 +1,6 @@
-# Bubba's Fighting Game
+# Champions of the Realm
+
+(The repo and folders still use the old working name, Bubba's Fighting Game.)
 
 A realistic 1v1 fighting game with animal fighters, built in Unity for phones.
 You win matches to earn points, and spend the points on special abilities.
@@ -31,6 +33,7 @@ accept four kinds of change:
 | New player | Starts with exactly 100 points, the starter specials, and no premium. |
 | Settings | Name, fighter, up to 2 equipped specials and the equipped weapons, all of which must be owned. |
 | Purchase | Exactly one new item, paid at the price in the rules, never below 0 points, premium items only for premium players. |
+| Trophy | Exactly one new trophy name added to the end of the list, and nothing else changes. |
 | Match | Starting stamps the server's time. Finishing pays at most 100 for a win, 50 for a draw, 25 for a loss, only if the match ran 20 seconds to 30 minutes, at most 1,000 points a day, and only once. |
 
 Prices are listed twice: in the rules (`price()`) and in
@@ -50,6 +53,11 @@ is kept hashed by Firebase Authentication, never in the database. Usernames are
 
 **Ladder:** pick **LADDER** on the select screen to fight every other fighter in
 a row, with the boss last. Win to move up; lose and you can try again.
+
+**Trophies:** beating the Ladder wins a gold trophy for that fighter (and the Tag
+Team Ladder one for that pair). It pops up on the champion screen, is saved in the
+player's `trophies` list (the rules only let a trophy be added, one at a time,
+with nothing else changing), and shows in the **Trophy Case** on the home screen.
 
 **Tag team:** pick **TAG TEAM** on the home screen (or press **T**). Tap two
 fighters for your team: the one marked 1 starts and the one marked 2 waits

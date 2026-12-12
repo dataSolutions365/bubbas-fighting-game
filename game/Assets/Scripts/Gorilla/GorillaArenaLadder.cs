@@ -111,7 +111,7 @@ namespace Bubba.Gorilla
             Restart();
         }
 
-        private string RematchLabel => !InLadder ? "REMATCH" : LadderFinished ? "TROPHY!" : WonThisFight ? "NEXT\nFIGHT" : "TRY\nAGAIN";
+        private string RematchLabel => !InLadder ? "REMATCH" : LadderFinished ? "GET\nTROPHY!" : WonThisFight ? "NEXT\nFIGHT" : "TRY\nAGAIN";
 
         /// The big words after a knockout.
         private string KnockoutText()
@@ -181,14 +181,15 @@ namespace Bubba.Gorilla
             if (portraits == null) MakePortraits();
         }
 
-        private void FinishTower()
+        private void FinishTower(bool openTrophyCase = false)
         {
             towerStart = -1f;
             if (towerTo >= ladderOrder.Length)
             {
-                // Champion: back to Choose Your Fighter.
+                // Champion: back to Choose Your Fighter, or to the Trophy Case to see the new trophy.
                 ladderOrder = new int[0][];
                 selecting = true;
+                if (openTrophyCase) OpenTrophyCase();
                 return;
             }
             ladderRung = towerTo;
@@ -225,6 +226,13 @@ namespace Bubba.Gorilla
             big.normal.textColor = Color.white;
             string next = champion ? $"You beat them all with {TeamName(PlayerTeam)}!"
                 : $"NEXT: {RungName(ladderOrder[towerTo])}   (fight {towerTo + 1} of {ladderOrder.Length})";
+            if (champion && Time.time - towerStart >= TrophyPopAt)
+            {
+                // The trophy pops up over the tower, with its own buttons.
+                TrophyCelebration(s);
+                if (ChampionButtons(s, out bool openCase)) FinishTower(openCase);
+                return;
+            }
             GUI.Label(new Rect(0, h - 92 * s, w, 40 * s), next, big);
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold };
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
@@ -273,11 +281,9 @@ namespace Bubba.Gorilla
                 var r = new Rect(cx - icon * 0.8f, y - icon / 2f, icon, icon);
                 if (i == order.Length)
                 {
-                    // The trophy at the top.
-                    Fill(r, new Color(0.35f, 0.25f, 0.02f, 0.95f));
-                    var cup = new GUIStyle(tag) { fontSize = (int)(icon * 0.22f) };
-                    cup.normal.textColor = new Color(1f, 0.85f, 0.2f);
-                    GUI.Label(r, "TROPHY", cup);
+                    // The trophy at the top, glowing.
+                    DrawRays(r.center, icon * 0.9f, 1f);
+                    DrawTrophy(new Rect(r.x - icon * 0.1f, r.y - icon * 0.15f, icon * 1.2f, icon * 1.3f));
                     continue;
                 }
                 var team = order[i];
