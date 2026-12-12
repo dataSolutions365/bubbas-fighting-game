@@ -152,7 +152,7 @@ namespace Bubba.Gorilla
         [Tooltip("Testing and showing off: the computer plays both fighters.")]
         public bool cpuVsCpu;
         /// Testing (the editor's specials check): drives the player instead of the keys, and the rival just stands there.
-        private System.Func<GorillaFighter, GorillaCommand> testDriver;
+        private System.Func<GorillaFighter, GorillaCommand> testDriver = null; // set only by the editor check (CI builds without it)
         private readonly GorillaCpu playerCpu = new GorillaCpu();
         private float camX, camDist, camLift;
         private GorillaStage stage;
