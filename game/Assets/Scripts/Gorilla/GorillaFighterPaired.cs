@@ -144,7 +144,7 @@ namespace Bubba.Gorilla
             f.settleAt = Time.time;
             f.settling = true;
             f.slowLaneUntil = Time.time + 0.8f;
-            f.SettleLate();
+
         }
 
         /// Each frame after the animation has posed the body: the hips are drawn where the move left them at first
@@ -160,12 +160,28 @@ namespace Bubba.Gorilla
             var hips = Bone("Hips");
             if (body == null || hips == null) { settling = false; return; }
             float e = Mathf.Clamp01((Time.time - settleAt) / SettleTime);
-            e = e * e * (3f - 2f * e);
+            e = e * e * (3f - 2f * e); // starts and ends at rest: no kick on the hand-off frame
             body.rotation = settleTurn;
+            body.localPosition = Vector3.zero;
+            if (pose != null) pose.Settle(); // the body's own finishing touches first, then measure the hips
             Vector3 local = hips.position - body.position;
-            Vector3 off = (settleHips - transform.position - local) * (1f - e);
-            body.localPosition = new Vector3(off.x, body.localPosition.y, off.z);
+            // Flat: from where the move left the hips toward straight over the root, with the next pose's own hips
+            // offset faded in late (it swings while the poses blend). Height: from where it was to the new pose's.
+            Vector3 to = settleHips - transform.position;
+            Vector3 off = to * (1f - e) + local * (e * e - 1f);
+            off.y = (to.y - local.y) * (1f - e);
+            body.localPosition = off;
             if (e >= 1f) settling = false;
+        }
+
+        /// True while a body is still sliding onto its root after a paired move (its root jumped; it didn't).
+        public bool IsSettling => settling;
+
+        /// This frame's late fixes now (the grab recorder films before LateUpdate runs).
+        public void LateFix()
+        {
+            if (settling) SettleLate();
+            else if (pose != null) pose.Settle();
         }
 
         /// How high the hips stand above the root.
@@ -238,10 +254,10 @@ namespace Bubba.Gorilla
             Quaternion theirTurn = v.body != null ? v.body.rotation : Quaternion.identity;
             if (v.body != null && feet.sqrMagnitude > 1e-4f) theirTurn = Quaternion.LookRotation(feet.normalized);
             v.LieOnBack(0f);
+            Settle(v, theirHipsWas, theirTurn); // (before getting up starts, so it fades in: see StartBlend)
             LeaveLying(v);
             EndGrab();
             Settle(this, myHipsWas, myTurn);
-            Settle(v, theirHipsWas, theirTurn);
         }
     }
 }

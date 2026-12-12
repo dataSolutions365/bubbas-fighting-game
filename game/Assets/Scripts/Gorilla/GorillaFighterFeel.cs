@@ -37,6 +37,7 @@ namespace Bubba.Gorilla
         /// The blend for a move that's starting now.
         private float StartBlend(GorillaMove m)
         {
+            if (settling && m == moves.getUp) return 0.18f; // up off the mat after a paired move: no snap
             // Light hits ease in a touch (a jolt, not a pop); heavy ones snap in on the frame they land.
             if (reacting) return m.endAt < 0.65f ? reactBlend * 1.8f : reactBlend;
             if (m.damage <= 0f) return -1f; // taunts, getting up, specials' own moves: the fighter's normal blend

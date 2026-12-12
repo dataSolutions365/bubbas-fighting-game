@@ -112,6 +112,9 @@ namespace Bubba.Gorilla
                     if (grabAt < 0f && clock > 5f) break; // never got there
                     if (grabAt >= 0f && clock - grabAt > 6.6f) break;
                     if (grabAt < 0f && i % 3 != 0) continue; // walking in: fewer pictures
+                    // This runs before LateUpdate: do the fighters' late fixes now so the picture is the finished frame.
+                    player.LateFix();
+                    rival.LateFix();
                     Vector3 a = player.transform.position, b = rival.transform.position, mid = (a + b) * 0.5f;
                     float tall = Mathf.Max(player.height, rival.height);
                     // Side: square on to the line between them, from the arena camera's side.
