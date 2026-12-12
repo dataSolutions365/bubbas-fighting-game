@@ -15,7 +15,8 @@ namespace Bubba.Gorilla
         private sealed class PairedMove
         {
             public string name, text;
-            /// Hips to hips at the start, victim straight in front, for two fighters the Phantom Warrior's size.
+            /// Hips to hips at the start, victim straight in front, for two fighters with hips 0.95 m up (the size
+            /// the clips were first fitted at); scaled by the real fighters' hip heights.
             public float apart;
             public bool faceToFace = true;
             /// Frames (30 a second) where a body hits the floor, and where a punch lands.
@@ -67,17 +68,19 @@ namespace Bubba.Gorilla
             v.ClearHands();
             // Lined up as recorded: me where I stand, them straight in front (facing me, for most moves), hips
             // m.apart apart (both recordings start from the same standing pose; see PairedTick).
-            pairedSize = (height + v.height) * 0.5f / 1.73f;
-            pairedFrom = transform.position;
-            pairedThemAt = v.transform.position;
             if (body != null) { body.localPosition = Vector3.zero; body.rotation = Quaternion.LookRotation(grabDir); }
             if (v.body != null) { v.body.localPosition = Vector3.zero; v.body.rotation = Quaternion.LookRotation(m.faceToFace ? -grabDir : grabDir); }
+            pairedSize = (HipsUp(this) + HipsUp(v)) * 0.5f / 0.95f;
+            pairedFrom = transform.position;
+            pairedThemAt = v.transform.position;
+            pairedHips = HipsOffset(this);
+            pairedTheirHips = HipsOffset(v);
             // The recording already has the feet and bodies on the floor: no lifting or crouching on top of it.
             if (pose != null) { pose.free = true; pose.weight = 0f; pose.grip = 0f; }
             if (v.pose != null) { v.pose.free = true; v.pose.weight = 0f; }
-            // Recorded empty-handed: the warrior's sword is put away for it.
-            if (pose != null) pose.shrink = Bone("SwordTip");
-            if (v.pose != null) v.pose.shrink = v.Bone("SwordTip");
+            // Recorded empty-handed: swords (held props) are hidden for it.
+            HideSwords(this);
+            HideSwords(v);
             IsDucking = false;
             anim.Play("Paired" + m.name + "_A", false, 1f, true, 0.1f);
             v.anim.Play("Paired" + m.name + "_V", false, 1f, true, 0.1f);
@@ -88,19 +91,20 @@ namespace Bubba.Gorilla
         {
             var v = opponent;
             var m = paired;
-            transform.position = pairedFrom;
             // Over the blend into the move (both start from the same standing pose), their hips are pulled to the
             // recorded spot in front of mine; then the spot stays put and the recordings carry the bodies.
             var myHips = Bone("Hips");
             var theirHips = v.Bone("Hips");
             if (t < 0.12f && myHips != null && theirHips != null)
             {
-                Vector3 want = myHips.position + grabDir * m.apart * pairedSize;
-                Vector3 shift = want - theirHips.position;
+                Vector3 shift = myHips.position + grabDir * m.apart * pairedSize - theirHips.position;
                 shift.y = 0f;
-                pairedThemAt = ClampToArena(v.transform.position + shift);
+                pairedThemAt += shift * 0.5f;
             }
-            v.transform.position = Vector3.Lerp(v.transform.position, pairedThemAt, Mathf.Clamp01(t / 0.12f));
+            // Each root rides along under its body (the recordings carry the travel in the hips), so the camera,
+            // the ring and the next move know where the fighters really are.
+            RideAlong(this, pairedFrom, pairedHips);
+            RideAlong(v, pairedThemAt, pairedTheirHips);
             v.anim.Paused = false;
             string clip = "Paired" + m.name + "_A";
             float frame = anim.Progress * anim.Length(clip) * 30f;
@@ -121,11 +125,52 @@ namespace Bubba.Gorilla
             FinishPaired();
         }
 
-        private static void ShowSword(GorillaFighter f)
+        private Vector3 pairedHips, pairedTheirHips;
+        private readonly System.Collections.Generic.List<Renderer> pairedHidden = new System.Collections.Generic.List<Renderer>();
+
+        /// How high the hips stand above the root.
+        private static float HipsUp(GorillaFighter f)
         {
-            if (f.pose == null || f.pose.shrink == null) return;
-            f.pose.shrink.localScale = Vector3.one;
-            f.pose.shrink = null;
+            var hips = f.Bone("Hips");
+            return hips != null ? hips.position.y - f.transform.position.y - (f.body != null ? f.body.localPosition.y : 0f) : f.height * 0.55f;
+        }
+
+        /// Where the hips are drawn relative to the body (the animation's own offset).
+        private static Vector3 HipsOffset(GorillaFighter f)
+        {
+            var hips = f.Bone("Hips");
+            return hips != null && f.body != null ? hips.position - f.body.position : Vector3.zero;
+        }
+
+        /// Moves the root by how far the hips have travelled (flat) and the body back by the same: the body is
+        /// drawn exactly where the recording puts it, and the root stays under it.
+        private static void RideAlong(GorillaFighter f, Vector3 anchor, Vector3 hips0)
+        {
+            if (f.body == null) return;
+            Vector3 d = HipsOffset(f) - hips0;
+            d.y = 0f;
+            f.transform.position = anchor + d;
+            f.body.localPosition = -d;
+        }
+
+        private void HideSwords(GorillaFighter f)
+        {
+            foreach (var r in f.GetComponentsInChildren<Renderer>())
+                if (r.enabled && r.name.IndexOf("Sword", System.StringComparison.OrdinalIgnoreCase) >= 0) { r.enabled = false; pairedHidden.Add(r); }
+        }
+
+        /// Undoes what a paired move changed (also when one is cut short).
+        private void EndPaired()
+        {
+            if (paired == null) return;
+            paired = null;
+            foreach (var r in pairedHidden) if (r != null) r.enabled = true;
+            pairedHidden.Clear();
+            if (pose != null) pose.free = false;
+            if (body != null) body.localPosition = Vector3.zero;
+            if (opponent == null) return;
+            if (opponent.pose != null) opponent.pose.free = false;
+            if (opponent.body != null) opponent.body.localPosition = Vector3.zero;
         }
 
         /// Puts each fighter's root where the recording left its body, then hands back to the normal moves.
@@ -141,11 +186,7 @@ namespace Bubba.Gorilla
             // Lying with the feet toward where the body faces (how the lying and get-up clips are made).
             Vector3 feet = theirHips != null && theirHead != null ? theirHips.position - theirHead.position : -grabDir;
             feet.y = 0f;
-            paired = null;
-            ShowSword(this);
-            ShowSword(v);
-            if (pose != null) pose.free = false;
-            if (v.pose != null) v.pose.free = false;
+            EndPaired();
             transform.position = ClampToArena(me);
             v.transform.position = ClampToArena(them);
             if (v.body != null && feet.sqrMagnitude > 1e-4f) v.body.rotation = Quaternion.LookRotation(feet.normalized);

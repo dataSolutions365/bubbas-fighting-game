@@ -121,6 +121,7 @@ namespace Bubba.Gorilla
 
         private void EndGrab()
         {
+            EndPaired();
             grab = Grab.None;
             pounding = false;
             Current = null;
