@@ -8,6 +8,9 @@ namespace Bubba.Gorilla
     /// full, and going after a dropped hammer.
     public class GorillaCpu
     {
+        /// Editor recordings only: when set, this decides instead (a scripted fighter).
+        public System.Func<GorillaFighter, GorillaCommand> script;
+
         public float thinkEvery = 0.95f;
         [Range(0f, 1f)] public float blockChance = 0.25f;
         [Tooltip("Seconds it pauses after its own attack before it picks the next thing to do (a real fighter breathes).")]
@@ -38,6 +41,7 @@ namespace Bubba.Gorilla
         /// pickup: where a dropped hammer lies, or null.
         public GorillaCommand Decide(GorillaFighter me, Vector3? pickup)
         {
+            if (script != null) return script(me);
             var cmd = GorillaCommand.None;
             var foe = me.opponent;
             float dist = me.Distance / Mathf.Max(0.01f, me.scale);
