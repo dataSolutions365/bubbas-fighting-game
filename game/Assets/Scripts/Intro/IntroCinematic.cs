@@ -39,7 +39,7 @@ namespace Bubba.Intro
 
         // Roster order in GorillaArena: 0 Jacke Nelson (gorilla), 1 Speed Zinc (hedgehog), 2 Intaragias (dino), 3 Phantom Warrior,
         // 4 Fire King, 5 Chrome Sea, 6 Megaton.
-        private const int Gorilla = 0, Hog = 1, Dino = 2, Ninja = 3, FireKing = 4, ChromeSea = 5, Megaton = 6, FighterCount = 7;
+        private const int Gorilla = 0, Hog = 1, Dino = 2, Ninja = 3, FireKing = 4, ChromeSea = 5, Megaton = 6, IceQueen = 7, FighterCount = 7; // Ice Queen joins (FighterCount = 8, IceQueenHero, her montage fight) once her model is in Resources/IceQueen
         private static readonly Color[] Colors =
         {
             new Color(1f, 0.68f, 0.12f),   // Jacke Nelson: gold
@@ -49,6 +49,7 @@ namespace Bubba.Intro
             new Color(1f, 0.42f, 0.06f),   // Fire King: lava orange
             new Color(0.05f, 0.62f, 0.8f), // Chrome Sea: deep sea (white letters read on it)
             new Color(0.78f, 0.82f, 0.9f), // Megaton: steel
+            new Color(0.3f, 0.55f, 0.95f), // Ice Queen: glacier blue
         };
 
         // The timeline, in film seconds.
@@ -910,6 +911,9 @@ namespace Bubba.Intro
             // Megaton on Phantom Warrior, from low down: the ninja's head comes up to the giant's chest.
             yield return Fight(TMontage + 1.1f, 1.2f, ArenaKind.Fire, Megaton, Ninja, Presses((0.05f, Signature)), None,
                 (a, b, t) => Towering(a, b, t), superReady: true);
+            // The Tide Dash's own flash and thick streaks wash Intaragias out to white at this size: the intro swaps
+            // them for a thin cyan rim and water streaks while this shot is on.
+            StartCoroutine(SoftTideDash(TMontage + 2.3f, TMontage + 3.4f));
             yield return Fight(TMontage + 2.3f, NewMontage - 2.3f, ArenaKind.BoxingRing, ChromeSea, Dino, Presses((0.05f, Signature)), None,
                 (a, b, t) => Low(a, b, -1, -11f, t), superReady: true);
 
