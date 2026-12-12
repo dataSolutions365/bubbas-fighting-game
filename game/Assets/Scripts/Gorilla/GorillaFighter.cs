@@ -665,7 +665,6 @@ namespace Bubba.Gorilla
 
         private void TickMoves(GorillaCommand cmd)
         {
-            SettleTick();
             if (GrappleTick(cmd) || WildTick()) return;
             anim.Paused = InHitstop;
             if (InHitstop)

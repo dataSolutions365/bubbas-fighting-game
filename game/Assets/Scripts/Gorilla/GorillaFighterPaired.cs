@@ -127,37 +127,45 @@ namespace Bubba.Gorilla
         }
 
         private Vector3 pairedHips, pairedTheirHips, pairedMe0, pairedThem0, pairedMeTo, pairedThemTo;
-        /// After a paired move: the body's offset from the root, eased away as the next move fades in.
-        private Vector3 settleFrom;
-        private Quaternion settleRotFrom, settleRotTo;
+        /// After a paired move: where the hips were drawn when it ended, the facing it ended with, and when.
+        private Vector3 settleHips;
+        private Quaternion settleTurn;
+        private float settleAt;
         private bool settling;
         private float slowLaneUntil;
+        private const float SettleTime = 0.3f;
 
-        private static void Settle(GorillaFighter f, Vector3 bodyWas, Quaternion turnWas)
+        private static void Settle(GorillaFighter f, Vector3 hipsWas, Quaternion turnWas)
         {
             if (f == null || f.body == null) return;
-            f.settleRotFrom = turnWas;
-            f.settleRotTo = f.body.rotation;
-            f.body.rotation = turnWas;
-            Vector3 d = bodyWas - f.transform.position;
-            d.y = 0f;
-            f.settleFrom = d;
+            f.settleHips = hipsWas;
+            f.settleTurn = turnWas;
+            f.settleAt = Time.time;
             f.settling = true;
-            f.body.localPosition = new Vector3(d.x, f.body.localPosition.y, d.z);
             f.slowLaneUntil = Time.time + 0.8f;
+            f.SettleLate();
         }
 
-        /// The body stays where the move left it and slides onto its root at the pace the next pose blends in,
-        /// so the hand-off has no jump.
-        private void SettleTick()
+        /// Each frame after the animation has posed the body: the hips are drawn where the move left them at first
+        /// and slide over to where the next pose puts them (measured from the real hips bone, so no blend maths can
+        /// add a second offset). The facing holds still meanwhile, then turns toward the other fighter as usual.
+        private void LateUpdate()
         {
-            if (!settling || body == null) return;
-            float k = 1f - anim.BlendWeight;
-            body.rotation = Quaternion.Slerp(settleRotTo, settleRotFrom, k);
-            body.localPosition = new Vector3(settleFrom.x * k, body.localPosition.y, settleFrom.z * k);
-            if (k <= 0f) settling = false;
+            if (settling) SettleLate();
         }
-        private readonly System.Collections.Generic.List<Renderer> pairedHidden = new System.Collections.Generic.List<Renderer>();
+
+        private void SettleLate()
+        {
+            var hips = Bone("Hips");
+            if (body == null || hips == null) { settling = false; return; }
+            float e = Mathf.Clamp01((Time.time - settleAt) / SettleTime);
+            e = e * e * (3f - 2f * e);
+            body.rotation = settleTurn;
+            Vector3 local = hips.position - body.position;
+            Vector3 off = (settleHips - transform.position - local) * (1f - e);
+            body.localPosition = new Vector3(off.x, body.localPosition.y, off.z);
+            if (e >= 1f) settling = false;
+        }
 
         /// How high the hips stand above the root.
         private static float HipsUp(GorillaFighter f)
@@ -217,22 +225,22 @@ namespace Bubba.Gorilla
             // Lying with the feet toward where the body faces (how the lying and get-up clips are made).
             Vector3 feet = theirHips != null && theirHead != null ? theirHips.position - theirHead.position : -grabDir;
             feet.y = 0f;
-            Vector3 myBody = body != null ? body.position : transform.position;
-            Vector3 theirBody = v.body != null ? v.body.position : v.transform.position;
+            Vector3 myHipsWas = hips != null ? hips.position : transform.position;
+            Vector3 theirHipsWas = theirHips != null ? theirHips.position : v.transform.position;
             Quaternion myTurn = body != null ? body.rotation : Quaternion.identity;
-            Quaternion theirTurn = v.body != null ? v.body.rotation : Quaternion.identity;
             EndPaired();
             transform.position = ClampToArena(me);
             v.transform.position = ClampToArena(them);
-            if (v.body != null && feet.sqrMagnitude > 1e-4f) v.body.rotation = Quaternion.LookRotation(feet.normalized);
-            // Blended (not cut) into the next poses; the bodies stay where the recording left them and settle onto
-            // the moved roots as the blend goes (SettleTick).
-            if (v.IsKO) v.LieOnBack(0.15f);
+            // The one lying down cuts to the lying pose (turned the way those clips lie) and the one standing blends
+            // into the stance with the facing the move ended with; both bodies then slide onto their roots from
+            // exactly where the recording left their hips (SettleLate).
+            Quaternion theirTurn = v.body != null ? v.body.rotation : Quaternion.identity;
+            if (v.body != null && feet.sqrMagnitude > 1e-4f) theirTurn = Quaternion.LookRotation(feet.normalized);
+            v.LieOnBack(0f);
             LeaveLying(v);
             EndGrab();
-            if (body != null) body.rotation = Quaternion.LookRotation(ToOpponent);
-            Settle(this, myBody, myTurn);
-            Settle(v, theirBody, theirTurn);
+            Settle(this, myHipsWas, myTurn);
+            Settle(v, theirHipsWas, theirTurn);
         }
     }
 }
