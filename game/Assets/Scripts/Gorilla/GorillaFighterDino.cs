@@ -82,14 +82,21 @@ namespace Bubba.Gorilla
         private GorillaMove aimedMove;
         private float clampTipHeight;
 
-        /// The front of his teeth, held on his head: where the jaws meet.
+        /// Inside his mouth, held on his head: between the front of the upper teeth (the snout's skin furthest
+        /// forward) and the lower ones (the jaw's), a quarter of the way back toward the hinge. That's where a
+        /// body ends up when the jaws shut on it.
         private void FindTeeth()
         {
             var head = Bone("Head");
             var jaw = Bone("Jaw");
             if (pose == null || head == null) return;
-            Vector3 teeth = (jaw != null ? jaw.position : head.position) + Forward * 0.45f * scale;
-            pose.aimTip = GorillaBody.Anchor.On(head, teeth);
+            pose.size = scale;
+            Vector3 f = Forward;
+            Vector3 upper = pose.Surface(f, 0f, head).At;
+            Vector3 lower = jaw != null ? pose.Surface(f, 0f, jaw).At : upper;
+            Vector3 mouth = (upper + lower) * 0.5f;
+            if (jaw != null) mouth = Vector3.Lerp(mouth, jaw.position, 0.25f);
+            pose.aimTip = GorillaBody.Anchor.On(head, mouth);
             pose.aimNeck = Bone("Neck");
             pose.aimHead = head;
         }
@@ -125,7 +132,9 @@ namespace Bubba.Gorilla
             clampDir = Forward;
             opponent.DropWeapon();
             opponent.GetHeld(this, lifted: true);
-            opponent.anim.Play(opponent.anim.Has("Thrown") ? "Thrown" : "HitStomach", true, 1.2f);
+            // Hanging from his jaws, hunched round the bite and facing him (not the rolling Thrown clip).
+            string hang = opponent.anim.Has("HitStomach") ? "HitStomach" : opponent.anim.Has("Dizzy") ? "Dizzy" : "Thrown";
+            opponent.anim.Play(hang, false, 0.6f);
             Clamp(opponent);
             Said?.Invoke(this, (opponent.displayName ?? "THEM").ToUpper() + " IS IN HIS JAWS!");
         }
@@ -144,6 +153,13 @@ namespace Bubba.Gorilla
             // held at the front of his teeth (the jaw bone is the hinge, about 0.45 m behind them)
             Vector3 at = (jaw != null ? jaw.position + f * 0.45f * scale : transform.position + Vector3.up * height * 0.6f) + f * (opponent.Radius * 0.8f + 0.1f * scale);
             opponent.transform.position = new Vector3(at.x, 0f, at.z);
+            if (opponent.pose != null && opponent.pose.pinMine.Ok && opponent.pose.pinTo.Ok)
+            {
+                // Stand them where the bitten spot meets his mouth, so the pin only has to lift them.
+                Vector3 miss = opponent.pose.pinTo.At - opponent.pose.pinMine.At;
+                miss.y = 0f;
+                opponent.transform.position = ClampToArena(opponent.transform.position + miss);
+            }
             if (opponent.body != null)
             {
                 opponent.body.rotation = Quaternion.LookRotation(-f);
@@ -158,7 +174,6 @@ namespace Bubba.Gorilla
                 pose.aimAt = tip + f * 0.3f * scale;
                 pose.aimWeight = 0.7f; // some of his own thrashing still shows
             }
-            if (opponent.pose != null) opponent.pose.pin = Mathf.MoveTowards(opponent.pose.pin, 1f, 12f * Dt);
             if (p >= to) ReleaseClamp(true);
         }
 
@@ -190,13 +205,12 @@ namespace Bubba.Gorilla
             if (!pose.aimTip.Ok) FindTeeth();
             if (!pose.aimTip.Ok) return;
             v.pose.size = v.scale; pose.size = scale;
-            Vector3 teeth = pose.aimTip.At;
-            clampTipHeight = teeth.y;
-            Vector3 mouth = teeth - Forward * 0.12f * scale; // the teeth sink in a little
+            Vector3 mouth = pose.aimTip.At;
+            clampTipHeight = mouth.y;
             v.pose.pinMine = v.pose.Nearest(mouth, v.Bone("Neck"), v.Bone("Spine2"), v.Bone("Spine1"), v.Bone("LeftShoulder"), v.Bone("RightShoulder"), v.Bone("LeftArm"), v.Bone("RightArm"));
             v.pose.pinTo = GorillaBody.Anchor.On(pose.aimTip.bone, mouth);
             v.pose.pinBody = pose;
-            v.pose.pin = 0f;
+            v.pose.pin = 1f; // in his jaws from the moment they shut, never pulled in afterward
             // Hands: one on top of the snout, one under the lower jaw, prying.
             Vector3 f = Forward; f.y = 0f; f.Normalize();
             float hand = 0.03f * v.scale;
