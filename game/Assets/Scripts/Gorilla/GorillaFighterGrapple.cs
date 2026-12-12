@@ -964,6 +964,8 @@ namespace Bubba.Gorilla
                 body.localPosition = Vector3.up * (Mathf.Lerp(lift, 0f, hop) + Mathf.Sin(hop * Mathf.PI) * 0.25f * scale);
             }
             if (fall > 0f && grabStep < HangPunches.Length) grabStep = HangPunches.Length; // no more punches standing
+            var myHips = Bone("Hips");
+            grabNote = $"lift={(body != null ? body.localPosition.y : 0f):0.00} chestSkin={chestSkin.y:0.00} ok={climbChest.Ok} kneel={climbKneel:0.00} hips0={climbHipsY:0.00} myHipsNow={(myHips != null ? myHips.position.y : 0f):0.00} crouch={crouch:0.00} tip={tip:0} vLift={(v.body != null ? v.body.localPosition.y : 0f):0.00} back={climbBackDepth:0.00} meToChest={Vector3.Distance(new Vector3(transform.position.x, 0f, transform.position.z), new Vector3(chestSkin.x, 0f, chestSkin.z)):0.00}";
             if (pose != null)
             {
                 float on = Mathf.SmoothStep(0f, 1f, (t - 0.15f) / 0.22f);
@@ -1043,6 +1045,8 @@ namespace Bubba.Gorilla
             v.grabSafeUntil = Time.time + 1.2f;
             if (ko) v.Collapse(); else v.PlayIdle();
         }
+        /// What the last grab frame worked out (for the grab recorder's log).
+        [System.NonSerialized] public string grabNote = "";
         private float climbExitAt = -1f, climbKneel, climbBackDepth;
         private Vector3 climbTop;
 

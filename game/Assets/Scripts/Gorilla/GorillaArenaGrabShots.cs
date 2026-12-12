@@ -151,8 +151,8 @@ namespace Bubba.Gorilla
                                     File.WriteAllBytes(Path.Combine(folder, "stills", $"{n + 1}_{(view == 0 ? "side" : "angle")}_{st:0.0}.jpg"), tex.EncodeToJPG(85));
                                 }
                     }
-                    if (grabAt >= 0f && frame % 6 == 0)
-                        log.AppendLine($"{sc.name} t={clock - grabAt:0.00} me={(player.Current != null ? player.Current.clip : player.anim.CurrentClip)} holding={player.IsHolding} grappling={player.IsGrappling} foe={rival.anim.CurrentClip} dist={player.Distance:0.00} hands=({player.pose.holdLeft:0.0},{player.pose.holdRight:0.0}) theirHands=({rival.pose.holdLeft:0.0},{rival.pose.holdRight:0.0}) pin={rival.pose.pin:0.0} aim={player.pose.aimWeight:0.0}");
+                    if (grabAt >= 0f && frame % (sc.name.Contains("climbs_gorilla") ? 2 : 6) == 0)
+                        log.AppendLine($"{sc.name} t={clock - grabAt:0.00} me={(player.Current != null ? player.Current.clip : player.anim.CurrentClip)} holding={player.IsHolding} grappling={player.IsGrappling} foe={rival.anim.CurrentClip} dist={player.Distance:0.00} hands=({player.pose.holdLeft:0.0},{player.pose.holdRight:0.0}) theirHands=({rival.pose.holdLeft:0.0},{rival.pose.holdRight:0.0}) pin={rival.pose.pin:0.0} aim={player.pose.aimWeight:0.0} {player.grabNote}");
                     frame++;
                 }
                 log.AppendLine($"{sc.name}: grabbed={(grabAt >= 0f)} held={(heldAt >= 0f)} frames={frame}");
