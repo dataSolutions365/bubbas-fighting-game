@@ -127,7 +127,7 @@ namespace Bubba.Gorilla
             GUI.color = new Color(0f, 0f, 0f, 0.55f);
             GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(0, h * 0.04f, w, 56 * s), "CHOOSE YOUR FIGHTER", title);
+            GUI.Label(new Rect(0, h * 0.04f, w, 56 * s), tagMode ? "CHOOSE YOUR TAG TEAM" : "CHOOSE YOUR FIGHTER", title);
             ModeAndAccountBar(s);
             HomeButton(s);
 
@@ -137,7 +137,10 @@ namespace Bubba.Gorilla
             {
                 float x = side == 0 ? w * 0.26f - colW / 2f : w * 0.74f - colW / 2f;
                 float y = h * 0.04f + 58 * s;
-                GUI.Label(new Rect(x, y, colW, 30 * s), side == 0 ? (touch.Active ? "YOU" : "YOU  (A / D)") : ladderMode ? "LADDER: BEAT THEM ALL" : touch.Active ? "RIVAL CPU" : "RIVAL CPU  (W / S)", head);
+                string heading = tagMode
+                    ? (side == 0 ? "YOUR TEAM: TAP TWO" : ladderMode ? "TAG LADDER: BEAT EVERY TEAM" : "RIVAL CPU TEAM: TAP TWO")
+                    : side == 0 ? (touch.Active ? "YOU" : "YOU  (A / D)") : ladderMode ? "LADDER: BEAT THEM ALL" : touch.Active ? "RIVAL CPU" : "RIVAL CPU  (W / S)";
+                GUI.Label(new Rect(x, y, colW, 30 * s), heading, head);
                 y += 32 * s;
                 if (side == 1 && ladderMode)
                 {
@@ -145,28 +148,43 @@ namespace Bubba.Gorilla
                     continue;
                 }
                 int pick = side == 0 ? playerPick : rivalPick;
-                int clicked = FighterCards(new Rect(x, y, colW, 0), pick, s, out float cardsH, side == 0);
+                int second = !tagMode ? -1 : side == 0 ? playerPartner : rivalPartner;
+                int clicked = FighterCards(new Rect(x, y, colW, 0), pick, s, out float cardsH, side == 0, second);
                 if (clicked >= 0)
                 {
-                    if (side == 0) playerPick = clicked; else rivalPick = clicked;
-                    pick = clicked;
+                    if (!tagMode) { if (side == 0) playerPick = clicked; else rivalPick = clicked; }
+                    else if (side == 0) TeamTap(ref playerPick, ref playerPartner, clicked);
+                    else TeamTap(ref rivalPick, ref rivalPartner, clicked);
+                    pick = side == 0 ? playerPick : rivalPick;
+                    second = !tagMode ? -1 : side == 0 ? playerPartner : rivalPartner;
                 }
                 y += cardsH + 6 * s;
+                if (second >= 0)
+                {
+                    // Tag team: who starts and who waits to be tagged in.
+                    var team = new GUIStyle(label) { fontSize = (int)(16 * s), fontStyle = FontStyle.Bold };
+                    team.normal.textColor = new Color(1f, 0.85f, 0.3f);
+                    GUI.Label(new Rect(x, y, colW, 24 * s), $"1 {roster[pick].displayName}  starts     2 {roster[second].displayName}  tags in", team);
+                    y += 26 * s;
+                }
                 y = FighterBio(new Rect(x, y, colW, 0), roster[pick], s);
                 infoBottom = Mathf.Max(infoBottom, y);
             }
 
             // Arena: pick where you fight. The one you pick shows behind this screen.
-            float ay = Mathf.Max(h * 0.64f, infoBottom + 38 * s), aw = Mathf.Min(190 * s, w * 0.18f);
+            float ay = Mathf.Max(h * 0.6f, infoBottom + 38 * s), aw = Mathf.Min(170 * s, w * 0.18f);
+            int perRow = 5, rows = (GorillaStage.Names.Length + perRow - 1) / perRow; // nine arenas: two rows
             GUI.Label(new Rect(0, ay - 30 * s, w, 28 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
             for (int i = 0; i < GorillaStage.Names.Length; i++)
             {
                 bool picked = (int)arenaPick == i;
                 GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
-                if (GUI.Button(new Rect(w / 2f + (i - GorillaStage.Names.Length / 2f) * (aw + 6 * s), ay, aw, 40 * s), GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(16 * s) }) && !picked)
+                int row = i / perRow, inRow = Mathf.Min(perRow, GorillaStage.Names.Length - row * perRow);
+                if (GUI.Button(new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s), GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(15 * s) }) && !picked)
                     PickArena(i - (int)arenaPick);
             }
             GUI.backgroundColor = Color.white;
+            ay += (rows - 1) * 44 * s;
             GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], new GUIStyle(label) { fontSize = (int)(16 * s) });
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
@@ -180,7 +198,8 @@ namespace Bubba.Gorilla
         }
 
         /// A row of picture cards, one per fighter. Returns the one tapped, or -1.
-        private int FighterCards(Rect area, int pick, float s, out float height, bool showLocks = false)
+        /// pick2: tag team partner, marked 2 (the pick is marked 1). -1 outside tag team.
+        private int FighterCards(Rect area, int pick, float s, out float height, bool showLocks = false, int pick2 = -1)
         {
             int perRow = Mathf.Clamp(roster.Length, 1, 4);
             float gap = 6 * s, cardW = (area.width - gap * (perRow - 1)) / perRow;
@@ -194,7 +213,7 @@ namespace Bubba.Gorilla
             int clicked = -1;
             for (int i = 0; i < roster.Length; i++)
             {
-                bool picked = i == pick;
+                bool picked = i == pick || i == pick2;
                 var r = new Rect(area.x + (i % perRow) * (cardW + gap), area.y + (i / perRow) * (cardH + gap), cardW, cardH);
                 // Frame: gold around the picked one.
                 Fill(r, picked ? new Color(1f, 0.78f, 0.15f) : new Color(0.35f, 0.35f, 0.38f, 0.9f));
@@ -221,6 +240,15 @@ namespace Bubba.Gorilla
                     GUI.Label(tag, "BOSS", new GUIStyle(name) { fontSize = (int)(11 * s) });
                 }
                 if (showLocks) LockTag(pic, roster[i], s, name);
+                if (pick2 >= 0 && picked)
+                {
+                    // 1 = starts the fight, 2 = the partner.
+                    var badge = new Rect(pic.xMax - 24 * s, pic.y + 3 * s, 21 * s, 21 * s);
+                    Fill(badge, i == pick ? new Color(1f, 0.78f, 0.15f) : new Color(0.25f, 0.6f, 1f));
+                    var num = new GUIStyle(name) { fontSize = (int)(15 * s) };
+                    num.normal.textColor = new Color(0.1f, 0.07f, 0f);
+                    GUI.Label(badge, i == pick ? "1" : "2", num);
+                }
                 name.normal.textColor = picked ? new Color(1f, 0.88f, 0.35f) : new Color(0.85f, 0.85f, 0.85f);
                 GUI.Label(new Rect(inner.x - 4 * s, r.yMax - nameH - b, inner.width + 8 * s, nameH), roster[i].displayName, name);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) clicked = i;
