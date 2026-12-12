@@ -58,7 +58,9 @@ namespace Bubba.Intro
         private const float NewLen = 2.3f, NewMontage = 3.4f;
         // Then the gorilla grabs Speed Zinc, lifts him overhead and slams him (the game's real grab).
         private const float GrabLen = 2.9f;
-        private const float T1 = 3.6f, T2 = T1 + HeroLen, T3 = T2 + DinoLen, TNew = T3 + NinjaLen, TBoss = TNew + 3f * NewLen, TMontage = TBoss + BossLen, TFinale = TMontage + NewMontage + GrabLen + 13.2f, TEnd = TFinale + 7.4f;
+        // The last montage shot is this much longer: room for Megaton's drop, or the gorilla's whole roar (2.6 s).
+        private const float LastShotExtra = 1.3f;
+        private const float T1 = 3.6f, T2 = T1 + HeroLen, T3 = T2 + DinoLen, TNew = T3 + NinjaLen, TBoss = TNew + 3f * NewLen, TMontage = TBoss + BossLen, TFinale = TMontage + NewMontage + GrabLen + 13.2f + LastShotExtra, TEnd = TFinale + 7.4f;
 
         private GorillaArena arena;
         private readonly GorillaFighter[] fighters = new GorillaFighter[FighterCount];
@@ -265,7 +267,11 @@ namespace Bubba.Intro
             snd.Piece(0f, TNew, 2.13f);
             snd.Piece(TNew, TBoss, T2 + 2.13f);           // under the new close-ups: the dino and sword sections' hits again
             snd.Piece(TBoss, TMontage + NewMontage + GrabLen, trackBoss);
-            snd.Piece(TMontage + NewMontage + GrabLen, TEnd + 1f, trackBoss + BossLen); // the montage as before, so the finale still lands on the track
+            // The montage as before; LastShotExtra seconds of the track play twice near the end of the last shot (where the
+            // music is dipped under it), so the finale still lands on the track.
+            const float splice = TFinale - 0.3f, montageStart = TMontage + NewMontage + GrabLen;
+            snd.Piece(montageStart, splice, trackBoss + BossLen);
+            snd.Piece(splice, TEnd + 1f, trackBoss + BossLen + (splice - montageStart) - LastShotExtra);
             snd.Dip(T2 + 0.1f, T2 + 0.85f, 0.7f);                                  // under the dino's growl
             snd.Dip(T2 + RoarAt - 0.1f, T2 + DinoFreeze + 0.2f, 0.35f, 0.25f);     // under his roar
             snd.Dip(TBoss + BellowAt + 0.35f, TBoss + BellowAt + 2.0f, 0.45f, 0.25f); // under the gorilla's bellow
@@ -925,6 +931,9 @@ namespace Bubba.Intro
                 (a, b, t) => GrabCam(a, b, t), gapScale: 0.4f);
 
             float t0 = TMontage + NewMontage + GrabLen;
+            // Who has the last word: Megaton, the top boss (Steel Storm, then the Megaton Drop). BUBBA_INTRO_GORILLA_FINALE=1
+            // films Jacke Nelson's Canopy Crash and victory roar here instead, for checking the roar.
+            bool gorillaLast = Environment.GetEnvironmentVariable("BUBBA_INTRO_GORILLA_FINALE") == "1";
             // Phantom Warrior's sword combo on Speed Zinc, over Speed Zinc's shoulder.
             yield return Fight(t0, 1.6f, ArenaKind.Street, Ninja, Hog, Presses((0.05f, Swing), (0.34f, Swing), (0.64f, Swing)), None,
                 (a, b, t) => OverShoulder(b, a, 1.8f, 1.8f, 9f, t));
@@ -938,17 +947,25 @@ namespace Bubba.Intro
             yield return Fight(t0 + 4.8f, 1.5f, ArenaKind.Fire, Gorilla, Dino, Presses((0.05f, Hammer), (0.75f, Hammer)), None,
                 (a, b, t) => Low(a, b, 1, 10f, t));
             // Speed Zinc: jab, jab, uppercut on the boss.
-            yield return Fight(t0 + 6.3f, 1.4f, ArenaKind.BoxingRing, Hog, Gorilla, Presses((0.05f, Swing), (0.25f, Swing), (0.45f, Heavy)), None,
+            yield return Fight(t0 + 6.3f, gorillaLast ? 1.4f : 1.05f, ArenaKind.BoxingRing, Hog, Gorilla, Presses((0.05f, Swing), (0.25f, Swing), (0.45f, Heavy)), None,
                 (a, b, t) => Low(a, b, 1, -10f, t));
             // Intaragias bites Phantom Warrior and spins him round.
-            yield return Fight(t0 + 7.7f, 1.3f, ArenaKind.BoxingRing, Dino, Ninja, Presses((0.05f, Heavy)), None,
+            yield return Fight(gorillaLast ? t0 + 7.7f : t0 + 7.35f, gorillaLast ? 1.3f : 0.85f, ArenaKind.BoxingRing, Dino, Ninja, Presses((0.05f, Heavy)), None,
                 (a, b, t) => Wide(a, b, -1, -6f, t));
-            // Jacke Nelson's super, Canopy Crash, on Phantom Warrior.
-            yield return Fight(t0 + 9f, TFinale - (t0 + 9f), ArenaKind.BoxingRing, Gorilla, Ninja, Presses((0.05f, Super)), None,
-                (a, b, t) => { SuperCam(a, b, t); VictoryRoar(a, t); }, superReady: true);
+            // Megaton's super, Steel Storm, on the Fire King, filmed from low down, then the Megaton Drop (MegatonDrop).
+            // His super is 0.8 s shorter than the gorilla's Canopy Crash, so it starts that much earlier.
+            float tLast = gorillaLast ? t0 + 9f : t0 + 8.2f;
+            if (!gorillaLast) StartCoroutine(NoFlashBlobs(tLast, TFinale));
+            if (gorillaLast)
+                yield return Fight(tLast, TFinale - tLast, ArenaKind.BoxingRing, Gorilla, Ninja, Presses((0.05f, Super)), None,
+                    (a, b, t) => { SuperCam(a, b, t); VictoryRoar(a, t); }, superReady: true);
+            else
+                yield return Fight(tLast, TFinale - tLast, ArenaKind.BoxingRing, Megaton, FireKing, Presses((MegatonPress, Super)), None,
+                    (a, b, t) => { SuperCam(a, b, t); VictoryRoar(a, t); }, superReady: true);
             fighting = false;
             brains.Clear();
             bend = null;
+            foreach (var ff in fighters) ff.anim.Driven = false;
             var vj = fighters[Gorilla].GetComponent<Bubba.Gorilla.GorillaJaw>();
             if (vj != null) vj.Override = -1f;
         }
@@ -1102,13 +1119,14 @@ namespace Bubba.Intro
             focus = Vector3.Lerp(focus, focusAt, t < 0.05f ? 1f : 1f - Mathf.Exp(-9f * RealDt));
             float span = Vector3.Distance(ca, cb);
             bool second = t > 1.9f;
+            bool giant = a.height > 2.6f; // Megaton: lower, so he towers
             float d = Mathf.Max(6f, span * 2.3f + 4.5f) * (second ? 0.85f : 1f);
             // The long flight up and back down plays fast (a speed ramp); the slam itself goes slow.
             rush = Mathf.Max(ca.y, cb.y) > 3.2f && !superLanded ? 2.4f : 1f;
             spanD = t < 0.05f ? d : Mathf.Lerp(spanD, d, 1f - Mathf.Exp(-5f * RealDt));
             float yaw = (second ? 35f : -25f) + t * (second ? 6f : -5f);
             Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-            Vector3 pos = focus - dir * spanD + Vector3.up * (second ? -1.2f : 0.6f);
+            Vector3 pos = focus - dir * spanD + Vector3.up * (giant ? (second ? -1.7f : -0.6f) : second ? -1.2f : 0.6f);
             pos.y = Mathf.Max(pos.y, 0.4f);
             Cam(pos, focus, 46f, second ? -10f : 5f);
         }
@@ -1118,8 +1136,13 @@ namespace Bubba.Intro
         // and the camera eases in to his face so the open mouth shows.
         private float victoryAt = -1f;
         // When the roar starts, measured in the recording ("INTRO victory roar at film 36.80"), for the music dip.
-        private const float VictoryBeforeFinale = 1.8f;
+        private const float VictoryBeforeFinale = 1.8f + LastShotExtra;
         private const float VictoryNeck = -8f, VictoryHead = -12f;
+        /// Seconds the gorilla holds his arms-up roar (his roar sound is 2.6 s; the arms come down at the end of it).
+        private const float RoarHoldFor = 2.05f;
+        /// When Megaton presses for his super (film seconds into the last montage shot), set so his victory roar
+        /// starts VictoryBeforeFinale before the finale (measured: see the "INTRO victory roar" log line).
+        private const float MegatonPress = 0.05f;
 
         private void VictoryRoar(GorillaFighter f, float t)
         {
@@ -1128,16 +1151,50 @@ namespace Bubba.Intro
                 string clip = f.anim.CurrentClip;
                 if (!superLanded || clip == null || !clip.EndsWith("Victory")) return;
                 victoryAt = clock;
-                Debug.Log($"INTRO victory roar at film {clock:0.00}");
-                snd.PlayAt(clock + 0.15f, IntroSound.Sfx.Bellow, 1.05f);
-                var jaw = f.GetComponent<Bubba.Gorilla.GorillaJaw>();
+                bool giant = f == fighters[Megaton]; // (by who he is: the gorilla is a big fighter too)
+                Debug.Log($"INTRO {(giant ? "Megaton drop" : "victory roar")} at film {clock:0.00} ({f.displayName})");
+                if (!giant) snd.PlayAt(clock + 0.15f, IntroSound.Sfx.Bellow, 1.05f);
+                // The gorilla's mouth: the game's own victory roar (GorillaJaw) now eases open, holds and eases shut.
+                var jaw = (Bubba.Gorilla.GorillaJaw)null;
+                if (giant) { MegatonDrop(f); return; }
+                // The arms-up roar is held for the whole roar sound: the Victory clip plays at its own speed until his
+                // hands stop rising, stays there, and finishes (arms down) as the roar ends. The game would end the
+                // super 0.75 s in and go back to his stance (Preston: the jaw "quickly goes back to the non roar").
+                jaw = f.GetComponent<Bubba.Gorilla.GorillaJaw>();
+                string vclip = f.anim.CurrentClip;
+                float vlen = Mathf.Max(0.1f, f.anim.Duration(vclip, 1f));
+                var lh = f.Bone("LeftHand"); var rh = f.Bone("RightHand");
+                float handTop = -9f, peakPart = -1f, part = 0f;
+                const float armsDownAt = RoarHoldFor, armsDownLen = 0.45f;
+                string idle = ClipOf(f, "FightIdle", "BoxIdle", "Idle");
                 var neck = new BoneFix(f.Bone("Neck"));
                 var head = new BoneFix(f.Bone("Head"));
                 bend = () =>
                 {
                     float v = clock - victoryAt;
-                    float r = Smooth(v, 0.1f, 0.45f) * (1f + 0.04f * Mathf.Sin(v * 2f * Mathf.PI * 7f));
-                    if (jaw != null) jaw.Override = Smooth(v, 0.15f, 0.4f);
+                    if (v < armsDownAt)
+                    {
+                        if (peakPart < 0f)
+                        {
+                            part = Mathf.Clamp01(v / vlen);
+                            float hy = lh != null && rh != null ? (lh.position.y + rh.position.y) * 0.5f - f.transform.position.y : 0f;
+                            handTop = Mathf.Max(handTop, hy);
+                            // Held when his hands are up high and stop rising (the clip starts low, so not before).
+                            if (handTop > 0.72f * f.height && hy < handTop - 0.03f * f.height) peakPart = Mathf.Max(0f, part - 0.03f);
+                        }
+                        else part = peakPart;
+                    }
+                    if (v < armsDownAt)
+                    {
+                        if (f.anim.CurrentClip != vclip) f.anim.Play(vclip, false, 1f, true, 0.05f);
+                        f.anim.Driven = true;
+                        f.anim.DrivenPart = part;
+                    }
+                    else if (f.anim.CurrentClip == vclip || f.anim.Driven)
+                        f.anim.Play(idle, true, 1f, true, armsDownLen); // the roar over: the arms ease down into his stance
+                    float r = Smooth(v, 0.1f, 0.45f) * (1f + 0.04f * Mathf.Sin(v * 2f * Mathf.PI * 7f)) * (1f - Smooth(v, armsDownAt, armsDownAt + armsDownLen));
+                    // The mouth: eases open (0.15 s), wide for the roar, and shuts as the arms come down.
+                    if (jaw != null) jaw.Override = Smooth(v, 0.05f, 0.2f) * (1f - Smooth(v, armsDownAt - 0.05f, armsDownAt + 0.25f));
                     neck.Begin(); head.Begin();
                     Vector3 fw = f.body.forward; fw.y = 0f; fw.Normalize();
                     Vector3 tilt = Vector3.Cross(fw, Vector3.down).normalized;
@@ -1146,17 +1203,133 @@ namespace Bubba.Intro
                     neck.End(); head.End();
                 };
             }
+            if (f == fighters[Megaton]) { MegatonDropCam(f); return; }
             // Ease from the two-shot in to a low three-quarter view of his face.
             float k = Smooth(clock - victoryAt, 0.3f, 0.95f); // after the slam's debris has flown past
             float s = f.height / 1.8f;
             Vector3 fwd = f.body.forward; fwd.y = 0f; fwd.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, fwd);
             Vector3 h = Head(f);
-            Vector3 near = h + (fwd * 2.9f + right * 0.9f + Vector3.down * 0.5f) * s;
+            // (more from the front than before: from the side, the open mouth's inside showed past the corners of his lips)
+            Vector3 near = h + (fwd * 3.0f + right * 0.45f + Vector3.down * 0.45f) * s;
             Vector3 nearLook = h + Vector3.down * 0.25f * s;
             Vector3 pos = Vector3.Lerp(cam.transform.position, near, k);
             Vector3 look = Vector3.Lerp(cam.transform.position + cam.transform.forward * focusDist, nearLook, k);
             Cam(pos, look, Mathf.Lerp(46f, 36f, k), Mathf.Lerp(-10f, 0f, k));
+        }
+
+        // After Steel Storm, Megaton finishes the Fire King off (Preston: "Megaton shouldn't roar, maybe body slam or
+        // do some vicious move to finish off the opponent"): the Megaton Drop. He leaps and comes down with both steel
+        // fists on the fallen fighter: the floor cracks, dust, the camera shakes. Then he stands over him, silent,
+        // looking down, fists clenched, filmed from the floor beside the beaten fighter so the 9-foot giant towers.
+        private const float DropLeap = 0.15f, DropLand = 0.72f, DropRise = 1.2f, DropStand = 1.7f, DropApex = 1.5f;
+        private Vector3 dropFrom, dropTo, dropDir, dropVictim;
+
+        private void MegatonDrop(GorillaFighter f)
+        {
+            var victim = f.opponent;
+            dropFrom = f.transform.position; dropFrom.y = 0f;
+            dropVictim = victim != null ? victim.transform.position : dropFrom + f.body.forward * 2f; dropVictim.y = 0f;
+            dropDir = dropVictim - dropFrom; dropDir.y = 0f;
+            if (dropDir.sqrMagnitude < 0.01f) dropDir = f.body.forward;
+            dropDir.Normalize();
+            dropTo = dropVictim - dropDir * 0.75f * f.height / 1.8f; // his fists reach the fallen fighter
+            string punch = ClipOf(f, "PowerPunch", "Victory");
+            string stand = ClipOf(f, "Idle", "FightIdle", "BoxIdle"); // his stance, steel fists up and clenched, held still (his Victory throws his arms up)
+            float plen = Mathf.Max(0.1f, f.anim.Duration(punch, 1f));
+            bool landed = false;
+            float startPart = -1f;
+            snd.PlayAt(clock + DropLeap, IntroSound.Sfx.Whoosh, 1f);
+            var hips = new BoneFix(f.Bone("Hips"));
+            var spine = new BoneFix(f.Bone("Spine1") ?? f.Bone("Spine"));
+            var neck = new BoneFix(f.Bone("Neck"));
+            var head = new BoneFix(f.Bone("Head"));
+            f.anim.Play(punch, false, 1f, true, 0.1f);
+            bend = () =>
+            {
+                float v = clock - victoryAt;
+                Vector3 side = Vector3.Cross(Vector3.up, dropDir);
+                f.transform.rotation = Quaternion.LookRotation(dropDir);
+                // Across and up, then down hard.
+                float a = Mathf.Clamp01((v - DropLeap) / (DropLand - DropLeap));
+                Vector3 p = Vector3.Lerp(dropFrom, dropTo, Mathf.SmoothStep(0f, 1f, a));
+                float up = a > 0.5f ? DropApex * (1f - Mathf.Pow((a - 0.5f) / 0.5f, 2f)) // falls hard
+                                    : DropApex * (1f - Mathf.Pow(1f - a / 0.5f, 2f));
+                if (v < DropLeap || v >= DropLand) up = 0f;
+                f.transform.position = p;
+                if (f.body != null) f.body.localPosition = Vector3.up * up;
+                // The punch: wound up on the way up, thrown down as he falls, held low after the hit;
+                // then he straightens into his guard and stands over him.
+                if (v < DropRise)
+                {
+                    float part = v < DropLeap ? 0.05f : v < DropLand ? Mathf.Lerp(0.05f, 0.62f, a * a) : 0.62f;
+                    if (f.anim.CurrentClip != punch) f.anim.Play(punch, false, 1f, true, 0.05f);
+                    f.anim.Driven = true;
+                    f.anim.DrivenPart = part;
+                }
+                else
+                {
+                    if (f.anim.CurrentClip != stand || startPart < 0f) { startPart = 0.1f; f.anim.Play(stand, false, 1f, true, DropStand - DropRise); }
+                    f.anim.Driven = true;
+                    f.anim.DrivenPart = Mathf.Lerp(startPart, 0.2f, Smooth(v, DropRise, DropStand + 1f)); // barely moving: menacing
+                }
+                if (!landed && v >= DropLand)
+                {
+                    landed = true;
+                    Vector3 at = dropTo + dropDir * 0.6f * f.height / 1.8f;
+                    GorillaSuperFx.Crater(at, 1.5f);
+                    GorillaSuperFx.Ring(at + Vector3.up * 0.05f, SteelGlow, 3.2f, 0.5f);
+                    shake = 1.6f; Flash(0.35f); punchAt = clock;
+                    snd.HitAt(clock, true);
+                    snd.PlayAt(clock, IntroSound.Sfx.Slam, 1.2f);
+                    snd.PlayAt(clock + 0.02f, IntroSound.Sfx.ThumpBig, 1.1f);
+                    Slow(0.1f, 0.4f);
+                }
+                // He stays down: lying still at the end of his knockdown.
+                if (victim != null && v >= DropLand - 0.1f)
+                {
+                    string down = victim.anim.Has("KnockDown") ? "KnockDown" : null;
+                    if (down != null)
+                    {
+                        if (victim.anim.CurrentClip != down) victim.anim.Play(down, false, 1f, true, 0.15f);
+                        victim.anim.Driven = true;
+                        victim.anim.DrivenPart = 0.97f;
+                    }
+                    victim.transform.position = new Vector3(dropVictim.x, victim.transform.position.y, dropVictim.z);
+                }
+                // The fallen fighter jolts with the blow.
+                if (victim != null && victim.body != null && v >= DropLand && v < DropLand + 0.5f)
+                    victim.body.localPosition = Vector3.up * 0.22f * Mathf.Sin(Mathf.Clamp01((v - DropLand) / 0.35f) * Mathf.PI);
+                // Leaning into the dive and the hit; then head down, looking at the beaten fighter.
+                float lean = (v < DropLeap ? 0f : v < DropLand ? Smooth(v, DropLeap + 0.15f, DropLand) : 1f) * (1f - Smooth(v, DropRise, DropStand));
+                float look = Smooth(v, DropRise, DropStand);
+                Vector3 tilt = Vector3.Cross(dropDir, Vector3.down).normalized;
+                hips.Begin(); spine.Begin(); neck.Begin(); head.Begin();
+                if (hips.bone != null) hips.bone.rotation = Quaternion.AngleAxis(22f * lean, tilt) * hips.bone.rotation;
+                if (spine.bone != null) spine.bone.rotation = Quaternion.AngleAxis(14f * lean + 9f * look, tilt) * spine.bone.rotation;
+                if (neck.bone != null) neck.bone.rotation = Quaternion.AngleAxis(12f * look, tilt) * neck.bone.rotation;
+                if (head.bone != null) head.bone.rotation = Quaternion.AngleAxis(20f * look, tilt) * head.bone.rotation;
+                hips.End(); spine.End(); neck.End(); head.End();
+            };
+        }
+
+        private void MegatonDropCam(GorillaFighter f)
+        {
+            float v = clock - victoryAt;
+            float s = f.height / 1.8f;
+            Vector3 side = Vector3.Cross(Vector3.up, dropDir);
+            Vector3 mid = (dropFrom + dropVictim) * 0.5f;
+            // From low at the side, the whole leap and the hit; then down beside the fallen fighter, looking up at him.
+            Vector3 wide = mid + side * 3.7f * s + Vector3.up * 0.3f * s + dropDir * 0.3f * s;
+            Vector3 wideLook = mid + Vector3.up * (1.1f + 0.5f * Mathf.Clamp01((v - DropLeap) / 0.3f)) * s;
+            // (the fallen fighter at the bottom of the frame, Megaton looming over him)
+            Vector3 low = dropVictim + dropDir * 1.3f * s + side * 1.1f * s + Vector3.up * 0.2f * s - dropDir * (v - DropStand) * 0.1f * s;
+            Vector3 lowLook = Vector3.Lerp(f.transform.position + Vector3.up * 1.15f * s, dropVictim, 0.22f);
+            float k = Smooth(v, DropLand + 0.45f, DropStand + 0.1f);
+            float j = Smooth(v, 0f, 0.35f);
+            Vector3 pos = Vector3.Lerp(Vector3.Lerp(cam.transform.position, wide, j), low, k);
+            Vector3 lk = Vector3.Lerp(Vector3.Lerp(cam.transform.position + cam.transform.forward * focusDist, wideLook, j), lowLook, k);
+            Cam(pos, lk, Mathf.Lerp(46f, 50f, k), Mathf.Lerp(-6f, 4f, k));
         }
 
         // ----- 4. Finale

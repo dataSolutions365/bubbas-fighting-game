@@ -226,7 +226,8 @@ namespace Bubba.Gorilla
             Lift(0f);
             transform.position = ClampToArena(spot - wildDir * (Gap + 0.7f));
             if (body != null) body.rotation = Quaternion.LookRotation(ToOpponent);
-            anim.Play(Clip("Victory", "Flex", "RoarMutant", "Taunt", "SwordPowerUp"), false, 1.4f);
+            // (the gorilla's at its own speed, so his arms stay up through his roar; see GorillaJaw)
+            anim.Play(Clip("Victory", "Flex", "RoarMutant", "Taunt", "SwordPowerUp"), false, fighterId == "gorilla" ? 1f : 1.4f);
         }
 
         /// After the slam: a moment to show off, then back to the fight.
@@ -236,7 +237,8 @@ namespace Bubba.Gorilla
             float t = moveElapsed - wildAt;
             SuperFocus = Vector3.Lerp(transform.position, opponent.transform.position, 0.5f) + Vector3.up * 1.1f;
             SuperDistance = Mathf.Lerp(SuperDistance, 8f, Dt * 2f);
-            if (t > 0.75f) EndWild();
+            // The gorilla roars after Canopy Crash: long enough for the whole roar (GorillaJaw's ease in, hold, ease out).
+            if (t > (fighterId == "gorilla" ? GorillaJaw.RoarIn + GorillaJaw.RoarHold + GorillaJaw.RoarOut : 0.75f)) EndWild();
             return true;
         }
 
