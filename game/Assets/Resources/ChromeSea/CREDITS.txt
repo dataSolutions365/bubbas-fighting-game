@@ -1,0 +1,1 @@
+Chrome Sea: made by Preston in Hyper3D (Rodin). Slimmed with tools/blender/0_slim_rodin.py, skeleton from tools/blender/1_humanoid_rig.py. Moves: Mixamo animations Preston downloaded (art/moves), retargeted in Blender (steps 3-5, 6_flip_moves.py and 6_get_up.py). Her idle is FightIdle / BoxIdle; the game makes her float.

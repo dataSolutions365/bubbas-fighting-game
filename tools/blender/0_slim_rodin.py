@@ -1,7 +1,8 @@
 # Step 0 for the Rodin (Hyper3D) models: they come at ~500k triangles with 2k textures.
 # This merges doubled vertices, decimates (Collapse) to a target triangle count and writes
 # the textures at the game size, named like the other fighters.
-#   blender -b --python 0_slim_rodin.py -- <in.glb> <out.blend> <Name> <target triangles> [texture px]
+#   blender -b --python 0_slim_rodin.py -- <in.glb> <out.blend> <Name> <target triangles> [texture px] [texture folder]
+# The texture folder is for downloads whose glb has no textures inside (texture_diffuse.png, texture_normal.png ... from the zip).
 # Writes next to out.blend: <Name>_Color.png, <Name>_Normal.png and, when the model has one,
 # <Name>_MetalRough.png (glTF packing: G = roughness, B = metallic).
 # Decimating keeps the UVs, so the textures don't need a re-bake: they are only resized.
@@ -26,6 +27,7 @@ def write_png(path, img):
 args = sys.argv[sys.argv.index('--') + 1:]
 src, dst, name, target = args[0], args[1], args[2], int(args[3])
 px = int(args[4]) if len(args) > 4 else 2048
+texdir = args[5] if len(args) > 5 else None
 outdir = os.path.dirname(os.path.abspath(dst))
 os.makedirs(outdir, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -65,6 +67,16 @@ for m in mesh.data.materials:
             if to.type == 'BSDF_PRINCIPLED' and l.to_socket.name == 'Base Color': role['Color'] = n
             elif to.type == 'NORMAL_MAP': role['Normal'] = n
             elif to.type in ('SEPRGB', 'SEPARATE_COLOR') or 'Metal' in l.to_socket.name or 'Rough' in l.to_socket.name: role['MetalRough'] = n
+if not role and texdir:   # textures beside the model instead of inside it
+    mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; bsdf = nt.nodes['Principled BSDF']
+    for r, f in (('Color', 'texture_diffuse.png'), ('Normal', 'texture_normal.png')):
+        if not os.path.exists(os.path.join(texdir, f)): continue
+        n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(os.path.join(texdir, f)); role[r] = n
+        if r == 'Color': nt.links.new(n.outputs[0], bsdf.inputs['Base Color'])
+        else:
+            n.image.colorspace_settings.name = 'Non-Color'; nm = nt.nodes.new('ShaderNodeNormalMap')
+            nt.links.new(n.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bsdf.inputs['Normal'])
+    mesh.data.materials.clear(); mesh.data.materials.append(mat)
 written = {}
 for r, node in role.items():
     img = node.image
