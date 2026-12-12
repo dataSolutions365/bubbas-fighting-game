@@ -15,6 +15,9 @@ namespace Bubba.Gorilla
         public float floorEnd = 24f;
         /// How far away the picture seems: larger = it slides less when the camera moves.
         public float seemsFar = 140f;
+        /// How far (metres) the camera may slide sideways; the picture is made wide enough for it up front,
+        /// so it doesn't grow and shrink as the camera moves. 0 = make room as it goes.
+        public float slideRoom = 0f;
 
         private Transform picture, haze;
         private Material pictureMat, hazeMat;
@@ -86,7 +89,8 @@ namespace Bubba.Gorilla
             float up = d * Mathf.Tan(Mathf.Clamp(vfov * 0.5f + pitch, 1f, 85f) * Mathf.Deg2Rad);
             const float window = 0.86f; // how much of the picture's width shows; the rest is room for turning
             float h = Mathf.Max(down / Mathf.Max(0.05f, horizon), up / Mathf.Max(0.05f, 1f - horizon)) * 1.06f;
-            float wNeed = (2f * d * Mathf.Tan(hfov * 0.5f * Mathf.Deg2Rad) + 2f * Mathf.Abs(slide)) * 1.06f;
+            float room = Mathf.Max(Mathf.Abs(slide), slideRoom * d / Mathf.Max(d + 1f, seemsFar));
+            float wNeed = (2f * d * Mathf.Tan(hfov * 0.5f * Mathf.Deg2Rad) + 2f * room) * 1.06f;
             float w = h * aspect * window;
             if (w < wNeed) { h *= wNeed / w; w = wNeed; }
 

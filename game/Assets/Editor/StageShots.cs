@@ -58,6 +58,20 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// The Street Fight arena up close: two stills and 9 seconds of frames (see GorillaArenaAlleyShots.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.AlleyFromCommandLine [-alleyOut <folder>]
+    public static void AlleyFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/alley");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-alleyOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_ALLEY", folder);
+        EditorApplication.isPlaying = true;
+    }
+
     [InitializeOnLoadMethod]
     private static void Hook()
     {
@@ -66,6 +80,7 @@ public static class StageShots
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_STAGE_SHOTS", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_FEEL", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_SPECIALS", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ALLEY", null);
         };
     }
 }
