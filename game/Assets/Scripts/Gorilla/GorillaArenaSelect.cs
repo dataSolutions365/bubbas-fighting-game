@@ -172,41 +172,50 @@ namespace Bubba.Gorilla
             }
 
             // Arena: pick where you fight. The one you pick shows behind this screen.
-            // One row of nine when the screen is wide enough, else two. Laid out from the FIGHT!
-            // button up when space is short, so the buttons never cover the arenas or their lines.
+            // On a wide screen the arenas stand in a column between the two fighters, with the
+            // picked one's line (and whose home it is) just above the FIGHT! button. On a narrow
+            // screen with no room in the middle they go in rows under the fighters, as before.
             int n = GorillaStage.Names.Length;
-            float aw = Mathf.Min(170 * s, w * 0.18f);
-            int perRow = n * (aw + 6 * s) <= w - 40 * s ? n : 5, rows = (n + perRow - 1) / perRow;
             string owner = ArenaOwnerLine(arenaPick);
             float ownerH = owner != null ? 22 * s : 0f;
-            float blockH = (rows - 1) * 44 * s + 41 * s + 26 * s + ownerH; // buttons, blurb, owner line
             float fightTop = h - 62 * s;
-            float ay = Mathf.Min(Mathf.Max(h * 0.6f, infoBottom + 38 * s), fightTop - 8 * s - blockH);
-            GUI.Label(new Rect(0, ay - 30 * s, w, 28 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
-            for (int i = 0; i < n; i++)
+            float gap = (w * 0.74f - colW / 2f) - (w * 0.26f + colW / 2f);
+            var arenaStyle = new GUIStyle(button) { fontSize = (int)(15 * s), wordWrap = false };
+            var blurbStyle = new GUIStyle(label) { fontSize = (int)(16 * s) };
+            var homeStyle = new GUIStyle(label) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold };
+            homeStyle.normal.textColor = new Color(1f, 0.78f, 0.2f);
+            float ay;
+            if (gap >= 120 * s)
             {
-                bool picked = (int)arenaPick == i;
-                GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
-                int row = i / perRow, inRow = Mathf.Min(perRow, n - row * perRow);
-                var r = new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s);
-                if (GUI.Button(r, GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(15 * s) }) && !picked)
-                    PickArena(i - (int)arenaPick);
-                // A small gold star on arenas that are some fighter's home.
-                if (HomeOwnerOf((ArenaKind)i) != null)
+                float cw = Mathf.Min(gap - 16 * s, 190 * s), cx = w / 2f - cw / 2f;
+                float top = h * 0.04f + 58 * s;
+                float lineY = fightTop - 8 * s - ownerH - 26 * s;
+                GUI.Label(new Rect(cx - 20 * s, top, cw + 40 * s, 30 * s), touch.Active ? "ARENA" : "ARENA (Q/E)", head);
+                float listTop = top + 32 * s, bh = Mathf.Min(40 * s, (lineY - 6 * s - listTop) / n - 4 * s);
+                arenaStyle.fontSize = (int)Mathf.Min(15 * s, bh * 0.5f);
+                for (int i = 0; i < n; i++)
+                    ArenaButton(new Rect(cx, listTop + i * (bh + 4 * s), cw, bh), i, arenaStyle, s);
+                ay = lineY - 41 * s;
+            }
+            else
+            {
+                float aw = Mathf.Min(170 * s, w * 0.18f);
+                int perRow = 5, rows = (n + perRow - 1) / perRow;
+                float blockH = (rows - 1) * 44 * s + 41 * s + 26 * s + ownerH;
+                ay = Mathf.Min(Mathf.Max(h * 0.6f, infoBottom + 38 * s), fightTop - 8 * s - blockH);
+                GUI.Label(new Rect(0, ay - 30 * s, w, 28 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
+                for (int i = 0; i < n; i++)
                 {
-                    var star = new Rect(r.xMax - 9 * s, r.y + 3 * s, 6 * s, 6 * s);
-                    Fill(star, new Color(1f, 0.78f, 0.15f));
+                    int row = i / perRow, inRow = Mathf.Min(perRow, n - row * perRow);
+                    ArenaButton(new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s), i, arenaStyle, s);
                 }
+                ay += (rows - 1) * 44 * s;
             }
             GUI.backgroundColor = Color.white;
-            ay += (rows - 1) * 44 * s;
-            GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], new GUIStyle(label) { fontSize = (int)(16 * s) });
-            if (owner != null)
-            {
-                var home = new GUIStyle(label) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold };
-                home.normal.textColor = new Color(1f, 0.78f, 0.2f);
-                GUI.Label(new Rect(0, ay + 64 * s, w, 24 * s), owner, home);
-            }
+            // The picked arena's line, and whose home it is. Drawn on a dark strip so it reads over anything.
+            Fill(new Rect(w * 0.15f, ay + 41 * s, w * 0.7f, 26 * s + ownerH), new Color(0f, 0f, 0f, 0.6f));
+            GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], blurbStyle);
+            if (owner != null) GUI.Label(new Rect(0, ay + 64 * s, w, 24 * s), owner, homeStyle);
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
             float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s + ownerH), fightTop);
@@ -216,6 +225,16 @@ namespace Bubba.Gorilla
             GUI.backgroundColor = Color.white;
             ModeButtons(fightRect, s);
             GUI.backgroundColor = Color.white;
+        }
+
+        /// One arena button: gold when picked, with a small gold mark when it's some fighter's home.
+        private void ArenaButton(Rect r, int i, GUIStyle style, float s)
+        {
+            bool picked = (int)arenaPick == i;
+            GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
+            if (GUI.Button(r, GorillaStage.Names[i], style) && !picked) PickArena(i - (int)arenaPick);
+            if (HomeOwnerOf((ArenaKind)i) != null)
+                Fill(new Rect(r.xMax - 9 * s, r.y + 3 * s, 6 * s, 6 * s), new Color(1f, 0.78f, 0.15f));
         }
 
         /// A row of picture cards, one per fighter. Returns the one tapped, or -1.
