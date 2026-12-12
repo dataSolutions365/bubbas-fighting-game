@@ -3,22 +3,27 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    /// Home arenas: each boss owns an arena. Fighting there gives it a level up:
+    /// Home arenas: each fighter owns an arena. Fighting there gives it a level up:
     /// +1 on its Power, Speed and Tough bars, which in the fight means it hits 10% harder,
     /// moves and attacks 10% quicker and takes 10% less damage. Knocked into another
     /// arena, the boost goes away until it's back home.
     public partial class GorillaArena
     {
-        /// Who owns which arena, by fighter id. Change or add owners here.
+        /// Who owns which arena, by fighter id. Every fighter owns one; the Boxing Ring is neutral.
+        /// Change or add owners here.
         public static readonly Dictionary<string, ArenaKind> HomeArenas = new Dictionary<string, ArenaKind>
         {
-            { "gorilla", ArenaKind.Temple },  // Jacke Nelson: the jungle temple (where the intro shows him)
-            { "megaton", ArenaKind.Pit },     // Megaton: the underground fight pit
-            { "fireking", ArenaKind.Fire },   // Fire King: the ring of fire
-            { "icequeen", ArenaKind.Ice },    // Ice Queen: the ice lake
+            { "gorilla", ArenaKind.Temple },    // Jacke Nelson: the jungle temple (where the intro shows him)
+            { "hedgehog", ArenaKind.Street },   // Speed Zinc: the street
+            { "dino", ArenaKind.Cliff },        // Intaragias: the cliff
+            { "warrior", ArenaKind.Shrine },    // Phantom Warrior: the moonlit shrine
+            { "fireking", ArenaKind.Fire },     // Fire King: the ring of fire
+            { "chromesea", ArenaKind.Rooftop }, // Chrome Sea: the rooftop, until she gets a sea arena
+            { "megaton", ArenaKind.Pit },       // Megaton: the underground fight pit
+            { "icequeen", ArenaKind.Ice },      // Ice Queen: the ice lake
         };
 
-        /// How much stronger, quicker and tougher a boss is at home. 1.1 = 10%.
+        /// How much stronger, quicker and tougher a fighter is at home. 1.1 = 10%.
         public const float HomeBoost = 1.1f;
         /// The select screen's stat bars go up this much at home.
         public const int HomeStatBonus = 1;
@@ -38,7 +43,7 @@ namespace Bubba.Gorilla
         }
 
         /// Called whenever the fighters land in an arena (the start of a fight, or knocked into
-        /// another one): bosses at home get their boost, everyone else fights as normal.
+        /// another one): fighters at home get their boost, everyone else fights as normal.
         private void UseHomeArena()
         {
             string owners = null;
@@ -56,7 +61,7 @@ namespace Bubba.Gorilla
             homeBannerUntil = Time.time + 3f;
         }
 
-        /// In the fight: a gold HOME badge under a boss's name while it's in its own arena,
+        /// In the fight: a gold HOME badge under a fighter's name while it's in its own arena,
         /// and a line under the FIGHT! banner when the fight starts there.
         private void HomeBadges(float w, float s, GUIStyle small)
         {

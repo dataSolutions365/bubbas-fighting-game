@@ -172,31 +172,44 @@ namespace Bubba.Gorilla
             }
 
             // Arena: pick where you fight. The one you pick shows behind this screen.
-            float ay = Mathf.Max(h * 0.6f, infoBottom + 38 * s), aw = Mathf.Min(170 * s, w * 0.18f);
-            int perRow = 5, rows = (GorillaStage.Names.Length + perRow - 1) / perRow; // nine arenas: two rows
+            // One row of nine when the screen is wide enough, else two. Laid out from the FIGHT!
+            // button up when space is short, so the buttons never cover the arenas or their lines.
+            int n = GorillaStage.Names.Length;
+            float aw = Mathf.Min(170 * s, w * 0.18f);
+            int perRow = n * (aw + 6 * s) <= w - 40 * s ? n : 5, rows = (n + perRow - 1) / perRow;
+            string owner = ArenaOwnerLine(arenaPick);
+            float ownerH = owner != null ? 22 * s : 0f;
+            float blockH = (rows - 1) * 44 * s + 41 * s + 26 * s + ownerH; // buttons, blurb, owner line
+            float fightTop = h - 62 * s;
+            float ay = Mathf.Min(Mathf.Max(h * 0.6f, infoBottom + 38 * s), fightTop - 8 * s - blockH);
             GUI.Label(new Rect(0, ay - 30 * s, w, 28 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
-            for (int i = 0; i < GorillaStage.Names.Length; i++)
+            for (int i = 0; i < n; i++)
             {
                 bool picked = (int)arenaPick == i;
                 GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
-                int row = i / perRow, inRow = Mathf.Min(perRow, GorillaStage.Names.Length - row * perRow);
-                if (GUI.Button(new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s), GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(15 * s) }) && !picked)
+                int row = i / perRow, inRow = Mathf.Min(perRow, n - row * perRow);
+                var r = new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s);
+                if (GUI.Button(r, GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(15 * s) }) && !picked)
                     PickArena(i - (int)arenaPick);
+                // A small gold star on arenas that are some fighter's home.
+                if (HomeOwnerOf((ArenaKind)i) != null)
+                {
+                    var star = new Rect(r.xMax - 9 * s, r.y + 3 * s, 6 * s, 6 * s);
+                    Fill(star, new Color(1f, 0.78f, 0.15f));
+                }
             }
             GUI.backgroundColor = Color.white;
             ay += (rows - 1) * 44 * s;
             GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], new GUIStyle(label) { fontSize = (int)(16 * s) });
-            string owner = ArenaOwnerLine(arenaPick);
             if (owner != null)
             {
                 var home = new GUIStyle(label) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold };
                 home.normal.textColor = new Color(1f, 0.78f, 0.2f);
                 GUI.Label(new Rect(0, ay + 64 * s, w, 24 * s), owner, home);
-                ay += 22 * s;
             }
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
-            float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s), h - 62 * s);
+            float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s + ownerH), fightTop);
             var fightRect = new Rect(w / 2f - 150 * s, fy, 300 * s, 58 * s);
             if (GUI.Button(fightRect, FightButtonText(), new GUIStyle(button) { fontSize = (int)(26 * s), wordWrap = false }))
                 TryStartFight();
@@ -306,7 +319,7 @@ namespace Bubba.Gorilla
 
             // Stat bars, two to a row.
             float half = (w - 12 * s) / 2f;
-            // In its home arena a boss gets +1 Power, Speed and Tough, shown in gold.
+            // In its home arena a fighter gets +1 Power, Speed and Tough, shown in gold.
             int up = IsHome(def.fighterId, arenaPick) ? HomeStatBonus : 0;
             StatBar(new Rect(x, y, half, barRowH), "POWER", def.statPower, new Color(0.95f, 0.35f, 0.15f), small, s, up);
             StatBar(new Rect(x + half + 12 * s, y, half, barRowH), "SPEED", def.statSpeed, new Color(0.25f, 0.85f, 0.35f), small, s, up);

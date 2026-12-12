@@ -50,7 +50,7 @@ namespace Bubba.Gorilla
         private float Strength => powerMul * (IsRaging ? ragePower : 1f) * homeBoost;
         private float Quickness => speedMul * (IsSpeedy ? 1.3f : 1f) * homeBoost;
 
-        /// Home arena: a boss fighting in its own arena hits harder, moves quicker and takes
+        /// Home arena: a fighter in its own arena hits harder, moves quicker and takes
         /// less damage. 1 = away from home. Set by the arena (GorillaArenaHomeTurf).
         [System.NonSerialized] public float homeBoost = 1f;
         public bool AtHome => homeBoost > 1f;
