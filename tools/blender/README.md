@@ -9,8 +9,8 @@ Run each step with `blender -b --python <script> -- <in> <out> ...`.
 5. `5_grapple_moves.py`: adds the grabs and throws from `art/moves/Grapple`.
 6. `6_flip_moves.py`: adds the flips from `art/moves/Flipping` (hedgehog only: FlipOver, TwistFlip, Backflip, Macaco).
 7. `7_hedgehog_cape.py`: hangs the hedgehog's cape from his back instead of his left shoulder (run on the game FBX).
-8. `8_gorilla_jaw.py`: gives the gorilla a jaw bone, cuts his lips apart and adds teeth, a tongue-coloured floor and a dark mouth behind them (run on the game FBX: `-- in.fbx out.fbx [preview dir] [texture]`). `GorillaJaw.cs` opens it on his roars.
    `6_sword_moves.py`: hooded warrior only (instead of `6_flip_moves.py`). Cuts the moves from `art/moves/Sword` and `art/moves/Flipping` into his swings, flips and sword guard.
+8. `8_gorilla_jaw.py`: gives the gorilla a jaw bone, cuts his lips apart and adds teeth, a tongue-coloured floor and a dark mouth behind them (run on the game FBX: `-- in.fbx out.fbx [preview dir] [texture]`). `GorillaJaw.cs` opens it on his roars.
 
 The hooded warrior came without bones, so his step 1 is `1_warrior_rig.py`: it builds a Mixamo skeleton, adds a `SwordTip` bone and skins the sword to his right hand. After `6_sword_moves.py` he also gets `6_flip_moves.py`, so he flips when he jumps. Give step 4 a third argument, a comma list of extra source clips to keep for step 6 (listed at the top of `6_sword_moves.py`).
 
