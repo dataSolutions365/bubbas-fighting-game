@@ -10,6 +10,7 @@ Run each step with `blender -b --python <script> -- <in> <out> ...`.
 6. `6_flip_moves.py`: adds the flips from `art/moves/Flipping` (hedgehog only: FlipOver, TwistFlip, Backflip, Macaco).
 7. `7_hedgehog_cape.py`: hangs the hedgehog's cape from his back instead of his left shoulder (run on the game FBX).
    `6_sword_moves.py`: hooded warrior only (instead of `6_flip_moves.py`). Cuts the moves from `art/moves/Sword` and `art/moves/Flipping` into his swings, flips and sword guard.
+8. `8_gorilla_mouth_colors.py` (once, on `ArmoredGorilla_Color.png` and `_Normal.png`): paints the mouth colours into an unused corner of the texture. Then `8_gorilla_jaw.py`: gives the gorilla a jaw bone, cuts his lips apart and adds teeth, a tongue-coloured floor and a dark mouth behind them (run on the game FBX: `-- in.fbx out.fbx [preview dir] [texture]`). `GorillaJaw.cs` opens it on his roars.
 
 The hooded warrior came without bones, so his step 1 is `1_warrior_rig.py`: it builds a Mixamo skeleton, adds a `SwordTip` bone and skins the sword to his right hand. After `6_sword_moves.py` he also gets `6_flip_moves.py`, so he flips when he jumps. Give step 4 a third argument, a comma list of extra source clips to keep for step 6 (listed at the top of `6_sword_moves.py`).
 
@@ -28,3 +29,19 @@ Copy the result to `game/Assets/Resources/<Fighter>/<Fighter>.fbx`.
 
 Copy `Dino.fbx` and the two textures to `game/Assets/Resources/Dino/`. The move numbers (damage, timing)
 for the dino are in `GorillaArena.DinoMoves`, and his specials are in `GorillaFighterDino.cs`.
+
+## The Rodin fighters (Fire King, Chrome Sea, Megaton, Phantom Mask, and the new Jacke Nelson / Speed Zinc / Intaragias)
+
+They come from Rodin at ~500k triangles, without bones, standing on the floor facing -Y.
+
+0. `0_slim_rodin.py <in.glb> <Name_slim.blend> <Name> <triangles> [texture px] [texture folder]`: merges doubled
+   vertices, decimates (25k for most, 35k for Megaton, Jacke and Intaragias, 3k for swords at 1024 px) and writes
+   `<Name>_Color.png`, `_Normal.png` (and `_MetalRough.png`), each under 6 MB.
+1. `1_humanoid_rig.py <Name_slim.blend> <Name1.blend> [sword=1.1] [shoulder=0.10] [reach=0.065] [hips= knee= neck= head= shz= hand= hipx=]`:
+   finds the joints and builds the Warrior's skeleton (also writes `Name1.fbx`). `sword=` adds SwordTip and SwordGrip.
+   Settings used: Megaton `shoulder=0.115`; Phantom Mask `sword=1.1 reach=0.055`; Fire King `sword=1.1`; the others are in each folder's CREDITS.txt.
+   `1_sword_prop.py <Sword_slim.blend> <Fighter>Sword.fbx 1.1`: the separate sword (grip at the origin).
+2. Steps 3, 4, 5 as above (the job list is the Warrior's: every `art/moves` clip). Sword fighters: step 4 with the
+   extra keep list, `6_sword_moves.py`, `6_flip_moves.py`. Chrome Sea and Speed Zinc: `6_flip_moves.py`. Everyone
+   without the sword step: `6_get_up.py` (adds Roll).
+Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={} 2_dino_rig_moves.py <slim.blend> <out.fbx>`.

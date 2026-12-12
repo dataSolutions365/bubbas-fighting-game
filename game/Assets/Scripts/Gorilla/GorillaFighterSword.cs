@@ -13,7 +13,7 @@ namespace Bubba.Gorilla
             s == Signature.ShadowStep || s == Signature.BladeStorm || s == Signature.Whirlwind || s == Signature.SkyCutter || s == Signature.Shuriken || s == Signature.HurricaneKick;
 
         /// A sword move is happening right now (for the trail behind the blade).
-        public bool SwordOut => Current != null && (Current.limb == "SwordTip" || Current.clip == "FlipSlash" || Current.clip == "SlideSlash" || (sigActive && IsSword(activeSig) && wildPhase > 0));
+        public bool SwordOut => Current != null && (Current.limb == "SwordTip" || Current.clip == "FlipSlash" || Current.clip == "SlideSlash" || (sigActive && IsSword(activeSig) && wildPhase > 0) || (sigActive && IsFireSig(activeSig)));
 
         private void StartSword()
         {

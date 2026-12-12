@@ -1,0 +1,55 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+
+/// Bubba > Stage Screenshots: plays the game and saves a wide and a tall picture of every arena
+/// (computer vs computer) to game/Recordings/stages. From the command line:
+///   Unity -batchmode -projectPath game -executeMethod StageShots.FromCommandLine [-stagesOut <folder>]
+public static class StageShots
+{
+    [MenuItem("Bubba/Stage Screenshots")]
+    public static void Take() => Take(Path.GetFullPath("Recordings/stages"));
+
+    public static void FromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/stages");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-stagesOut") folder = args[i + 1];
+        Take(folder);
+    }
+
+    private static void Take(string folder)
+    {
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        // An environment variable survives the domain reload on entering play mode.
+        Environment.SetEnvironmentVariable("BUBBA_STAGE_SHOTS", folder);
+        EditorApplication.isPlaying = true;
+    }
+
+    /// Frame time in every arena, then a recorded warrior fight with its sound, to game/Recordings/feel
+    /// (see GorillaArenaFeelCheck.cs).  Unity -batchmode -projectPath game -executeMethod StageShots.FeelFromCommandLine [-feelOut <folder>]
+    public static void FeelFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/feel");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-feelOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_FEEL", folder);
+        EditorApplication.isPlaying = true;
+    }
+
+    [InitializeOnLoadMethod]
+    private static void Hook()
+    {
+        EditorApplication.playModeStateChanged += s =>
+        {
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_STAGE_SHOTS", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_FEEL", null);
+        };
+    }
+}

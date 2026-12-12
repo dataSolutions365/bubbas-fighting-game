@@ -1,0 +1,1 @@
+Megaton: made by Preston in Hyper3D (Rodin). Slimmed with tools/blender/0_slim_rodin.py, skeleton from tools/blender/1_humanoid_rig.py. Moves: Mixamo animations Preston downloaded (art/moves), retargeted in Blender (steps 3-5 and 6_get_up.py; the gorilla punch, kick and grapple set, no hammer).

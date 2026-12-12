@@ -1,0 +1,551 @@
+using System;
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// The new fighters' own specials.
+    ///
+    /// Fire King (sword, lava):
+    ///   Q  Magma Lunge: dashes in and cuts with the burning blade, setting them on fire.
+    ///   G  Eruption: drives the sword into the floor and a line of lava geysers races at them.
+    ///   V  Volcano Crown (super): a rising cut throws them up over erupting lava, then he leaps and brings the blade down.
+    /// Chrome Sea (floats, liquid chrome, quick):
+    ///   Q  Tide Dash: skims through them low and fast, two hits on the way past.
+    ///   G  Riptide: spins up a whirlpool of liquid chrome that drags them in and batters them, then flings them out.
+    ///   V  Chrome Tsunami (super): traps them in a spinning chrome orb, then a wave carries them into the wall.
+    /// Megaton (boss, steel arms):
+    ///   Q  Piston Punch: winds up a steel arm and fires a shockwave straight ahead.
+    ///   G  Megaton Drop: leaps high and lands with both steel fists; the floor shakes the whole arena.
+    ///   V  Steel Storm (super): a blur of steel punches, a rocket uppercut, then a double-fist hammer back down.
+    public partial class GorillaFighter
+    {
+        private static readonly Color Lava = new Color(1f, 0.4f, 0.05f);
+        private static readonly Color Chrome = new Color(0.55f, 0.95f, 1f);
+        private static readonly Color Steel = new Color(0.8f, 0.85f, 0.95f);
+
+        private static bool IsNewcomerSig(Signature s) =>
+            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
+            || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop;
+
+        private static bool IsNewcomerSuper(Signature s) =>
+            s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm;
+
+        /// Fire King's blade is out for these (it moves from his back to his hand).
+        private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown;
+
+        private static string NewcomerName(Signature s) => s switch
+        {
+            Signature.MagmaLunge => "Magma Lunge",
+            Signature.Eruption => "Eruption",
+            Signature.VolcanoCrown => "Volcano Crown",
+            Signature.TideDash => "Tide Dash",
+            Signature.Riptide => "Riptide",
+            Signature.ChromeTsunami => "Chrome Tsunami",
+            Signature.PistonPunch => "Piston Punch",
+            Signature.MegatonDrop => "Megaton Drop",
+            Signature.SteelStorm => "Steel Storm",
+            _ => "",
+        };
+
+        private static Color NewcomerColor(Signature s) =>
+            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown ? Lava
+            : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
+            : Steel;
+
+        private Vector3 geyserAt;
+        private float lastGeyser;
+        private GameObject whirl;
+
+        // ----- Start and run -----
+
+        private void StartNewcomer()
+        {
+            wildPhase = wildCount = 0;
+            wildAt = 0f;
+            sigHit = false;
+            wildDir = flat ? Vector3.right * (opponent != null && opponent.transform.position.x < transform.position.x ? -1f : 1f) : ToOpponent;
+            switch (activeSig)
+            {
+                case Signature.MagmaLunge:
+                    Begin(new GorillaMove(Clip(moves.runClip, moves.walkClip), 1f));
+                    anim.Play(Current.clip, true, 2.6f);
+                    Said?.Invoke(this, "MAGMA LUNGE!");
+                    break;
+                case Signature.Eruption:
+                    Begin(new GorillaMove(Clip("SwordHeavy", "SwordChop", "HammerSmash", "PowerPunch"), 0.9f));
+                    break;
+                case Signature.TideDash:
+                    Begin(new GorillaMove(Clip(moves.runClip, moves.walkClip), 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
+                    anim.Play(Current.clip, true, 3f);
+                    break;
+                case Signature.Riptide:
+                    Begin(new GorillaMove(Clip("Whirlwind", "Spin", "Capoeira", "Taunt"), 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
+                    anim.Play(Current.clip, true, 1.6f);
+                    whirl = GorillaSuperFx.Twister(transform.position, height * 1.3f, 2.2f);
+                    Said?.Invoke(this, "RIPTIDE!");
+                    break;
+                case Signature.PistonPunch:
+                    Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.75f));
+                    break;
+                default: // Megaton Drop
+                    Begin(new GorillaMove(Clip("JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 0.9f) { passThrough = true, solid = true, airFrom = 0.15f, airTo = 0.6f });
+                    sigTarget = opponent != null ? opponent.transform.position : transform.position + Forward * 3f;
+                    break;
+            }
+            moveDuration = activeSig == Signature.MegatonDrop || activeSig == Signature.PistonPunch || activeSig == Signature.Eruption
+                ? moveDuration : 30f; // the moving ones end when the special says so
+        }
+
+        private void RunNewcomer()
+        {
+            switch (activeSig)
+            {
+                case Signature.MagmaLunge: RunMagmaLunge(); break;
+                case Signature.Eruption: RunEruption(); break;
+                case Signature.TideDash: RunTideDash(); break;
+                case Signature.Riptide: RunRiptide(); break;
+                case Signature.PistonPunch: RunPistonPunch(); break;
+                default: RunMegatonDrop(); break;
+            }
+        }
+
+        private void NewcomerCleanup()
+        {
+            if (whirl != null) Destroy(whirl);
+            whirl = null;
+        }
+
+        /// A clean hit from a special: damage, a little meter back, a short freeze.
+        private float SpecialHit(float damage, bool big, float freeze)
+        {
+            float dealt = opponent.TakeHit(damage * Strength * power, big, 0.3f, transform.position, special: true);
+            AddSpecial(dealt * 0.5f);
+            Hitstop(freeze);
+            opponent.Hitstop(freeze);
+            return dealt;
+        }
+
+        private bool OpponentHittable => opponent != null && !opponent.IsKO && !opponent.Helpless && !(opponent.IsAirborne && !opponent.LowJump);
+
+        // ----- Fire King -----
+
+        /// Run in, then one big burning cut. They catch fire.
+        private void RunMagmaLunge()
+        {
+            if (wildPhase == 0)
+            {
+                if (!RushIn(11f, 0.45f * scale, 1.4f)) return;
+                wildPhase = 1;
+                wildAt = moveElapsed;
+                anim.Play(Clip("SwordHeavy", "SwordOutward", "SwordChop", "Cross"), false, 1.4f);
+                return;
+            }
+            float t = moveElapsed - wildAt;
+            TurnToward(ToOpponent);
+            if (!sigHit && t >= 0.22f)
+            {
+                sigHit = true;
+                Vector3 at = ChestOf(opponent);
+                if (!opponent.IsKO && Distance <= Gap + 0.9f * scale)
+                {
+                    SpecialHit(12f, true, 0.12f);
+                    if (!opponent.lastBlocked && !opponent.IsKO)
+                    {
+                        if (opponent.Burn(4f * power)) Said?.Invoke(this, (opponent.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");
+                        opponent.Knockback(ToOpponent, 6f);
+                    }
+                    GorillaSuperFx.Flash(at, Lava, 0.9f);
+                    GorillaSlash.At(at, 1.4f * scale, 3, Lava);
+                    WildHit?.Invoke(at, 1);
+                }
+            }
+            if (t >= 0.6f) EndWild();
+        }
+
+        /// The sword goes into the floor and lava geysers burst out one after another, racing at them.
+        private void RunEruption()
+        {
+            float p = Progress;
+            TurnToward(ToOpponent);
+            if (wildPhase == 0)
+            {
+                if (p < 0.45f) return;
+                wildPhase = 1;
+                wildAt = moveElapsed;
+                geyserAt = transform.position + Forward * (Radius + 0.4f * scale);
+                geyserAt.y = 0f;
+                lastGeyser = -1f;
+                Pounded?.Invoke(this);
+                Said?.Invoke(this, "ERUPTION!");
+                anim.Paused = true; // holds the blade in the floor
+                moveDuration = 30f;
+                return;
+            }
+            float t = moveElapsed - wildAt;
+            Vector3 dir = wildDir; dir.y = 0f; dir.Normalize();
+            // A new geyser every 0.11 s, about 0.85 m further each time.
+            if (t - lastGeyser >= 0.11f && !sigHit)
+            {
+                lastGeyser = t;
+                geyserAt += dir * 0.85f;
+                geyserAt = ClampToArena(geyserAt);
+                Geyser(geyserAt, 1f);
+                Vector3 them = opponent.transform.position; them.y = 0f;
+                if (OpponentHittable && Vector3.Distance(them, geyserAt) < opponent.Radius + 0.6f)
+                {
+                    sigHit = true;
+                    Geyser(them, 1.6f);
+                    SpecialHit(15f, true, 0.14f);
+                    if (!opponent.lastBlocked && !opponent.IsKO)
+                    {
+                        opponent.popSpeed = Mathf.Max(opponent.popSpeed, 4.5f); // thrown up by the blast
+                        opponent.Burn(5f * power);
+                    }
+                    WildHit?.Invoke(them + Vector3.up, 1);
+                }
+            }
+            if (sigHit || t > 1.3f || Vector3.Distance(transform.position, geyserAt) > 9f * scale)
+            {
+                anim.Paused = false;
+                if (!sigHit) { Missed(); return; }
+                EndWild();
+            }
+        }
+
+        /// A burst of lava out of the floor: a ring, a flash and flames for a moment.
+        private void Geyser(Vector3 at, float size)
+        {
+            at.y = 0.03f;
+            GorillaSuperFx.Ring(at, Lava, 0.5f * size * Mathf.Max(1f, scale * 0.8f), 0.4f);
+            GorillaSuperFx.Flash(at + Vector3.up * 0.6f * size, new Color(1f, 0.55f, 0.1f), 0.7f * size, 0.35f);
+            GorillaSuperFx.Streak(at, at + Vector3.up * 2.2f * size, new Color(1f, 0.35f, 0.05f), 0.35f * size, 0.3f);
+            var fire = GorillaStage.Flames(null, at, new Vector3(0.3f, 0.6f, 0.3f) * size, 90f, 0.5f * size);
+            if (fire != null) Destroy(fire.gameObject, 0.7f);
+        }
+
+        // ----- Chrome Sea -----
+
+        /// Straight through them, low and fast, hitting on the way past.
+        private void RunTideDash()
+        {
+            Vector3 dir = wildDir;
+            Slide(dir * 12f * Dt);
+            if (body != null) body.rotation = Quaternion.LookRotation(dir);
+            if (Time.frameCount % 3 == 0) GorillaSuperFx.Streak(transform.position + Vector3.up * 0.3f, transform.position + Vector3.up * 0.3f - dir * 1.2f, Chrome, 0.25f, 0.25f);
+            Vector3 d = opponent.transform.position - transform.position; d.y = 0f;
+            if (wildCount < 2 && OpponentHittable && d.magnitude < Gap + 0.35f && Time.time - lastGeyser > 0.12f)
+            {
+                lastGeyser = Time.time;
+                wildCount++;
+                sigHit = true;
+                SpecialHit(wildCount == 1 ? 5f : 7f, wildCount == 2, 0.06f);
+                if (wildCount == 2 && !opponent.lastBlocked) opponent.Knockback(Vector3.Cross(Vector3.up, dir).normalized * (flat ? 0f : 1f) + dir * 0.6f, 6f);
+                GorillaSuperFx.Flash(ChestOf(opponent), Chrome, 0.7f);
+                WildHit?.Invoke(ChestOf(opponent), wildCount);
+            }
+            bool past = Vector3.Dot(d, dir) < -(Gap + 1.2f);
+            bool wall = Mathf.Abs(transform.position.x) >= arenaHalfWidth - 0.05f && transform.position.x * dir.x > 0f;
+            if (past || wall || moveElapsed > 1.1f)
+            {
+                if (!sigHit) { Missed(); return; }
+                EndWild();
+            }
+        }
+
+        /// A whirlpool round her: it drags them in and hits every quarter second, then throws them out.
+        private void RunRiptide()
+        {
+            if (body != null) body.Rotate(0f, 720f * Dt, 0f, Space.World);
+            if (whirl != null) whirl.transform.position = transform.position;
+            Vector3 d = transform.position - opponent.transform.position; d.y = 0f;
+            float far = d.magnitude;
+            bool caught = OpponentHittable && far < 4.2f * Mathf.Max(1f, scale);
+            if (caught && far > Gap + 0.2f) opponent.Slide(d.normalized * Mathf.Min(far - Gap - 0.2f, 3.2f * Dt), true);
+            if (caught && far < Gap + 0.7f && moveElapsed - wildAt >= 0.25f)
+            {
+                wildAt = moveElapsed;
+                wildCount++;
+                sigHit = true;
+                float dealt = SpecialHit(2.6f, false, 0.03f);
+                if (dealt > 0f) GorillaSuperFx.Flash(ChestOf(opponent), Chrome, 0.5f, 0.2f);
+                WildHit?.Invoke(ChestOf(opponent), wildCount);
+            }
+            if (moveElapsed < 1.8f) return;
+            if (sigHit && OpponentHittable)
+            {
+                SpecialHit(6f, true, 0.12f);
+                if (!opponent.lastBlocked) opponent.Knockback(-d.normalized, 9f);
+            }
+            if (!sigHit) { Missed(); return; }
+            EndWild();
+        }
+
+        // ----- Megaton -----
+
+        /// Wind up a steel arm, then a shockwave flies straight ahead along the floor.
+        private void RunPistonPunch()
+        {
+            float p = Progress;
+            TurnToward(ToOpponent);
+            var fist = Bone("RightHand");
+            if (wildPhase == 0)
+            {
+                if (fist != null && Time.frameCount % 4 == 0) GorillaSuperFx.Flash(fist.position, Steel, 0.25f + 0.4f * p, 0.12f);
+                if (p < Current.hitAt) return;
+                wildPhase = 1;
+                Vector3 from = fist != null ? fist.position : transform.position + Vector3.up * height * 0.6f;
+                Vector3 dir = wildDir; dir.y = 0f; dir.Normalize();
+                Vector3 to = from + dir * 7f * Mathf.Max(1f, scale * 0.6f);
+                GorillaSuperFx.Streak(from, to, Steel, 0.5f * Mathf.Max(1f, scale * 0.6f), 0.3f);
+                GorillaSuperFx.Ring(from, Steel, 0.6f, 0.3f, dir);
+                Said?.Invoke(this, "PISTON PUNCH!");
+                // Anyone in front, on the floor, within 7 m is hit.
+                Vector3 d = opponent.transform.position - transform.position; d.y = 0f;
+                float along = Vector3.Dot(d, dir), off = (d - dir * along).magnitude;
+                if (OpponentHittable && along > 0f && along < 7.5f * Mathf.Max(1f, scale * 0.6f) && off < opponent.Radius + 0.5f)
+                {
+                    sigHit = true;
+                    SpecialHit(13f, true, 0.13f);
+                    if (!opponent.lastBlocked) opponent.Knockback(dir, 11f);
+                    GorillaSuperFx.Flash(ChestOf(opponent), Color.white, 0.9f);
+                    WildHit?.Invoke(ChestOf(opponent), 1);
+                }
+            }
+            if (p >= 1f) EndWild();
+        }
+
+        /// A huge jump and both steel fists into the floor. Everyone near is knocked off their feet.
+        private void RunMegatonDrop()
+        {
+            float p = Progress;
+            float up = Current.airFrom, down = Current.airTo;
+            if (p > up && p < down && opponent != null)
+            {
+                sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 4f);
+                Vector3 goal = sigTarget - ToOpponent * (Gap + 0.2f * scale);
+                Slide((goal - transform.position) * Mathf.Min(1f, Dt * 6f));
+            }
+            if (!sigHit && p >= down)
+            {
+                sigHit = true;
+                Pounded?.Invoke(this);
+                Vector3 at = transform.position + Forward * Radius;
+                GorillaSuperFx.Crater(at, 1.6f * Mathf.Max(1f, scale * 0.6f));
+                GorillaSuperFx.Ring(at + Vector3.up * 0.05f, Steel, 3.2f, 0.6f);
+                Stomped?.Invoke(this, new Vector3(at.x, 0f, at.z), true);
+                if (!opponent.IsKO && Distance <= 3.4f * Mathf.Max(1f, scale * 0.7f) && !(opponent.IsAirborne && !opponent.LowJump) && !opponent.IsDown)
+                {
+                    SpecialHit(19f, true, 0.16f);
+                    if (!opponent.lastBlocked && !opponent.IsKO) opponent.popSpeed = Mathf.Max(opponent.popSpeed, 3.5f);
+                }
+            }
+            if (p >= 1f) EndWild();
+        }
+
+        // ----- Supers (after the power-up and the rush, the other fighter is held: see GorillaFighterSuper) -----
+
+        private void RunNewcomerSuper()
+        {
+            switch (activeSig)
+            {
+                case Signature.VolcanoCrown: RunVolcanoCrown(); break;
+                case Signature.ChromeTsunami: RunChromeTsunami(); break;
+                default: RunSteelStorm(); break;
+            }
+        }
+
+        /// Fire King: a rising cut throws them up, three geysers burst under them, then he leaps and cuts them down.
+        private void RunVolcanoCrown()
+        {
+            if (ShowingOff()) return;
+            float t = moveElapsed - wildAt;
+            Vector3 under = superBase;
+            const float top = 3.2f;
+            if (wildPhase == 3)
+            {
+                if (Fresh()) anim.Play(Clip("Uppercut", "SwordHeavy", "PowerPunch"), false, 1.3f);
+                HoldAt(under, Mathf.Lerp(0f, 0.5f, t / 0.3f), Quaternion.LookRotation(-wildDir));
+                SuperFocus = under + Vector3.up * 1.4f;
+                SuperDistance = 6f;
+                if (t < 0.3f) return;
+                WildDamage(4f, ChestOf(opponent));
+                GorillaSlash.At(ChestOf(opponent), 1.6f, 3, Lava);
+                opponent.anim.Play(opponent.anim.Has("KnockDown") ? "KnockDown" : "HitHead", false, 0.5f);
+                if (opponent.pose != null) opponent.pose.free = true;
+                wildPhase = 4;
+                wildAt = moveElapsed;
+                return;
+            }
+            if (wildPhase == 4)
+            {
+                // Up they go, and the floor under them erupts three times.
+                float k = Mathf.Clamp01(t / 0.5f);
+                HoldAt(under, Mathf.Lerp(0.5f, top, 1f - (1f - k) * (1f - k)), Tumble(t * 300f));
+                SuperFocus = under + Vector3.up * 2.2f;
+                SuperDistance = 8f;
+                int bursts = Mathf.FloorToInt(t / 0.35f);
+                if (bursts > wildCount - 1 && wildCount < 4)
+                {
+                    Geyser(under, 1.8f);
+                    WildDamage(3f, opponent.transform.position);
+                }
+                if (t < 1.2f) return;
+                wildPhase = 5;
+                wildAt = moveElapsed;
+                anim.Play(Clip("SwordChop", "SwordHeavy", "HammerSmash"), false, 1f);
+                SuperSlowMo?.Invoke(0.3f, 0.45f);
+                return;
+            }
+            if (wildPhase == 5)
+            {
+                // He leaps up beside them, blade over his head...
+                float k = Mathf.Clamp01(t / 0.45f);
+                Lift(Mathf.Lerp(0f, top - 0.6f, 1f - (1f - k) * (1f - k)));
+                HoldAt(under, top, Tumble(360f + t * 200f));
+                Slide(wildDir * Mathf.Max(0f, Vector3.Dot(under - wildDir * (Gap + 0.2f) - transform.position, wildDir)) * Dt * 4f);
+                SuperFocus = under + Vector3.up * top * 0.8f;
+                if (t < 0.45f) return;
+                GorillaSlash.At(opponent.transform.position, 2f, 3, Lava);
+                wildPhase = 6;
+                wildAt = moveElapsed;
+                return;
+            }
+            if (wildPhase == 6)
+            {
+                // ...and both come down into a pool of lava.
+                float k = Mathf.Clamp01(t / 0.28f);
+                float y = Mathf.Lerp(top, 0f, k * k);
+                HoldAt(under, y, OnBack);
+                Lift(Mathf.Max(0f, y - 0.6f));
+                if (k < 1f) return;
+                Impact(under, 2.2f);
+                Geyser(under, 2.4f);
+                var victim = opponent;
+                Finish(17f);
+                if (!victim.IsKO) victim.Burn(4f * power);
+            }
+        }
+
+        /// Chrome Sea: a spinning orb of liquid chrome holds them in the air, then a wave throws them into the wall.
+        private void RunChromeTsunami()
+        {
+            if (ShowingOff()) return;
+            float t = moveElapsed - wildAt;
+            Vector3 under = superBase;
+            if (wildPhase == 3)
+            {
+                // The orb: they spin in the air in front of her, hit again and again.
+                if (Fresh())
+                {
+                    anim.Play(Clip("Whirlwind", "Spin", "Capoeira", "Taunt"), true, 1.3f);
+                    twister = GorillaSuperFx.Twister(under, 3f, 2.4f);
+                    if (opponent.pose != null) opponent.pose.free = true;
+                }
+                HoldAt(under, Mathf.Lerp(0f, 1.6f, t / 0.4f), Quaternion.LookRotation(-wildDir) * Quaternion.Euler(0f, t * 540f, 0f));
+                Lift(Mathf.Lerp(0f, 0.8f, t / 0.5f));
+                SuperFocus = under + Vector3.up * 1.6f;
+                SuperDistance = 7f;
+                SuperYaw = Mathf.Lerp(0f, 20f, t / 1.4f);
+                if (Mathf.FloorToInt(t / 0.22f) > wildCount && wildCount < 6)
+                {
+                    WildDamage(1.6f, opponent.transform.position + Vector3.up * 0.3f);
+                    GorillaSuperFx.Flash(opponent.transform.position + Vector3.up * 0.3f, Chrome, 0.6f, 0.2f);
+                }
+                if (t < 1.4f) return;
+                wildPhase = 4;
+                wildAt = moveElapsed;
+                superLift = 0f;
+                anim.Play(Clip("PowerPunch", "Cross", "Uppercut"), false, 1.2f);
+                Said?.Invoke(this, "CHROME TSUNAMI!");
+                return;
+            }
+            if (wildPhase == 4)
+            {
+                // The wave: carried along to the wall.
+                Vector3 wallSpot = ClampToArena(under + wildDir * 30f);
+                float k = Mathf.Clamp01(t / 0.7f);
+                Vector3 at = Vector3.Lerp(under, wallSpot, k * k);
+                HoldAt(at, Mathf.Lerp(1.6f, 0.8f, k), Tumble(t * 500f));
+                if (twister != null) twister.transform.position = new Vector3(at.x, 0f, at.z);
+                if (Time.frameCount % 2 == 0) GorillaSuperFx.Ring(new Vector3(at.x, 0.05f, at.z), Chrome, 1.4f, 0.4f);
+                Lift(Mathf.Lerp(0.8f, 0f, k));
+                SuperFocus = Vector3.Lerp(transform.position, at, 0.6f) + Vector3.up * 1.2f;
+                SuperDistance = 8f + Vector3.Distance(transform.position, at) * 0.4f;
+                if (k < 1f) return;
+                superBase = at;
+                Impact(at, 1.8f);
+                Finish(16f);
+            }
+        }
+
+        /// Megaton: a blur of steel punches, a rocket uppercut, then he jumps up and hammers them back down.
+        private void RunSteelStorm()
+        {
+            if (ShowingOff()) return;
+            float t = moveElapsed - wildAt;
+            Vector3 under = superBase;
+            const float apex = 5f;
+            if (wildPhase == 3)
+            {
+                // Eight punches in 1.2 seconds, left, right, left...
+                if (Fresh2()) wildCount = 0;
+                HoldAt(under, 0.15f, Quaternion.LookRotation(-wildDir));
+                SuperFocus = under + Vector3.up * 1.5f;
+                SuperDistance = 6.2f;
+                int n = Mathf.FloorToInt(t / 0.15f);
+                if (n > wildCount - 1 && wildCount < 8)
+                {
+                    anim.Play(wildCount % 2 == 0 ? Clip("Jab", "Cross") : Clip("Cross", "Jab"), false, 2.4f);
+                    var fist = Bone(wildCount % 2 == 0 ? "LeftHand" : "RightHand");
+                    Vector3 at = ChestOf(opponent);
+                    WildDamage(1.2f, at);
+                    GorillaSuperFx.Flash(fist != null ? Vector3.Lerp(fist.position, at, 0.6f) : at, Steel, 0.6f, 0.15f);
+                    opponent.anim.Play(opponent.anim.Has(wildCount % 2 == 0 ? "HitHead" : "HitStomach") ? (wildCount % 2 == 0 ? "HitHead" : "HitStomach") : "Idle", false, 1.6f);
+                }
+                if (t < 1.25f) return;
+                wildPhase = 4;
+                wildAt = moveElapsed;
+                anim.Play(Clip("Uppercut", "PowerPunch"), false, 1.2f);
+                return;
+            }
+            if (wildPhase == 4)
+            {
+                // The rocket uppercut: straight up.
+                float k = Mathf.Clamp01(t / 0.8f);
+                HoldAt(under, 0.15f + (apex - 0.15f) * (1f - (1f - k) * (1f - k)), Tumble(t * 400f));
+                if (Fresh2())
+                {
+                    WildDamage(4f, ChestOf(opponent));
+                    GorillaSuperFx.Ring(ChestOf(opponent), Steel, 0.8f, 0.35f, Vector3.up);
+                    if (opponent.pose != null) opponent.pose.free = true;
+                }
+                if (t > 0.3f)
+                {
+                    float j = Mathf.Clamp01((t - 0.3f) / 0.6f);
+                    Lift((apex + 1.2f) * (1f - (1f - j) * (1f - j)));
+                }
+                SuperFocus = under + Vector3.up * Mathf.Lerp(1.4f, apex * 0.75f, k);
+                SuperDistance = 7f + apex * 0.6f * k;
+                if (t < 0.95f) return;
+                wildPhase = 5;
+                wildAt = moveElapsed;
+                anim.Play(Clip("HammerSmash", "JumpSlam", "PowerPunch"), false, 1f);
+                SuperSlowMo?.Invoke(0.3f, 0.5f);
+                return;
+            }
+            if (wildPhase == 5)
+            {
+                // Down together, steel first.
+                float k = Mathf.Clamp01(t / 0.32f);
+                float y = Mathf.Lerp(apex, 0f, k * k);
+                HoldAt(under, y, OnBack);
+                Lift(y + 1.1f);
+                anim.Speed = 0.3f;
+                SuperFocus = under + Vector3.up * Mathf.Max(1f, y * 0.6f);
+                if (k < 1f) return;
+                Impact(under, 2.6f);
+                Finish(18f);
+            }
+        }
+    }
+}

@@ -23,6 +23,7 @@ namespace Bubba.Gorilla
             f.SuperImpact += (who, at, size, color) =>
             {
                 impact.Slam(at);
+                impact.Boom();
                 impact.DustRing(at, size);
                 impact.Crash();
                 hitFlashUntil = Time.time + 0.45f;
@@ -68,7 +69,8 @@ namespace Bubba.Gorilla
                 return;
             }
             var who = player.InSuper ? player : rival.InSuper ? rival : null;
-            float dt = Time.unscaledDeltaTime;
+            // Real time, so slow motion doesn't slow the camera (but never slower than game time).
+            float dt = Mathf.Max(Time.unscaledDeltaTime, Time.deltaTime);
             if (who != null && superWho != who)
             {
                 // A new super: start the shot from wherever the camera is now.

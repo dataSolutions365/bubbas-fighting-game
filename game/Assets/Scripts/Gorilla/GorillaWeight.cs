@@ -163,12 +163,7 @@ namespace Bubba.Gorilla
         }
 
         private static void Spring(ref float x, ref float v, float to, float stiff, float damp, float dt)
-        {
-            dt = Mathf.Min(dt, 0.05f);
-            float c = 2f * Mathf.Sqrt(stiff) * damp;
-            v += (stiff * (to - x) - c * v) * dt;
-            x += v * dt;
-        }
+            => GorillaSpring.Step(ref x, ref v, to, stiff, damp, Mathf.Min(dt, 0.05f));
 
         private void Apply()
         {

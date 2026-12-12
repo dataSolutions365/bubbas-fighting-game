@@ -52,6 +52,7 @@
       equippedAbilities: data.equippedAbilities || [],
       equippedWeapons: data.equippedWeapons || [],
       owned: data.owned || [],
+      trophies: data.trophies || [],
     };
   }
 
@@ -135,6 +136,22 @@
           ids.forEach(function (id) { if (owned.indexOf(id) < 0) owned.push(id); });
           return fs.updateDoc(ref, { owned: owned });
         }).then(this.profile);
+      },
+
+      /// Adds a trophy the player won. Already have it: nothing changes.
+      trophy: function (trophyId) {
+        return fs.runTransaction(db, function (tx) {
+          return tx.get(ref).then(function (snap) {
+            var p = snap.data();
+            var trophies = p.trophies || [];
+            if (trophies.indexOf(trophyId) < 0) {
+              trophies = trophies.concat([trophyId]);
+              tx.update(ref, { trophies: trophies });
+            }
+            p.trophies = trophies;
+            return toProfile(p);
+          });
+        });
       },
 
       start: function (matchId) {
@@ -374,6 +391,7 @@
       work = store.settings(picked).then(withAccount);
     }
     else if (req.action === "buy") work = store.buy(a.itemId, a.price).then(withAccount);
+    else if (req.action === "trophy") work = store.trophy(a.itemId).then(withAccount);
     else if (req.action === "start") work = store.start(a.matchId);
     else if (req.action === "finish") work = store.finish(a.result);
     else if (req.action === "account") work = accountBox();
