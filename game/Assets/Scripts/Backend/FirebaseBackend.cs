@@ -115,7 +115,11 @@ namespace Bubba.Backend
             return result["matchId"].ToString();
         }
 
-        public async Task<MatchReport> EndMatchAsync(string matchId, MatchResult result)
+        /// Fighter card XP isn't in the Cloud Functions version yet: only the web save keeps it.
+        public Task<PlayerProfile> PromoteFighterAsync(string fighterId) =>
+            throw new BackendException("Powering up fighters works in the web version.");
+
+        public async Task<MatchReport> EndMatchAsync(string matchId, MatchResult result, IDictionary<string, long> xp = null)
         {
             var r = await Call("endMatch", new Dictionary<string, object>
             {

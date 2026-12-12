@@ -13,7 +13,10 @@ namespace Bubba.Backend
         Task<List<CatalogAbility>> LoadAbilityCatalogAsync();
         Task SetSelectedFighterAsync(string fighterId);
         Task<string> StartMatchAsync(string fighterId, string opponentId);
-        Task<MatchReport> EndMatchAsync(string matchId, MatchResult result);
+        /// xp: fighter id -> XP for that fighter (at most 2 fighters, FighterCards.MaxXpPerFight each).
+        Task<MatchReport> EndMatchAsync(string matchId, MatchResult result, IDictionary<string, long> xp = null);
+        /// Fighter cards: spends points on the next power-up star for this fighter. Returns the profile.
+        Task<PlayerProfile> PromoteFighterAsync(string fighterId);
         /// Returns the player's new points balance.
         Task<long> PurchaseAbilityAsync(string abilityId);
         Task EquipAbilitiesAsync(IList<string> abilityIds);
