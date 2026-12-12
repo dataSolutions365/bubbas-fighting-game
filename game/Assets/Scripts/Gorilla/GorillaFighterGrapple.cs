@@ -97,6 +97,7 @@ namespace Bubba.Gorilla
         {
             grab = Grab.None;
             flung = false;
+            ClearHands();
             grabSafeUntil = specialSafeUntil = 0f;
             wasInSpecial = false;
             anim.blendTime = anim.DefaultBlend;
@@ -124,6 +125,8 @@ namespace Bubba.Gorilla
             Current = null;
             lastMoveEnd = Time.time;
             if (pose != null) { pose.grip = pose.weight = 0f; pose.airborne = false; }
+            ClearHands();
+            if (opponent != null && opponent.pose != null && opponent.pose.holding == pose) opponent.ClearHands();
             if (body != null) body.localPosition = Vector3.zero;
             PlayIdle();
         }
@@ -145,6 +148,7 @@ namespace Bubba.Gorilla
         private void LeaveLying(GorillaFighter v)
         {
             v.heldBy = null;
+            v.ClearHands();
             v.grabSafeUntil = Time.time + 2f;
             v.anim.blendTime = v.anim.DefaultBlend;
             if (v.pose != null) { v.pose.free = v.pose.airborne = false; }
@@ -199,6 +203,7 @@ namespace Bubba.Gorilla
                 opponent.anim.Paused = false;
                 opponent.anim.Play(opponent.anim.Has("Dizzy") ? "Dizzy" : "Idle", true, 2.2f);
                 if (opponent.body != null) opponent.body.rotation = Quaternion.LookRotation(-ToOpponent);
+                LockUp();
                 grab = Grab.Hold;
                 grabAt = Time.time;
                 nextGrab = Grab.None;
@@ -222,7 +227,10 @@ namespace Bubba.Gorilla
         private void Holding(float t, GorillaCommand cmd)
         {
             var v = opponent;
-            if (pose != null) { pose.grip = Mathf.Clamp01(t / 0.12f); pose.gripAt = GripPoint(); }
+            // Both hands on (each on its own spot), and the two step in chest to chest.
+            if (pose != null) pose.holdLeft = pose.holdRight = Mathf.SmoothStep(0f, 1f, t / 0.14f);
+            if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.9f * Mathf.SmoothStep(0f, 1f, (t - 0.04f) / 0.2f);
+            CloseIn(clinch, 2.4f);
             // The struggle: both get tugged back and forth.
             if (body != null && v.body != null)
             {
@@ -260,6 +268,7 @@ namespace Bubba.Gorilla
 
             grabFrom = transform.position;
             grabDir = ToOpponent;
+            grabApart = Distance;
             if (body != null) body.rotation = Quaternion.LookRotation(grabDir);
             switch (nextGrab)
             {
@@ -304,7 +313,7 @@ namespace Bubba.Gorilla
             Vector3 a = PathAt(ThrowerPath, frame / 3f), b = PathAt(ThrownPath, frame / 3f);
             // The motion was recorded with people of the same size: start from where these two really stand.
             float ease = 1f - Mathf.SmoothStep(0f, 1f, frame / 14f);
-            Vector3 start = grabFrom + grabDir * Gap;
+            Vector3 start = grabFrom + grabDir * grabApart;
             Vector3 them = InPair(b, size);
             them = Vector3.Lerp(them, start, ease);
             PlacePair(InPair(a, size), them);
@@ -320,17 +329,20 @@ namespace Bubba.Gorilla
             if (v.pose != null) v.pose.airborne = frame > 14f && frame < 43f;
             if (pose != null)
             {
-                // Holding on to the arm all the way over.
-                var arm = v.Bone("RightForeArm");
-                pose.grip = frame < 36f ? 1f : Mathf.Clamp01(1f - (frame - 36f) / 5f);
-                if (arm != null) pose.gripAt = frame < 12f ? Vector3.Lerp(GripPoint(), arm.position, frame / 12f) : arm.position;
+                // Holding on to the arm all the way over: one hand on the wrist, one on the upper arm.
+                if (grabStep == 0 && !throwGrip) { throwGrip = true; MoveHands(v.Bone("RightForeArm"), v.Bone("RightArm")); }
+                pose.swap = Mathf.Clamp01(frame / 12f);
+                pose.holdLeft = pose.holdRight = frame < 36f ? 1f : Mathf.Clamp01(1f - (frame - 36f) / 5f);
             }
+            // They grab at the thrower's shoulders as they're loaded up, then let go going over.
+            if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.9f * Mathf.Clamp01(1f - frame / 10f);
             if (grabStep == 0 && frame >= 43f)
             {
                 grabStep = 1;
                 GrabHurt(v, throwDamage, "SHOULDER THROW!", v.transform.position, true);
             }
             if (frame < 61f) return;
+            throwGrip = false;
             LeaveLying(v);
             EndGrab();
             Knockback(-ToOpponent, 3f); // a step back to give them room
@@ -352,14 +364,16 @@ namespace Bubba.Gorilla
                 float yaw = from + turn * k * k * (3f - 2f * k);
                 Vector3 d = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
                 if (body != null) body.rotation = Quaternion.LookRotation(d);
-                PlacePair(grabFrom, grabFrom + d * Gap);
+                PlacePair(grabFrom, grabFrom + d * grabApart);
                 // They get pulled off balance and turned to face the way they will fly.
                 if (v.body != null) v.body.rotation = Quaternion.LookRotation(d) * Quaternion.Euler(0f, 180f + 180f * Mathf.SmoothStep(0f, 1f, (k - 0.2f) / 0.7f), 0f);
                 if (k > 0.35f && v.anim.CurrentClip != "Thrown") v.anim.Play("Thrown", false, 0.9f);
-                if (pose != null) { pose.grip = 1f; pose.gripAt = GripPoint(); }
+                if (pose != null) pose.holdLeft = pose.holdRight = 1f;
+                // They hang on to the shoulders until they're pulled off their feet.
+                if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.9f * Mathf.Clamp01(1f - (k - 0.3f) / 0.15f);
                 if (k < 1f) return;
                 grabStep = 1;
-                if (pose != null) pose.grip = 0f;
+                ClearHands();
                 v.Fly(flingDir, flingDamage * Strength * power);
                 Grappled?.Invoke(this, "THROWN!", v.transform.position + Vector3.up, false);
             }
@@ -369,6 +383,7 @@ namespace Bubba.Gorilla
         private void Fly(Vector3 dir, float damage)
         {
             heldBy = null;
+            ClearHands();
             flung = true;
             landed = false;
             flungAt = Time.time;
@@ -443,7 +458,7 @@ namespace Bubba.Gorilla
             float path = Mathf.Lerp(TakedownPath[i], TakedownPath[j], Mathf.Clamp01(frame / 9f - i)) * 0.7f * size;
             // Drive them backward, then climb on top.
             Vector3 me = grabFrom + grabDir * path;
-            float apart = Mathf.Lerp(Gap, 0.12f * size, Mathf.SmoothStep(0f, 1f, (frame - 18f) / 40f));
+            float apart = Mathf.Lerp(grabApart, 0.12f * size, Mathf.SmoothStep(0f, 1f, (frame - 18f) / 40f));
             PlacePair(me, me + grabDir * apart);
             if (body != null)
             {
@@ -466,8 +481,11 @@ namespace Bubba.Gorilla
             if (pose != null)
             {
                 pose.weight = 0f;
-                pose.grip = Mathf.Clamp01(1f - frame / 8f);
-                pose.gripAt = GripPoint();
+                // Arms locked round the waist as they drive them down, let go once they hit the floor.
+                if (!throwGrip) { throwGrip = true; MoveHands(v.Bone("Hips"), v.Bone("Spine"), waist: true); }
+                pose.swap = Mathf.Clamp01(frame / 7f);
+                pose.holdLeft = pose.holdRight = Mathf.Clamp01(1f - (frame - 22f) / 8f);
+                if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.9f * Mathf.Clamp01(1f - (frame - 6f) / 8f);
                 var head = v.Bone("Head");
                 for (int n = 0; n < PunchFrames.Length && head != null; n++)
                 {
@@ -490,6 +508,7 @@ namespace Bubba.Gorilla
             }
             if (frame < 110f) return;
             if (pose != null) pose.weight = 0f;
+            throwGrip = false;
             // Step back off them before they get up.
             LeaveLying(v);
             NextGrab(Grab.Rise, "GroundRise", 1.6f);
@@ -516,9 +535,13 @@ namespace Bubba.Gorilla
                     pose.target = neck.position - grabDir * 0.1f * scale;
                     pose.weight = 1f;
                 }
+                // The other hand lets go, and they grab at the arm reaching for their neck.
+                if (pose != null) pose.holdLeft = pose.holdRight = Mathf.Clamp01(1f - frame / 6f);
+                if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.5f * Mathf.Clamp01(1f - frame / 6f);
                 if (frame < seize) return;
                 grabStep = 1;
-                if (pose != null) pose.weight = 0f;
+                if (pose != null) { pose.weight = 0f; pose.holdLeft = pose.holdRight = 0f; }
+                PryAt(Bone("RightForeArm"), Bone("RightHand"));
                 if (v.pose != null) v.pose.free = true;
                 chokeFrom = v.body != null ? v.body.position : v.transform.position;
             }
@@ -526,6 +549,8 @@ namespace Bubba.Gorilla
             {
                 // Hanging by the neck, kicking, then driven down into the ground.
                 float fall = Mathf.Clamp01((frame - slam) / (floor - slam));
+                // Both hands on the wrist, trying to pull it off their throat, until they're driven down.
+                if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = Mathf.SmoothStep(0f, 1f, (frame - seize) / 6f) * (1f - fall);
                 float sway = Mathf.Sin(t * 11f) * 6f * (1f - fall);
                 v.body.rotation = Quaternion.LookRotation(-grabDir) * Quaternion.Euler(sway * 0.5f - 85f * fall * fall, 0f, sway);
                 Vector3 grip = hand.position + grabDir * 0.1f * scale;
@@ -538,6 +563,7 @@ namespace Bubba.Gorilla
                 v.body.localPosition = Vector3.zero;
                 v.body.rotation = Quaternion.LookRotation(-grabDir);
                 if (v.pose != null) v.pose.free = false;
+                v.ClearHands();
                 v.LieOnBack(0f);
                 GrabHurt(v, chokeSlamDamage, "CHOKE SLAM!", spot, true);
             }
@@ -547,5 +573,102 @@ namespace Bubba.Gorilla
             Knockback(-ToOpponent, 2f);
         }
         private Vector3 chokeFrom;
+            // ----- Hands on each other -----
+        // Each hand holds its own spot on the other fighter's skin (found from the real mesh), and the
+        // grabbed fighter's hands hold on to the grabber, so the two read as locked together.
+
+        private float clinch, grabApart;
+        private bool throwGrip;
+
+        /// Lets go with both hands and stops reaching, turning or hanging.
+        private void ClearHands()
+        {
+            if (pose == null) return;
+            pose.holdLeft = pose.holdRight = 0f;
+            pose.leftFrom = pose.rightFrom = pose.leftAt = pose.rightAt = default;
+            pose.swap = 1f;
+            pose.holding = null;
+            pose.pin = 0f;
+            pose.pinBody = null;
+            pose.aimWeight = 0f;
+            throwGrip = false;
+        }
+
+        /// The lock-up: one arm round the back of the neck, the other round the back at the waist, elbows out.
+        /// They put both hands on the grabber's shoulders and push back.
+        private void LockUp()
+        {
+            var v = opponent;
+            if (pose == null || v.pose == null) return;
+            ClearHands(); v.ClearHands();
+            pose.size = scale; v.pose.size = v.scale;
+            Vector3 f = ToOpponent; f.y = 0f; f.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, f);
+            float hand = 0.035f * scale;
+            // My left hand wraps their right side of the neck; my right arm goes under their left arm, round the back.
+            pose.leftAt = v.pose.Surface(f + Vector3.up * 0.7f - right * 0.35f, hand, v.Bone("Neck"), v.Bone("Spine2"));
+            pose.rightAt = v.pose.Surface(f + right * 0.45f, hand, v.Bone("Spine1"), v.Bone("Spine"));
+            pose.elbowsOut = new Vector3(0.8f, -0.55f, 0.1f);
+            pose.holding = v.pose;
+            // Their hands (they face me: their left is on my right) on my shoulders.
+            float theirs = 0.03f * v.scale;
+            v.pose.leftAt = pose.Surface(-f + Vector3.up * 0.5f + right * 0.6f, theirs, Bone("RightShoulder"), Bone("RightArm"), Bone("Spine2"));
+            v.pose.rightAt = pose.Surface(-f + Vector3.up * 0.5f - right * 0.6f, theirs, Bone("LeftShoulder"), Bone("LeftArm"), Bone("Spine2"));
+            v.pose.elbowsOut = new Vector3(0.35f, -1f, 0f);
+            v.pose.holding = pose;
+            // Chest to chest: just far enough apart that the two bodies touch.
+            clinch = Mathf.Clamp(pose.Front(f) + v.pose.Front(-f) + 0.04f * PairSize, Gap * 0.45f, Gap);
+        }
+
+        /// Moves my hands to new spots (smoothly, as pose.swap goes from 0 to 1).
+        /// waist: both arms round the lower back. Otherwise one hand on each bone (an arm: wrist and upper arm).
+        private void MoveHands(Transform leftBone, Transform rightBone, bool waist = false)
+        {
+            var v = opponent;
+            if (pose == null || v.pose == null) return;
+            pose.leftFrom = pose.leftAt; pose.rightFrom = pose.rightAt;
+            pose.swap = 0f;
+            Vector3 f = ToOpponent; f.y = 0f; f.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, f);
+            float hand = 0.035f * scale;
+            if (waist)
+            {
+                pose.leftAt = v.pose.Surface(f - right * 0.5f, hand, leftBone, rightBone);
+                pose.rightAt = v.pose.Surface(f + right * 0.5f, hand, leftBone, rightBone);
+                pose.elbowsOut = new Vector3(0.9f, -0.3f, 0f);
+            }
+            else
+            {
+                pose.leftAt = v.pose.Surface(Vector3.up - f * 0.3f, hand, leftBone);
+                pose.rightAt = v.pose.Surface(Vector3.up - f * 0.3f, hand, rightBone);
+                pose.elbowsOut = Vector3.zero; // the throw's own elbows
+            }
+        }
+
+        /// The held fighter grabs my arm with both hands (the choke).
+        private void PryAt(Transform forearm, Transform wrist)
+        {
+            var v = opponent;
+            if (pose == null || v.pose == null) return;
+            v.pose.leftAt = pose.Surface(Vector3.up, 0.03f * v.scale, forearm);
+            v.pose.rightAt = pose.Surface(Vector3.down, 0.03f * v.scale, wrist != null ? wrist : forearm);
+            v.pose.elbowsOut = new Vector3(0.6f, -0.6f, 0f);
+            v.pose.swap = 1f;
+            v.pose.holding = pose;
+        }
+
+        /// Steps the two of us toward this centre-to-centre distance.
+        private void CloseIn(float want, float speed)
+        {
+            if (want <= 0f) return;
+            Vector3 me = transform.position, them = opponent.transform.position, d = them - me;
+            d.y = 0f;
+            float now = d.magnitude;
+            if (now < 1e-4f) return;
+            d /= now;
+            float next = Mathf.MoveTowards(now, want, speed * Dt);
+            Vector3 mid = (me + them) * 0.5f;
+            PlacePair(mid - d * next * 0.5f, mid + d * next * 0.5f);
+        }
     }
 }

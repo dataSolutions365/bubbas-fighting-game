@@ -130,11 +130,13 @@ namespace Bubba.Gorilla
             knockVel = iceVel = Vector3.zero;
             stunnedUntil = 0f;
             if (pose != null) { pose.free = lifted; pose.weight = 0f; }
+            ClearHands();
         }
 
         private void LetGo()
         {
             heldBy = null;
+            ClearHands();
             if (pose != null) pose.free = false;
             if (body != null)
             {

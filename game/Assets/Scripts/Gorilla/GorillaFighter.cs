@@ -645,6 +645,7 @@ namespace Bubba.Gorilla
             crouch =Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
             if (pose != null) { pose.crouch = crouch; pose.facing = body != null ? body.forward : Forward; }
             UpdatePose();
+            BiteAim();
             ShowFront();
         }
 

@@ -24,6 +24,45 @@ namespace Bubba.Gorilla
         [HideInInspector] public Vector3 gripAt;
         [HideInInspector] public Transform[] arms; // left upper, lower, hand, right upper, lower, hand
 
+        /// A spot on a bone (often on the other fighter's skin), followed wherever that bone goes this frame.
+        public struct Anchor
+        {
+            public Transform bone;
+            public Vector3 local;
+            public bool Ok => bone != null;
+            public Vector3 At => bone.TransformPoint(local);
+            public static Anchor On(Transform bone, Vector3 world) =>
+                bone == null ? default : new Anchor { bone = bone, local = bone.InverseTransformPoint(world) };
+        }
+
+        // Grappling: each hand holds its own spot on the other fighter (0 to 1), like a real lock-up,
+        // instead of both hands going to one point.
+        [HideInInspector] public float holdLeft, holdRight;
+        [HideInInspector] public Anchor leftAt, rightAt;
+        /// Moving the hands to new spots: from these (swap 0) to leftAt and rightAt (swap 1).
+        [HideInInspector] public Anchor leftFrom, rightFrom;
+        [HideInInspector] public float swap = 1f;
+        /// Which way the elbows point while holding (world; zero = as animated). Out and down wraps the arms around.
+        [HideInInspector] public Vector3 elbowsOut;
+        /// The fighter these hands hold: its body is put in place first, so the hands land where it is drawn this frame.
+        [HideInInspector] public GorillaBody holding;
+
+        // Head aim (the dino's bite): the neck and head turn so the front of the teeth reach this point.
+        [HideInInspector] public Transform aimNeck, aimHead;
+        [HideInInspector] public Anchor aimTip;
+        [HideInInspector] public Vector3 aimAt;
+        [HideInInspector] public float aimWeight;
+
+        // Pinned (hanging from the jaws): the whole drawn body moves so this spot of it sits on that spot.
+        [HideInInspector] public Anchor pinMine, pinTo;
+        [HideInInspector] public float pin;
+        /// The body pinTo belongs to: it is settled first.
+        [HideInInspector] public GorillaBody pinBody;
+        /// About how big this fighter is (1 = 1.8 m), for guesses when the skin can't be read.
+        [HideInInspector] public float size = 1f;
+        private Vector3 pinShift;
+        private int placedFrame = -1, settledFrame = -1;
+
         // Contact: which limb reaches for what, and how strongly (0 to 1).
         [HideInInspector] public Transform upper, lower, tip;
         [HideInInspector] public Vector3 target;
@@ -116,8 +155,36 @@ namespace Bubba.Gorilla
             return most;
         }
 
-        private void LateUpdate()
+        private void LateUpdate() => Settle();
+
+        /// Finishes this frame's pose (once a frame, whoever asks first).
+        public void Settle()
         {
+            if (settledFrame == Time.frameCount) return;
+            settledFrame = Time.frameCount;
+            Place();
+            if (holding != null) holding.Place();
+            Aim();
+            if (weight > 0.01f && upper != null && lower != null && tip != null) Reach(upper, lower, tip, target, weight);
+            if (grip > 0.01f && arms != null && arms.Length == 6)
+            {
+                for (int i = 0; i < 6; i += 3)
+                    if (arms[i] != null && arms[i + 1] != null && arms[i + 2] != null) Reach(arms[i], arms[i + 1], arms[i + 2], gripAt, grip);
+            }
+            if (arms != null && arms.Length == 6)
+            {
+                Hold(0, leftFrom, leftAt, holdLeft, -1f);
+                Hold(3, rightFrom, rightAt, holdRight, 1f);
+            }
+        }
+
+        /// Where the whole body is drawn: on the floor, out of props and the other fighter, crouched, or pinned.
+        private void Place()
+        {
+            if (placedFrame == Time.frameCount) return;
+            placedFrame = Time.frameCount;
+            model.position -= pinShift; // last frame's pin (a held body's height isn't reset below)
+            pinShift = Vector3.zero;
             foreach (var t in thighs) if (t != null) t.localScale = Vector3.one * legStretch;
 
             if (ready && !free)
@@ -137,12 +204,119 @@ namespace Bubba.Gorilla
             model.position += push; // kept out of the other fighter (GorillaWeight)
 
             if (crouch > 0.01f && !airborne && !hop) Crouch();
-            if (weight > 0.01f && upper != null && lower != null && tip != null) Reach(upper, lower, tip, target, weight);
-            if (grip > 0.01f && arms != null && arms.Length == 6)
+            if (pin > 0.01f && pinMine.Ok && pinTo.Ok)
             {
-                for (int i = 0; i < 6; i += 3)
-                    if (arms[i] != null && arms[i + 1] != null && arms[i + 2] != null) Reach(arms[i], arms[i + 1], arms[i + 2], gripAt, grip);
+                if (pinBody != null) pinBody.Settle(); // the jaws first, then this body hangs from them
+                Vector3 d = (pinTo.At - pinMine.At) * Mathf.Clamp01(pin);
+                // never pulled down through the floor
+                if (ready) d.y = Mathf.Max(d.y, Mathf.Min(0f, model.parent.position.y - Lowest()));
+                pinShift = d;
+                model.position += d;
             }
+        }
+
+        /// One hand on its spot. side: -1 left, 1 right (which way that elbow points when wrapping round).
+        private void Hold(int i, Anchor from, Anchor at, float w, float side)
+        {
+            if (w < 0.01f || !at.Ok || arms[i] == null || arms[i + 1] == null || arms[i + 2] == null) return;
+            Vector3 hint = Vector3.zero;
+            if (elbowsOut.sqrMagnitude > 1e-4f)
+            {
+                Vector3 f = facing; f.y = 0f;
+                Vector3 right = f.sqrMagnitude > 1e-4f ? Vector3.Cross(Vector3.up, f.normalized) : Vector3.right;
+                // elbowsOut: x = out to the side, y = up (negative: down), z = forward, in this fighter's own frame
+                hint = right * side * elbowsOut.x + Vector3.up * elbowsOut.y + f.normalized * elbowsOut.z;
+            }
+            Vector3 goal = swap < 1f && from.Ok ? Vector3.Lerp(from.At, at.At, Mathf.SmoothStep(0f, 1f, swap)) : at.At;
+            Reach(arms[i], arms[i + 1], arms[i + 2], goal, w, hint);
+        }
+
+        /// Turns the neck, then the head, so the teeth point at aimAt (at most 35 and 30 degrees).
+        private void Aim()
+        {
+            if (aimWeight < 0.01f || !aimTip.Ok) return;
+            Turn(aimNeck, 0.55f * aimWeight, 35f);
+            Turn(aimHead, aimWeight, 30f);
+        }
+
+        private void Turn(Transform bone, float w, float most)
+        {
+            if (bone == null) return;
+            Vector3 from = aimTip.At - bone.position, to = aimAt - bone.position;
+            if (from.sqrMagnitude < 1e-6f || to.sqrMagnitude < 1e-6f) return;
+            Quaternion.FromToRotation(from, to).ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle > 180f) angle -= 360f;
+            angle = Mathf.Clamp(angle * w, -most, most);
+            bone.rotation = Quaternion.AngleAxis(angle, axis) * bone.rotation;
+        }
+
+        /// The point of this body's skin furthest along dir, among skin mostly moved by one of these bones
+        /// (for example the upper back: the Spine2 skin furthest behind). Null bones are skipped.
+        /// Falls back to the first bone itself, pushed out by about a torso's half depth.
+        public Anchor Surface(Vector3 dir, float outward, params Transform[] among)
+        {
+            dir.Normalize();
+            Transform best = null; Vector3 bestAt = Vector3.zero; float most = float.MinValue;
+            foreach (var pt in points)
+            {
+                Point top = pt[0];
+                foreach (var q in pt) if (q.w > top.w) top = q;
+                if (System.Array.IndexOf(among, top.bone) < 0) continue;
+                Vector3 at = Vector3.zero; float sum = 0f;
+                foreach (var q in pt) { at += q.bone.TransformPoint(q.local) * q.w; sum += q.w; }
+                at /= sum;
+                float d = Vector3.Dot(at - top.bone.position, dir);
+                if (d > most) { most = d; best = top.bone; bestAt = at; }
+            }
+            if (best == null)
+            {
+                foreach (var b in among) if (b != null) { best = b; break; }
+                if (best == null) return default;
+                bestAt = best.position + dir * 0.15f * size;
+            }
+            return Anchor.On(best, bestAt + dir * outward);
+        }
+
+        /// The point of this body's skin nearest to a spot (where the jaws close on it), among these bones.
+        public Anchor Nearest(Vector3 spot, params Transform[] among)
+        {
+            Transform best = null; Vector3 bestAt = Vector3.zero; float near = float.MaxValue;
+            foreach (var pt in points)
+            {
+                Point top = pt[0];
+                foreach (var q in pt) if (q.w > top.w) top = q;
+                if (System.Array.IndexOf(among, top.bone) < 0) continue;
+                Vector3 at = Vector3.zero; float sum = 0f;
+                foreach (var q in pt) { at += q.bone.TransformPoint(q.local) * q.w; sum += q.w; }
+                at /= sum;
+                float d = (at - spot).sqrMagnitude;
+                if (d < near) { near = d; best = top.bone; bestAt = at; }
+            }
+            if (best == null)
+            {
+                foreach (var b in among) if (b != null) { best = b; break; }
+                if (best == null) return default;
+                bestAt = best.position;
+            }
+            return Anchor.On(best, bestAt);
+        }
+
+        /// How far in front of the root (along dir, flat) the chest and belly skin reach.
+        public float Front(Vector3 dir)
+        {
+            dir.y = 0f; dir.Normalize();
+            float most = 0f; bool any = false;
+            foreach (var pt in points)
+            {
+                Point top = pt[0];
+                foreach (var q in pt) if (q.w > top.w) top = q;
+                if (top.bone != chest && top.bone != hips && (chest == null || top.bone != chest.parent)) continue;
+                Vector3 at = Vector3.zero; float sum = 0f;
+                foreach (var q in pt) { at += q.bone.TransformPoint(q.local) * q.w; sum += q.w; }
+                float d = Vector3.Dot(at / sum - model.parent.position, dir);
+                if (!any || d > most) { most = d; any = true; }
+            }
+            return any ? most : 0.3f * size;
         }
 
         /// There's no crouch animation, so the crouch is made here: the whole body drops,
@@ -199,7 +373,7 @@ namespace Bubba.Gorilla
         }
 
         /// Two-bone reach that keeps the elbow or knee bending the way the animation has it.
-        private static void Reach(Transform upper, Transform lower, Transform tip, Vector3 target, float weight)
+        private static void Reach(Transform upper, Transform lower, Transform tip, Vector3 target, float weight, Vector3 bendHint = default)
         {
             Vector3 a = upper.position, b = lower.position, c = tip.position;
             float l1 = Vector3.Distance(a, b), l2 = Vector3.Distance(b, c);
@@ -209,6 +383,12 @@ namespace Bubba.Gorilla
             if (dir.sqrMagnitude < 1e-6f) return;
             dir.Normalize();
             Vector3 bend = Vector3.ProjectOnPlane(b - a, dir);
+            if (bendHint.sqrMagnitude > 1e-6f)
+            {
+                // Lean the elbow toward the hint (wrapping an arm around somebody), keeping a little of the animation.
+                Vector3 hinted = Vector3.ProjectOnPlane(bendHint, dir);
+                if (hinted.sqrMagnitude > 1e-6f) bend = Vector3.Lerp(bend.normalized, hinted.normalized, 0.85f);
+            }
             if (bend.sqrMagnitude < 1e-6f) bend = Vector3.ProjectOnPlane(Vector3.down, dir);
             float x = (l1 * l1 - l2 * l2 + d * d) / (2f * d);
             Vector3 elbow = a + dir * x + bend.normalized * Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - x * x));
