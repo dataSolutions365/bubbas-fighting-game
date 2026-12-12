@@ -97,12 +97,12 @@ namespace Bubba.Gorilla
                 Directory.CreateDirectory(Path.Combine(dir, "side"));
                 Directory.CreateDirectory(Path.Combine(dir, "angle"));
                 int frame = 0;
-                for (int i = 0; i < fps * 9; i++)
+                for (int i = 0; i < fps * 10; i++)
                 {
                     clock += 1f / fps;
                     yield return null; // (WaitForEndOfFrame never comes in batch mode)
                     if (grabAt < 0f && clock > 5f) break; // never got there
-                    if (grabAt >= 0f && clock - grabAt > 5.6f) break;
+                    if (grabAt >= 0f && clock - grabAt > 6.6f) break;
                     if (grabAt < 0f && i % 3 != 0) continue; // walking in: fewer pictures
                     Vector3 a = player.transform.position, b = rival.transform.position, mid = (a + b) * 0.5f;
                     float tall = Mathf.Max(player.height, rival.height);

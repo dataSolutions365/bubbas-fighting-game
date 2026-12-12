@@ -806,6 +806,8 @@ namespace Bubba.Gorilla
             // Against them, following their chest as they lean back.
             float back = Mathf.Sin(lean * Mathf.Deg2Rad) * climbNeckY * 0.8f;
             Vector3 onThem = v.transform.position - myFwd * (climbGap - (climbFront ? back : 0f));
+            // On the chest, a little off to one side: my head beside their face, so the punches landing show.
+            if (climbFront) onThem -= Vector3.Cross(Vector3.up, climbFace) * 0.16f * v.scale;
             // Up in an arc (round the side when going for the back).
             Vector3 side = Vector3.Cross(Vector3.up, climbFace);
             Vector3 me = Vector3.Lerp(grabFrom, onThem, up);
