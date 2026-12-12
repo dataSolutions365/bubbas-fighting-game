@@ -222,7 +222,12 @@ namespace Bubba.Gorilla
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
             float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s + ownerH), fightTop);
             var fightRect = new Rect(w / 2f - 150 * s, fy, 300 * s, 58 * s);
-            if (GUI.Button(fightRect, FightButtonText(), new GUIStyle(button) { fontSize = (int)(26 * s), wordWrap = false }))
+            // Shrink the words to fit (UNLOCK FOR 400 PTS is longer than FIGHT!).
+            string fightText = FightButtonText();
+            var fightStyle = new GUIStyle(button) { fontSize = (int)(26 * s), wordWrap = false };
+            float fightWide = fightStyle.CalcSize(new GUIContent(fightText)).x;
+            if (fightWide > fightRect.width - 16 * s) fightStyle.fontSize = Mathf.Max(10, (int)(fightStyle.fontSize * (fightRect.width - 16 * s) / fightWide));
+            if (GUI.Button(fightRect, fightText, fightStyle))
                 TryStartFight();
             GUI.backgroundColor = Color.white;
             ModeButtons(fightRect, s);
