@@ -34,6 +34,7 @@ namespace Bubba.Gorilla
         private int lastChoice = -1;
         private bool wasHeld;
         private float mash;
+        private bool sawDown, chaseDown;
 
         /// pickup: where a dropped hammer lies, or null.
         public GorillaCommand Decide(GorillaFighter me, Vector3? pickup)
@@ -76,6 +77,16 @@ namespace Bubba.Gorilla
                 else cmd.heavy = true;
                 return cmd;
             }
+            // Knocked them down: often go in and keep hitting them on the floor.
+            bool down = foe != null && foe.LyingOpen;
+            if (down && !sawDown) chaseDown = Random.value < 0.6f;
+            sawDown = down;
+            if (down && chaseDown && me.Current == null)
+            {
+                if (me.CanHitDowned) { cmd.swing = Random.value < 6f * Time.deltaTime; return cmd; }
+                if (dist < 4f) { cmd.worldMove = to; return cmd; }
+            }
+
             // A fighter hiding behind its guard can be grabbed.
             if (foe != null && foe.IsBlocking && me.Current == null && dist < 1.7f && Random.value < 1.2f * Time.deltaTime)
             {
