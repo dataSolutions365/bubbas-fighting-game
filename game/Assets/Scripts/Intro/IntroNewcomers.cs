@@ -10,6 +10,8 @@ namespace Bubba.Intro
     ///   Fire King draws the lava sword off his back and chops it into the floor: lava erupts.
     ///   Chrome Sea floats in fast, low over the floor (her Tide Dash), and stops in a splash of chrome.
     ///   Megaton, seen from low down so he towers over the camera: a Piston Punch, then both fists into the floor.
+    ///   Ice Queen, at the night shrine: a Frost Bolt from her hand, then her fist into the floor and a line of
+    ///   ice spikes bursts out across a patch of frost.
     public partial class IntroCinematic
     {
         private const float NewFreeze = 1.6f; // film seconds into each new close-up when it freezes
@@ -17,6 +19,7 @@ namespace Bubba.Intro
         private static readonly Color LavaGlow = new Color(1f, 0.4f, 0.05f);
         private static readonly Color ChromeGlow = new Color(0.55f, 0.95f, 1f);
         private static readonly Color SteelGlow = new Color(0.8f, 0.85f, 0.95f);
+        private static readonly Color IceGlow = new Color(0.65f, 0.9f, 1f);
 
         /// Fire King's and the Phantom Mask's swords are their own models: 1 in the hand, 0 on the back, -1 as the fight says.
         private static void SwordIn(GorillaFighter f, int force)
@@ -70,9 +73,47 @@ namespace Bubba.Intro
             foreach (var fx in FindObjectsByType<GorillaSuperFx>(FindObjectsSortMode.None)) Destroy(fx.gameObject);
             foreach (var ps in temp) if (ps != null) Destroy(ps.gameObject);
             temp.Clear();
+            foreach (var g in tempGo) if (g != null) Destroy(g);
+            tempGo.Clear();
         }
 
         private readonly System.Collections.Generic.List<ParticleSystem> temp = new System.Collections.Generic.List<ParticleSystem>();
+        private readonly System.Collections.Generic.List<GameObject> tempGo = new System.Collections.Generic.List<GameObject>();
+
+        /// During Chrome Sea's montage dash: no big flash spheres or thick streaks (they turned Intaragias white),
+        /// just thin cyan water streaks behind her and a small ring on each hit.
+        private IEnumerator SoftTideDash(float from, float to)
+        {
+            var f = fighters[ChromeSea];
+            Vector3 last = f.transform.position;
+            while (clock < to)
+            {
+                if (clock >= from)
+                {
+                    foreach (var fx in FindObjectsByType<GorillaSuperFx>(FindObjectsSortMode.None))
+                    {
+                        string n = fx.gameObject.name;
+                        if (n == "Super flash" || n == "Super aura" || (n == "Super streak" && fx.transform.localScale.x > 0.12f))
+                        {
+                            if (n == "Super flash") GorillaSuperFx.Ring(new Vector3(fx.transform.position.x, 0.04f, fx.transform.position.z), ChromeGlow, 0.18f, 0.5f);
+                            Destroy(fx.gameObject);
+                        }
+                    }
+                    Vector3 p = f.transform.position;
+                    if ((p - last).magnitude > 0.05f && Time.frameCount % 2 == 0)
+                    {
+                        Vector3 back = (last - p).normalized * 1.0f;
+                        for (int i = -1; i <= 1; i += 2)
+                        {
+                            Vector3 a = p + Vector3.up * (0.55f + 0.25f * i) * f.height / 1.68f;
+                            GorillaSuperFx.Streak(a, a + back, ChromeGlow, 0.03f, 0.2f);
+                        }
+                    }
+                    last = p;
+                }
+                yield return null;
+            }
+        }
 
         // ----- Fire King
 
@@ -192,6 +233,94 @@ namespace Bubba.Intro
                     }
                 }
             });
+        }
+
+        // ----- Ice Queen
+
+        private IEnumerator IceQueenHero()
+        {
+            var f = fighters[IceQueen];
+            float start = TNew + 3f * NewLen, s = f.height / 1.8f;
+            NewHeroSetup(f, IceQueen, IntroSets.Kind.Shrine);
+            Shot(HeroCam(f, -1, NewFreeze, new Vector3(-1.55f, -0.5f, -4.2f), new Vector3(-1.1f, -0.4f, -3.0f), 0.5f, 40f, 35f));
+            var hand = f.Bone("RightHand");
+            string cast = ClipOf(f, "PowerPunch", "Cross"), pound = ClipOf(f, "GroundPunch", "PowerPunch");
+            int step = 0, spikes = 0;
+            float spikeAt = 0f;
+            Vector3 aim = new Vector3(1f, 0f, -0.35f).normalized; // out past the camera's side
+            yield return NewHeroLoop(f, IceQueen, start, t =>
+            {
+                if (step == 0 && t >= 0.1f) { step = 1; f.anim.Play(cast, false, 1.25f, true, 0.08f); snd.PlayAt(clock + 0.12f, IntroSound.Sfx.Whoosh, 0.9f); }
+                if (step == 1 && t >= 0.36f)
+                {
+                    // Frost Bolt: a thin ice streak off her hand.
+                    step = 2;
+                    Vector3 from = hand != null ? hand.position : f.transform.position + Vector3.up * 1.2f * s;
+                    GorillaSuperFx.Streak(from, from + aim * 5f + Vector3.up * 0.1f, IceGlow, 0.07f * s, 0.35f);
+                    GorillaSuperFx.Ring(from, IceGlow, 0.1f * s, 0.3f, aim);
+                    punchAt = clock;
+                    snd.PlayAt(clock, IntroSound.Sfx.Swish, 0.9f);
+                }
+                if (step == 2 && t >= 0.75f) { step = 3; f.anim.Play(pound, false, 1.2f, true, 0.1f); }
+                if (step == 3 && t >= 1.12f)
+                {
+                    // Her fist hits the floor: frost spreads round her and a line of ice spikes bursts out.
+                    step = 4; spikeAt = t;
+                    Vector3 at = new Vector3(f.transform.position.x, 0f, f.transform.position.z) + f.Forward * 0.5f * s;
+                    tempGo.Add(Frost(at, 1.6f * s));
+                    GorillaSuperFx.Ring(at + Vector3.up * 0.03f, IceGlow, 0.35f * s, 0.6f);
+                    shake = Mathf.Max(shake, 0.7f);
+                    Flash(0.3f);
+                    punchAt = clock;
+                    snd.PlayAt(clock, IntroSound.Sfx.Slam, 0.85f);
+                }
+                if (step == 4 && spikes < 5 && t >= spikeAt + spikes * 0.07f)
+                {
+                    Vector3 dir = (f.Forward + Vector3.right * 0.35f).normalized;
+                    Vector3 at = new Vector3(f.transform.position.x, 0f, f.transform.position.z) + dir * (0.9f + spikes * 0.55f) * s;
+                    tempGo.Add(IceSpike(at, (0.7f + spikes * 0.12f) * s));
+                    spikes++;
+                }
+            });
+        }
+
+        /// A pale patch of frost on the floor that spreads out and stays.
+        private GameObject Frost(Vector3 at, float size)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(g.GetComponent<Collider>());
+            g.name = "Intro frost";
+            g.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.78f, 0.93f, 1f, 0.2f) };
+            g.transform.position = new Vector3(at.x, 0.015f, at.z);
+            StartCoroutine(Grow(g.transform, new Vector3(0.2f, 0.005f, 0.2f) * size, new Vector3(1f, 0.005f, 1f) * size, 0.35f));
+            return g;
+        }
+
+        /// A clear blue ice spike that shoots up out of the floor and stays.
+        private GameObject IceSpike(Vector3 at, float size)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(g.GetComponent<Collider>());
+            g.name = "Intro ice spike";
+            g.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.72f, 0.92f, 1f, 0.45f) };
+            g.transform.rotation = Quaternion.Euler(UnityEngine.Random.Range(-14f, 14f), UnityEngine.Random.Range(0f, 90f), UnityEngine.Random.Range(-14f, 14f)) * Quaternion.Euler(0f, 45f, 0f);
+            g.transform.position = new Vector3(at.x, 0.45f * size, at.z);
+            StartCoroutine(Grow(g.transform, new Vector3(0.18f, 0.05f, 0.18f) * size, new Vector3(0.16f, 0.85f, 0.16f) * size, 0.1f));
+            GorillaSuperFx.Ring(new Vector3(at.x, 0.03f, at.z), IceGlow, 0.12f * size, 0.35f);
+            snd.PlayAt(clock, IntroSound.Sfx.Swish, 0.35f);
+            return g;
+        }
+
+        private IEnumerator Grow(Transform t, Vector3 from, Vector3 to, float seconds)
+        {
+            float t0 = clock;
+            while (t != null && clock - t0 < seconds)
+            {
+                float k = (clock - t0) / seconds;
+                t.localScale = Vector3.Lerp(from, to, 1f - (1f - k) * (1f - k));
+                yield return null;
+            }
+            if (t != null) t.localScale = to;
         }
 
         // ----- Megaton
