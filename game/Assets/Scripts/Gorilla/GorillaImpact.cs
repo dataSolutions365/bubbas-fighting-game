@@ -127,9 +127,12 @@ namespace Bubba.Gorilla
 
         // Recorded sounds (Resources/Sfx, see CREDITS.md there). Each kind has a few takes, picked at
         // random and played at a slightly different pitch and level, so repeats never sound the same.
-        private static readonly string[] JabNames = { "punch_classic", "punch_04", "punch_power", "punch_06" };
-        private static readonly string[] PunchNames = { "punch_hard", "punch_impact_hit", "punch_03", "punch_plain" };
-        private AudioClip[] bodies, jabs, punches, swishes, bigSwishes, slashes, clangs, slams, booms, falls, charges, zaps;
+        // Smacks cut from the dullest punch recordings, low-passed with short tails, so a fist on a body
+        // never rings like metal (the old punch_plain, punch_03 and punch_impact_hit did).
+        // Preston's punch and kick hits (Sfx/Preston/hit_*, cut from the sounds he picked) come first.
+        private static readonly string[] JabNames = { "Preston/hit_00", "Preston/hit_01", "Preston/hit_02", "Preston/hit_03", "Preston/hit_04", "Preston/hit_05", "Preston/hit_06", "Preston/hit_07", "smack_light_00", "smack_light_01" };
+        private static readonly string[] PunchNames = { "Preston/hit_heavy_00", "Preston/hit_heavy_01", "smack_heavy_00", "smack_heavy_01" };
+        private AudioClip[] blocks, bonks, bodies, jabs, punches, swishes, bigSwishes, slashes, clangs, slams, booms, falls, charges, zaps;
         private AudioSource[] pool;
         private int poolNext;
 
@@ -148,11 +151,13 @@ namespace Bubba.Gorilla
             bigSwishes = Load("whoosh_epic");
             slashes = Load("Preston/sword_slash_combined"); // Preston's two sword sounds layered
             clangs = Load("sword_clashhit", "clang_metal", "clang_metallic", "sword_clash");
-            slams = Load("slam_ground", "impact_hard_heavy", "impact_ground");
+            slams = Load("Preston/ground_impact", "slam_ground", "impact_hard_heavy");
             booms = Load("boom_cinematic05");
-            falls = Load("bodyfall_fast");
+            falls = Load("Preston/body_fall", "bodyfall_fast");
             charges = Load("charge_energy4", "charge_scifi");
             bodies = Load("body_thump_00", "body_thump_01", "body_thump_02");
+            blocks = Load("block_knock_00", "block_knock_01", "block_knock_02");
+            bonks = Load("hammer_bonk_00", "hammer_bonk_01");
             zaps = Load("magic_whoosh03", "magic_teleport");
             pool = new AudioSource[8];
             for (int i = 0; i < pool.Length; i++) { pool[i] = gameObject.AddComponent<AudioSource>(); pool[i].spatialBlend = 0f; pool[i].playOnAwake = false; }
@@ -165,7 +170,9 @@ namespace Bubba.Gorilla
             if (takes == null || takes.Length == 0 || pool == null) return false;
             var s = pool[poolNext]; poolNext = (poolNext + 1) % pool.Length;
             s.pitch = pitch * Random.Range(1f - spread, 1f + spread);
-            s.PlayOneShot(takes[Random.Range(0, takes.Length)], volume * Random.Range(0.88f, 1f));
+            var clip = takes[Random.Range(0, takes.Length)];
+            s.PlayOneShot(clip, volume * Random.Range(0.88f, 1f));
+            lastClips += " " + clip.name;
             return true;
         }
 
@@ -189,24 +196,45 @@ namespace Bubba.Gorilla
             return m.weaponReach > 0f ? 2 : 0;
         }
 
-        /// kind: 0 fist or foot, 1 sword, 2 hammer or club.
-        public void Hit(Vector3 at, float damage, bool blocked, int kind = 0)
+        /// The clips the last hit played, for the feel check's log.
+        public static System.Text.StringBuilder HitLog;
+        private string lastClips = "";
+
+        /// kind: 0 fist or foot, 1 sword, 2 hammer or club. steel: the one blocking holds a blade,
+        /// so a blocked sword rings blade on blade. Steel only ever rings for blade on blade:
+        /// fists, feet, hammers and swords landing on bodies, arms or armour all sound dull.
+        public void Hit(Vector3 at, float damage, bool blocked, int kind = 0, bool steel = false)
         {
             float heavyness = Mathf.InverseLerp(4f, 14f, damage);
             bool played;
-            if (blocked) played = Play(clangs, kind == 0 ? 0.35f : 0.6f, kind == 0 ? 1.35f : 1f);
+            lastClips = "";
+            if (blocked && kind == 1 && steel) played = Play(clangs, 0.5f, 1.05f);
+            else if (blocked)
+            {
+                // A dull knock on an arm, deeper for a hammer.
+                played = Play(kind == 2 ? bonks : blocks, kind == 2 ? 0.75f : 0.55f, kind == 2 ? 0.95f : 1.05f);
+                Play(bodies, 0.2f, 1.1f, 0.06f);
+            }
+            else if (kind == 2)
+            {
+                // The hammer: a heavy, dull bonk with the body thump under it.
+                played = Play(bonks, Mathf.Lerp(0.7f, 1f, heavyness), 1f);
+                Play(bodies, Mathf.Lerp(0.3f, 0.5f, heavyness), 0.9f, 0.06f);
+            }
             else if (kind == 1)
             {
-                played = Play(clangs, 0.55f, 1.1f);
-                Play(jabs, 0.5f, 0.9f);
+                // A blade landing on a body: the slash already swished, so a sharp smack and the thump.
+                played = Play(jabs, Mathf.Lerp(0.6f, 0.9f, heavyness), 1.1f);
+                Play(bodies, Mathf.Lerp(0.18f, 0.35f, heavyness), 1.05f, 0.06f);
             }
             else
             {
                 // The smack of the hit on top, with a short, low thump of the body under it
                 // (quiet: the smack and the fighter's grunt carry the hit).
                 played = Play(damage >= 9f ? punches : jabs, Mathf.Lerp(0.6f, 1f, heavyness), Mathf.Lerp(1.08f, 0.9f, heavyness));
-                Play(bodies, Mathf.Lerp(0.18f, 0.4f, heavyness) * (kind == 2 ? 1.3f : 1f), Mathf.Lerp(1.1f, 0.9f, heavyness), 0.06f);
+                Play(bodies, Mathf.Lerp(0.18f, 0.4f, heavyness), Mathf.Lerp(1.1f, 0.9f, heavyness), 0.06f);
             }
+            HitLog?.AppendLine($"{Time.time,6:0.00}  hit dmg={damage,4:0.0} {(blocked ? "BLOCKED" : "landed ")} kind={(kind == 1 ? "sword " : kind == 2 ? "hammer" : "fist  ")} steel={(steel ? 1 : 0)}  clips:{lastClips}");
             if (!played)
             {
                 source.pitch = Random.Range(0.9f, 1.1f);
@@ -250,11 +278,19 @@ namespace Bubba.Gorilla
         // gets hit, knocked down or knocked out, in its own voice (Resources/Sfx/Voice/<fighterId>,
         // see CREDITS.md there). Each fighter has one mouth: a new sound stops the last one, a small
         // one never cuts into a bigger one, and a pause after each keeps fast combos from piling up.
-        public enum Voice { Effort, Light, Heavy, Down, KO }
-        private static readonly string[] VoiceNames = { "effort", "light", "heavy", "down", "ko" };
-        private static readonly float[] VoiceLevel = { 0.45f, 0.7f, 0.85f, 0.95f, 1f };
+        public enum Voice { Effort, Light, Heavy, Down, KO, Win }
+        private static readonly string[] VoiceNames = { "effort", "light", "heavy", "down", "ko", "win" };
+        private static readonly float[] VoiceLevel = { 0.45f, 0.7f, 0.85f, 0.95f, 1f, 0.9f };
+        /// Preston's own voices, added to each fighter's set: KO yells and what the winner says.
+        private static string[] PrestonVoices(string fighterId, Voice kind)
+        {
+            if (kind == Voice.KO) return fighterId == "warrior" ? new[] { "ko_scream" } : fighterId == "gorilla" ? new[] { "ko_monster" } : fighterId == "dino" ? new[] { "ko_dragon" } : new string[0];
+            if (kind == Voice.Win) return fighterId == "warrior" ? new[] { "win_victory", "win_laugh_deep" } : fighterId == "gorilla" ? new[] { "win_laugh_deep" }
+                : fighterId == "dino" ? new[] { "ko_dragon" } : new[] { "win_laugh_evil" };
+            return new string[0];
+        }
         private readonly System.Collections.Generic.Dictionary<string, AudioClip[][]> voices = new System.Collections.Generic.Dictionary<string, AudioClip[][]>();
-        private class Mouth { public AudioSource source; public float quietUntil; public Voice last; public AudioClip lastClip; public bool wasDown, wasKO; }
+        private class Mouth { public AudioSource source; public float quietUntil; public Voice last; public AudioClip lastClip; public bool wasDown, wasKO; public float winAt = -1f; }
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, Mouth> mouths = new System.Collections.Generic.Dictionary<GorillaFighter, Mouth>();
 
         private AudioClip[][] VoiceSet(string fighterId)
@@ -263,9 +299,21 @@ namespace Bubba.Gorilla
             var all = Resources.LoadAll<AudioClip>("Sfx/Voice/" + fighterId);
             set = new AudioClip[VoiceNames.Length][];
             for (int k = 0; k < VoiceNames.Length; k++)
-                set[k] = System.Array.FindAll(all, c => c.name.StartsWith(VoiceNames[k] + "_"));
+            {
+                var mine = Load(System.Array.ConvertAll(PrestonVoices(fighterId, (Voice)k), n => "Preston/" + n));
+                var found = System.Array.FindAll(all, c => c.name.StartsWith(VoiceNames[k] + "_"));
+                // Preston's KO yell is the one used most of the time.
+                set[k] = mine.Length > 0 && k == (int)Voice.KO ? Concat(mine, mine, found) : Concat(mine, found);
+            }
             voices[fighterId ?? ""] = set;
             return set;
+        }
+
+        private static AudioClip[] Concat(params AudioClip[][] parts)
+        {
+            var list = new System.Collections.Generic.List<AudioClip>();
+            foreach (var p in parts) list.AddRange(p);
+            return list.ToArray();
         }
 
         private Mouth MouthOf(GorillaFighter who)
@@ -315,8 +363,14 @@ namespace Bubba.Gorilla
                 var f = pair.Key; var m = pair.Value;
                 if (f == null) continue;
                 bool down = f.IsDown, ko = f.IsKO;
-                if (ko && !m.wasKO) Say(f, Voice.KO);
+                if (ko && !m.wasKO)
+                {
+                    Say(f, Voice.KO);
+                    // The winner has something to say once the loser hits the floor.
+                    if (f.opponent != null && !f.opponent.IsKO && mouths.TryGetValue(f.opponent, out var w)) w.winAt = Time.unscaledTime + 1.8f;
+                }
                 else if (down && !m.wasDown) Say(f, Voice.Down);
+                if (m.winAt > 0f && Time.unscaledTime >= m.winAt) { m.winAt = -1f; if (!f.IsKO) { m.quietUntil = 0f; Say(f, Voice.Win); } }
                 m.wasDown = down; m.wasKO = ko;
             }
         }

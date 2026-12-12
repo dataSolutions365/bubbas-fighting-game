@@ -230,7 +230,7 @@ namespace Bubba.Gorilla
                     var foe = victim.opponent;
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
                     Vector3 at = limb != null ? limb.position : victim.transform.position + Vector3.up;
-                    impact.Hit(at, dmg, blocked, GorillaImpact.KindOf(foe));
+                    impact.Hit(at, dmg, blocked, GorillaImpact.KindOf(foe), victim.SwordOut);
                     if (!blocked) impact.Say(victim, victim.IsKO ? GorillaImpact.Voice.KO : dmg >= 9f ? GorillaImpact.Voice.Heavy : GorillaImpact.Voice.Light);
                     HitFeel(victim, at, dmg, blocked);
                     flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);

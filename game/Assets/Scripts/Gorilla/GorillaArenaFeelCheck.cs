@@ -31,6 +31,7 @@ namespace Bubba.Gorilla
             LeaveHomeScene();
             onHome = false;
             cpuVsCpu = true;
+            AudioListener.volume = 0f; // silent on the speakers; a recording turns it back up while it captures
             bool profile = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_PROFILE") != "0";
             bool record = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_RECORD") != "0";
 
@@ -77,6 +78,69 @@ namespace Bubba.Gorilla
                 Debug.Log("FEEL profile\n" + log);
             }
 
+            if (System.Environment.GetEnvironmentVariable("BUBBA_FEEL_CAMCHECK") == "1")
+            {
+                // Camera check: computer-vs-computer fights for every pairing, logging each stretch of
+                // time a fighter is out of the camera's view, with what both were doing.
+                Time.captureFramerate = 30;
+                float secs = float.Parse(System.Environment.GetEnvironmentVariable("BUBBA_FEEL_SECONDS") ?? "45");
+                string arenas = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_ARENAS") ?? "0";
+                var cam2 = new StringBuilder("arena  player vs rival  |  out-of-view stretches (t0-t1 who state...)\n");
+                int total = 0, shots = 0;
+                string only = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_PAIRS"); // e.g. "0-1,2-0"
+                var shotRt = new RenderTexture(960, 540, 24);
+                var shotTex = new Texture2D(960, 540, TextureFormat.RGB24, false);
+                foreach (var ak in arenas.Split(','))
+                for (int pp = 0; pp < roster.Length; pp++)
+                for (int rr = 0; rr < roster.Length; rr++)
+                {
+                    if (pp == rr) continue;
+                    if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains($"{pp}-{rr}")) continue;
+                    arenaPick = (ArenaKind)int.Parse(ak); playerPick = pp; rivalPick = rr;
+                    StartFight();
+                    var outSince = new Dictionary<GorillaFighter, float>();
+                    var why = new Dictionary<GorillaFighter, string>();
+                    cam2.AppendLine($"{GorillaStage.Names[(int)arenaPick]}  {player.fighterId} vs {rival.fighterId}  flat={flat}");
+                    var snapAt = new List<int>();
+                    for (int i = 0; i < secs * 30; i++)
+                    {
+                        yield return null;
+                        float t = i / 30f;
+                        if (snapAt.Contains(i) && shots < 40)
+                        {
+                            var prevT = cam.targetTexture; cam.targetTexture = shotRt; cam.Render(); cam.targetTexture = prevT;
+                            var prevA = RenderTexture.active; RenderTexture.active = shotRt;
+                            shotTex.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); shotTex.Apply(); RenderTexture.active = prevA;
+                            File.WriteAllBytes(Path.Combine(folder, $"cam_{shots:00}_{player.fighterId}_{rival.fighterId}_{t:00.0}.jpg"), shotTex.EncodeToJPG(85));
+                            cam2.AppendLine($"   snapshot cam_{shots:00} at {t:0.0}  cam=({cam.transform.position.x:0.0},{cam.transform.position.y:0.0},{cam.transform.position.z:0.0}) fwd=({cam.transform.forward.x:0.00},{cam.transform.forward.y:0.00},{cam.transform.forward.z:0.00}) fov={cam.fieldOfView:0} p=({player.transform.position.x:0.0},{player.transform.position.y:0.0}) r=({rival.transform.position.x:0.0},{rival.transform.position.y:0.0}) superBlend={superBlend:0.00}");
+                            shots++;
+                        }
+                        var planes = GeometryUtility.CalculateFrustumPlanes(cam);
+                        bool camBad = float.IsNaN(cam.transform.position.x) || float.IsNaN(cam.transform.rotation.x);
+                        foreach (var f in new[] { player, rival })
+                        {
+                            if (f == null) continue;
+                            var rends = f.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.gameObject.activeInHierarchy && !(r is ParticleSystemRenderer) && !(r is TrailRenderer)).ToArray();
+                            bool seen = false;
+                            foreach (var r in rends) if (GeometryUtility.TestPlanesAABB(planes, r.bounds)) { seen = true; break; }
+                            if (camBad) seen = false;
+                            string state = $"pos=({f.transform.position.x:0.0},{f.transform.position.y:0.0},{f.transform.position.z:0.0}) rends={rends.Length} clip={(f.Current != null ? f.Current.clip : "-")} travel={f.IsTravelling} world={f.IsWorldRunning} globe={f.OnGlobe} down={f.IsDown} ko={f.IsKO} cam=({cam.transform.position.x:0.0},{cam.transform.position.y:0.0},{cam.transform.position.z:0.0}){(camBad ? " NaN" : "")} other={(f == player ? rival : player).transform.position.x:0.0}/{((f == player ? rival : player).Current != null ? (f == player ? rival : player).Current.clip : "-")}";
+                            if (!seen && !outSince.ContainsKey(f)) { outSince[f] = t; why[f] = state; snapAt.Add(i + 6); snapAt.Add(i + 24); }
+                            if (seen && outSince.TryGetValue(f, out float t0))
+                            {
+                                if (t - t0 >= 0.5f) { cam2.AppendLine($"   {t0,5:0.0}-{t,5:0.0}  {f.fighterId,-8} start: {why[f]}"); total++; }
+                                outSince.Remove(f);
+                            }
+                        }
+                        if (player.IsKO || rival.IsKO) break;
+                    }
+                    foreach (var kv in outSince) { cam2.AppendLine($"   {kv.Value,5:0.0}-end   {kv.Key.fighterId,-8} start: {why[kv.Key]}"); total++; }
+                }
+                Time.captureFramerate = 0;
+                File.WriteAllText(Path.Combine(folder, "camcheck.txt"), cam2.ToString());
+                Debug.Log($"FEEL camcheck {total} out-of-view stretches");
+            }
+
             if (record)
             {
                 // The warrior against the gorilla in the alley, then against the dino on the shrine.
@@ -84,10 +148,12 @@ namespace Bubba.Gorilla
                 var rt = new RenderTexture(1920, 1080, 24) { antiAliasing = 4 };
                 var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
                 var audio = new List<float>();
+                AudioListener.volume = 1f; // captured into the recording, not sent to the speakers
                 AudioRenderer.Start();
                 int frame = 0;
                 var floatLog = new StringBuilder("time  fighter  floating(m)  state\n");
                 GorillaImpact.VoiceLog = new StringBuilder("game time  fighter  kind  take\n");
+                GorillaImpact.HitLog = new StringBuilder("game time  hit  clips played\n");
                 var fights = new[] { (ArenaKind)1, (ArenaKind)7 };
                 // Phantom Warrior vs Jacke Nelson, then Speed Zinc vs Intaragias: all four get hit.
                 var heroes = new[] { 3, 1 };
@@ -134,6 +200,8 @@ namespace Bubba.Gorilla
                 File.WriteAllText(Path.Combine(folder, "floating.txt"), floatLog.ToString());
                 File.WriteAllText(Path.Combine(folder, "voices.txt"), GorillaImpact.VoiceLog.ToString());
                 GorillaImpact.VoiceLog = null;
+                File.WriteAllText(Path.Combine(folder, "hits.txt"), GorillaImpact.HitLog.ToString());
+                GorillaImpact.HitLog = null;
                 float peak = audio.Count > 0 ? audio.Max(Mathf.Abs) : 0f;
                 Debug.Log($"FEEL recorded {frame} frames, audio {audio.Count} samples at {AudioSettings.outputSampleRate}, peak {peak:0.000}");
             }
