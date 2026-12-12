@@ -231,12 +231,18 @@ namespace Bubba.Gorilla
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
                     Vector3 at = limb != null ? limb.position : victim.transform.position + Vector3.up;
                     impact.Hit(at, dmg, blocked, GorillaImpact.KindOf(foe));
+                    if (!blocked) impact.Say(victim, victim.IsKO ? GorillaImpact.Voice.KO : dmg >= 9f ? GorillaImpact.Voice.Heavy : GorillaImpact.Voice.Light);
                     HitFeel(victim, at, dmg, blocked);
                     flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);
                     flashPower[victim] = Mathf.Clamp(dmg / 12f, 0.35f, 1f);
                     flashBlocked[victim] = blocked;
                 };
-                f.Swung += (who, m) => impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f), m.limb == "SwordTip");
+                f.Swung += (who, m) =>
+                {
+                    impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f), m.limb == "SwordTip");
+                    if (m.damage >= 8f) impact.Say(who, GorillaImpact.Voice.Effort);
+                };
+                impact.Watch(f);
                 f.WeaponDropped += OnWeaponDropped;
                 f.Boosted += (who, text) =>
                 {
@@ -264,6 +270,7 @@ namespace Bubba.Gorilla
                 f.Grappled += (who, text, at, slam) =>
                 {
                     if (slam) { impact.Slam(at); Shockwave(at); } else impact.Hit(at, 5f, false);
+                    if (slam || text == "THROWN!") impact.Say(who.opponent, GorillaImpact.Voice.Heavy);
                     hitFlashUntil = Time.time + (slam ? 0.25f : 0.08f);
                     shakeSize = slam ? 0.12f : 0.03f;
                     if (text != null) Popup(text);
@@ -273,6 +280,7 @@ namespace Bubba.Gorilla
                 f.Bit += (who, at) =>
                 {
                     impact.Bite(at);
+                    impact.Say(who.opponent, GorillaImpact.Voice.Heavy);
                     hitFlashUntil = Time.time + 0.18f;
                     shakeSize = 0.1f;
                 };
