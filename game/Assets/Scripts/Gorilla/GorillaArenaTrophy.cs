@@ -228,7 +228,7 @@ namespace Bubba.Gorilla
             Outlined(new Rect(0, titleY, w, 64 * s), trophyAgain ? "CHAMPION AGAIN!" : "TROPHY WON!", title, new Color(1f, 0.85f, 0.2f), 3f * s);
             var line = new GUIStyle(GUI.skin.label) { fontSize = (int)(24 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
             line.normal.textColor = Color.white;
-            GUI.Label(new Rect(0, titleY + 60 * s, w, 32 * s), $"{(tagMode ? "Tag Team Ladder" : "Ladder")} Champion: {TeamName(team)}", line);
+            GUI.Label(new Rect(0, titleY + 60 * s, w, 32 * s), $"{(tagMode ? "Tag Team Ladder" : "Campaign")} Champion: {TeamName(team)}", line);
             var note = new GUIStyle(line) { fontSize = (int)(18 * s), fontStyle = FontStyle.Normal };
             note.normal.textColor = new Color(0.85f, 0.85f, 0.85f);
             GUI.Label(new Rect(0, titleY + 92 * s, w, 26 * s), TrophySavedNote(), note);
@@ -237,7 +237,7 @@ namespace Bubba.Gorilla
         private string TrophySavedNote()
         {
             var session = Session;
-            if (trophyAgain) return "You already have this trophy. Try the ladder with another fighter!";
+            if (trophyAgain) return "You already have this trophy. Try again with another fighter!";
             if (session == null || session.Profile == null) return "";
             if (session.Busy) return "Saving your trophy...";
             if (!session.HasTrophy(trophyWon)) return session.Status;
@@ -287,13 +287,13 @@ namespace Bubba.Gorilla
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(17 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
             label.normal.textColor = new Color(0.85f, 0.85f, 0.85f);
             int ladderWon = roster.Count(d => won.Contains(LadderTrophy(d.fighterId)));
-            GUI.Label(new Rect(0, 64 * s, w, 26 * s), $"{won.Length} {(won.Length == 1 ? "trophy" : "trophies")} won.   Beat the Ladder with every fighter to fill the shelf.", label);
+            GUI.Label(new Rect(0, 64 * s, w, 26 * s), $"{won.Length} {(won.Length == 1 ? "trophy" : "trophies")} won.   Win the Campaign with every fighter to fill the shelf.", label);
 
             // Shelf one: a Ladder trophy for each fighter.
             float shelfW = Mathf.Min(w - 40 * s, 1100 * s);
             float slot = shelfW / Mathf.Max(1, roster.Length);
             float th = Mathf.Min(slot * 1.0f, h * 0.3f), x0 = (w - shelfW) / 2f, top = 100 * s;
-            Shelf(new Rect(x0, top, shelfW, th + 70 * s), s, "LADDER");
+            Shelf(new Rect(x0, top, shelfW, th + 70 * s), s, "CAMPAIGN");
             for (int i = 0; i < roster.Length; i++)
             {
                 string id = LadderTrophy(roster[i].fighterId);
@@ -339,7 +339,7 @@ namespace Bubba.Gorilla
             }
             else if (ladderWon == roster.Length && roster.Length > 0)
             {
-                GUI.Label(new Rect(0, h - 56 * s, w, 30 * s), "Every Ladder trophy won. You're the champion of Bubba's Street Fight!", label);
+                GUI.Label(new Rect(0, h - 56 * s, w, 30 * s), "Every Campaign trophy won. You're a Champion of the Realm!", label);
             }
         }
 

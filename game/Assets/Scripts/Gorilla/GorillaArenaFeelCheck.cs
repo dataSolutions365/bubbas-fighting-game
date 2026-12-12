@@ -87,13 +87,16 @@ namespace Bubba.Gorilla
                 AudioRenderer.Start();
                 int frame = 0;
                 var floatLog = new StringBuilder("time  fighter  floating(m)  state\n");
+                GorillaImpact.VoiceLog = new StringBuilder("game time  fighter  kind  take\n");
                 var fights = new[] { (ArenaKind)1, (ArenaKind)7 };
+                // Phantom Warrior vs Jacke Nelson, then Speed Zinc vs Intaragias: all four get hit.
+                var heroes = new[] { 3, 1 };
                 var foes = new[] { 0, 2 };
                 float seconds = float.Parse(System.Environment.GetEnvironmentVariable("BUBBA_FEEL_SECONDS") ?? "20");
                 for (int round = 0; round < fights.Length; round++)
                 {
                     arenaPick = fights[round];
-                    playerPick = 3; // Phantom Warrior
+                    playerPick = heroes[round];
                     rivalPick = foes[round];
                     StartFight();
                     cam.targetTexture = rt;
@@ -129,6 +132,8 @@ namespace Bubba.Gorilla
                 Time.captureFramerate = 0;
                 WriteWav(Path.Combine(folder, "intro.wav"), audio, AudioSettings.outputSampleRate);
                 File.WriteAllText(Path.Combine(folder, "floating.txt"), floatLog.ToString());
+                File.WriteAllText(Path.Combine(folder, "voices.txt"), GorillaImpact.VoiceLog.ToString());
+                GorillaImpact.VoiceLog = null;
                 float peak = audio.Count > 0 ? audio.Max(Mathf.Abs) : 0f;
                 Debug.Log($"FEEL recorded {frame} frames, audio {audio.Count} samples at {AudioSettings.outputSampleRate}, peak {peak:0.000}");
             }

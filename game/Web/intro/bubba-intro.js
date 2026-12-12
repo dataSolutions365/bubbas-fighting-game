@@ -17,9 +17,10 @@
     "#bubba-intro{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s}" +
     "#bubba-intro video{width:100%;height:100%;object-fit:contain;background:#000}" +
     "#bubba-intro .bi-play{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(0,0,0,.45);cursor:pointer;font-family:Impact,'Arial Black',sans-serif;color:#fff;text-align:center}" +
-    "#bubba-intro .bi-title{font-size:clamp(28px,6vmax,64px);letter-spacing:2px;text-shadow:0 4px 18px #000}" +
-    "#bubba-intro .bi-title span{display:block;color:#e8b43a;font-size:.55em}" +
-    "#bubba-intro .bi-btn{font-size:clamp(18px,3.4vmax,30px);padding:.5em 1.4em;border:3px solid #e8b43a;border-radius:8px;background:rgba(0,0,0,.6);animation:bi-pulse 1.2s infinite}" +
+    "#bubba-intro .bi-title{font:bold clamp(30px,6.5vmax,72px)/1.02 Arial,Helvetica,sans-serif;color:#ffcc5c;letter-spacing:1px;-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:3px 3px 0 #000,-3px 3px 0 #000,3px -3px 0 #000,-3px -3px 0 #000,0 6px 22px #000}" +
+    "#bubba-intro .bi-title span{display:block}" +
+    "#bubba-intro .bi-title .bi-of{font-size:.42em;margin:.15em 0}" +
+    "#bubba-intro .bi-btn{font-size:clamp(18px,3.4vmax,30px);padding:.5em 1.4em;border:3px solid #ffcc5c;border-radius:8px;background:rgba(0,0,0,.6);animation:bi-pulse 1.2s infinite}" +
     "#bubba-intro .bi-skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font:bold 16px Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.7);border-radius:6px;padding:8px 16px;cursor:pointer}" +
     "@keyframes bi-pulse{50%{transform:scale(1.06)}}";
 
@@ -32,13 +33,13 @@
     box.id = "bubba-intro";
     var video = document.createElement("video");
     video.src = base + "bubba_intro_web.mp4" + version;
-    video.poster = base + "poster.jpg";
+    video.poster = base + "poster.jpg" + version;
     video.preload = "auto";
     video.playsInline = true;
     video.setAttribute("playsinline", "");
     var play = document.createElement("div");
     play.className = "bi-play";
-    play.innerHTML = '<div class="bi-title"><span>BUBBA\'S</span>STREET FIGHT</div><div class="bi-btn">&#9654; TAP TO PLAY</div>';
+    play.innerHTML = '<div class="bi-title"><span>CHAMPIONS</span><span class="bi-of">~ OF THE ~</span><span>REALM</span></div><div class="bi-btn">&#9654; TAP TO PLAY</div>';
     var skip = document.createElement("button");
     skip.className = "bi-skip";
     skip.type = "button";

@@ -67,9 +67,15 @@ public static class WebBuild
         const string full = "let fullscreenContainer = document.querySelector(\"#unity-fullscreen-container\");";
         html = Swap(html, full, full + File.ReadAllText("Assets/Editor/WebTurn.txt"));
         // Opened from an iPhone home screen icon, the page has no browser bars.
-        html = Swap(html, "</head>", "  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"Bubba's Fight\">\n    <script src=\"intro/bubba-intro.js?v=1\"></script>\n    <script src=\"bubba-firebase.js?v=1\"></script>\n  </head>");
+        html = Swap(html, "</head>", "  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"Champions\">\n    <script src=\"intro/bubba-intro.js?v=1\"></script>\n    <script src=\"bubba-firebase.js?v=1\"></script>\n  </head>");
+        // The game's name in the browser tab and under the game. (productName stays the same
+        // on purpose: the browser keeps the player's saved settings under it.)
+        html = System.Text.RegularExpressions.Regex.Replace(html, "<title>.*?</title>", "<title>" + GameName + "</title>");
+        html = System.Text.RegularExpressions.Regex.Replace(html, "(<div id=\"unity-build-title\">).*?(</div>)", "${1}" + GameName + "${2}");
         File.WriteAllText(page, html);
     }
+
+    public const string GameName = "Champions of the Realm";
 
     private static string Swap(string html, string from, string to)
     {

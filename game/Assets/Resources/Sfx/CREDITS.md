@@ -29,3 +29,4 @@ All from Pixabay (https://pixabay.com/sound-effects/), under the Pixabay Content
 | charge_energy4.wav | https://pixabay.com/sound-effects/film-special-effects-energy-charge-4-482504/ |
 | magic_whoosh03.wav | https://pixabay.com/sound-effects/film-special-effects-abstract-magic-whoosh-03-204485/ |
 | magic_teleport.wav | https://pixabay.com/sound-effects/film-special-effects-magic-teleport-whoosh-352764/ |
+| body_thump_00/01/02.wav | short low-passed cuts of impact_hard_heavy, impact_ground and punch_hard above |

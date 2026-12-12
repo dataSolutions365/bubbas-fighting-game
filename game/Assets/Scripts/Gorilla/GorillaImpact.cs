@@ -2,12 +2,11 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    /// Hit sounds, whooshes and a puff of dust or sweat when hits land. Recorded sounds come from
-    /// Resources/Sfx; the sounds made in code below are the fallback if a file is missing.
+    /// Hit sounds, fighters' voices, whooshes and a puff of dust or sweat when hits land. Recorded
+    /// sounds come from Resources/Sfx; the smack made in code below is the fallback if a file is missing.
     public class GorillaImpact : MonoBehaviour
     {
         private AudioSource source;
-        private AudioClip light, heavy, block, slam;
         private AudioClip smack, crack, clack, whoosh;
         private ParticleSystem puff;
         private ParticleSystem sparks;
@@ -16,10 +15,6 @@ namespace Bubba.Gorilla
         {
             source = gameObject.AddComponent<AudioSource>();
             source.spatialBlend = 0f;
-            light = Thud("light hit", 0.13f, 150f, 0.55f, 34f);
-            heavy = Thud("heavy hit", 0.28f, 85f, 0.5f, 16f);
-            block = Thud("blocked hit", 0.1f, 260f, 0.25f, 45f);
-            slam = Thud("body slam", 0.6f, 48f, 0.45f, 8f);
 
             var go = new GameObject("Impact puff");
             go.transform.SetParent(transform, false);
@@ -134,7 +129,7 @@ namespace Bubba.Gorilla
         // random and played at a slightly different pitch and level, so repeats never sound the same.
         private static readonly string[] JabNames = { "punch_classic", "punch_04", "punch_power", "punch_06" };
         private static readonly string[] PunchNames = { "punch_hard", "punch_impact_hit", "punch_03", "punch_plain" };
-        private AudioClip[] jabs, punches, swishes, bigSwishes, slashes, clangs, slams, booms, falls, charges, zaps;
+        private AudioClip[] bodies, jabs, punches, swishes, bigSwishes, slashes, clangs, slams, booms, falls, charges, zaps;
         private AudioSource[] pool;
         private int poolNext;
 
@@ -157,6 +152,7 @@ namespace Bubba.Gorilla
             booms = Load("boom_cinematic05");
             falls = Load("bodyfall_fast");
             charges = Load("charge_energy4", "charge_scifi");
+            bodies = Load("body_thump_00", "body_thump_01", "body_thump_02");
             zaps = Load("magic_whoosh03", "magic_teleport");
             pool = new AudioSource[8];
             for (int i = 0; i < pool.Length; i++) { pool[i] = gameObject.AddComponent<AudioSource>(); pool[i].spatialBlend = 0f; pool[i].playOnAwake = false; }
@@ -206,15 +202,14 @@ namespace Bubba.Gorilla
             }
             else
             {
-                // The crack of the hit, with a deeper body under the big ones.
+                // The smack of the hit on top, with a short, low thump of the body under it
+                // (quiet: the smack and the fighter's grunt carry the hit).
                 played = Play(damage >= 9f ? punches : jabs, Mathf.Lerp(0.6f, 1f, heavyness), Mathf.Lerp(1.08f, 0.9f, heavyness));
-                if (damage >= 11f || kind == 2) Play(slams, 0.35f + 0.25f * heavyness, 1.15f);
+                Play(bodies, Mathf.Lerp(0.18f, 0.4f, heavyness) * (kind == 2 ? 1.3f : 1f), Mathf.Lerp(1.1f, 0.9f, heavyness), 0.06f);
             }
             if (!played)
             {
                 source.pitch = Random.Range(0.9f, 1.1f);
-                float loud = Mathf.Clamp(0.45f + damage * 0.04f, 0.45f, 1f);
-                source.PlayOneShot(blocked ? block : damage >= 9f ? heavy : light, loud);
                 if (blocked) source.PlayOneShot(clack, 0.55f);
                 else source.PlayOneShot(damage >= 9f ? crack : smack, Mathf.Clamp(0.35f + damage * 0.04f, 0.35f, 0.85f));
             }
@@ -224,11 +219,7 @@ namespace Bubba.Gorilla
 
         public void Slam(Vector3 at)
         {
-            if (!Play(slams, 1f, 0.95f))
-            {
-                source.pitch = 1f;
-                source.PlayOneShot(slam, 1f);
-            }
+            Play(slams, 1f, 0.95f);
             Play(falls, 0.5f);
             puff.transform.position = at;
             puff.Emit(50);
@@ -253,6 +244,81 @@ namespace Bubba.Gorilla
             if (name == "Roar") { Roar(fighterId); return; }
             if (super) { Play(charges, 0.7f, 1f, 0.03f); if (fighterId == "dino" || fighterId == "gorilla") Roar(fighterId); return; }
             Play(zaps, 0.6f);
+        }
+
+        // Voices: each fighter grunts when it throws a big move, and grunts, groans and yells when it
+        // gets hit, knocked down or knocked out, in its own voice (Resources/Sfx/Voice/<fighterId>,
+        // see CREDITS.md there). Each fighter has one mouth: a new sound stops the last one, a small
+        // one never cuts into a bigger one, and a pause after each keeps fast combos from piling up.
+        public enum Voice { Effort, Light, Heavy, Down, KO }
+        private static readonly string[] VoiceNames = { "effort", "light", "heavy", "down", "ko" };
+        private static readonly float[] VoiceLevel = { 0.45f, 0.7f, 0.85f, 0.95f, 1f };
+        private readonly System.Collections.Generic.Dictionary<string, AudioClip[][]> voices = new System.Collections.Generic.Dictionary<string, AudioClip[][]>();
+        private class Mouth { public AudioSource source; public float quietUntil; public Voice last; public AudioClip lastClip; public bool wasDown, wasKO; }
+        private readonly System.Collections.Generic.Dictionary<GorillaFighter, Mouth> mouths = new System.Collections.Generic.Dictionary<GorillaFighter, Mouth>();
+
+        private AudioClip[][] VoiceSet(string fighterId)
+        {
+            if (voices.TryGetValue(fighterId ?? "", out var set)) return set;
+            var all = Resources.LoadAll<AudioClip>("Sfx/Voice/" + fighterId);
+            set = new AudioClip[VoiceNames.Length][];
+            for (int k = 0; k < VoiceNames.Length; k++)
+                set[k] = System.Array.FindAll(all, c => c.name.StartsWith(VoiceNames[k] + "_"));
+            voices[fighterId ?? ""] = set;
+            return set;
+        }
+
+        private Mouth MouthOf(GorillaFighter who)
+        {
+            if (!mouths.TryGetValue(who, out var m))
+            {
+                m = new Mouth { source = gameObject.AddComponent<AudioSource>(), quietUntil = -1f };
+                m.source.spatialBlend = 0f; m.source.playOnAwake = false;
+                mouths[who] = m;
+            }
+            return m;
+        }
+
+        /// The fighter says something: a grunt, an "oof", a groan or a yell.
+        public void Say(GorillaFighter who, Voice kind)
+        {
+            if (who == null) return;
+            var takes = VoiceSet(who.fighterId)[(int)kind];
+            if (takes.Length == 0) return;
+            var m = MouthOf(who);
+            float now = Time.unscaledTime;
+            if (now < m.quietUntil && kind <= m.last) return; // only a bigger sound cuts in
+            if (kind == Voice.Effort && Random.value > 0.55f) return; // not on every swing
+            var clip = takes[Random.Range(0, takes.Length)];
+            if (clip == m.lastClip && takes.Length > 1) clip = takes[(System.Array.IndexOf(takes, clip) + 1) % takes.Length];
+            m.source.Stop();
+            m.source.clip = clip;
+            m.source.pitch = Random.Range(0.95f, 1.05f);
+            m.source.volume = VoiceLevel[(int)kind] * Random.Range(0.85f, 1f);
+            m.source.Play();
+            float hold = kind == Voice.Light ? 0.45f : kind == Voice.Effort ? 0.6f : clip.length;
+            m.quietUntil = now + Mathf.Min(clip.length, hold) / m.source.pitch;
+            m.last = kind; m.lastClip = clip;
+            VoiceLog?.AppendLine($"{Time.time,6:0.00}  {who.fighterId,-8} {kind,-6} {clip.name}");
+        }
+
+        /// Set by the feel check to list every voice line it records.
+        public static System.Text.StringBuilder VoiceLog;
+
+        /// Listen for this fighter going down or out, so it yells as it falls.
+        public void Watch(GorillaFighter who) { if (who != null) MouthOf(who); }
+
+        private void Update()
+        {
+            foreach (var pair in mouths)
+            {
+                var f = pair.Key; var m = pair.Value;
+                if (f == null) continue;
+                bool down = f.IsDown, ko = f.IsKO;
+                if (ko && !m.wasKO) Say(f, Voice.KO);
+                else if (down && !m.wasDown) Say(f, Voice.Down);
+                m.wasDown = down; m.wasKO = ko;
+            }
         }
 
         /// size: 1 = normal, bigger for the dino's stomps (more dust, thicker, flies further).
@@ -284,7 +350,7 @@ namespace Bubba.Gorilla
             if (snap == null) snap = Snap();
             source.pitch = Random.Range(0.95f, 1.05f);
             source.PlayOneShot(snap, 1f);
-            source.PlayOneShot(heavy, 0.7f);
+            Play(punches, 0.7f, 0.9f);
             var cam = Camera.main;
             Vector3 right = cam != null ? cam.transform.right : Vector3.right;
             // The teeth meet on the near side of the other fighter's body: pull it out toward the camera
@@ -455,26 +521,6 @@ namespace Bubba.Gorilla
             var c = AudioClip.Create("whoosh", data.Length, 1, rate, false);
             c.SetData(data, 0);
             return c;
-        }
-
-        /// A short drum-like thud: a falling low tone plus a smack of noise.
-        private static AudioClip Thud(string name, float seconds, float pitch, float noise, float fade)
-        {
-            const int rate = 44100;
-            var data = new float[(int)(seconds * rate)];
-            var rng = new System.Random(name.GetHashCode());
-            float phase = 0f, smooth = 0f;
-            for (int i = 0; i < data.Length; i++)
-            {
-                float t = i / (float)rate;
-                phase += 2f * Mathf.PI * pitch * (1f + 1.5f * Mathf.Exp(-t * 50f)) / rate;
-                smooth = Mathf.Lerp(smooth, (float)rng.NextDouble() * 2f - 1f, 0.35f);
-                float end = Mathf.Clamp01((data.Length - i) / 400f);
-                data[i] = end * Mathf.Clamp(Mathf.Sin(phase) * Mathf.Exp(-t * fade) * 0.8f + smooth * noise * Mathf.Exp(-t * fade * 2.5f), -1f, 1f);
-            }
-            var clip = AudioClip.Create(name, data.Length, 1, rate, false);
-            clip.SetData(data, 0);
-            return clip;
         }
     }
 }

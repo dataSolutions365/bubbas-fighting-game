@@ -1,4 +1,6 @@
-# Bubba's Fighting Game
+# Champions of the Realm
+
+(The repo and folders still use the old working name, Bubba's Fighting Game.)
 
 A realistic 1v1 fighting game with animal fighters, built in Unity for phones.
 You win matches to earn points, and spend the points on special abilities.
