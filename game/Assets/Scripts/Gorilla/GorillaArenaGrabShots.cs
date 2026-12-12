@@ -70,6 +70,12 @@ namespace Bubba.Gorilla
                 playerCpu.script = cpu.script = me => GorillaCommand.None;
                 StartFight();
                 for (int i = 0; i < fps * 2; i++) yield return null;
+                // The recorded moves travel about 3 m: start them off to one side so the pair stays clear of the ropes.
+                if (sc.name.Contains("ground_pound") || sc.name.Contains("chest_slam"))
+                {
+                    player.transform.position += Vector3.left * 1.5f;
+                    rival.transform.position += Vector3.left * 1.5f;
+                }
                 float grabAt = -1f, heldAt = -1f, followAt = -1f, clock = 0f;
                 playerCpu.script = me =>
                 {

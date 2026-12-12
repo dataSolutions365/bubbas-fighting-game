@@ -147,7 +147,7 @@ namespace Bubba.Gorilla
                 body.localPosition = Vector3.up * Mathf.Max(0f, body.localPosition.y - 7f * Dt);
             if (!OnLine) return;
             var p = transform.position;
-            p.z = Mathf.MoveTowards(p.z, 0f, (IsDown ? 1.2f : 3.5f) * Dt);
+            p.z = Mathf.MoveTowards(p.z, 0f, (IsDown ? 1.2f : Time.time < slowLaneUntil ? 0.4f : 3.5f) * Dt);
             if (opponent != null && !jumping && !opponent.jumping && !opponent.Helpless && !opponent.IsGrappling && !IsKO && !opponent.IsKO)
             {
                 float dx = p.x - opponent.transform.position.x, gap = Gap - 0.02f;
