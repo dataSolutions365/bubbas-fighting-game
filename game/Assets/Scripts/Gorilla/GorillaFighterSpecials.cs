@@ -152,6 +152,7 @@ namespace Bubba.Gorilla
         {
             DinoCleanup();
             SuperCleanup();
+            NewcomerCleanup();
             if (ball != null) Destroy(ball);
             ball = null;
             foreach (var r in hidden) if (r != null) r.enabled = true;
