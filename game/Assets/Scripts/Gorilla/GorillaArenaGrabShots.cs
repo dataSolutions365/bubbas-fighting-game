@@ -56,11 +56,11 @@ namespace Bubba.Gorilla
                 arenaPick = ArenaKind.BoxingRing;
                 playerPick = sc.who;
                 rivalPick = sc.foe;
+                // Both stand still while the round starts (no computer fighting before the grab).
+                playerCpu.script = cpu.script = me => GorillaCommand.None;
                 StartFight();
-                // Wait for the round to start.
                 for (int i = 0; i < fps * 2; i++) yield return null;
-                float grabAt = -1f, heldAt = -1f, clock = 0f;
-                bool followed = false;
+                float grabAt = -1f, heldAt = -1f, followAt = -1f, clock = 0f;
                 playerCpu.script = me =>
                 {
                     var cmd = GorillaCommand.None;
@@ -69,14 +69,14 @@ namespace Bubba.Gorilla
                     if (grabAt < 0f)
                     {
                         if (me.Distance > me.Radius + foe.Radius + 0.3f * me.scale) { cmd.worldMove = me.ToOpponent; return cmd; }
+                        if (me.Current != null) return cmd; // let a step finish first
                         grabAt = clock;
-                        cmd.grab = true;
-                        return cmd;
                     }
+                    if (clock - grabAt < 0.1f) { cmd.grab = true; return cmd; } // held a few frames, like a real press
                     if (heldAt < 0f && me.IsHolding) heldAt = clock;
-                    if (!followed && heldAt >= 0f && clock - heldAt > 0.3f)
+                    if (heldAt >= 0f && followAt < 0f && clock - heldAt > 0.3f) followAt = clock;
+                    if (followAt >= 0f && clock - followAt < 0.1f && me.IsHolding)
                     {
-                        followed = true;
                         if (sc.then == "grab") cmd.grab = true;
                         else if (sc.then == "fling") { cmd.grab = true; cmd.worldMove = -me.ToOpponent; }
                         else if (sc.then == "swing") cmd.swing = true;
@@ -94,7 +94,7 @@ namespace Bubba.Gorilla
                     clock += 1f / fps;
                     yield return null; // (WaitForEndOfFrame never comes in batch mode)
                     if (grabAt < 0f && clock > 5f) break; // never got there
-                    if (grabAt >= 0f && clock - grabAt > 4.2f) break;
+                    if (grabAt >= 0f && clock - grabAt > 5.6f) break;
                     if (grabAt < 0f && i % 3 != 0) continue; // walking in: fewer pictures
                     Vector3 a = player.transform.position, b = rival.transform.position, mid = (a + b) * 0.5f;
                     float tall = Mathf.Max(player.height, rival.height);
