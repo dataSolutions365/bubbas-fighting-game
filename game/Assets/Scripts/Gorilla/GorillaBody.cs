@@ -44,6 +44,11 @@ namespace Bubba.Gorilla
         [HideInInspector] public float swap = 1f;
         /// Which way the elbows point while holding (world; zero = as animated). Out and down wraps the arms around.
         [HideInInspector] public Vector3 elbowsOut;
+        /// Legs wrapped round the other fighter (climbing on them): how much, where each foot goes, and which way
+        /// the knees point (same frame as elbowsOut).
+        [HideInInspector] public float holdLegs;
+        [HideInInspector] public Anchor leftFootAt, rightFootAt;
+        [HideInInspector] public Vector3 kneesOut;
         /// The fighter these hands hold: its body is put in place first, so the hands land where it is drawn this frame.
         [HideInInspector] public GorillaBody holding;
 
@@ -176,6 +181,35 @@ namespace Bubba.Gorilla
                 Hold(0, leftFrom, leftAt, holdLeft, -1f);
                 Hold(3, rightFrom, rightAt, holdRight, 1f);
             }
+            if (holdLegs > 0.01f && Legs())
+            {
+                Wrap(0, leftFootAt, -1f);
+                Wrap(3, rightFootAt, 1f);
+            }
+        }
+
+        /// Thigh, shin and foot of each leg, found once. False if the rig has none.
+        private bool Legs()
+        {
+            if (legs == null)
+            {
+                string[] names = { "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot" };
+                legs = new Transform[6];
+                for (int i = 0; i < 6; i++) legs[i] = Find(model, names[i]);
+            }
+            for (int i = 0; i < 6; i++) if (legs[i] == null) return false;
+            return true;
+        }
+
+        /// One leg round the other fighter: the foot to its spot, the knee out to the side.
+        private void Wrap(int i, Anchor at, float side)
+        {
+            if (!at.Ok) return;
+            Vector3 f = facing; f.y = 0f;
+            f = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, f);
+            Vector3 hint = right * side * kneesOut.x + Vector3.up * kneesOut.y + f * kneesOut.z;
+            Reach(legs[i], legs[i + 1], legs[i + 2], at.At, holdLegs, hint);
         }
 
         /// Where the whole body is drawn: on the floor, out of props and the other fighter, crouched, or pinned.
@@ -323,13 +357,7 @@ namespace Bubba.Gorilla
         /// then each leg is bent back down to where its foot was standing.
         private void Crouch()
         {
-            if (legs == null)
-            {
-                string[] names = { "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot" };
-                legs = new Transform[6];
-                for (int i = 0; i < 6; i++) legs[i] = Find(model, names[i]);
-            }
-            for (int i = 0; i < 6; i++) if (legs[i] == null) return;
+            if (!Legs()) return;
             float leg = Vector3.Distance(legs[0].position, legs[1].position) + Vector3.Distance(legs[1].position, legs[2].position);
             float k = Mathf.SmoothStep(0f, 1f, crouch);
             Vector3 left = legs[2].position, right = legs[5].position;

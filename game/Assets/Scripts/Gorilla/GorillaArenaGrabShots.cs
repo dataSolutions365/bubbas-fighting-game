@@ -23,7 +23,7 @@ namespace Bubba.Gorilla
         // roster: 0 Jacke Nelson (gorilla), 1 Speed Zinc (hedgehog), 2 Intaragias (dino), 3 Phantom Warrior
         private static readonly (string name, int who, int foe, string then)[] GrabScenes =
         {
-            ("1_gorilla_shoulder_throw", 0, 3, "grab"),
+            ("1_gorilla_slams_warrior", 0, 3, "grab"),
             ("2_warrior_takes_down_gorilla", 3, 0, "fling"),
             ("3_gorilla_takedown", 0, 1, "swing"),
             ("4_gorilla_choke_slam", 0, 3, "heavy"),
@@ -32,11 +32,13 @@ namespace Bubba.Gorilla
             ("7_hedgehog_takes_down_dino", 1, 2, "grab"),
             ("8_hedgehog_climbs_gorilla", 1, 0, "heavy"),
             ("9_warrior_climbs_dino", 3, 2, "heavy"),
+            ("10_warrior_climbs_gorilla", 3, 0, "heavy"),
+            ("11_gorilla_slams_hedgehog", 0, 1, "grab"),
         };
 
         private static readonly float[] StillTimes = { 0.3f, 0.6f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f, 2.6f, 3.0f, 3.6f };
         /// For the climbs: a still every 0.05 s, from 1.5 s to 3.5 s after the press (to catch the punches).
-        private static bool DenseStill(string scene, float st) => scene.Contains("climbs") && st >= 1.5f && st <= 3.5f;
+        private static bool DenseStill(string scene, float st) => (scene.Contains("climbs") || scene.Contains("slams")) && st >= 1.5f && st <= 3.5f;
 
         private IEnumerator GrabShots(string folder)
         {
@@ -119,8 +121,10 @@ namespace Bubba.Gorilla
                         Vector3 look = view == 0 ? side : (side * 0.55f + back.normalized).normalized;
                         shotCam.CopyFrom(cam);
                         shotCam.fieldOfView = 35f;
-                        Vector3 focus = mid + Vector3.up * tall * 0.5f;
-                        shotCam.transform.position = focus - look * (tall * 2.1f + Vector3.Distance(a, b) * 0.8f) + Vector3.up * tall * 0.12f;
+                        // (higher and further back for the slams: the body goes up over the big fighter's head)
+                        bool high = sc.name.Contains("slams");
+                        Vector3 focus = mid + Vector3.up * tall * (high ? 0.68f : 0.5f);
+                        shotCam.transform.position = focus - look * (tall * (high ? 2.5f : 2.1f) + Vector3.Distance(a, b) * 0.8f) + Vector3.up * tall * 0.12f;
                         shotCam.transform.rotation = Quaternion.LookRotation(focus - shotCam.transform.position);
                         shotCam.targetTexture = rt;
                         shotCam.Render();
