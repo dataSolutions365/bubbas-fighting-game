@@ -652,6 +652,7 @@ namespace Bubba.Gorilla
                 var tail = root.AddComponent<GorillaTailSpring>();
                 tail.root = body;
                 tail.bones = Enumerable.Range(1, 6).Select(i => FindDeep(model.transform, "Tail" + i)).Where(t => t != null).ToArray();
+                tail.floorY = 0.05f * scale;
             }
             f.arenaHalfWidth = ringHalfWidth;
             f.flat = flat;
