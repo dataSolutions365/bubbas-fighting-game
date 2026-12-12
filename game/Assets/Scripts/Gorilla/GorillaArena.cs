@@ -24,7 +24,7 @@ namespace Bubba.Gorilla
         [System.Serializable]
         public class FighterDef
         {
-            public string displayName = "Armored Gorilla";
+            public string displayName = "Jacke Nelson";
             [Tooltip("Folder under Resources with <folder>.fbx, <folder>_Color.png and <folder>_Normal.png.")]
             public string folder = "ArmoredGorilla";
             [Tooltip("Fighter id for points and which special abilities it may equip.")]
@@ -68,24 +68,24 @@ namespace Bubba.Gorilla
         [Tooltip("The fighters you can pick. Add more here as characters are ready.")]
         public FighterDef[] roster =
         {
-            new FighterDef { displayName = "Armored Gorilla", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.4f, legLength = 1.18f,
+            new FighterDef { displayName = "Jacke Nelson", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.4f, legLength = 1.18f,
                              maxHealth = 135f, walkSpeed = 1.15f, hasHammer = true, power = 1.2f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam, superMove = GorillaFighter.Signature.CanopyCrash,
                              abilities = new[] { "roar", "arena-smash", "charge", "thick-hide", "chest-beat" },
                              role = "BOSS", statPower = 9, statSpeed = 3, statToughness = 10, statReach = 6,
                              blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger." },
-            new FighterDef { displayName = "Hedgehog", folder = "Hedgehog", fighterId = "hedgehog", height = 1.75f, legLength = 1f,
+            new FighterDef { displayName = "Speed Zinc", folder = "Hedgehog", fighterId = "hedgehog", height = 1.75f, legLength = 1f,
                              maxHealth = 110f, walkSpeed = 1.6f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun, superMove = GorillaFighter.Signature.TwisterRide,
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
                              tough = false, impact = 1f, weapons = "Fists and feet",
                              role = "SPEEDSTER", statPower = 5, statSpeed = 10, statToughness = 5, statReach = 3,
                              blurb = "Small and quick. Land hits in a row without getting hit for a speed boost, then slow motion!" },
-            new FighterDef { displayName = "Dino", folder = "Dino", fighterId = "dino", height = 2.9f, legLength = 1f,
+            new FighterDef { displayName = "Intaragias", folder = "Dino", fighterId = "dino", height = 2.9f, legLength = 1f,
                              maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam, superMove = GorillaFighter.Signature.MeteorStomp,
                              tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
                              abilities = new[] { "quake-slam", "roar", "tail-whirl", "thick-hide", "frenzy" },
                              role = "BRUISER", statPower = 8, statSpeed = 4, statToughness = 8, statReach = 7,
                              blurb = "Bites, claws, stomps and tail smacks. His horn has black widow venom that stuns, and it fires a beam!" },
-            new FighterDef { displayName = "Hooded Warrior", folder = "Warrior", fighterId = "warrior", height = 1.9f, legLength = 1f,
+            new FighterDef { displayName = "Phantom Warrior", folder = "Warrior", fighterId = "warrior", height = 1.9f, legLength = 1f,
                              maxHealth = 110f, walkSpeed = 1.75f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.ShadowStep, ultimate = GorillaFighter.Signature.BladeStorm, superMove = GorillaFighter.Signature.HundredShadows,
                              tough = false, impact = 1f, weapons = "Sword",
                              abilities = new[] { "shuriken", "hurricane-kick", "whirlwind", "sky-cutter", "frenzy" },

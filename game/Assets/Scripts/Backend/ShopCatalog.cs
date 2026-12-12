@@ -15,7 +15,7 @@ namespace Bubba.Backend
             new CatalogAbility { id = "charge", name = "Charge", cost = 80, tier = 1, description = "Run through the opponent." },
             new CatalogAbility { id = "thick-hide", name = "Thick Hide", cost = 120, tier = 2, description = "Take half damage for 4 seconds." },
             new CatalogAbility { id = "maul", name = "Maul", cost = 150, tier = 2, fighterId = "bear", description = "Bear only. Grab and three heavy swipes." },
-            new CatalogAbility { id = "chest-beat", name = "Chest Beat", cost = 150, tier = 2, fighterId = "gorilla", description = "Gorilla only. +30% power for 6 seconds." },
+            new CatalogAbility { id = "chest-beat", name = "Chest Beat", cost = 150, tier = 2, fighterId = "gorilla", description = "Jacke Nelson only. +30% power for 6 seconds." },
             new CatalogAbility { id = "arena-smash", name = "Arena Smash", cost = 50, tier = 1, fighterId = "gorilla", description = "A punch into another arena!" },
             new CatalogAbility { id = "punch-flurry", name = "Punch Flurry", cost = 50, tier = 1, fighterId = "hedgehog", description = "Twelve punches in one second." },
             new CatalogAbility { id = "speed-kick", name = "Speed Kick", cost = 50, tier = 1, fighterId = "hedgehog", description = "A kick into another arena!" },
@@ -25,8 +25,8 @@ namespace Bubba.Backend
             new CatalogAbility { id = "shuriken", name = "Shuriken", cost = 40, tier = 1, fighterId = "warrior", description = "Throw three spinning stars. Duck or jump to dodge them." },
             new CatalogAbility { id = "hurricane-kick", name = "Hurricane Kick", cost = 70, tier = 1, fighterId = "warrior", description = "Spin through the air, kicking again and again." },
             new CatalogAbility { id = "quill-burst", name = "Quill Burst", cost = 120, tier = 2, fighterId = "hedgehog", description = "Spikes blast them away." },
-            new CatalogAbility { id = "quake-slam", name = "Quake Slam", cost = 50, tier = 1, fighterId = "dino", description = "Dino only. Jump up and shake the floor so they fall over." },
-            new CatalogAbility { id = "tail-whirl", name = "Tail Whirl", cost = 80, tier = 1, fighterId = "dino", description = "Dino only. Spin round and smack them away with the tail." },
+            new CatalogAbility { id = "quake-slam", name = "Quake Slam", cost = 50, tier = 1, fighterId = "dino", description = "Intaragias only. Jump up and shake the floor so they fall over." },
+            new CatalogAbility { id = "tail-whirl", name = "Tail Whirl", cost = 80, tier = 1, fighterId = "dino", description = "Intaragias only. Spin round and smack them away with the tail." },
             new CatalogAbility { id = "frenzy", name = "Frenzy", cost = 250, tier = 3, premiumOnly = true, description = "Premium. Attack 40% faster for 5 seconds." },
 
             // ----- Weapons: one equipped per fighter -----
@@ -40,8 +40,8 @@ namespace Bubba.Backend
             Weapon("steel-boots", "Steel Boots", 100, "warrior", "feet", 1.2f, "Kicks hit 20% harder."),
 
             // ----- Fighters to unlock. The gorilla and hedgehog are free. -----
-            Fighter("dino", "Dino", 400),
-            Fighter("warrior", "Hooded Warrior", 400),
+            Fighter("dino", "Intaragias", 400),
+            Fighter("warrior", "Phantom Warrior", 400),
         };
 
         /// The shop item that unlocks a fighter.
