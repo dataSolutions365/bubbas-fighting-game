@@ -1,0 +1,49 @@
+name: Firebase backup copy
+
+# Every publish to gh-pages (the live site) also updates the backup copy on
+# Firebase Hosting, https://bubba-street-fight-b7f9f.web.app, so the game stays
+# playable when GitHub Pages is down. page_build runs this file from main
+# whenever gh-pages changes. It can also be started by hand from the Actions tab.
+on:
+  page_build:
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-backup
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for the Firebase key
+        id: key
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BUBBA_STREET_FIGHT_B7F9F }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::No FIREBASE_SERVICE_ACCOUNT_BUBBA_STREET_FIGHT_B7F9F secret yet, so the backup was not updated. Run hosting/deploy-backup.ps1 on the PC instead."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          sparse-checkout: hosting
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          ref: gh-pages
+          path: site
+      - name: Add the hosting settings to the site
+        if: steps.key.outputs.ok == 'true'
+        run: cp hosting/firebase.json hosting/.firebaserc site/
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: steps.key.outputs.ok == 'true'
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BUBBA_STREET_FIGHT_B7F9F }}
+          projectId: bubba-street-fight-b7f9f
+          channelId: live
+          entryPoint: site
