@@ -107,14 +107,14 @@ namespace Bubba.Gorilla
             while (pairedThuds < m.thuds.Length && frame >= m.thuds[pairedThuds])
             {
                 var hips = v.Bone("Hips");
-                GrabHurt(v, m.thudDamage, pairedThuds == 0 ? m.text : null, hips != null ? hips.position : v.transform.position, true);
+                GrabHurt(v, m.thudDamage, pairedThuds == 0 ? m.text : null, hips != null ? hips.position : v.transform.position, true, freeze: false);
                 pairedThuds++;
             }
             while (pairedBlows < m.blows.Length && frame >= m.blows[pairedBlows])
             {
                 var head = v.Bone("Head");
+                // No freeze on the blows: the recording already has the impact in it, and stopping it reads as a hitch.
                 GrabHurt(v, m.blowDamage, null, head != null ? head.position : v.transform.position + Vector3.up * v.height, false);
-                Hitstop(0.05f);
                 pairedBlows++;
             }
             if (anim.Progress < 1f && (m.endFrame <= 0 || frame < m.endFrame)) return;

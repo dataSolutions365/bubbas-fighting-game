@@ -133,7 +133,7 @@ namespace Bubba.Gorilla
         }
 
         /// Takes health and tells the arena to show and play the hit.
-        private void GrabHurt(GorillaFighter victim, float amount, string text, Vector3 at, bool slam)
+        private void GrabHurt(GorillaFighter victim, float amount, string text, Vector3 at, bool slam, bool freeze = true)
         {
             float dealt = amount * Strength * power * victim.damageTakenMul;
             victim.Health = Mathf.Max(0f, victim.Health - dealt);
@@ -141,7 +141,7 @@ namespace Bubba.Gorilla
             victim.AddSpecial(dealt * moves.specialPerDamageTaken);
             Grappled?.Invoke(this, text, at, slam);
             if (!slam) return;
-            Hitstop(0.08f);
+            if (freeze) Hitstop(0.08f);
             if (victim.IsKO) victim.DropWeapon();
         }
 
