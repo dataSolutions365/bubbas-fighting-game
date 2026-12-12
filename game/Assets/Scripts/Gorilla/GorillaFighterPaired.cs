@@ -88,8 +88,8 @@ namespace Bubba.Gorilla
             HideSwords(this);
             HideSwords(v);
             IsDucking = false;
-            anim.Play("Paired" + m.name + "_A", false, 1f, true, 0.1f);
-            v.anim.Play("Paired" + m.name + "_V", false, 1f, true, 0.1f);
+            anim.Play("Paired" + m.name + "_A", false, 1f, true, 0.16f);
+            v.anim.Play("Paired" + m.name + "_V", false, 1f, true, 0.16f);
             v.anim.Paused = false;
         }
 
@@ -99,7 +99,7 @@ namespace Bubba.Gorilla
             var m = paired;
             // Over the start, both roots ease to their recorded spots (fixed at the start, not re-aimed from the
             // moving hips); then the spots stay put and the recordings carry the bodies.
-            float s = Mathf.SmoothStep(0f, 1f, t / 0.15f);
+            float s = Mathf.SmoothStep(0f, 1f, t / 0.25f);
             pairedFrom = Vector3.Lerp(pairedMe0, pairedMeTo, s);
             pairedThemAt = Vector3.Lerp(pairedThem0, pairedThemTo, s);
             // Each root rides along under its body (the recordings carry the travel in the hips), so the camera,
