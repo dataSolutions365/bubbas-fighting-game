@@ -172,7 +172,8 @@ namespace Bubba.Gorilla
                     Fill(tag, new Color(0.8f, 0.1f, 0.08f, 0.95f));
                     GUI.Label(tag, "BOSS", new GUIStyle(badgeBase) { fontSize = (int)((twoLines ? 13 : 11) * s) });
                 }
-                if (IsHome(roster[i].fighterId, arenaPick))
+                bool locked = showLocks && Session != null && !Session.Unlocked(roster[i].fighterId);
+                if (IsHome(roster[i].fighterId, arenaPick) && !(locked && twoLines)) // phones: a locked card's LOCKED text needs the room
                 {
                     // This arena is its home: it fights a level up here.
                     // Phones: under the BOSS badge, clear of the two-line name at the bottom.
@@ -196,7 +197,7 @@ namespace Bubba.Gorilla
                 if (twoLines)
                 {
                     var strip = new Rect(inner.x, r.yMax - b - nameH * 1.9f, inner.width, nameH * 1.9f);
-                    Fill(new Rect(strip.x, strip.y, strip.width, strip.height - nameH), new Color(0f, 0f, 0f, 0.45f));
+                    Fill(new Rect(strip.x, strip.y, strip.width, strip.height - nameH), new Color(0f, 0f, 0f, 0.65f));
                     GUI.Label(new Rect(strip.x + 2 * s, strip.y, strip.width - 4 * s, strip.height - 2 * s), roster[i].displayName, name);
                 }
                 else GUI.Label(new Rect(inner.x - 4 * s, r.yMax - nameH - b, inner.width + 8 * s, nameH), roster[i].displayName, name);
