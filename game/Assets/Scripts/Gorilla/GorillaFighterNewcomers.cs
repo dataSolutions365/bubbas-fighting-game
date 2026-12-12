@@ -88,7 +88,7 @@ namespace Bubba.Gorilla
                     Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.75f));
                     break;
                 default: // Megaton Drop
-                    Begin(new GorillaMove(Clip("JumpSlam", "HammerSmash", moves.slam.clip), 0.9f) { passThrough = true, solid = true, airFrom = 0.15f, airTo = 0.6f });
+                    Begin(new GorillaMove(Clip("JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 0.9f) { passThrough = true, solid = true, airFrom = 0.15f, airTo = 0.6f });
                     sigTarget = opponent != null ? opponent.transform.position : transform.position + Forward * 3f;
                     break;
             }
