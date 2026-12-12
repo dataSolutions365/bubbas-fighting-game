@@ -143,6 +143,7 @@ namespace Bubba.Gorilla
         public string hammerProp = "ArmoredGorilla/HammerProp";
 
         private bool selecting = true;
+        private bool leaveFightTapped; // the phone's MENU button during a fight
         private int playerPick = 0;
         private int rivalPick = 1;
         [Tooltip("The arena picked on the select screen.")]
@@ -965,8 +966,9 @@ namespace Bubba.Gorilla
             touch.tagLabel = TagButtonText();
             touch.tagReady = CanTag(true);
             touch.Tick(player, FightOver, ItemInReach(player));
-            if (Key(KeyCode.C, true) || Key(KeyCode.Escape, true) || touch.Pressed("Menu"))
+            if (Key(KeyCode.C, true) || Key(KeyCode.Escape, true) || touch.Pressed("Menu") || leaveFightTapped)
             {
+                leaveFightTapped = false;
                 selecting = true;
                 HideLastFight();
                 GoToStep(SelectStep.Fighter); // back to the fighters, same kind of match
@@ -1348,9 +1350,15 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(w - 320 * s, 92 * s, 300 * s, 26 * s), $"Points: {session.Profile.fightPoints}", new GUIStyle(right) { fontStyle = FontStyle.Bold });
 
             string lunge = player.LungeReadyIn > 0f ? $"({player.LungeReadyIn:0.0}s)" : "";
+            if (touch.Active && !FightOver)
+            {
+                // Phones: a small MENU between the health bars, to leave a fight before the knockout.
+                var quit = new Rect(w / 2f - 45 * s, 18 * s, 90 * s, 28 * s);
+                if (FlatButton(quit, "MENU", new Color(0.25f, 0.25f, 0.3f, 0.85f), Color.white, 14, s)) leaveFightTapped = true;
+            }
             if (touch.Active) touch.Draw();
             else GUI.Label(new Rect(20 * s, Screen.height - 56 * s, w - 40 * s, 54 * s),
-                (flat ? "A/D move  W jump (W+A/D jumps that way, over them!)  hold S duck  hold back to block  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  {(ArenaHasItems ? "E pick up  " : "")}{(TagFight ? "P TAG  " : "")}Q light  G heavy  V SUPER  1/2 specials  T taunt  R restart  C change fighters", small);
+                (flat ? "A/D move  W jump (W+A/D jumps that way, over them!)  hold S duck  hold back to block  " : "WASD move  hold F low  Space jump  ") + $"J punch  U power punch  K kick  H hammer  O grab  Shift block  L charge {lunge}  I flip kick  {(ArenaHasItems ? "E pick up  " : "")}{(TagFight ? "P TAG  " : "")}Q light  G heavy  V SUPER  1/2 specials  T taunt  R restart  Esc / C menu", small);
 
             if (player.IsHolding || player.CanEscape)
             {

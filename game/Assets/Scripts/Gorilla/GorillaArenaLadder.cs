@@ -349,8 +349,20 @@ namespace Bubba.Gorilla
 
         /// Shop and account messages worth showing. "Signed in (Firebase)" is a guest's hidden sign-in,
         /// and "Fight!" is left over from starting the last match.
-        private static bool ShowStatus(string status) =>
-            !string.IsNullOrEmpty(status) && !status.StartsWith("Signed in (") && status != "Fight!";
+        /// Each message shows for a few seconds after it changes, so an old one ("Match too short to
+        /// earn points.") doesn't stay on every screen.
+        private bool ShowStatus(string status)
+        {
+            if (status != lastStatus)
+            {
+                lastStatus = status;
+                statusAt = Time.unscaledTime;
+            }
+            return !string.IsNullOrEmpty(status) && !status.StartsWith("Signed in (") && status != "Fight!"
+                   && Time.unscaledTime - statusAt < 6f;
+        }
+        private string lastStatus;
+        private float statusAt;
 
         /// Points and the account on the right.
         private void ModeAndAccountBar(float s)

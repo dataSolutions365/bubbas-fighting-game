@@ -79,6 +79,7 @@ namespace Bubba.Gorilla
         /// Keys on the three screens. Esc (handled with the home keys) goes back one screen.
         private void SelectStepKeys()
         {
+            HideArenaProps();
             bool go = Key(KeyCode.Return, true) || Key(KeyCode.Space, true);
             if (Key(KeyCode.Backspace, true)) { StepBack(); return; }
             switch (selectStep)
@@ -387,6 +388,15 @@ namespace Bubba.Gorilla
         private void HideLastFight()
         {
             foreach (var f in AllFighters) f.gameObject.SetActive(false);
+            HideArenaProps();
+        }
+
+        /// Trash cans, bricks and rocks lying about the arena don't show behind the menus.
+        /// The next fight clears them and starts fresh.
+        private void HideArenaProps()
+        {
+            if (stage == null) return;
+            foreach (var item in stage.items) if (item != null && item.gameObject.activeSelf) item.gameObject.SetActive(false);
         }
 
         private void ArenaScreen(float s)
