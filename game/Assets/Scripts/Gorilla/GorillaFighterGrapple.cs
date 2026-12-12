@@ -788,7 +788,8 @@ namespace Bubba.Gorilla
                     float d = t - ClimbPunches[n];
                     if (d < -0.31f || d > 0.16f) continue;
                     Vector3 hit = head.position - fwd * 0.08f * v.scale + Vector3.up * 0.06f * v.scale;
-                    Vector3 cocked = hit + Vector3.up * 0.6f * scale - fwd * 0.3f * scale + Vector3.Cross(Vector3.up, fwd) * 0.2f * scale;
+                    // high and out to the side, so it shows past spikes, a cape or a big head
+                    Vector3 cocked = hit + Vector3.up * 0.75f * scale - fwd * 0.2f * scale + Vector3.Cross(Vector3.up, fwd) * 0.45f * scale;
                     float strike = Mathf.Clamp01((d + 0.07f) / 0.07f);
                     pose.upper = Bone("RightArm"); pose.lower = Bone("RightForeArm"); pose.tip = Bone("RightHand");
                     pose.target = Vector3.Lerp(cocked, hit, strike * strike);
