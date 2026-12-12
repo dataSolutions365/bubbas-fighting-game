@@ -208,6 +208,26 @@ describe.skipIf(!emulator)("firestore.rules", () => {
     await assertFails(bridge.createStore(fs, faker, "bob").grant(["fighter-dino"]));
   });
 
+  it("saves trophies one at a time, and nothing else with them", async () => {
+    await store("alice").ensure();
+    let p = await store("alice").trophy("ladder-gorilla");
+    expect(p.trophies).toEqual(["ladder-gorilla"]);
+    p = await store("alice").trophy("tag-dino+gorilla");
+    expect(p.trophies).toEqual(["ladder-gorilla", "tag-dino+gorilla"]);
+    // Winning the same one again keeps one copy.
+    p = await store("alice").trophy("ladder-gorilla");
+    expect(p.trophies).toEqual(["ladder-gorilla", "tag-dino+gorilla"]);
+
+    const two = ["ladder-gorilla", "tag-dino+gorilla"];
+    await assertFails(updateDoc(ref("alice"), { trophies: [...two, "ladder-dino", "ladder-warrior"] }));
+    await assertFails(updateDoc(ref("alice"), { trophies: [...two, "ladder-gorilla"] }));
+    await assertFails(updateDoc(ref("alice"), { trophies: [...two, "gold-coins"] }));
+    await assertFails(updateDoc(ref("alice"), { trophies: ["ladder-dino"] }));
+    await assertFails(updateDoc(ref("alice"), { trophies: [...two, "ladder-dino"], fightPoints: 5000 }));
+    await assertFails(updateDoc(ref("bob", "alice"), { trophies: ["ladder-dino"] }));
+    await assertSucceeds(updateDoc(ref("alice"), { trophies: [...two, "ladder-dino"] }));
+  });
+
   it("keeps the old server-only collections closed to the game", async () => {
     await store("alice").ensure();
     await assertFails(setDoc(doc(db("alice"), "players/alice/ledger/x"), { delta: 1000 }));
