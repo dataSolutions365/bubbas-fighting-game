@@ -148,6 +148,7 @@ namespace Bubba.Gorilla
         {
             if (IsSuper(activeSig)) { wildCount = 0; StartSuper(); return; }
             if (IsDinoSig(activeSig)) { StartDino(); return; }
+            if (IsNewcomerSig(activeSig)) { StartNewcomer(); return; }
             wildPhase = wildCount = ballPasses = 0;
             wildAt = 0f;
             if (activeSig == Signature.SpikyBall)
@@ -193,6 +194,7 @@ namespace Bubba.Gorilla
             if (opponent == null || opponent.IsKO && opponent.heldBy != this) { EndWild(); return; }
             if (IsSuper(activeSig)) { RunSuper(); return; }
             if (IsDinoSig(activeSig)) { RunDino(); return; }
+            if (IsNewcomerSig(activeSig)) { RunNewcomer(); return; }
             if (activeSig == Signature.FootSlam) RunFootSlam();
             else if (activeSig == Signature.WorldRun) RunWorld();
             else if (activeSig == Signature.Flurry) RunFlurry();

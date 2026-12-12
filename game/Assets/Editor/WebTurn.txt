@@ -25,4 +25,23 @@
         window.addEventListener("resize", function () { fit(); });
         setInterval(fit, 400);
         setTimeout(fit, 0);
+        // The first tap (TAP TO PLAY, or any tap in the game) goes full screen and, where the
+        // browser allows it (Android Chrome), locks the phone sideways. iPhones can do neither
+        // from a web page, so there the game simply stays turned sideways as above.
+        var asked = false;
+        function sideways() {
+          if (asked) return;
+          asked = true;
+          var el = document.documentElement, go = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (!go || document.fullscreenElement || document.webkitFullscreenElement) return;
+          var lock = function () {
+            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+          };
+          try {
+            var p = go.call(el, { navigationUI: "hide" });
+            if (p && p.then) p.then(lock, function () {}); else lock();
+          } catch (e) {}
+        }
+        document.addEventListener("click", sideways, true);
+        document.addEventListener("touchend", sideways, true);
       })();

@@ -153,6 +153,13 @@ namespace Bubba.Backend
         public Task<PlayerProfile> SignOutAsync() => throw new BackendException("Accounts work in the web version.");
         public Task<PlayerProfile> GrantAllAsync(IList<string> itemIds) => throw new BackendException("Accounts work in the web version.");
 
+        public Task<PlayerProfile> AwardTrophyAsync(string trophyId)
+        {
+            // The Cloud Functions (Blaze plan) don't save trophies yet; the web save does.
+            if (cached != null && !cached.trophies.Contains(trophyId)) cached.trophies.Add(trophyId);
+            return Task.FromResult(cached);
+        }
+
         // ---------- helpers ----------
 
         private async Task<Dictionary<string, object>> Call(string name, Dictionary<string, object> data)

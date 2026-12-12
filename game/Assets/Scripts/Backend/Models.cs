@@ -15,6 +15,9 @@ namespace Bubba.Backend
         /// The username when signed in to an account, empty for a guest.
         public string account = "";
         public HashSet<string> ownedAbilities = new HashSet<string>();
+        /// Trophies won, e.g. "ladder-gorilla" (beat the Ladder with that fighter) or
+        /// "tag-dino+gorilla" (beat the Tag Team Ladder with that pair).
+        public List<string> trophies = new List<string>();
     }
 
     public class CatalogAbility

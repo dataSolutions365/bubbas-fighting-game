@@ -1,4 +1,6 @@
-# Bubba's Fighting Game
+# Champions of the Realm
+
+(The repo and folders still use the old working name, Bubba's Fighting Game.)
 
 A realistic 1v1 fighting game with animal fighters, built in Unity for phones.
 You win matches to earn points, and spend the points on special abilities.
@@ -31,6 +33,7 @@ accept four kinds of change:
 | New player | Starts with exactly 100 points, the starter specials, and no premium. |
 | Settings | Name, fighter, up to 2 equipped specials and the equipped weapons, all of which must be owned. |
 | Purchase | Exactly one new item, paid at the price in the rules, never below 0 points, premium items only for premium players. |
+| Trophy | Exactly one new trophy name added to the end of the list, and nothing else changes. |
 | Match | Starting stamps the server's time. Finishing pays at most 100 for a win, 50 for a draw, 25 for a loss, only if the match ran 20 seconds to 30 minutes, at most 1,000 points a day, and only once. |
 
 Prices are listed twice: in the rules (`price()`) and in
@@ -50,6 +53,23 @@ is kept hashed by Firebase Authentication, never in the database. Usernames are
 
 **Ladder:** pick **LADDER** on the select screen to fight every other fighter in
 a row, with the boss last. Win to move up; lose and you can try again.
+
+**Trophies:** beating the Ladder wins a gold trophy for that fighter (and the Tag
+Team Ladder one for that pair). It pops up on the champion screen, is saved in the
+player's `trophies` list (the rules only let a trophy be added, one at a time,
+with nothing else changing), and shows in the **Trophy Case** on the home screen.
+
+**Tag team:** pick **TAG TEAM** on the home screen (or press **T**). Tap two
+fighters for your team: the one marked 1 starts and the one marked 2 waits
+outside the ring. Press **P** (or the blue **TAG** button on a phone) to swap
+them, at most once every 3 seconds and not in the middle of a move, a grab or a
+special. A resting partner slowly wins back up to 30% of its health. When a
+fighter is knocked out the partner jumps in, and a team loses when both are
+out. The CPU team tags out too when it's hurt. **TAG LADDER** on the select
+screen climbs through rival teams from the weakest to the strongest, with teams
+that have the boss last. Every pair of fighters can be a team, so the ladder
+grows with the roster; with a big roster it keeps 6 teams (`tagLadderRungs`)
+spread from easy to hard. The code is in `GorillaArenaTag.cs`.
 
 The web build talks to Firebase through `game/Web/bubba-firebase.js` (the
 Firebase Unity SDK doesn't run in browsers). In the editor, or on the web before
@@ -94,6 +114,7 @@ gorilla on the left; the CPU gorilla is tinted red.
 | G | Wildest special when the meter is full: gorilla **Rag Doll Slam**, hedgehog **Around the World** |
 | Q | Signature special when the meter is full (Sky Pound / Dizzy Dash) |
 | 1 / 2 | Equipped specials when the meter is full |
+| P | Tag team: tag your partner in |
 | T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
 | Mouse wheel | Zoom |
 
@@ -193,6 +214,23 @@ wrong way, select **Gorilla Arena** and set **Model Yaw** to 180.
 ### Play it in a browser or on a phone
 
 In Unity, choose **Bubba > Build Web Game**. It makes `game/Builds/bubbas-fighting-game-web.zip`, ready to upload to a host such as itch.io. Phones get a joystick and buttons by themselves. The joystick works like an arcade stick: up jumps, up-left or up-right jumps that way, down ducks, and holding away from the other fighter blocks, so there are no jump or block buttons. Add `?touch` to the web address to see them on a computer.
+
+### Backup copy on Firebase
+
+The live game is the `gh-pages` branch, served at bubba.datasolutions365.com.
+A second copy lives on Firebase Hosting at
+**https://bubba-street-fight-b7f9f.web.app**, so the game stays up when GitHub
+Pages is down. Publish to `gh-pages` as usual: the workflow
+`.github/workflows/firebase-backup.yml` copies every new version to Firebase by
+itself (it needs the `FIREBASE_SERVICE_ACCOUNT_BUBBA_STREET_FIGHT_B7F9F` secret).
+To update the backup by hand, for example while GitHub Actions is down, run
+`powershell -ExecutionPolicy Bypass -File hosting\deploy-backup.ps1` on a PC
+signed in to the Firebase CLI (`npx firebase-tools login`). The hosting
+settings are in `hosting/firebase.json`.
+
+The free Firebase plan serves 360 MB a day, and a first visit downloads about
+67 MB, so it covers roughly five new players a day before the backup stops
+until the next day. Returning players load mostly from their browser's cache.
 
 ## 1. Open the game in Unity
 

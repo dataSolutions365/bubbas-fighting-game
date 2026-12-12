@@ -27,5 +27,7 @@ namespace Bubba.Backend
         Task<PlayerProfile> SignOutAsync();
         /// The owner's account only: unlocks these items for free.
         Task<PlayerProfile> GrantAllAsync(IList<string> itemIds);
+        /// Saves a trophy the player has won (nothing happens if they already have it).
+        Task<PlayerProfile> AwardTrophyAsync(string trophyId);
     }
 }

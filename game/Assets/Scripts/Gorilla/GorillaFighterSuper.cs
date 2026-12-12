@@ -19,15 +19,16 @@ namespace Bubba.Gorilla
         public int Bars => Mathf.FloorToInt(Special / BarSize + 0.001f);
         private float BarSize => moves.specialMax / MaxBars;
         /// How many bars a special costs.
-        public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm ? 2 : 1;
+        public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
+            || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop ? 2 : 1;
         public static int BarsFor(Bubba.Abilities.AbilityDefinition a) => a == null ? 1 : Mathf.Clamp(a.bars, 1, 2);
         public static string TierName(int bars) => bars >= 3 ? "SUPER" : bars == 2 ? "HEAVY" : "LIGHT";
         public bool CanAfford(int bars) => Bars >= bars;
         public bool SuperReady => superMove != Signature.None && Bars >= MaxBars;
 
-        public static bool IsSuper(Signature s) => s == Signature.CanopyCrash || s == Signature.MeteorStomp || s == Signature.TwisterRide || s == Signature.HundredShadows;
+        public static bool IsSuper(Signature s) => s == Signature.CanopyCrash || s == Signature.MeteorStomp || s == Signature.TwisterRide || s == Signature.HundredShadows || IsNewcomerSuper(s);
         public static string SuperName(Signature s) => s == Signature.CanopyCrash ? "Canopy Crash" : s == Signature.MeteorStomp ? "Meteor Stomp"
-            : s == Signature.TwisterRide ? "Twister Ride" : s == Signature.HundredShadows ? "Hundred Shadows" : "";
+            : s == Signature.TwisterRide ? "Twister Ride" : s == Signature.HundredShadows ? "Hundred Shadows" : NewcomerName(s);
 
         /// Pulling off a super right now (the arena films it).
         public bool InSuper => sigActive && IsSuper(activeSig);
@@ -78,6 +79,7 @@ namespace Bubba.Gorilla
         private static Color SuperColor(Signature s) => s == Signature.CanopyCrash ? new Color(1f, 0.55f, 0.1f)
             : s == Signature.MeteorStomp ? new Color(1f, 0.3f, 0.05f)
             : s == Signature.TwisterRide ? new Color(0.35f, 0.95f, 0.5f)
+            : IsNewcomerSuper(s) ? NewcomerColor(s)
             : new Color(0.6f, 0.4f, 1f);
 
         // ----- Start, run and finish -----
@@ -136,6 +138,7 @@ namespace Bubba.Gorilla
                 case Signature.CanopyCrash: RunCanopyCrash(); break;
                 case Signature.MeteorStomp: RunMeteorStomp(); break;
                 case Signature.TwisterRide: RunTwisterRide(); break;
+                case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: RunNewcomerSuper(); break;
                 default: RunHundredShadows(); break;
             }
             if (sigActive && wildPhase >= 4 && wildPhase < 50) FrameBoth();

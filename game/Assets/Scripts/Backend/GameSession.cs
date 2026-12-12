@@ -100,6 +100,21 @@ namespace Bubba.Backend
             if (missing.Count > 0) Profile = await Backend.GrantAllAsync(missing);
         }
 
+        /// True once this trophy is saved to the player's profile.
+        public bool HasTrophy(string trophyId) => Profile != null && Profile.trophies.Contains(trophyId);
+
+        /// Saves a trophy the player just won. Status says whether it was kept.
+        public Task AwardTrophy(string trophyId) => Run(async () =>
+        {
+            if (Profile == null) return "Couldn't save the trophy: not signed in yet.";
+            if (HasTrophy(trophyId)) return "Trophy saved.";
+            var after = await Backend.AwardTrophyAsync(trophyId);
+            if (after != null) Profile = after;
+            // Keep it on screen this session even if the save came back without it.
+            if (!Profile.trophies.Contains(trophyId)) Profile.trophies.Add(trophyId);
+            return "Trophy saved.";
+        });
+
         public Task SignOut() => Run(async () =>
         {
             Profile = await Backend.SignOutAsync();

@@ -42,6 +42,9 @@ namespace Bubba.Backend
             // ----- Fighters to unlock. The gorilla and hedgehog are free. -----
             Fighter("dino", "Intaragias", 400),
             Fighter("warrior", "Phantom Warrior", 400),
+            Fighter("fireking", "Fire King", 400),
+            Fighter("chromesea", "Chrome Sea", 400),
+            Fighter("megaton", "Megaton", 600),
         };
 
         /// The shop item that unlocks a fighter.
