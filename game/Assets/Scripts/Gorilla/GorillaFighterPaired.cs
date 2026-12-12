@@ -21,6 +21,8 @@ namespace Bubba.Gorilla
             /// Frames (30 a second) where a body hits the floor, and where a punch lands.
             public int[] thuds = new int[0], blows = new int[0];
             public float thudDamage, blowDamage;
+            /// Where to stop, if the recording goes on past the useful part (0: play it to the end).
+            public int endFrame;
         }
 
         // Frame numbers are from the recordings (first frame = 0).
@@ -32,6 +34,7 @@ namespace Bubba.Gorilla
         private static readonly PairedMove ChestSlam = new PairedMove
         {
             name = "ChestSlam", text = "CHEST SLAM!", apart = 0.9f, thuds = new[] { 28 }, thudDamage = 11f,
+            endFrame = 86, // back on his feet; the recording then has a victory pose, arms thrown up at nothing
         };
 
         private PairedMove paired;
@@ -99,7 +102,7 @@ namespace Bubba.Gorilla
                 Hitstop(0.05f);
                 pairedBlows++;
             }
-            if (anim.Progress < 1f) return;
+            if (anim.Progress < 1f && (m.endFrame <= 0 || frame < m.endFrame)) return;
             FinishPaired();
         }
 
