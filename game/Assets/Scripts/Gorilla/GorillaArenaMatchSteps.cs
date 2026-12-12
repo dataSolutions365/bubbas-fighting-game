@@ -339,7 +339,7 @@ namespace Bubba.Gorilla
             if (PlayerLocked)
             {
                 var def = LockedDef;
-                int cost = UnlockItem(def)?.cost ?? 0;
+                long cost = UnlockItem(def)?.cost ?? 0;
                 next = tagMode ? $"UNLOCK {def.displayName.ToUpper()}: {cost}" : $"UNLOCK FOR {cost} PTS";
             }
             else next = (ladderMode ? "NEXT: LADDER" : "NEXT: ARENA") + (touch.Active ? "" : " (Enter)");
