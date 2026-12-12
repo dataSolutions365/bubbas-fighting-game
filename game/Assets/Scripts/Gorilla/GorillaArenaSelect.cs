@@ -186,6 +186,14 @@ namespace Bubba.Gorilla
             GUI.backgroundColor = Color.white;
             ay += (rows - 1) * 44 * s;
             GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], new GUIStyle(label) { fontSize = (int)(16 * s) });
+            string owner = ArenaOwnerLine(arenaPick);
+            if (owner != null)
+            {
+                var home = new GUIStyle(label) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold };
+                home.normal.textColor = new Color(1f, 0.78f, 0.2f);
+                GUI.Label(new Rect(0, ay + 64 * s, w, 24 * s), owner, home);
+                ay += 22 * s;
+            }
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
             float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s), h - 62 * s);
@@ -239,6 +247,15 @@ namespace Bubba.Gorilla
                     Fill(tag, new Color(0.8f, 0.1f, 0.08f, 0.95f));
                     GUI.Label(tag, "BOSS", new GUIStyle(name) { fontSize = (int)(11 * s) });
                 }
+                if (IsHome(roster[i].fighterId, arenaPick))
+                {
+                    // This arena is its home: it fights a level up here.
+                    var tag = new Rect(pic.x + 3 * s, pic.yMax - 19 * s, 44 * s, 16 * s);
+                    Fill(tag, new Color(1f, 0.75f, 0.12f, 0.95f));
+                    var dark = new GUIStyle(name) { fontSize = (int)(11 * s) };
+                    dark.normal.textColor = new Color(0.15f, 0.08f, 0f);
+                    GUI.Label(tag, "HOME", dark);
+                }
                 if (showLocks) LockTag(pic, roster[i], s, name);
                 if (pick2 >= 0 && picked)
                 {
@@ -289,10 +306,12 @@ namespace Bubba.Gorilla
 
             // Stat bars, two to a row.
             float half = (w - 12 * s) / 2f;
-            StatBar(new Rect(x, y, half, barRowH), "POWER", def.statPower, new Color(0.95f, 0.35f, 0.15f), small, s);
-            StatBar(new Rect(x + half + 12 * s, y, half, barRowH), "SPEED", def.statSpeed, new Color(0.25f, 0.85f, 0.35f), small, s);
+            // In its home arena a boss gets +1 Power, Speed and Tough, shown in gold.
+            int up = IsHome(def.fighterId, arenaPick) ? HomeStatBonus : 0;
+            StatBar(new Rect(x, y, half, barRowH), "POWER", def.statPower, new Color(0.95f, 0.35f, 0.15f), small, s, up);
+            StatBar(new Rect(x + half + 12 * s, y, half, barRowH), "SPEED", def.statSpeed, new Color(0.25f, 0.85f, 0.35f), small, s, up);
             y += barRowH;
-            StatBar(new Rect(x, y, half, barRowH), "TOUGH", def.statToughness, new Color(0.3f, 0.6f, 1f), small, s);
+            StatBar(new Rect(x, y, half, barRowH), "TOUGH", def.statToughness, new Color(0.3f, 0.6f, 1f), small, s, up);
             StatBar(new Rect(x + half + 12 * s, y, half, barRowH), "REACH", def.statReach, new Color(0.75f, 0.45f, 1f), small, s);
             y += barRowH + 6 * s;
 
@@ -315,14 +334,24 @@ namespace Bubba.Gorilla
             return "Specials: " + string.Join("  ·  ", parts) + (more > 0 ? $"   (+{more} more in the shop)" : "");
         }
 
-        private static void StatBar(Rect r, string name, int value, Color c, GUIStyle small, float s)
+        /// bonus: the home arena's extra segments, in gold (past 10 they spill into an 11th).
+        private static void StatBar(Rect r, string name, int value, Color c, GUIStyle small, float s, int bonus = 0)
         {
             float labelW = 52 * s;
             GUI.Label(new Rect(r.x, r.y, labelW, r.height), name, small);
-            float bx = r.x + labelW, bw = r.width - labelW, seg = 2 * s;
-            float each = (bw - seg * 9) / 10f, bh = r.height * 0.5f, by = r.y + (r.height - bh) / 2f;
-            for (int i = 0; i < 10; i++)
-                Fill(new Rect(bx + i * (each + seg), by, each, bh), i < value ? c : new Color(1f, 1f, 1f, 0.12f));
+            float plusW = bonus > 0 ? 24 * s : 0f;
+            int slots = Mathf.Max(10, value + bonus);
+            float bx = r.x + labelW, bw = r.width - labelW - plusW, seg = 2 * s;
+            float each = (bw - seg * (slots - 1)) / slots, bh = r.height * 0.5f, by = r.y + (r.height - bh) / 2f;
+            var gold = new Color(1f, 0.8f, 0.15f);
+            for (int i = 0; i < slots; i++)
+                Fill(new Rect(bx + i * (each + seg), by, each, bh), i < value ? c : i < value + bonus ? gold : new Color(1f, 1f, 1f, 0.12f));
+            if (bonus > 0)
+            {
+                var plus = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
+                plus.normal.textColor = gold;
+                GUI.Label(new Rect(r.xMax - plusW, r.y, plusW, r.height), "+" + bonus, plus);
+            }
         }
 
         private static void Fill(Rect r, Color c)

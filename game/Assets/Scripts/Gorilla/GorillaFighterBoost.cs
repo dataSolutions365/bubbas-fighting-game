@@ -47,8 +47,13 @@ namespace Bubba.Gorilla
         private float SlowMul => IsSlowed && !Helpless && !IsGrappling ? slowTo : 1f;
         /// This fighter's own time step: smaller in slow motion.
         private float Dt => Time.deltaTime * SlowMul;
-        private float Strength => powerMul * (IsRaging ? ragePower : 1f);
-        private float Quickness => speedMul * (IsSpeedy ? 1.3f : 1f);
+        private float Strength => powerMul * (IsRaging ? ragePower : 1f) * homeBoost;
+        private float Quickness => speedMul * (IsSpeedy ? 1.3f : 1f) * homeBoost;
+
+        /// Home arena: a boss fighting in its own arena hits harder, moves quicker and takes
+        /// less damage. 1 = away from home. Set by the arena (GorillaArenaHomeTurf).
+        [System.NonSerialized] public float homeBoost = 1f;
+        public bool AtHome => homeBoost > 1f;
 
         private void ResetBoost()
         {

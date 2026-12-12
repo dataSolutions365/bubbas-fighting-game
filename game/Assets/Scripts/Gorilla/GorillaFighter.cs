@@ -287,7 +287,9 @@ namespace Bubba.Gorilla
         // Buffs from Armor / PowerBuff / Haste specials.
         private float buffUntil;
         private string buffName;
-        private float damageTakenMul = 1f, powerMul = 1f, speedMul = 1f;
+        private float armorMul = 1f, powerMul = 1f, speedMul = 1f;
+        /// Armor specials and the home arena boost: under 1 = takes less damage.
+        private float damageTakenMul => armorMul / homeBoost;
         // Hitstop and knockback make hits feel heavy.
         private float hitstopUntil;
         private Vector3 knockVel;
@@ -705,7 +707,7 @@ namespace Bubba.Gorilla
                 TurnToward(ToOpponent);
                 return;
             }
-            if (Time.time >= buffUntil) damageTakenMul = powerMul = speedMul = 1f;
+            if (Time.time >= buffUntil) armorMul = powerMul = speedMul = 1f;
 
             // Remember attack presses made while busy.
             if (cmd.AnyAttack)
@@ -1158,7 +1160,7 @@ namespace Bubba.Gorilla
                     Begin(moves.flex);
                     buffName = a.displayName;
                     buffUntil = Time.time + a.duration + moveDuration;
-                    if (a.effect == AbilityEffect.Armor) damageTakenMul = a.magnitude;
+                    if (a.effect == AbilityEffect.Armor) armorMul = a.magnitude;
                     if (a.effect == AbilityEffect.PowerBuff) powerMul = a.magnitude;
                     if (a.effect == AbilityEffect.Haste) speedMul = a.magnitude;
                     break;

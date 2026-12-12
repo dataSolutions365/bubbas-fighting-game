@@ -374,6 +374,7 @@ namespace Bubba.Gorilla
                 f.propAt = stage.PropAt;
                 f.nearestCar = stage.NearestCar;
             }
+            UseHomeArena();
         }
 
         private void ClearPickups()
@@ -1379,6 +1380,8 @@ namespace Bubba.Gorilla
                 if (wide > w - 40 * s) style.fontSize = Mathf.Max(10, (int)(style.fontSize * (w - 40 * s) / wide));
                 GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : banner == "K.O.!" ? 0.15f : 0.3f), w, 80 * s), text, style);
             }
+
+            HomeBadges(w, s, small);
 
             // Fighter cards: the XP each of your fighters earned shows first, then the shop.
             if (CardRewardShowing) CardRewardPanel(s);
