@@ -24,12 +24,14 @@ namespace Bubba.Gorilla
         private static readonly (string name, int who, int foe, string then)[] GrabScenes =
         {
             ("1_gorilla_shoulder_throw", 0, 3, "grab"),
-            ("2_warrior_fling", 3, 0, "fling"),
+            ("2_warrior_takes_down_gorilla", 3, 0, "fling"),
             ("3_gorilla_takedown", 0, 1, "swing"),
             ("4_gorilla_choke_slam", 0, 3, "heavy"),
             ("5_dino_jaw_clamp_gorilla", 2, 0, ""),
             ("6_dino_jaw_clamp_hedgehog", 2, 1, ""),
-            ("7_hedgehog_grab_dino", 1, 2, "grab"),
+            ("7_hedgehog_takes_down_dino", 1, 2, "grab"),
+            ("8_hedgehog_climbs_gorilla", 1, 0, "heavy"),
+            ("9_warrior_climbs_dino", 3, 2, "heavy"),
         };
 
         private static readonly float[] StillTimes = { 0.3f, 0.6f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f, 2.6f, 3.0f, 3.6f };
