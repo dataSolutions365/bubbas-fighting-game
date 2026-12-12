@@ -74,7 +74,7 @@ namespace Bubba.Gorilla
             public bool heavyFists;
             [Tooltip("Only in the game once its model is in Resources/<folder>.")]
             public bool needsModel;
-            [Tooltip("A newer model to use instead when it's in Resources (folder name). Its sword is <folder>Sword.")]
+            [Tooltip("A newer model to use instead when it's in Resources (folder name). Its sword is <folder>Sword, if there is one.")]
             public string upgradeFolder = "";
         }
 
@@ -85,7 +85,8 @@ namespace Bubba.Gorilla
                              maxHealth = 135f, walkSpeed = 1.15f, hasHammer = true, power = 1.2f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam, superMove = GorillaFighter.Signature.CanopyCrash,
                              abilities = new[] { "roar", "arena-smash", "charge", "thick-hide", "chest-beat" },
                              role = "BOSS", statPower = 9, statSpeed = 3, statToughness = 10, statReach = 6,
-                             blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger." },
+                             blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger.",
+                             upgradeFolder = "JackeNelson2" }, // the pinstripe suit (Rodin), with the war hammer added by tools/blender/2b_rodin_hammer.py
             new FighterDef { displayName = "Speed Zinc", folder = "Hedgehog", fighterId = "hedgehog", height = 1.85f, legLength = 1f,
                              maxHealth = 110f, walkSpeed = 1.6f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun, superMove = GorillaFighter.Signature.TwisterRide,
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
@@ -241,7 +242,9 @@ namespace Bubba.Gorilla
             {
                 if (string.IsNullOrEmpty(def.upgradeFolder) || Resources.Load<GameObject>(def.upgradeFolder + "/" + def.upgradeFolder) == null) continue;
                 def.folder = def.upgradeFolder;
-                def.swordProp = def.upgradeFolder + "/" + def.upgradeFolder + "Sword";
+                // only a model that comes with its own sword gets one (Jacke Nelson's suit keeps his hammer)
+                var sword = def.upgradeFolder + "/" + def.upgradeFolder + "Sword";
+                if (Resources.Load<GameObject>(sword) != null) def.swordProp = sword;
                 def.upgradeFolder = "";
             }
             roster = roster.Where(d => !d.needsModel || Resources.Load<GameObject>(d.folder + "/" + d.folder) != null).ToArray();
