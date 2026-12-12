@@ -20,6 +20,9 @@ namespace Bubba.Gorilla
         private Transform jaw;
         private Quaternion rest;
         private float open;
+        /// How far open the mouth is now (0 shut, 1 wide).
+        public float Open => open;
+        public Transform JawBone => jaw;
 
         public static GorillaJaw Add(GorillaFighter f)
         {

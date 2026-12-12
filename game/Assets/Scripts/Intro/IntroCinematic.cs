@@ -239,6 +239,7 @@ namespace Bubba.Intro
             snd.Dip(T2 + 0.1f, T2 + 0.85f, 0.7f);                                  // under the dino's growl
             snd.Dip(T2 + RoarAt - 0.1f, T2 + DinoFreeze + 0.2f, 0.35f, 0.25f);     // under his roar
             snd.Dip(TBoss + BellowAt + 0.35f, TBoss + BellowAt + 2.0f, 0.45f, 0.25f); // under the gorilla's bellow
+            snd.Dip(TFinale - VictoryBeforeFinale + 0.2f, TFinale + 0.7f, 0.6f, 0.25f); // under his victory roar
             snd.Dip(TEnd - 1.3f, TEnd + 5f, 0f, 1.1f);                             // fade out with the picture
 
             snd.Add(IntroSound.Cue.Rumble, 0f, T1 + 0.4f, 0.6f);
@@ -888,9 +889,12 @@ namespace Bubba.Intro
                 (a, b, t) => Wide(a, b, -1, -6f, t));
             // Jacke Nelson's super, Canopy Crash, on Phantom Warrior.
             yield return Fight(t0 + 9f, TFinale - (t0 + 9f), ArenaKind.BoxingRing, Gorilla, Ninja, Presses((0.05f, Super)), None,
-                (a, b, t) => SuperCam(a, b, t), superReady: true);
+                (a, b, t) => { SuperCam(a, b, t); VictoryRoar(a, t); }, superReady: true);
             fighting = false;
             brains.Clear();
+            bend = null;
+            var vj = fighters[Gorilla].GetComponent<Bubba.Gorilla.GorillaJaw>();
+            if (vj != null) vj.Override = -1f;
         }
 
         private static GorillaCommand Swing => new GorillaCommand { special = -1, swing = true };
@@ -1005,6 +1009,52 @@ namespace Bubba.Intro
             Vector3 pos = focus - dir * spanD + Vector3.up * (second ? -1.2f : 0.6f);
             pos.y = Mathf.Max(pos.y, 0.4f);
             Cam(pos, focus, 46f, second ? -10f : 5f);
+        }
+
+        // After Canopy Crash, Jacke Nelson throws his arms up and roars in victory (Preston: "he should roar
+        // in victory when he puts his arms up"): head back a little, mouth wide, his roar over the music,
+        // and the camera eases in to his face so the open mouth shows.
+        private float victoryAt = -1f;
+        // When the roar starts, measured in the recording ("INTRO victory roar at film 36.80"), for the music dip.
+        private const float VictoryBeforeFinale = 1.8f;
+        private const float VictoryNeck = -8f, VictoryHead = -12f;
+
+        private void VictoryRoar(GorillaFighter f, float t)
+        {
+            if (victoryAt < 0f)
+            {
+                string clip = f.anim.CurrentClip;
+                if (!superLanded || clip == null || !clip.EndsWith("Victory")) return;
+                victoryAt = clock;
+                Debug.Log($"INTRO victory roar at film {clock:0.00}");
+                snd.PlayAt(clock + 0.15f, IntroSound.Sfx.Bellow, 1.05f);
+                var jaw = f.GetComponent<Bubba.Gorilla.GorillaJaw>();
+                var neck = new BoneFix(f.Bone("Neck"));
+                var head = new BoneFix(f.Bone("Head"));
+                bend = () =>
+                {
+                    float v = clock - victoryAt;
+                    float r = Smooth(v, 0.1f, 0.45f) * (1f + 0.04f * Mathf.Sin(v * 2f * Mathf.PI * 7f));
+                    if (jaw != null) jaw.Override = Smooth(v, 0.15f, 0.4f);
+                    neck.Begin(); head.Begin();
+                    Vector3 fw = f.body.forward; fw.y = 0f; fw.Normalize();
+                    Vector3 tilt = Vector3.Cross(fw, Vector3.down).normalized;
+                    if (neck.bone != null) neck.bone.rotation = Quaternion.AngleAxis(VictoryNeck * r, tilt) * neck.bone.rotation;
+                    if (head.bone != null) head.bone.rotation = Quaternion.AngleAxis(VictoryHead * r, tilt) * head.bone.rotation;
+                    neck.End(); head.End();
+                };
+            }
+            // Ease from the two-shot in to a low three-quarter view of his face.
+            float k = Smooth(clock - victoryAt, 0.3f, 0.95f); // after the slam's debris has flown past
+            float s = f.height / 1.8f;
+            Vector3 fwd = f.body.forward; fwd.y = 0f; fwd.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, fwd);
+            Vector3 h = Head(f);
+            Vector3 near = h + (fwd * 2.9f + right * 0.9f + Vector3.down * 0.5f) * s;
+            Vector3 nearLook = h + Vector3.down * 0.25f * s;
+            Vector3 pos = Vector3.Lerp(cam.transform.position, near, k);
+            Vector3 look = Vector3.Lerp(cam.transform.position + cam.transform.forward * focusDist, nearLook, k);
+            Cam(pos, look, Mathf.Lerp(46f, 36f, k), Mathf.Lerp(-10f, 0f, k));
         }
 
         // ----- 4. Finale

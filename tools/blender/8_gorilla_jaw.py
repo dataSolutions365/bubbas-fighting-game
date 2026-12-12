@@ -3,8 +3,10 @@
 #   1. adds a Jaw bone under Head (hinge just below and in front of the ear, tip at the chin);
 #   2. cuts the lips apart along the mouth line;
 #   3. weights the lower lip, chin and lower jaw to Jaw, fading out into the cheeks and throat;
-#   4. adds a dark mouth inside, and teeth (gorilla canines), using plain black and plain white spots
-#      of the gorilla's own texture, so the game still needs only one material.
+#   4. lines the cut lips with gum-red skin, and adds the inside of the mouth: a near-black throat, a pink
+#      tongue, dark red gums and ivory teeth (big upper and lower canines like a real gorilla). The colours
+#      are small swatches 8_gorilla_mouth_colors.py paints into an unused corner of the gorilla's texture,
+#      so the game still needs only one material.
 # No clip moves the jaw (it stays shut), the game opens it in code (GorillaJaw.cs).
 #   blender -b --python 8_gorilla_jaw.py -- in.fbx out.fbx [preview folder] [texture png]
 # Run it on the game FBX (it refuses a model that already has a Jaw bone).
@@ -80,6 +82,33 @@ cut = [e for e in bm.edges if len(e.link_faces) == 2
        and all(f.index in side for f in e.link_faces)
        and side[e.link_faces[0].index] != side[e.link_faces[1].index]]
 bmesh.ops.split_edges(bm, edges=cut)
+# Line the cut: each lip's open edge is pulled back into the mouth as a strip of gum-red skin, so an
+# open mouth shows lips with an inside, not the stretched edge of the scan. With the mouth shut the
+# strips sit between the lips, out of sight.
+MOUTH_UV = {'teeth': (0.6797, 0.6914), 'gums': (0.7031, 0.6914), 'tongue': (0.6797, 0.7148), 'throat': (0.7031, 0.7148)}
+uvl = bm.loops.layers.uv.active
+edge_open = [e for e in bm.edges if len(e.link_faces) == 1 and e.link_faces[0].index in side]
+open_upper = {e: not side[e.link_faces[0].index] for e in edge_open}
+lined = 0
+for upper in (True, False):
+    edges = [e for e in edge_open if open_upper[e] == upper]
+    ext = bmesh.ops.extrude_edge_only(bm, edges=edges)
+    for v in [g for g in ext['geom'] if isinstance(g, bmesh.types.BMVert)]:
+        # back toward the throat, and up into the upper lip / down into the lower one
+        # Shorter toward the corners, where the lips meet the cheeks, so it never shows outside them.
+        p = mw @ v.co
+        k = 1.0 - smooth(0.45, 0.95, abs(p.x) / MOUTH_HALF)
+        v.co = inv @ (p + Vector((0.0, 0.022, 0.010 if upper else -0.010)) * k)
+    for f in [g for g in ext['geom'] if isinstance(g, bmesh.types.BMFace)]:
+        for l in f.loops:
+            l[uvl].uv = MOUTH_UV['gums']
+        f.normal_update()
+        # face the opening (the front), not back into the head
+        if (mw.to_3x3() @ f.normal).y > 0:
+            f.normal_flip()
+        lined += 1
+bm.normal_update()
+print('LINED faces', lined)
 # After the cut each lip vertex belongs to one lip only: the lower lip goes with the jaw, all of it.
 bm.verts.ensure_lookup_table()
 lower_lip, upper_lip = set(), set()
@@ -131,11 +160,10 @@ for v in model.data.vertices:
 print('JAW verts', moved)
 
 # ---- 4. inside the mouth: a dark cave and teeth, mapped to plain spots of the texture
-DARK_UV, WHITE_UV = (0.2383, 0.168), (0.4648, 0.8867)
 uvname = model.data.uv_layers.active.name
 
 
-def add_part(make, uv, group_of):
+def add_part(make, uv, group_of, smooth_shade=True):
     """make(bm) builds the shape in world space; group_of(p) -> {'Head': w, 'Jaw': w}."""
     me = bpy.data.meshes.new('part')
     b = bmesh.new()
@@ -150,6 +178,8 @@ def add_part(make, uv, group_of):
     o.matrix_world = Matrix.Identity(4)
     for gname in ('Head', 'Jaw'):
         o.vertex_groups.new(name=gname)
+    for poly in me.polygons:
+        poly.use_smooth = smooth_shade
     for v in me.vertices:
         for gname, w in group_of(v.co).items():
             if w > 0.001:
@@ -170,32 +200,63 @@ def cave(top):
     return make
 
 
-def tooth(b, at, w, h, down):
-    """A small tapered tooth; down=True hangs from the top."""
-    r = bmesh.ops.create_cone(b, cap_ends=True, segments=6, radius1=w, radius2=w * 0.35, depth=h)
+def tooth(b, at, w, h, down, depth=0.7, sharp=0.3):
+    """A rounded, tapered tooth; down=True hangs from the gum above."""
+    r = bmesh.ops.create_cone(b, cap_ends=True, segments=12, radius1=w, radius2=w * sharp, depth=h)
     for v in r['verts']:
         z = v.co.z if not down else -v.co.z
-        v.co = Vector((at.x + v.co.x, at.y + v.co.y * 0.7, at.z + z + (h / 2 if not down else -h / 2)))
+        v.co = Vector((at.x + v.co.x, at.y + v.co.y * depth, at.z + z + (h / 2 if not down else -h / 2)))
+
+
+def arch(u, inset):
+    """Where a tooth sits across the mouth: u -1..1, following the curve of the lips."""
+    x = u * (MOUTH_HALF - 0.022)
+    y = LIP_FRONT + inset + (CORNER_Y - LIP_FRONT - 0.012) * u * u
+    return x, y
+
+
+# A gorilla's teeth: four incisors in front, a big canine each side, two premolars behind it.
+# (u across the mouth, width, height, sharpness)
+UPPER = [(-0.17, 0.014, 0.034, 0.6), (0.17, 0.014, 0.034, 0.6), (-0.46, 0.013, 0.030, 0.6), (0.46, 0.013, 0.030, 0.6),
+         (-0.74, 0.017, 0.058, 0.18), (0.74, 0.017, 0.058, 0.18),
+         (-0.90, 0.012, 0.020, 0.5), (0.90, 0.012, 0.020, 0.5)]
+LOWER = [(-0.15, 0.012, 0.028, 0.6), (0.15, 0.012, 0.028, 0.6), (-0.40, 0.012, 0.028, 0.6), (0.40, 0.012, 0.028, 0.6),
+         (-0.60, 0.016, 0.050, 0.18), (0.60, 0.016, 0.050, 0.18),
+         (-0.84, 0.012, 0.018, 0.5), (0.84, 0.012, 0.018, 0.5)]
 
 
 def row(top):
     def make(b):
-        n = 8
-        for i in range(n):
-            u = (i + 0.5) / n * 2 - 1  # -1..1 across the mouth
-            x = u * (MOUTH_HALF - 0.025)
-            y = LIP_FRONT + 0.035 + (CORNER_Y - LIP_FRONT - 0.015) * u * u
-            canine = abs(abs(u) - 0.625) < 0.2
+        for u, w, h, sharp in (UPPER if top else LOWER):
+            x, y = arch(u, 0.040 if top else 0.046)
             if top:
-                h = 0.036 if canine else 0.02
-                tooth(b, Vector((x, y, MOUTH_Z + 0.016)), 0.013, h, True)
+                tooth(b, Vector((x, y, MOUTH_Z + 0.018)), w, h, True, sharp=sharp)
             else:
-                h = 0.036 if canine else 0.022
-                tooth(b, Vector((x, y + 0.006, MOUTH_Z - 0.008)), 0.012, h, False)
+                tooth(b, Vector((x, y, MOUTH_Z - 0.012)), w, h, False, sharp=sharp)
     return make
 
 
-RED_UV = (0.1836, 0.8867)
+def gum(top):
+    """The gum the teeth grow from: a rounded ridge following the arch."""
+    def make(b):
+        n = 16
+        prev = None
+        for i in range(n + 1):
+            u = i / n * 2 - 1
+            x, y = arch(u, 0.034 if top else 0.040)
+            z0 = MOUTH_Z + (0.016 if top else -0.010)
+            z1 = z0 + (0.016 if top else -0.016)
+            ring = [b.verts.new((x, y - 0.008, z0)), b.verts.new((x, y + 0.012, z1))]
+            if prev:
+                f = b.faces.new((prev[0], ring[0], ring[1], prev[1]) if top else (prev[0], prev[1], ring[1], ring[0]))
+            prev = ring
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        for f in b.faces:
+            if f.normal.y > 0:
+                f.normal_flip()
+    return make
+
+
 
 
 def throat(b):
@@ -212,11 +273,13 @@ def throat(b):
 
 
 parts = [
-    add_part(cave(True), DARK_UV, lambda p: {'Head': 1.0}),
-    add_part(throat, DARK_UV, lambda p: {'Head': 1.0}),
-    add_part(cave(False), RED_UV, lambda p: {'Jaw': 1.0}),
-    add_part(row(True), WHITE_UV, lambda p: {'Head': 1.0}),
-    add_part(row(False), WHITE_UV, lambda p: {'Jaw': 1.0}),
+    add_part(cave(True), MOUTH_UV['throat'], lambda p: {'Head': 1.0}),
+    add_part(throat, MOUTH_UV['throat'], lambda p: {'Head': 1.0}),
+    add_part(cave(False), MOUTH_UV['tongue'], lambda p: {'Jaw': 1.0}),
+    add_part(gum(True), MOUTH_UV['gums'], lambda p: {'Head': 1.0}),
+    add_part(gum(False), MOUTH_UV['gums'], lambda p: {'Jaw': 1.0}),
+    add_part(row(True), MOUTH_UV['teeth'], lambda p: {'Head': 1.0}),
+    add_part(row(False), MOUTH_UV['teeth'], lambda p: {'Jaw': 1.0}),
 ]
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts:
