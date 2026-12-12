@@ -32,6 +32,8 @@ namespace Bubba.Gorilla
             ("7_hedgehog_grab_dino", 1, 2, "grab"),
         };
 
+        private static readonly float[] StillTimes = { 0.3f, 0.6f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f, 2.6f, 3.0f, 3.6f };
+
         private IEnumerator GrabShots(string folder)
         {
             Directory.CreateDirectory(folder);
@@ -74,7 +76,7 @@ namespace Bubba.Gorilla
                     }
                     if (clock - grabAt < 0.1f) { cmd.grab = true; return cmd; } // held a few frames, like a real press
                     if (heldAt < 0f && me.IsHolding) heldAt = clock;
-                    if (heldAt >= 0f && followAt < 0f && clock - heldAt > 0.3f) followAt = clock;
+                    if (heldAt >= 0f && followAt < 0f && clock - heldAt > 0.9f) followAt = clock; // a good look at the lock-up first
                     if (followAt >= 0f && clock - followAt < 0.1f && me.IsHolding)
                     {
                         if (sc.then == "grab") cmd.grab = true;
@@ -98,12 +100,17 @@ namespace Bubba.Gorilla
                     if (grabAt < 0f && i % 3 != 0) continue; // walking in: fewer pictures
                     Vector3 a = player.transform.position, b = rival.transform.position, mid = (a + b) * 0.5f;
                     float tall = Mathf.Max(player.height, rival.height);
-                    Vector3 side = cam.transform.forward; side.y = 0f;
-                    if (side.sqrMagnitude < 1e-4f) side = Vector3.forward;
-                    side.Normalize();
+                    // Side: square on to the line between them, from the arena camera's side.
+                    // Angle: from behind the grabbed fighter, so the hands on their back show.
+                    Vector3 line = b - a; line.y = 0f;
+                    if (line.sqrMagnitude < 1e-4f) line = Vector3.right;
+                    line.Normalize();
+                    Vector3 side = Vector3.Cross(Vector3.up, line);
+                    Vector3 camFwd = cam.transform.forward; camFwd.y = 0f;
+                    if (Vector3.Dot(side, camFwd) < 0f) side = -side;
                     for (int view = 0; view < 2; view++)
                     {
-                        Vector3 look = view == 0 ? side : Quaternion.Euler(0f, 40f, 0f) * side;
+                        Vector3 look = view == 0 ? side : (side * 0.55f - line).normalized;
                         shotCam.CopyFrom(cam);
                         shotCam.fieldOfView = 35f;
                         Vector3 focus = mid + Vector3.up * tall * 0.5f;
@@ -118,6 +125,14 @@ namespace Bubba.Gorilla
                         tex.Apply();
                         RenderTexture.active = prev;
                         File.WriteAllBytes(Path.Combine(dir, view == 0 ? "side" : "angle", $"f{frame:00000}.jpg"), tex.EncodeToJPG(88));
+                        // Stills at set times after the grab press, for checking contact.
+                        if (grabAt >= 0f)
+                            foreach (float st in StillTimes)
+                                if (Mathf.Abs(clock - grabAt - st) < 0.5f / fps)
+                                {
+                                    Directory.CreateDirectory(Path.Combine(folder, "stills"));
+                                    File.WriteAllBytes(Path.Combine(folder, "stills", $"{n + 1}_{(view == 0 ? "side" : "angle")}_{st:0.0}.jpg"), tex.EncodeToJPG(85));
+                                }
                     }
                     if (grabAt >= 0f && frame % 6 == 0)
                         log.AppendLine($"{sc.name} t={clock - grabAt:0.00} me={(player.Current != null ? player.Current.clip : player.anim.CurrentClip)} holding={player.IsHolding} grappling={player.IsGrappling} foe={rival.anim.CurrentClip} dist={player.Distance:0.00} hands=({player.pose.holdLeft:0.0},{player.pose.holdRight:0.0}) theirHands=({rival.pose.holdLeft:0.0},{rival.pose.holdRight:0.0}) pin={rival.pose.pin:0.0} aim={player.pose.aimWeight:0.0}");
