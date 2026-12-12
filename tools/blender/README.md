@@ -45,3 +45,15 @@ They come from Rodin at ~500k triangles, without bones, standing on the floor fa
    extra keep list, `6_sword_moves.py`, `6_flip_moves.py`. Chrome Sea and Speed Zinc: `6_flip_moves.py`. Everyone
    without the sword step: `6_get_up.py` (adds Roll).
 Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={} 2_dino_rig_moves.py <slim.blend> <out.fbx>`.
+3. Megaton only, on the game FBX: `8_shoulder_weights.py Megaton.fbx Megaton.fbx metal=Megaton_MetalRough.png`. Heat weights split
+   his steel shoulder plates between the chest and the arm, so from the T-pose they flared out and tore when his arms came
+   down or across. This gives the steel near each shoulder to the arm bone whole and smooths the weights round the joint.
+4. Last, on the game FBX: `9_fists.py <Name>.fbx <Name>.fbx` (Fire King, Megaton, Phantom Warrior). Rodin hands have no finger
+   bones, so punches were open palms. This adds two finger bones and a thumb per hand, splits the hand weights onto them and
+   keys a fist into the punch, strike and guard clips, a grip into the sword clips and a relaxed curl elsewhere (grabs,
+   throws and falls stay nearly open). Options: `fist=78 thumb=40`. Chrome Sea is left open: her Rodin fingers came out as
+   a claw. Regenerate hands in Rodin with "hands in tight closed fists" for her.
+   Intaragias: `intaragias_fit.json` has `tail_floor` (tail kept above this height in every clip) and `tail_lift`.
+
+To check a fix: `preview_poses.py <in.fbx> <out.png> <Color.png> "BoxIdle@0.3,Hook@0.45,..." frame=upper views=front,q,back`
+(a picture sheet, one column per pose; `frame=hand` follows the right hand).

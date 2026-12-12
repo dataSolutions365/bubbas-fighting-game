@@ -26,6 +26,19 @@ namespace Bubba.Gorilla
         private Light glowLight;
         private ParticleSystem embers;
         private float drawn; // 0 on the back, 1 in the hand (blends so it doesn't pop)
+        private bool handleLow;
+        private Renderer body;          // the fighter's skin: when a special hides it (Shadow Step's smoke), the sword goes too
+        private Renderer[] swordRenderers = new Renderer[0];
+
+        /// For the specials check: how drawn it is, which end it thinks is the handle, and which way the blade points
+        /// (up, forward and side: 1 = straight along that way).
+        public string Report()
+        {
+            if (sword == null || fighter == null) return "-";
+            Vector3 blade = (sword.TransformPoint(pointLocal) - sword.TransformPoint(gripLocal)).normalized;
+            Vector3 fwd = fighter.Forward, side = Vector3.Cross(Vector3.up, fwd).normalized;
+            return $"drawn={drawn:0.0} handleLow={handleLow} blade up={blade.y:0.00} fwd={Vector3.Dot(blade, fwd):0.00} side={Vector3.Dot(blade, side):0.00}";
+        }
 
         /// Builds the sword from its model under Resources and hangs it on the fighter.
         public static GorillaHeldSword Add(GorillaFighter f, GameObject prefab, Transform model, float scale, bool lava)
@@ -42,6 +55,9 @@ namespace Bubba.Gorilla
             var m = Instantiate(prefab, holder.transform);
             m.name = "Sword";
             s.sword = m.transform;
+            s.swordRenderers = m.GetComponentsInChildren<Renderer>();
+            foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+                if (s.body == null || r.sharedMesh != null && s.body is SkinnedMeshRenderer sb && sb.sharedMesh != null && r.sharedMesh.vertexCount > sb.sharedMesh.vertexCount) s.body = r;
             foreach (var c in m.GetComponentsInChildren<Collider>()) Destroy(c);
             s.Measure(scale);
             if (lava) s.MakeLava(scale);
@@ -86,7 +102,7 @@ namespace Bubba.Gorilla
                     if (k < 0.35f) wLo = Mathf.Max(wLo, off.magnitude);
                     else if (k > 0.65f) wHi = Mathf.Max(wHi, off.magnitude);
                 }
-                bool handleLow = wLo >= wHi;
+                handleLow = wLo >= wHi;
                 Vector3 g = c, t = c;
                 // The grip is about a tenth of the way in from the pommel; the point is the far end.
                 g[axis] = handleLow ? lo + span * 0.09f : hi - span * 0.09f;
@@ -108,6 +124,8 @@ namespace Bubba.Gorilla
             {
                 var mat = rs[i].material; // its own copy
                 mat.EnableKeyword("_EMISSION");
+                // Glow through the blade's own picture, so the hilt and the blade's detail still show (not one flat colour).
+                if (mat.HasProperty("_EmissionMap") && mat.mainTexture != null) mat.SetTexture("_EmissionMap", mat.mainTexture);
                 mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
                 glowMats[i] = mat;
             }
@@ -124,6 +142,11 @@ namespace Bubba.Gorilla
         private void LateUpdate()
         {
             if (fighter == null || sword == null) return;
+            // Hidden with the fighter (vanishing into smoke), shown again with him.
+            bool show = body == null || body.enabled;
+            foreach (var r in swordRenderers) if (r != null && r.enabled != show) r.enabled = show;
+            if (glowLight != null) glowLight.enabled = show;
+            if (embers != null) { var em = embers.emission; em.enabled = show; }
             bool want = !alwaysOnBack && hand != null && (force >= 0 ? force == 1 : fighter.SwordOut);
             drawn = Mathf.MoveTowards(drawn, want ? 1f : 0f, Time.deltaTime * 9f);
 
@@ -155,10 +178,11 @@ namespace Bubba.Gorilla
             if (back == null && hand == null) sword.gameObject.SetActive(false);
 
             if (!lava) return;
-            // Lava: a slow flicker, much brighter while he's swinging it.
-            float flicker = 0.75f + 0.25f * Mathf.PerlinNoise(Time.time * 3.1f, 0.3f);
-            float heat = Mathf.Lerp(0.9f, 2.6f, drawn) * flicker;
-            var c = new Color(1f, 0.38f, 0.06f) * heat;
+            // Lava: a slow flicker, brighter while he's swinging it. The glow goes through the blade's picture,
+            // in a deep orange (the old bright yellow-orange washed out to flat yellow on screen).
+            float flicker = 0.8f + 0.2f * Mathf.PerlinNoise(Time.time * 3.1f, 0.3f);
+            float heat = Mathf.Lerp(0.9f, 2f, drawn) * flicker;
+            var c = new Color(1f, 0.27f, 0.02f) * heat;
             foreach (var m in glowMats) if (m != null && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c);
             if (glowLight != null)
             {

@@ -151,6 +151,8 @@ namespace Bubba.Gorilla
         public bool flat = true;
         [Tooltip("Testing and showing off: the computer plays both fighters.")]
         public bool cpuVsCpu;
+        /// Testing (the editor's specials check): drives the player instead of the keys, and the rival just stands there.
+        private System.Func<GorillaFighter, GorillaCommand> testDriver = null; // set only by the editor check (CI builds without it)
         private readonly GorillaCpu playerCpu = new GorillaCpu();
         private float camX, camDist, camLift;
         private GorillaStage stage;
@@ -655,6 +657,7 @@ namespace Bubba.Gorilla
                 var tail = root.AddComponent<GorillaTailSpring>();
                 tail.root = body;
                 tail.bones = Enumerable.Range(1, 6).Select(i => FindDeep(model.transform, "Tail" + i)).Where(t => t != null).ToArray();
+                tail.floorY = 0.05f * scale;
             }
             f.arenaHalfWidth = ringHalfWidth;
             f.flat = flat;
@@ -985,9 +988,9 @@ namespace Bubba.Gorilla
                 if (p.Landed) { pickupAt = p.transform.position; break; }
             }
 
-            var keys = cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
+            var keys = testDriver != null ? testDriver(player) : cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
             player.Tick(keys);
-            if (!player.IsKO) rival.Tick(cpu.Decide(rival, pickupAt));
+            if (!player.IsKO) rival.Tick(testDriver != null ? GorillaCommand.None : cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);
             bool nearHammer = PickupNear(player) != null;
             CheckPickup(keys.pickUp);

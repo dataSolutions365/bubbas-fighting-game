@@ -43,6 +43,21 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// The new fighters use their Q, G and V specials on the gorilla: frame strips and a log of anything wrong,
+    /// to game/Recordings/specials (see GorillaArenaSpecialsCheck.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.SpecialsFromCommandLine [-specialsOut <folder>]
+    public static void SpecialsFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/specials");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-specialsOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_SPECIALS", folder);
+        EditorApplication.isPlaying = true;
+    }
+
     [InitializeOnLoadMethod]
     private static void Hook()
     {
@@ -50,6 +65,7 @@ public static class StageShots
         {
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_STAGE_SHOTS", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_FEEL", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_SPECIALS", null);
         };
     }
 }
