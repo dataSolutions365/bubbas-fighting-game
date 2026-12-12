@@ -1211,7 +1211,7 @@ namespace Bubba.Intro
             var by = victim.opponent;
             snd.PlayAt(clock - 0.1f, IntroSound.Sfx.Whoosh, 0.55f);
             snd.HitAt(clock, dmg >= 8f);
-            if (by != null && by == fighters[Ninja]) snd.PlayAt(clock, IntroSound.Sfx.Clang, blocked ? 0.8f : 0.45f);
+            if (by != null && by == fighters[Ninja] && blocked) snd.PlayAt(clock, IntroSound.Sfx.Clang, 0.8f); // steel rings only on a block, never on a body
             if (blocked) return;
             if (clock - slowAt > 0.75f) Slow(dmg >= 9f ? 0.12f : 0.2f, dmg >= 9f ? 0.45f : 0.28f);
             shake = Mathf.Max(shake, Mathf.Clamp(dmg / 10f, 0.4f, 1.2f));
@@ -1232,6 +1232,7 @@ namespace Bubba.Intro
         private GorillaFighter widen;
         private float widenStart;
         private const float WideOpen = 2.5f, WideHero = 1.8f;
+        private const float WideRoom = 6.2f; // metres from the middle the wide shots may back off to
 
         private void Widen(GorillaFighter f, float start) { widen = f; widenStart = start; }
 
@@ -1243,7 +1244,23 @@ namespace Bubba.Intro
                 float k = Mathf.Lerp(WideOpen, WideHero, e);
                 Vector3 mid = widen.transform.position + Vector3.up * widen.height * 0.55f;
                 Vector3 aim = Vector3.Lerp(look, mid, 0.5f);
-                pos = aim + (pos - look) * k;
+                Vector3 far = aim + (pos - look) * k, near = aim + (pos - look);
+                // Never back off the edge of the 3D floor (about 7 m round the middle of the set): past it the
+                // floor ends mid-street and the picture shows through (Preston: "you can see through the streets",
+                // on Speed Zinc's dash, which is filmed from the middle while he runs in from 15 m away).
+                float r = new Vector2(far.x, far.z).magnitude;
+                if (r > WideRoom)
+                {
+                    float lo = 0f, hi = 1f;
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float m = (lo + hi) * 0.5f;
+                        Vector3 p = Vector3.Lerp(near, far, m);
+                        if (new Vector2(p.x, p.z).magnitude > WideRoom) hi = m; else lo = m;
+                    }
+                    far = Vector3.Lerp(near, far, new Vector2(near.x, near.z).magnitude > WideRoom ? 0f : lo);
+                }
+                pos = far;
                 pos.y = Mathf.Max(pos.y, 0.3f);
                 look = aim;
             }
