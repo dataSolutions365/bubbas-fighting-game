@@ -16,6 +16,9 @@ namespace Bubba.Gorilla
         public bool lava;
         [Tooltip("Hold it out of the hand even during sword moves (for the select screen).")]
         public bool alwaysOnBack;
+        /// For the intro, which plays clips straight on the model: 1 = in the hand, 0 = on the back,
+        /// -1 = as the fight says (in the hand for sword moves).
+        [System.NonSerialized] public int force = -1;
 
         private Vector3 gripLocal, pointLocal; // in the sword model's own space: the middle of the grip, and the blade tip
         private float length;
@@ -121,7 +124,7 @@ namespace Bubba.Gorilla
         private void LateUpdate()
         {
             if (fighter == null || sword == null) return;
-            bool want = !alwaysOnBack && hand != null && fighter.SwordOut;
+            bool want = !alwaysOnBack && hand != null && (force >= 0 ? force == 1 : fighter.SwordOut);
             drawn = Mathf.MoveTowards(drawn, want ? 1f : 0f, Time.deltaTime * 9f);
 
             float size = sword.localScale.x;
