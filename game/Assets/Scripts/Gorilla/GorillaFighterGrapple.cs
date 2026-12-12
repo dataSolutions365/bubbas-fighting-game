@@ -281,8 +281,8 @@ namespace Bubba.Gorilla
             // U (heavy) jumps up on them instead.
             // Nobody lifts the dino (his tail and bulk), whatever their size.
             if (v.height > height * 1.2f || v.fighterId == "dino") nextGrab = climbAsked ? Grab.Climb : Grab.Takedown;
-            // A motion-captured version of the move, when both fighters have it.
-            var recorded = PickPaired(nextGrab, v);
+            // A motion-captured version of the move, when both fighters have it. (Nothing chosen: the throw.)
+            var recorded = PickPaired(nextGrab == Grab.None ? Grab.Throw : nextGrab, v);
             if (recorded != null) { StartPaired(recorded); return; }
             switch (nextGrab)
             {

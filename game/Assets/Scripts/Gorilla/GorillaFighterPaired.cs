@@ -29,12 +29,12 @@ namespace Bubba.Gorilla
         private static readonly PairedMove GroundPound = new PairedMove
         {
             name = "GroundSlaps", text = "GROUND AND POUND!", apart = 0.916f,
-            thuds = new[] { 22 }, blows = new[] { 46, 56, 66, 76, 86 }, thudDamage = 3f, blowDamage = 1.6f,
+            thuds = new[] { 22 }, blows = new[] { 54, 65, 73, 83 }, thudDamage = 3f, blowDamage = 2f,
         };
         private static readonly PairedMove ChestSlam = new PairedMove
         {
-            name = "ChestSlam", text = "CHEST SLAM!", apart = 0.72f, thuds = new[] { 28 }, thudDamage = 8f,
-            blows = new[] { 56, 66, 76, 108 }, blowDamage = 1.5f, endFrame = 0, // short punches, then a two-fist hammer blow
+            name = "ChestSlam", text = "CHEST SLAM!", apart = 0.62f, thuds = new[] { 27 }, thudDamage = 8f,
+            blows = new[] { 71, 107 }, blowDamage = 2.5f, endFrame = 0, // a punch, then a two-fist hammer blow
         };
 
         private PairedMove paired;
