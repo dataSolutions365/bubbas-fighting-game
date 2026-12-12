@@ -216,10 +216,19 @@ namespace Bubba.Gorilla
             }
         }
 
+        /// Your partner's picture was clicked (computers; phones go through GorillaTouch.tagZone).
+        private bool partnerClicked;
+
         /// Tag team: who is resting outside the ring, with their health, next to your health bar.
+        /// Yours glows blue when it can tag in: tap it (or TAG, or P) to swap.
         private void PartnerPanel(Rect r, GorillaFighter mate, bool fromRight, bool ready, float s)
         {
             if (mate == null) return;
+            if (ready)
+            {
+                float glow = 0.45f + 0.35f * Mathf.Sin(Time.time * 6f);
+                Fill(new Rect(r.x - 3 * s, r.y - 3 * s, r.width + 6 * s, r.height + 6 * s), new Color(0.3f, 0.7f, 1f, glow));
+            }
             Fill(r, new Color(0f, 0f, 0f, 0.55f));
             float pic = r.height - 4 * s;
             var picRect = new Rect(fromRight ? r.x + 2 * s : r.xMax - pic - 2 * s, r.y + 2 * s, pic, pic);
@@ -232,7 +241,7 @@ namespace Bubba.Gorilla
             var name = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(7, (int)(r.height * 0.44f)), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip,
                 alignment = fromRight ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, padding = new RectOffset(0, 0, 0, 0) };
             name.normal.textColor = mate.IsKO ? Color.gray : ready ? new Color(0.45f, 0.8f, 1f) : Color.white;
-            string state = mate.IsKO ? "OUT" : ready ? "TAG READY" : "PARTNER";
+            string state = mate.IsKO ? "OUT" : ready ? (touch.Active ? "TAP TO TAG" : "CLICK TO TAG") : "PARTNER";
             string text = $"{state}  {mate.displayName}";
             // Too long for the box: drop the word in front, then shrink the letters.
             if (name.CalcSize(new GUIContent(text)).x > tw && !ready && !mate.IsKO) text = mate.displayName;

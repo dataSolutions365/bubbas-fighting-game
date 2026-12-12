@@ -12,6 +12,8 @@ Shader "Hidden/Bubba/IntroWetFloor"
         _EmissionMap ("Glow", 2D) = "black" {}
         _EmissionColor ("Glow colour", Color) = (0,0,0,0)
         _Fade ("Fade radius from, to", Vector) = (100,101,0,0)
+        _Gloss ("Wet gloss (smoothness of puddles)", Range(0,1)) = 0.95
+        _EnvLight ("Sky light and sky reflections", Range(0,1)) = 1
     }
     SubShader
     {
@@ -22,7 +24,7 @@ Shader "Hidden/Bubba/IntroWetFloor"
         sampler2D _MainTex, _BumpMap, _ReflTex, _EmissionMap;
         float4 _EmissionColor, _Fade;
         float4 _Color;
-        float _ReflStrength, _RainTime;
+        float _ReflStrength, _RainTime, _Gloss, _EnvLight;
 
         struct Input { float2 uv_MainTex; float4 screenPos; float3 viewDir; float3 worldPos; };
 
@@ -57,7 +59,8 @@ Shader "Hidden/Bubba/IntroWetFloor"
             nrm = normalize(nrm + float3(rip * (0.12 + 0.3 * wet), 0));
             o.Normal = nrm;
             o.Albedo = c.rgb * _Color.rgb * (1 - wet * 0.55);
-            o.Smoothness = lerp(0.3, 0.95, wet);
+            o.Smoothness = lerp(0.3, _Gloss, wet);
+            o.Occlusion = _EnvLight; // below 1 the sky's glare off the wet ground dims (a low camera saw it as a white sheet)
             o.Metallic = 0;
             float2 suv = IN.screenPos.xy / max(IN.screenPos.w, 1e-4) + nrm.xy * 0.035;
             float3 refl = tex2D(_ReflTex, suv).rgb;
