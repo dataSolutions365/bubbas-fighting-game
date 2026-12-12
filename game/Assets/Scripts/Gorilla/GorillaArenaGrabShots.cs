@@ -92,7 +92,7 @@ namespace Bubba.Gorilla
                 for (int i = 0; i < fps * 9; i++)
                 {
                     clock += 1f / fps;
-                    yield return new WaitForEndOfFrame();
+                    yield return null; // (WaitForEndOfFrame never comes in batch mode)
                     if (grabAt < 0f && clock > 5f) break; // never got there
                     if (grabAt >= 0f && clock - grabAt > 4.2f) break;
                     if (grabAt < 0f && i % 3 != 0) continue; // walking in: fewer pictures
