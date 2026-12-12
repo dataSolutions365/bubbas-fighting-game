@@ -626,6 +626,7 @@ namespace Bubba.Gorilla
             f.feel.Init(f, model.transform);
             // The dino's skeleton and hand-made hit poses don't take the snap-back well; the big gorilla gets a lighter one.
             f.feel.amount = def.fighterId == "dino" ? 0.35f : def.tough ? 0.7f : 1f;
+            if (def.fighterId != "dino") GorillaJaw.Add(f); // the gorilla's mouth (the dino's jaw is in his clips)
             pose.arms = new[] { "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand" }.Select(n => FindDeep(model.transform, n)).ToArray();
             if (!def.tough)
             {
