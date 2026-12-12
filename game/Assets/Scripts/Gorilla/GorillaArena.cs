@@ -63,6 +63,19 @@ namespace Bubba.Gorilla
             [Range(1, 10)] public int statSpeed = 5;
             [Range(1, 10)] public int statToughness = 5;
             [Range(1, 10)] public int statReach = 5;
+            [Header("New 3D fighters")]
+            [Tooltip("A sword that is its own model, under Resources (like FireKing/FireKingSword). It hangs on the back and goes to the right hand for sword moves.")]
+            public string swordProp = "";
+            [Tooltip("The separate sword's blade glows with lava.")]
+            public bool lavaSword;
+            [Tooltip("Floats above the floor with a gentle bob (Chrome Sea).")]
+            public bool hovers;
+            [Tooltip("Heavy and slow without a hammer (Megaton): fists only.")]
+            public bool heavyFists;
+            [Tooltip("Only in the game once its model is in Resources/<folder>.")]
+            public bool needsModel;
+            [Tooltip("A newer model to use instead when it's in Resources (folder name). Its sword is <folder>Sword.")]
+            public string upgradeFolder = "";
         }
 
         [Tooltip("The fighters you can pick. Add more here as characters are ready.")]
@@ -90,7 +103,26 @@ namespace Bubba.Gorilla
                              tough = false, impact = 1f, weapons = "Sword",
                              abilities = new[] { "shuriken", "hurricane-kick", "whirlwind", "sky-cutter", "frenzy" },
                              role = "ASSASSIN", statPower = 6, statSpeed = 9, statToughness = 4, statReach = 8,
-                             blurb = "A masked ninja assassin. Fast blade, spinning kicks and throwing stars. He flips over you, vanishes in smoke, and hits hardest from behind." },
+                             blurb = "A masked ninja assassin. Fast blade, spinning kicks and throwing stars. He flips over you, vanishes in smoke, and hits hardest from behind.",
+                             upgradeFolder = "PhantomMask" },
+            new FighterDef { displayName = "Fire King", folder = "FireKing", fighterId = "fireking", height = 1.95f, legLength = 1f,
+                             maxHealth = 120f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.15f, signature = GorillaFighter.Signature.MagmaLunge, ultimate = GorillaFighter.Signature.Eruption, superMove = GorillaFighter.Signature.VolcanoCrown,
+                             tough = true, impact = 1.4f, weapons = "Lava sword", swordProp = "FireKing/FireKingSword", lavaSword = true, needsModel = true,
+                             abilities = new[] { "roar", "charge", "thick-hide", "frenzy" },
+                             role = "KING", statPower = 8, statSpeed = 5, statToughness = 7, statReach = 8,
+                             blurb = "King of fire and lava. His sword rides on his back until he draws it, burning orange. His cuts set you on fire, and the floor erupts under you." },
+            new FighterDef { displayName = "Chrome Sea", folder = "ChromeSea", fighterId = "chromesea", height = 1.65f, legLength = 1f,
+                             maxHealth = 100f, walkSpeed = 1.7f, hasHammer = false, power = 1f, signature = GorillaFighter.Signature.TideDash, ultimate = GorillaFighter.Signature.Riptide, superMove = GorillaFighter.Signature.ChromeTsunami,
+                             tough = false, impact = 1f, weapons = "Liquid chrome", hovers = true, needsModel = true,
+                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             role = "FLOATER", statPower = 5, statSpeed = 9, statToughness = 4, statReach = 6,
+                             blurb = "The smallest fighter, and she never touches the ground. She skims straight through you, spins up a chrome whirlpool, and drowns you in a tidal wave." },
+            new FighterDef { displayName = "Megaton", folder = "Megaton", fighterId = "megaton", height = 2.7f, legLength = 1f,
+                             maxHealth = 145f, walkSpeed = 1.1f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.PistonPunch, ultimate = GorillaFighter.Signature.MegatonDrop, superMove = GorillaFighter.Signature.SteelStorm,
+                             tough = true, impact = 2f, weapons = "Steel arms", needsModel = true,
+                             abilities = new[] { "roar", "charge", "thick-hide", "frenzy" },
+                             role = "BOSS", statPower = 10, statSpeed = 3, statToughness = 9, statReach = 7,
+                             blurb = "A 9-foot giant with two steel robot arms. Slow, but every punch is a wrecking ball. His shockwave punch hits from across the ring." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
@@ -180,6 +212,7 @@ namespace Bubba.Gorilla
         {
             if (GameSession.Instance == null) new GameObject("GameSession").AddComponent<GameSession>();
             abilityLibrary = AbilityLibrary.CreateDefaults();
+            PrepareRoster();
             touch = new GorillaTouch();
             if (Application.isMobilePlatform)
             {
@@ -191,6 +224,19 @@ namespace Bubba.Gorilla
             }
             BuildStage();
             selecting = true; // the Choose Your Fighter screen comes first
+        }
+
+        /// Leaves out new fighters whose 3D model isn't in the game yet, and swaps in newer models that are.
+        private void PrepareRoster()
+        {
+            foreach (var def in roster)
+            {
+                if (string.IsNullOrEmpty(def.upgradeFolder) || Resources.Load<GameObject>(def.upgradeFolder + "/" + def.upgradeFolder) == null) continue;
+                def.folder = def.upgradeFolder;
+                def.swordProp = def.upgradeFolder + "/" + def.upgradeFolder + "Sword";
+                def.upgradeFolder = "";
+            }
+            roster = roster.Where(d => !d.needsModel || Resources.Load<GameObject>(d.folder + "/" + d.folder) != null).ToArray();
         }
 
         /// Builds both fighters from the picks on the select screen and starts the fight.
@@ -588,8 +634,8 @@ namespace Bubba.Gorilla
             f.tough = def.tough;
             f.quick = !def.tough;
             f.impact = def.impact;
-            f.ninja = def.hasSword;
-            f.backstab = def.hasSword ? 1.4f : 1f; // the assassin: hits from behind do 2.1 times the damage
+            f.ninja = def.hasSword && def.fighterId == "warrior";
+            f.backstab = f.ninja ? 1.4f : 1f; // the assassin: hits from behind do 2.1 times the damage
             pose.hips = FindDeep(model.transform, "Hips"); pose.chest = FindDeep(model.transform, "Spine2"); pose.head = FindDeep(model.transform, "Head");
             f.feel = root.AddComponent<GorillaHitFeel>();
             f.feel.Init(f, model.transform);
@@ -601,10 +647,14 @@ namespace Bubba.Gorilla
                 var trail = root.AddComponent<GorillaSpeedTrail>();
                 trail.skin = (SkinnedMeshRenderer)renderers[0];
                 if (def.hasSword) trail.color = new Color(0.85f, 0.1f, 0.12f); // red like his mask
+                if (def.hovers) trail.color = new Color(0.4f, 0.9f, 1f); // chrome blue
                 trail.Init(def.height);
             }
             var swordTip = def.hasSword ? FindDeep(model.transform, "SwordTip") : null;
             if (swordTip != null) GorillaSwordTrail.Add(f, swordTip, scale);
+            if (!string.IsNullOrEmpty(def.swordProp))
+                GorillaHeldSword.Add(f, Resources.Load<GameObject>(def.swordProp), model.transform, scale, def.lavaSword);
+            if (def.hovers) GorillaHover.Add(f, model.transform);
             f.ResetFighter(start);
             return f;
         }
@@ -627,8 +677,8 @@ namespace Bubba.Gorilla
             m.maxHealth = def.maxHealth;
             m.walkSpeed = def.walkSpeed;
             if (def.fighterId == "dino") DinoMoves(m);
-            else if (def.hasSword) SwordMoves(m);
-            else if (!def.hasHammer)
+            else if (def.hasSword) { SwordMoves(m); if (def.fighterId == "fireking") KingMoves(m); }
+            else if (!def.hasHammer && !def.heavyFists)
             {
                 m.walkLoopDistance = 1.38f; // the hedgehog's legs cover more ground per step for its size
                 m.runClip = "GorillaRun";
@@ -721,6 +771,23 @@ namespace Bubba.Gorilla
             m.tauntClips = new[] { "Taunt", "SwordPowerUp", "Cartwheel", "Macaco" };
             m.comboWindow = 0.6f;
         }
+        /// Fire King: the same sword set as the warrior, but heavier and harder. No ninja flips:
+        /// his jumping attack is a downward chop.
+        private static void KingMoves(GorillaMoveSet m)
+        {
+            foreach (var p in new[] { m.jab, m.cross, m.hook, m.power, m.uppercut, m.lunge })
+            {
+                p.speed *= 0.85f;
+                p.damage *= 1.2f;
+                p.bigHit = p.bigHit || p == m.power || p == m.uppercut;
+            }
+            m.runSpeed = 1.5f; m.runBoost = 1.3f;
+            m.flipKick = new GorillaMove("SwordChop", 1.1f, travel: 1.2f, damage: 16f, range: 1.9f, hitAt: 0.47f, cooldown: 1.5f, bigHit: true, disarmChance: 0.4f)
+                { limb = "SwordTip", aimAt = "Spine2", stepIn = 0.8f };
+            m.tauntClips = new[] { "Taunt", "SwordPowerUp" };
+            m.comboWindow = 0.5f;
+        }
+
         /// Turns a punch into a sword cut. Reach is measured at the point of the blade.
         private static void Blade(GorillaMove p, string clip, float speed, float damage, float hitAt)
         {
