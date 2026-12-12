@@ -127,6 +127,7 @@ namespace Bubba.Gorilla
         }
 
         private Vector3 pairedHips, pairedTheirHips, pairedMe0, pairedThem0, pairedMeTo, pairedThemTo;
+        private readonly System.Collections.Generic.List<Renderer> pairedHidden = new System.Collections.Generic.List<Renderer>();
         /// After a paired move: where the hips were drawn when it ended, the facing it ended with, and when.
         private Vector3 settleHips;
         private Quaternion settleTurn;
