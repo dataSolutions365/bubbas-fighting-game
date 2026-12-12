@@ -19,7 +19,9 @@ sc.render.fps = 30
 sc.frame_start, sc.frame_end = 1, len(files)
 ed = sc.sequence_editor_create()
 coll = ed.strips if hasattr(ed, "strips") else ed.sequences
-st = coll.new_image("frames", os.path.join(frames, files[0]), 1, 1)
+# Scale the frames to the output size. Without FIT, 1920-wide frames sat at their own size in a
+# smaller video and were cut down to the middle (the 1280 web and phone videos were 1.5x too close).
+st = coll.new_image("frames", os.path.join(frames, files[0]), 1, 1, fit_method="FIT")
 for f in files[1:]:
     st.elements.append(f)
 st.frame_final_duration = len(files)

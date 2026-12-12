@@ -164,7 +164,7 @@ namespace Bubba.Intro
             Cues();
             snd.Build(TEnd + 1f);
             if (!recording) snd.Play();
-            ui.Bars(1f);
+            ui.Bars(0.45f); // thin bars: more of each stage shows (Preston found the old 2.39:1 frame too close)
             ui.Fade(0f);
             StartCoroutine(Run());
         }
@@ -275,11 +275,12 @@ namespace Bubba.Intro
         {
             dofNow = 0.004f;
             yield return ColdOpen();
-            dofNow = 0.006f; // close-ups: the backdrop goes soft, like a long lens
+            dofNow = 0.0022f; // hero shots: the stage behind stays readable (it was 0.006, a long-lens blur)
             yield return HogShowcase();
             yield return DinoRoar();
             yield return NinjaKata();
             yield return Boss();
+            widen = null;
             dofNow = 0.0025f;
             yield return Montage();
             dofNow = 0.002f;
@@ -356,6 +357,7 @@ namespace Bubba.Intro
             float start = T1, s = f.height / 1.8f;
             OnlyShow(Hog);
             PlaceHero(f);
+            Widen(f, clock);
             SetStage(0.2f, 0.4f);
             UseSet(IntroSets.Kind.Alley); sets.SetLevel(0.85f);
             SetLights(2.5f, 4.6f, 3.4f, 0.6f);
@@ -489,6 +491,7 @@ namespace Bubba.Intro
             float start = T2;
             OnlyShow(Dino);
             PlaceHero(f);
+            Widen(f, clock);
             SetStage(0.2f, 0.4f);
             UseSet(IntroSets.Kind.Volcano); sets.SetLevel(0.85f);
             f.anim.Play("BoxIdle", true);
@@ -585,6 +588,7 @@ namespace Bubba.Intro
             float start = T3;
             OnlyShow(Ninja);
             PlaceHero(f);
+            Widen(f, clock);
             SetStage(0.2f, 0.4f);
             UseSet(IntroSets.Kind.Shrine); sets.SetLevel(0.85f);
             f.anim.Play("SwordGuard", true);
@@ -692,6 +696,7 @@ namespace Bubba.Intro
             var f = fighters[Gorilla];
             OnlyShow(Gorilla);
             PlaceHero(f);
+            Widen(f, clock);
             SetStage(0f, 0.04f);
             UseSet(IntroSets.Kind.Temple); sets.SetLevel(0.06f);
             SetLights(0f, 0f, 0f, 0f);
@@ -732,6 +737,7 @@ namespace Bubba.Intro
             var neck = new BoneFix(f.Bone("Neck"));
             var head = new BoneFix(f.Bone("Head"));
             Debug.Log($"INTRO gorilla bones neck={neck.bone != null} head={head.bone != null}");
+            var jaw = f.GetComponent<Bubba.Gorilla.GorillaJaw>();
             // He throws his head back and roars while he beats his chest (and keeps some of it for the freeze).
             float Roar(float t) => Smooth(t, BellowAt + 0.4f, BellowAt + 0.75f) * (1f - 0.65f * Smooth(t, lastBeat + 0.15f, BossFreeze));
 
@@ -779,6 +785,8 @@ namespace Bubba.Intro
                 foreach (var b in fix) b.End();
                 neck.Begin(); head.Begin();
                 float r = Roar(t) * (1f + 0.04f * Mathf.Sin(t * 2f * Mathf.PI * 7f));
+                // His mouth opens with the bellow (the sound starts at BellowAt) and stays wide through the roar.
+                if (jaw != null) jaw.Override = Smooth(t, BellowAt + 0.02f, BellowAt + 0.25f) * (1f - 0.5f * Smooth(t, lastBeat + 0.15f, BossFreeze));
                 if (r > 0.001f)
                 {
                     Vector3 fw = f.body.forward; fw.y = 0f; fw.Normalize();
@@ -828,13 +836,14 @@ namespace Bubba.Intro
                 yield return null;
             }
             frozen = false;
+            if (jaw != null) jaw.Override = -1f;
             bend = null;
             f.anim.Driven = false;
         }
 
         // Tuned from test stills.
         private const float BossPose = 0.2f, BeatDepth = 0.36f, BeatSpread = 0.36f, BeatHigh = -0.1f;
-        private const float BossNeck = -16f, BossHead = -26f; // negative: nose up
+        private const float BossNeck = -12f, BossHead = -18f; // negative: nose up (less than before, so the open mouth shows)
 
         /// Two-bone reach with the elbow pushed toward the pole direction.
         private static void TwoBone(Transform upper, Transform lower, Transform tip, Vector3 target, Vector3 pole)
@@ -1168,8 +1177,26 @@ namespace Bubba.Intro
         private float camRoll;
         private float focusDist = 4f, dofNow;
 
+        // Hero shots are pulled back so the fighter fills about half the frame height and the stage shows
+        // around them. Each one opens wider still (an establishing look at the stage), then glides in.
+        private GorillaFighter widen;
+        private float widenStart;
+        private const float WideOpen = 2.5f, WideHero = 1.8f;
+
+        private void Widen(GorillaFighter f, float start) { widen = f; widenStart = start; }
+
         private void Cam(Vector3 pos, Vector3 look, float fov, float roll)
         {
+            if (widen != null)
+            {
+                float e = Smooth(clock - widenStart, 0.2f, 1.4f);
+                float k = Mathf.Lerp(WideOpen, WideHero, e);
+                Vector3 mid = widen.transform.position + Vector3.up * widen.height * 0.55f;
+                Vector3 aim = Vector3.Lerp(look, mid, 0.5f);
+                pos = aim + (pos - look) * k;
+                pos.y = Mathf.Max(pos.y, 0.3f);
+                look = aim;
+            }
             Vector3 dir = look - pos;
             if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward;
             cam.transform.position = pos;
