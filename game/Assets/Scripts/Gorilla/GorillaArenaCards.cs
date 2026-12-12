@@ -249,9 +249,9 @@ namespace Bubba.Gorilla
             var badge = new Rect(r.xMax - 52 * s, r.y + 6 * s, 46 * s, 40 * s);
             Fill(badge, new Color(0f, 0f, 0f, 0.7f));
             Fill(new Rect(badge.x, badge.yMax - 3 * s, badge.width, 3 * s), Gold);
-            var lv = new GUIStyle(GUI.skin.label) { fontSize = (int)(11 * s), alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold };
+            var lv = new GUIStyle(GUI.skin.label) { fontSize = (int)(11 * s), alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold, padding = new RectOffset(0, 0, 0, 0), clipping = TextClipping.Overflow };
             lv.normal.textColor = new Color(0.85f, 0.8f, 0.65f);
-            GUI.Label(new Rect(badge.x, badge.y + 1 * s, badge.width, 14 * s), "LEVEL", lv);
+            GUI.Label(new Rect(badge.x, badge.y + 3 * s, badge.width, 14 * s), "LEVEL", lv);
             var lvNum = new GUIStyle(lv) { fontSize = (int)(22 * s), alignment = TextAnchor.LowerCenter };
             lvNum.normal.textColor = Color.white;
             GUI.Label(new Rect(badge.x, badge.y, badge.width, badge.height - 2 * s), lvl.ToString(), lvNum);
@@ -267,16 +267,16 @@ namespace Bubba.Gorilla
             }
 
             // Damage and health, then the XP bar.
-            var stat = new GUIStyle(GUI.skin.label) { fontSize = (int)(20 * s), fontStyle = FontStyle.Bold };
+            var stat = new GUIStyle(GUI.skin.label) { fontSize = (int)(20 * s), fontStyle = FontStyle.Bold, padding = new RectOffset(0, 0, 0, 0), clipping = TextClipping.Overflow };
             float sy = pic.yMax + 6 * s, half = (r.width - 16 * s) / 2f;
             var small = new GUIStyle(stat) { fontSize = (int)(11 * s) };
             small.normal.textColor = new Color(0.7f, 0.7f, 0.7f);
-            GUI.Label(new Rect(r.x + 8 * s, sy, half, 14 * s), "DAMAGE", small);
-            GUI.Label(new Rect(r.x + 8 * s + half, sy, half, 14 * s), "HEALTH", small);
+            GUI.Label(new Rect(r.x + 8 * s, sy, half, 16 * s), "DAMAGE", small);
+            GUI.Label(new Rect(r.x + 8 * s + half, sy, half, 16 * s), "HEALTH", small);
             stat.normal.textColor = CardBlue;
-            GUI.Label(new Rect(r.x + 8 * s, sy + 12 * s, half, 26 * s), Cards.CardDamage(def.power, mult).ToString(), stat);
+            GUI.Label(new Rect(r.x + 8 * s, sy + 15 * s, half, 26 * s), Cards.CardDamage(def.power, mult).ToString(), stat);
             stat.normal.textColor = CardRed;
-            GUI.Label(new Rect(r.x + 8 * s + half, sy + 12 * s, half, 26 * s), Cards.CardHealth(def.maxHealth, mult).ToString(), stat);
+            GUI.Label(new Rect(r.x + 8 * s + half, sy + 15 * s, half, 26 * s), Cards.CardHealth(def.maxHealth, mult).ToString(), stat);
             XpBar(new Rect(r.x + 8 * s, sy + 46 * s, r.width - 16 * s, 12 * s), xp);
             var xpText = new GUIStyle(small) { alignment = TextAnchor.UpperCenter };
             string toNext = lvl >= Cards.MaxLevel ? "MAX LEVEL" : $"{xp - Cards.XpForLevel(lvl)} / {Cards.XpToNext(lvl)} XP";

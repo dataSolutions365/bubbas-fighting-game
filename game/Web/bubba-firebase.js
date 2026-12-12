@@ -202,7 +202,7 @@
       /// in xp ({ fighterId: amount }, at most 2). If the server won't accept
       /// the coins (clock trouble), the match is still closed with none.
       finish: function (result, nowMs, xp) {
-        function attempt(allowCoins) {
+        function attempt(allowCoins, allowXp) {
           return fs.runTransaction(db, function (tx) {
             return tx.get(ref).then(function (snap) {
               var p = snap.data();
@@ -230,7 +230,7 @@
               };
               // XP only for a real fight (the rules check the same 20 seconds).
               var ids = [], gained = [], total = [];
-              if (allowCoins && reason !== "too-short" && reason !== "abandoned") {
+              if (allowCoins && allowXp && reason !== "too-short" && reason !== "abandoned") {
                 var cards = Object.assign({}, p.xp || {});
                 Object.keys(xp || {}).slice(0, 2).forEach(function (id) {
                   var add = Math.max(0, Math.min(ECONOMY.maxXpPerFight, Math.floor(xp[id]) || 0));
@@ -246,9 +246,14 @@
             });
           });
         }
-        return attempt(true).catch(function (err) {
-          if (String(err && err.code).indexOf("permission-denied") < 0) throw err;
-          return attempt(false);
+        function denied(err) { return String(err && err.code).indexOf("permission-denied") >= 0; }
+        // Coins and XP; if the server refuses, coins without XP; then the match closed with neither.
+        return attempt(true, true).catch(function (err) {
+          if (!denied(err)) throw err;
+          return attempt(true, false);
+        }).catch(function (err) {
+          if (!denied(err)) throw err;
+          return attempt(false, false);
         });
       },
     };

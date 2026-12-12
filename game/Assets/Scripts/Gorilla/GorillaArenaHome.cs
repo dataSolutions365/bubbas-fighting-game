@@ -214,7 +214,7 @@ namespace Bubba.Gorilla
             note.normal.textColor = new Color(0.8f, 0.8f, 0.8f);
             // "Signed in (Firebase)" is the guest's hidden sign-in, which reads oddly next to "Guest".
             string status = ready && !session.Status.StartsWith("Signed in (") ? session.Status : "";
-            if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "\n") + "Enter: Battle   L: Campaign   T: Tag Team   F: Cards   Y: Trophies";
+            if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "\n") + "Enter Battle  L Campaign  T Tag  F Cards  Y Trophies";
             GUI.Label(new Rect(colX, Mathf.Max(y, h - 60 * s), colW, 50 * s), status, note);
         }
 
