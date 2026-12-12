@@ -70,6 +70,8 @@ namespace Bubba.Gorilla
         public bool solid;
         [Tooltip("This is a special ability (set by the game).")]
         public bool special;
+        [Tooltip("Hits someone lying on the floor (a stomp).")]
+        public bool groundHit;
 
         public GorillaMove(string clip, float speed, float travel = 0f, float damage = 0f, float range = 0f,
                            float hitAt = 0.5f, float cooldown = 0f, bool bigHit = false, float disarmChance = 0f)
@@ -641,6 +643,7 @@ namespace Bubba.Gorilla
             TurnSooner(cmd.worldMove);
             TickMoves(cmd);
             TrackSpecialCover();
+            GroundTick();
             if (weightLayer == null) weightLayer = GorillaWeight.Add(this);
             crouch =Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
             if (pose != null) { pose.crouch = crouch; pose.facing = body != null ? body.forward : Forward; }
@@ -762,7 +765,8 @@ namespace Bubba.Gorilla
             bool inWindow = Time.time - lastMoveEnd < moves.comboWindow;
             if (!inWindow) chain = 0;
             var follow = inWindow ? NextInCombo(lastMove, cmd) : null;
-            if (cmd.grab && held == null && !IsSlowed) StartGrab();
+            if ((cmd.swing || cmd.heavy || cmd.kick || cmd.hammer) && CanHitDowned) HitDowned(); // they're on the floor: keep hitting them
+            else if (cmd.grab && held == null && !IsSlowed) StartGrab();
             else if (cmd.lunge && Time.time >= ReadyAt(moves.lunge)) { charging = true; chargeUntil = Time.time + 1.1f; }
             else if (cmd.flipKick && Time.time >= ReadyAt(moves.flipKick)) Begin(moves.flipKick);
             else if (cmd.slam && flat) StartJump(cmd.worldMove);
@@ -933,7 +937,20 @@ namespace Bubba.Gorilla
                 // Strikes only count if the fist or foot can really be there. Body attacks (jumps) use their range.
                 bool close = Current.limb != "" ? Distance <= Mathf.Max(ContactDistance(Current), Gap) + 0.3f * scale : Distance <= (Current.range + 0.25f) * scale;
                 connecting = connecting && close;
-                if (opponent != null && !opponent.IsKO && !opponent.IsDown && !(opponent.IsAirborne && !opponent.LowJump && Current.limb != "") && !GoesOver(Current) && inFront && close)
+                if (Current.groundHit)
+                {
+                    // A stomp on someone lying down.
+                    bool reach = Distance <= Gap + GroundReach + 0.3f * Mathf.Max(1f, scale);
+                    if (opponent != null && !opponent.IsKO && opponent.IsDown && opponent.heldBy == null && reach)
+                    {
+                        float dealt = GroundHit(opponent, Current.damage * Strength * power);
+                        AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt);
+                        Hitstop(0.08f);
+                        opponent.Hitstop(0.08f);
+                    }
+                    DinoStrikeFrame(Current, true);
+                }
+                else if (opponent != null && !opponent.IsKO && !opponent.IsDown && !(opponent.IsAirborne && !opponent.LowJump && Current.limb != "") && !GoesOver(Current) && inFront && close)
                 {
                     chain++;
                     // A power punch knocks down at the end of a combo, or when the other fighter is worn out.
@@ -1154,7 +1171,8 @@ namespace Bubba.Gorilla
             if (flat) { SlideOnLine(p); return; }
             p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
             p.z = Mathf.Clamp(p.z, -arenaHalfWidth, arenaHalfWidth);
-            bool over = (IsAirborne && !Current.solid) || (opponent != null && opponent.IsAirborne && !opponent.Current.solid);
+            bool over = (IsAirborne && !Current.solid) || (opponent != null && opponent.IsAirborne && !opponent.Current.solid)
+                || (Current != null && Current.groundHit); // stepping onto someone lying down
             if (opponent != null && !over)
             {
                 Vector3 o = opponent.transform.position; o.y = 0f;
