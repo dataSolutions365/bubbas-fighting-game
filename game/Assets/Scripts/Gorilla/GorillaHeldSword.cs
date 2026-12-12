@@ -73,15 +73,15 @@ namespace Bubba.Gorilla
                 Vector3 size = max - min;
                 int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
                 float lo = min[axis], hi = max[axis], span = Mathf.Max(1e-4f, hi - lo);
-                // How wide each end is (the last quarter at each end).
+                // How wide each end is (the last third at each end: the Phantom Mask sword's guard sits 27% in).
                 float wLo = 0f, wHi = 0f;
                 Vector3 c = (min + max) * 0.5f;
                 foreach (var p in pts)
                 {
                     float k = (p[axis] - lo) / span;
                     Vector3 off = p - c; off[axis] = 0f;
-                    if (k < 0.25f) wLo = Mathf.Max(wLo, off.magnitude);
-                    else if (k > 0.75f) wHi = Mathf.Max(wHi, off.magnitude);
+                    if (k < 0.35f) wLo = Mathf.Max(wLo, off.magnitude);
+                    else if (k > 0.65f) wHi = Mathf.Max(wHi, off.magnitude);
                 }
                 bool handleLow = wLo >= wHi;
                 Vector3 g = c, t = c;
