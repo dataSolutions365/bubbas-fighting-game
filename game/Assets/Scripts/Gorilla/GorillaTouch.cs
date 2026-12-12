@@ -25,6 +25,10 @@ namespace Bubba.Gorilla
         /// Tag team: what the TAG button says (null hides it), and whether a tag can happen right now.
         public string tagLabel;
         public bool tagReady;
+        /// Tag team: your partner's picture at the top of the screen. Tapping it tags them in.
+        public Rect tagZone;
+        /// The partner's picture was tapped this frame.
+        public bool TagZoneTapped { get; private set; }
         private int stickId = -99;
         private Vector2 stickHome, stickAt;
         private bool showStick;
@@ -51,6 +55,10 @@ namespace Bubba.Gorilla
         {
             ReadPointers();
             if (pointers.Count > 0 && !testing) Active = true;
+            TagZoneTapped = false;
+            if (!over && tagZone.width > 0f)
+                foreach (var p in pointers)
+                    if (p.began && tagZone.Contains(p.at)) TagZoneTapped = true;
             Stick = Vector2.zero;
             showStick = !over;
             if (!Active) return;
