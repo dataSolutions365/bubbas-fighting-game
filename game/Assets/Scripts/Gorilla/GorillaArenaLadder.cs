@@ -150,21 +150,6 @@ namespace Bubba.Gorilla
             GUI.Label(pic, $"LOCKED\n{UnlockItem(def)?.cost ?? 0} pts", tag);
         }
 
-        /// The ladder's fights as a small tower (boss at the top), in place of the rival picker.
-        /// Returns where it ends.
-        private float LadderList(Rect area, float s)
-        {
-            var order = CurrentLadder();
-            // Short enough that the arenas and the FIGHT button still fit under it.
-            float room = Screen.height - 214 * s - area.y - 58 * s;
-            float rungH = Mathf.Max(26 * s, Mathf.Min(78 * s, (Screen.height * 0.5f) / (order.Length + 1), room / (order.Length + 1)));
-            var box = new Rect(area.x, area.y, area.width, rungH * (order.Length + 1) + 10 * s);
-            DrawTower(box, order, -1, -1, -1f, rungH, s, false);
-            var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), wordWrap = true, alignment = TextAnchor.UpperCenter };
-            GUI.Label(new Rect(area.x, box.yMax + 4 * s, area.width, 44 * s), tagMode ? "Beat each team to climb. Lose and you can try that team again." : "Beat each fighter to climb. Lose and you can try that fighter again.", note);
-            return box.yMax + 48 * s;
-        }
-
         // ----- The ladder tower between fights -----
 
         private const float TowerSeconds = 4f;
@@ -189,6 +174,7 @@ namespace Bubba.Gorilla
                 // Champion: back to Choose Your Fighter, or to the Trophy Case to see the new trophy.
                 ladderOrder = new int[0][];
                 selecting = true;
+                GoToStep(SelectStep.Fighter);
                 if (openTrophyCase) OpenTrophyCase();
                 return;
             }
@@ -351,32 +337,6 @@ namespace Bubba.Gorilla
                 you.normal.textColor = new Color(1f, 0.85f, 0.2f);
                 GUI.Label(new Rect(tr.x - 10 * s, tr.yMax + 4 * s, tokensRight - tr.x + 20 * s, 20 * s), mine.Length > 1 ? "YOUR TEAM" : "YOU", you);
             }
-        }
-
-        /// QUICK FIGHT and LADDER, big, either side of the FIGHT button. The picked one is gold.
-        private void ModeButtons(Rect fight, float s)
-        {
-            var mode = new GUIStyle(GUI.skin.button) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold };
-            float bw = 200 * s;
-            for (int i = 0; i < 2; i++)
-            {
-                bool on = (i == 1) == ladderMode;
-                var r = i == 0 ? new Rect(fight.x - bw - 16 * s, fight.y, bw, fight.height) : new Rect(fight.xMax + 16 * s, fight.y, bw, fight.height);
-                string text = i == 0 ? (tagMode ? "TAG MATCH" : "QUICK FIGHT") : tagMode ? (touch.Active ? "TAG LADDER" : "TAG LADDER (L)") : (touch.Active ? "LADDER" : "LADDER  (L)");
-                if (on)
-                {
-                    // The picked mode: solid gold with dark letters, easy to read.
-                    Fill(r, new Color(1f, 0.82f, 0.2f));
-                    var picked = new GUIStyle(mode) { alignment = TextAnchor.MiddleCenter };
-                    picked.normal.background = null;
-                    picked.normal.textColor = new Color(0.12f, 0.08f, 0f);
-                    GUI.Label(r, text, picked);
-                    continue;
-                }
-                GUI.backgroundColor = new Color(0.35f, 0.35f, 0.4f);
-                if (GUI.Button(r, text, mode)) ladderMode = i == 1;
-            }
-            GUI.backgroundColor = Color.white;
         }
 
         /// Points and the account on the right.

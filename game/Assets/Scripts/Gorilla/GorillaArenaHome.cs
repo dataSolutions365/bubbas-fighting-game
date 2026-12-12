@@ -17,18 +17,20 @@ namespace Bubba.Gorilla
 
         private static readonly Color Gold = new Color(1f, 0.82f, 0.23f);
 
-        private void OpenSelect(bool ladder, bool tag = false)
+        /// BATTLE opens the match screen. CAMPAIGN and TAG TEAM already say which match, so
+        /// they skip it and go straight to picking fighters (BACK still shows the match screen).
+        private void OpenSelect(bool ladder, bool tag = false, bool pickMatch = false)
         {
             LeaveHomeScene();
-            ladderMode = ladder;
-            tagMode = tag && roster.Length >= 2;
-            if (tagMode)
-            {
-                playerPartner = FixPartner(playerPick, playerPartner);
-                rivalPartner = FixPartner(rivalPick, rivalPartner);
-            }
             onHome = false;
             shopOpen = false;
+            if (pickMatch)
+            {
+                matchCursor = MatchIndex;
+                GoToStep(SelectStep.Match);
+                return;
+            }
+            PickMatch((tag ? 2 : 0) + (ladder ? 1 : 0));
         }
 
         private void OpenShop()
@@ -55,7 +57,7 @@ namespace Bubba.Gorilla
             if (onHome && onTitle) return true; // the title screen takes any key itself (in OnGUI)
             if (onHome)
             {
-                if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) OpenSelect(false);
+                if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) OpenSelect(false, false, true);
                 else if (Key(KeyCode.L, true)) OpenSelect(true);
                 else if (Key(KeyCode.T, true)) OpenSelect(false, true);
                 else if (Key(KeyCode.Y, true)) OpenTrophyCase();
@@ -64,7 +66,9 @@ namespace Bubba.Gorilla
             }
             if (Key(KeyCode.Escape, true))
             {
-                GoHome();
+                // On the match, fighter and arena screens Esc goes back one screen.
+                if (shopOpen || trophyCaseOpen || cardsOpen) GoHome();
+                else StepBack();
                 return true;
             }
             return shopOpen || trophyCaseOpen || cardsOpen;
@@ -207,8 +211,8 @@ namespace Bubba.Gorilla
             float bx = Mathf.Max(band + 10 * s, (w - bw) / 2f);
             var battle = new Rect(bx, h - bh - 22 * s, bw, bh);
             Fill(new Rect(battle.x - 6 * s, battle.y - 6 * s, battle.width + 12 * s, battle.height + 12 * s), new Color(0f, 0f, 0f, 0.45f));
-            if (BigButton(battle, "BATTLE", "Pick your fighter and fight", Gold, new Color(1f, 0.95f, 0.69f), new Color(0.1f, 0.07f, 0f), 40, touch.Active ? 18 : 16, 3f, s))
-                OpenSelect(false);
+            if (BigButton(battle, "BATTLE", "Pick your match and fight", Gold, new Color(1f, 0.95f, 0.69f), new Color(0.1f, 0.07f, 0f), 40, touch.Active ? 18 : 16, 3f, s))
+                OpenSelect(false, false, true);
 
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), wordWrap = true };
             note.normal.textColor = new Color(0.8f, 0.8f, 0.8f);

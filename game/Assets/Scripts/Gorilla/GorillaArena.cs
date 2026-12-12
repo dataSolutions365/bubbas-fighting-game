@@ -943,15 +943,8 @@ namespace Bubba.Gorilla
                     OrbitIdleCamera(); // the home and title screens cover it with Champions of the Realm art
                     return;
                 }
-                // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
-                if (Key(KeyCode.A, true) || Key(KeyCode.LeftArrow, true)) playerPick = StepPick(playerPick, playerPartner, -1);
-                if (Key(KeyCode.D, true) || Key(KeyCode.RightArrow, true)) playerPick = StepPick(playerPick, playerPartner, 1);
-                if (Key(KeyCode.W, true) || Key(KeyCode.UpArrow, true)) rivalPick = StepPick(rivalPick, rivalPartner, -1);
-                if (Key(KeyCode.S, true) || Key(KeyCode.DownArrow, true)) rivalPick = StepPick(rivalPick, rivalPartner, 1);
-                if (Key(KeyCode.Q, true)) PickArena(-1);
-                if (Key(KeyCode.E, true)) PickArena(1);
-                if (Key(KeyCode.L, true)) ladderMode = !ladderMode;
-                if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) TryStartFight();
+                // Match, fighter and arena (or ladder) screens: see SelectStepKeys.
+                SelectStepKeys();
                 OrbitIdleCamera();
                 return;
             }
@@ -975,6 +968,7 @@ namespace Bubba.Gorilla
             if (Key(KeyCode.C, true) || touch.Pressed("Menu"))
             {
                 selecting = true;
+                GoToStep(SelectStep.Fighter); // back to the fighters, same kind of match
                 EndSlowMotion();
                 if (arenaPick != homeArena) GoToArena(homeArena);
                 return;
