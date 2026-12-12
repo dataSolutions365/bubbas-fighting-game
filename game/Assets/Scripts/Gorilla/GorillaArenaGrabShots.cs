@@ -38,7 +38,7 @@ namespace Bubba.Gorilla
 
         private static readonly float[] StillTimes = { 0.3f, 0.6f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f, 2.6f, 3.0f, 3.6f };
         /// For the climbs: a still every 0.05 s, from 1.5 s to 3.5 s after the press (to catch the punches).
-        private static bool DenseStill(string scene, float st) => (scene.Contains("climbs") || scene.Contains("slams")) && st >= 1.5f && st <= 3.5f;
+        private static bool DenseStill(string scene, float st) => (scene.Contains("climbs") || scene.Contains("slams")) && st >= 1.5f && st <= (scene.Contains("climbs_gorilla") ? 4.6f : 3.5f);
 
         private IEnumerator GrabShots(string folder)
         {
