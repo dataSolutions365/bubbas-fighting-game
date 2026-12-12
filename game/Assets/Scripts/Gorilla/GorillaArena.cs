@@ -118,11 +118,11 @@ namespace Bubba.Gorilla
                              role = "FLOATER", statPower = 5, statSpeed = 9, statToughness = 4, statReach = 6,
                              blurb = "The smallest fighter, and she never touches the ground. She skims straight through you, spins up a chrome whirlpool, and drowns you in a tidal wave." },
             new FighterDef { displayName = "Megaton", folder = "Megaton", fighterId = "megaton", height = 2.7f, legLength = 1f,
-                             maxHealth = 145f, walkSpeed = 1.1f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.PistonPunch, ultimate = GorillaFighter.Signature.MegatonDrop, superMove = GorillaFighter.Signature.SteelStorm,
+                             maxHealth = 145f, walkSpeed = 1.45f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.PistonPunch, ultimate = GorillaFighter.Signature.MegatonDrop, superMove = GorillaFighter.Signature.SteelStorm,
                              tough = true, impact = 2f, weapons = "Steel arms", needsModel = true,
                              abilities = new[] { "roar", "charge", "thick-hide", "frenzy" },
-                             role = "BOSS", statPower = 10, statSpeed = 3, statToughness = 9, statReach = 7,
-                             blurb = "A 9-foot giant with two steel robot arms. Slow, but every punch is a wrecking ball. His shockwave punch hits from across the ring." },
+                             role = "BOSS", statPower = 10, statSpeed = 6, statToughness = 9, statReach = 7,
+                             blurb = "The top boss, last on the ladder. A 9-foot giant with two steel robot arms, quicker than he looks, and every punch is a wrecking ball. His shockwave punch hits from across the ring." },
             new FighterDef { displayName = "Ice Queen", folder = "IceQueen", fighterId = "icequeen", height = 1.8f, legLength = 1f,
                              maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.GlacierSpikes, superMove = GorillaFighter.Signature.AbsoluteZero,
                              tough = false, impact = 1.1f, weapons = "Ice", needsModel = true,
@@ -745,8 +745,10 @@ namespace Bubba.Gorilla
             }
             else
             {
-                // Heavy: its strikes take longer to throw.
-                foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2, m.power, m.uppercut, m.lowKick, m.sweep, m.knee, m.kick1, m.kick2, m.kick3, m.swing, m.swing2 }) p.speed *= 0.88f;
+                // Heavy: its strikes take longer to throw. Megaton, the top boss, is big but not slow: medium speed.
+                float heavy = def.heavyFists ? 1.05f : 0.88f;
+                foreach (var p in new[] { m.jab, m.cross, m.hook, m.body, m.body2, m.power, m.uppercut, m.lowKick, m.sweep, m.knee, m.kick1, m.kick2, m.kick3, m.swing, m.swing2 }) p.speed *= heavy;
+                if (def.heavyFists) { m.runSpeed *= 1.25f; m.runWhenFartherThan = 2.6f; }
                 // Too heavy for flips: the gorilla's big kick is a drop kick.
                 m.flipKick.clip = "DropKick"; m.flipKick.speed = 1.3f; m.flipKick.travel = 0.9f; m.flipKick.solid = true; m.flipKick.hitAt = 0.46f; m.flipKick.airFrom = 0.28f; m.flipKick.airTo = 0.5f; m.flipKick.endAt = 0.97f;
             }

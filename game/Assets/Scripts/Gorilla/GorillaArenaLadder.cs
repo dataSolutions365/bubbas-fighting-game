@@ -26,7 +26,7 @@ namespace Bubba.Gorilla
         /// The others in roster order, with the boss saved for last.
         private int[][] LadderFor(int me) =>
             Enumerable.Range(0, roster.Length).Where(i => i != me)
-                .OrderBy(i => roster[i].role == "BOSS" ? 1 : 0).ThenBy(i => i).Select(i => new[] { i }).ToArray();
+                .OrderBy(i => roster[i].fighterId == "megaton" ? 2 : roster[i].role == "BOSS" ? 1 : 0).ThenBy(i => i).Select(i => new[] { i }).ToArray();
 
         [Tooltip("Tag team ladder: at most this many teams to beat, however big the roster gets.")]
         public int tagLadderRungs = 6;
