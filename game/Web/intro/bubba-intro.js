@@ -33,7 +33,7 @@
     box.id = "bubba-intro";
     var video = document.createElement("video");
     video.src = base + "bubba_intro_web.mp4" + version;
-    video.poster = base + "poster.jpg";
+    video.poster = base + "poster.jpg" + version;
     video.preload = "auto";
     video.playsInline = true;
     video.setAttribute("playsinline", "");
