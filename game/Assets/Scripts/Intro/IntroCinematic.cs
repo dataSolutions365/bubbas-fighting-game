@@ -56,7 +56,9 @@ namespace Bubba.Intro
         private const float HeroLen = 4.6f, DinoLen = 5.2f, NinjaLen = 6.0f, BossLen = 6f;
         // The three newest fighters get a short close-up each after Phantom Warrior (TNew), and open the fight montage.
         private const float NewLen = 2.3f, NewMontage = 3.4f;
-        private const float T1 = 3.6f, T2 = T1 + HeroLen, T3 = T2 + DinoLen, TNew = T3 + NinjaLen, TBoss = TNew + 3f * NewLen, TMontage = TBoss + BossLen, TFinale = TMontage + NewMontage + 13.2f, TEnd = TFinale + 7.4f;
+        // Then the gorilla grabs Speed Zinc, lifts him overhead and slams him (the game's real grab).
+        private const float GrabLen = 2.9f;
+        private const float T1 = 3.6f, T2 = T1 + HeroLen, T3 = T2 + DinoLen, TNew = T3 + NinjaLen, TBoss = TNew + 3f * NewLen, TMontage = TBoss + BossLen, TFinale = TMontage + NewMontage + GrabLen + 13.2f, TEnd = TFinale + 7.4f;
 
         private GorillaArena arena;
         private readonly GorillaFighter[] fighters = new GorillaFighter[FighterCount];
@@ -262,8 +264,8 @@ namespace Bubba.Intro
             const float trackBoss = T3 + NinjaLen + 11.0f; // where the track was at the boss reveal before the new fighters
             snd.Piece(0f, TNew, 2.13f);
             snd.Piece(TNew, TBoss, T2 + 2.13f);           // under the new close-ups: the dino and sword sections' hits again
-            snd.Piece(TBoss, TMontage + NewMontage, trackBoss);
-            snd.Piece(TMontage + NewMontage, TEnd + 1f, trackBoss + BossLen); // the montage as before, so the finale still lands on the track
+            snd.Piece(TBoss, TMontage + NewMontage + GrabLen, trackBoss);
+            snd.Piece(TMontage + NewMontage + GrabLen, TEnd + 1f, trackBoss + BossLen); // the montage as before, so the finale still lands on the track
             snd.Dip(T2 + 0.1f, T2 + 0.85f, 0.7f);                                  // under the dino's growl
             snd.Dip(T2 + RoarAt - 0.1f, T2 + DinoFreeze + 0.2f, 0.35f, 0.25f);     // under his roar
             snd.Dip(TBoss + BellowAt + 0.35f, TBoss + BellowAt + 2.0f, 0.45f, 0.25f); // under the gorilla's bellow
@@ -291,6 +293,7 @@ namespace Bubba.Intro
             // Fight montage: the track's hits carry it.
             snd.Add(IntroSound.Cue.Crash, TMontage, 1f, 0.6f);
             snd.Add(IntroSound.Cue.Crash, TMontage + NewMontage, 1f, 0.6f);
+            snd.Add(IntroSound.Cue.Crash, TMontage + NewMontage + GrabLen, 1f, 0.6f);
             // Finale: the track goes quiet, so the rumble and riser fill it, and everything drops on the title.
             snd.Add(IntroSound.Cue.Rumble, TFinale, 3.2f, 0.9f);
             snd.Add(IntroSound.Cue.Riser, TFinale + 0.6f, FinaleWhip - 0.6f, 1.2f);
@@ -917,7 +920,11 @@ namespace Bubba.Intro
             yield return Fight(TMontage + 2.3f, NewMontage - 2.3f, ArenaKind.BoxingRing, ChromeSea, Dino, Presses((0.05f, Signature)), None,
                 (a, b, t) => Low(a, b, -1, -11f, t), superReady: true);
 
-            float t0 = TMontage + NewMontage;
+            // The gorilla grabs Speed Zinc, then grabs again: up over his head and down into the floor.
+            yield return Fight(TMontage + NewMontage, GrabLen, ArenaKind.Street, Gorilla, Hog, GrabAndSlam(fighters[Gorilla]), None,
+                (a, b, t) => GrabCam(a, b, t), gapScale: 0.4f);
+
+            float t0 = TMontage + NewMontage + GrabLen;
             // Phantom Warrior's sword combo on Speed Zinc, over Speed Zinc's shoulder.
             yield return Fight(t0, 1.6f, ArenaKind.Street, Ninja, Hog, Presses((0.05f, Swing), (0.34f, Swing), (0.64f, Swing)), None,
                 (a, b, t) => OverShoulder(b, a, 1.8f, 1.8f, 9f, t));
@@ -965,7 +972,7 @@ namespace Bubba.Intro
             };
         }
 
-        private IEnumerator Fight(float start, float len, ArenaKind kind, int a, int b, Func<float, GorillaCommand> brainA, Func<float, GorillaCommand> brainB, Action<GorillaFighter, GorillaFighter, float> camera, bool superReady = false)
+        private IEnumerator Fight(float start, float len, ArenaKind kind, int a, int b, Func<float, GorillaCommand> brainA, Func<float, GorillaCommand> brainB, Action<GorillaFighter, GorillaFighter, float> camera, bool superReady = false, float gapScale = 0.9f)
         {
             yield return Until(start);
             var A = fighters[a]; var B = fighters[b];
@@ -973,7 +980,7 @@ namespace Bubba.Intro
             SetStage(0.6f, 0.6f);
             OnlyShow(a, b);
             A.opponent = B; B.opponent = A;
-            float gap = A.Radius + B.Radius + 0.9f * Mathf.Max(1f, A.scale);
+            float gap = A.Radius + B.Radius + gapScale * Mathf.Max(1f, A.scale);
             A.ResetFighter(new Vector3(-gap / 2f, 0f, 0f));
             B.ResetFighter(new Vector3(gap / 2f, 0f, 0f));
             A.FaceOpponentNow(); B.FaceOpponentNow();
@@ -984,7 +991,7 @@ namespace Bubba.Intro
             fighting = true;
             rimFollow = true;
             // Jacke's pale fur blows out under the full rim light in the fight pit: less light on him there.
-            bool paleInPit = (a == Gorilla || b == Gorilla) && SetFor(kind) == IntroSets.Kind.Pit;
+            bool paleInPit = (a == Gorilla || b == Gorilla) && (SetFor(kind) == IntroSets.Kind.Pit || SetFor(kind) == IntroSets.Kind.Alley); // (and under the alley's neon)
             rimPower = paleInPit ? 2.1f : 3.4f;
             SetLook();
             key.intensity = paleInPit ? 0.4f : 0.6f; fill.intensity = 0f;
@@ -1024,6 +1031,41 @@ namespace Bubba.Intro
             Vector3 pos = mid - axis * 2.3f * s + right * -2.7f * s + Vector3.up * 0.45f;
             pos += right * 0.35f * t;
             Cam(pos, mid + Vector3.up * 1.0f * s, 40f, roll);
+        }
+
+        /// A grab: walk in, grab (held a few frames, like a real press), and once he has hold, grab again
+        /// 0.3 s later: the game's own grab follow-up (the gorilla lifts them overhead and slams them).
+        private static Func<float, GorillaCommand> GrabAndSlam(GorillaFighter me)
+        {
+            float grabAt = -1f, heldAt = -1f;
+            return t =>
+            {
+                var cmd = GorillaCommand.None;
+                var foe = me.opponent;
+                if (foe == null) return cmd;
+                if (grabAt < 0f)
+                {
+                    if (me.Distance > me.Radius + foe.Radius + 0.3f * me.scale) { cmd.worldMove = me.ToOpponent; return cmd; }
+                    if (me.Current != null) return cmd;
+                    grabAt = t;
+                }
+                if (t - grabAt < 0.1f) { cmd.grab = true; return cmd; }
+                if (heldAt < 0f && me.IsHolding) heldAt = t;
+                if (heldAt >= 0f && t - heldAt > 0.3f && t - heldAt < 0.4f && me.IsHolding) cmd.grab = true;
+                return cmd;
+            };
+        }
+
+        /// Side on and a little high, far enough back that the body going up over his head stays in frame.
+        private void GrabCam(GorillaFighter a, GorillaFighter b, float t)
+        {
+            Vector3 axis = Axis(a, b), side = Vector3.Cross(Vector3.up, axis);
+            float tall = Mathf.Max(a.height, b.height);
+            Vector3 mid = (a.transform.position + b.transform.position) * 0.5f;
+            Vector3 focus = mid + Vector3.up * tall * 0.78f;
+            Vector3 look = (-side * 0.85f - axis * 0.35f).normalized;
+            Vector3 pos = focus + look * (tall * 2.75f + 0.5f - 0.2f * t) - Vector3.up * tall * 0.12f;
+            Cam(pos, focus, 40f, -4f);
         }
 
         /// Low and to the side, both fighters whole in frame, looking up at the bigger one (a in Megaton's shot).
