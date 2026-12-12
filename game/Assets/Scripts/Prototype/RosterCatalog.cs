@@ -23,7 +23,7 @@ namespace Bubba.Prototype
             new Entry { id = "keeteeth", name = "Keeteeth", animal = "Zebra", abilityIdea = "Sound Blast: a music note shockwave" },
             new Entry { id = "esabella", name = "Esabella", animal = "Long-haired fighter", abilityIdea = "Vine Whip: leaves and vines grab the opponent" },
             new Entry { id = "pbnj", name = "PB&J", animal = "Twin ponies", abilityIdea = "Toast Toss: a flying sandwich, two hits" },
-            new Entry { id = "phantom-mask", name = "Phantom Mask", animal = "Masked sorcerer", abilityIdea = "Smoke Ball: dark smoke slows the opponent" },
+            new Entry { id = "phantom-mask", name = "Phantom Warrior", animal = "Masked sorcerer", abilityIdea = "Smoke Ball: dark smoke slows the opponent" },
             new Entry { id = "jewly", name = "Jewly", animal = "Bunny", abilityIdea = "Gem Shield: a crystal blocks the next hit" },
             new Entry { id = "tom", name = "Tom", animal = "Cat", abilityIdea = "Nine Lives: gets back up once with a little health" },
             new Entry { id = "caseys", name = "Casey's", animal = "Horned owl", abilityIdea = "Petal Storm: a swirl of flowers pushes back" },
