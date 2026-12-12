@@ -744,6 +744,8 @@ namespace Bubba.Gorilla
             climbNeckY = neckY;
             var hips = Bone("Hips");
             climbHipsY = hips != null ? hips.position.y - transform.position.y - (body != null ? body.localPosition.y : 0f) : height * 0.5f;
+            climbExitAt = -1f;
+            climbBackDepth = v.pose != null ? v.pose.Front(-climbFace) : v.Radius * 0.5f;
             climbChest = v.pose != null ? v.pose.Surface(climbFace, 0f, v.Bone("Spine2"), v.Bone("Spine1")) : default;
             Vector3 myFwd = climbFront ? -climbFace : climbFace;
             Vector3 myRight = Vector3.Cross(Vector3.up, myFwd);
@@ -919,13 +921,20 @@ namespace Bubba.Gorilla
             float sway = Mathf.Sin(t * 6f) * 8f * up * (1f - fall);
             Vector3 face = Quaternion.Euler(0f, sway, 0f) * climbFace;
             float lean = (4f * up + 7f * recoil) * (1f - fall);
-            // Over backward, pivoting on the feet, faster and faster, and left lying there in the same pose (switching
-            // to the lying clip snapped the whole body upright for a moment).
-            // Just before I get off, swapped (in one frame, both on the back) to the lying clip their get-up starts from.
-            if (down && (t >= MountEnd - 0.2f || v.IsKO) && v.anim.CurrentClip != "ThrowV") v.LieOnBack(0f);
+            // After the punches (or once they're out) I hop off to the side and they rock back up onto their feet.
+            bool leaving = down && (t >= MountEnd || v.IsKO);
+            if (leaving && climbExitAt < 0f) climbExitAt = t;
+            float exit = leaving ? Mathf.Clamp01((t - climbExitAt) / 0.6f) : 0f;
+            // Over backward, pivoting on the feet, faster and faster, and left lying there in the same pose (the lying
+            // and get-up clips put the body somewhere else, which jumped). Raised by the depth of their back as they
+            // go over, so they lie on the mat, not half through it.
+            float tip = 88f * fall * fall * (v.IsKO ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (exit - 0.15f) / 0.85f));
+            if (v.pose != null) v.pose.free = fall > 0f; // (the floor fix lifts along the body, which is sideways now)
             if (v.body != null)
-                v.body.rotation = v.anim.CurrentClip == "ThrowV" ? Quaternion.LookRotation(climbFace)
-                                : Quaternion.LookRotation(face) * Quaternion.Euler(-lean - 88f * fall * fall, 0f, 0f);
+            {
+                v.body.rotation = Quaternion.LookRotation(face) * Quaternion.Euler(-lean - tip, 0f, 0f);
+                v.body.localPosition = Vector3.up * Mathf.Sin(tip * Mathf.Deg2Rad) * climbBackDepth;
+            }
             if (up >= 1f && fall <= 0f) v.transform.position = v.ClampToArena(v.transform.position - climbFace * 0.35f * Dt);
 
             Vector3 myFwd = -climbFace;
@@ -939,16 +948,20 @@ namespace Bubba.Gorilla
             Vector3 onTop = chestSkin + climbFace * 0.1f * v.scale + aside * 0.4f;
             onTop.y = v.transform.position.y;
             float k = Mathf.SmoothStep(0f, 1f, fall);
-            Vector3 me = Vector3.Lerp(Vector3.Lerp(grabFrom, onChest, up), onTop, k);
+            if (!leaving) climbTop = onTop;
+            float hop = Mathf.SmoothStep(0f, 1f, exit / 0.6f);
+            Vector3 off = climbTop - Vector3.Cross(Vector3.up, climbFace) * (v.Radius + Radius + 0.35f * scale);
+            Vector3 me = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(grabFrom, onChest, up), onTop, k), off, hop);
             transform.position = ClampToArena(new Vector3(me.x, grabFrom.y, me.z));
-            float kneel = Mathf.Max(0f, chestSkin.y - v.transform.position.y - climbHipsY * 0.62f + 0.04f * scale);
-            IsDucking = k > 0.5f; // knees bent, kneeling astride
+            if (!leaving) climbKneel = Mathf.Max(0f, chestSkin.y - v.transform.position.y - climbHipsY * 0.62f + 0.04f * scale);
+            IsDucking = k > 0.5f && !leaving; // knees bent, kneeling astride
             if (body != null)
             {
-                // Thrown forward with them as they go over, then up on the knees, leaning in to punch.
-                float pitch = 45f * Mathf.Sin(k * Mathf.PI) + 12f * k;
+                // Thrown forward with them as they go over, then up on the knees, leaning in to punch; then a hop off.
+                float pitch = (45f * Mathf.Sin(k * Mathf.PI) + 12f * k) * (1f - hop);
                 body.rotation = Quaternion.LookRotation(myFwd) * Quaternion.Euler(pitch, 0f, 0f);
-                body.localPosition = Vector3.up * Mathf.Lerp(climbLift * up + Mathf.Sin(up * Mathf.PI) * 0.3f * scale, kneel, k);
+                float lift = Mathf.Lerp(climbLift * up + Mathf.Sin(up * Mathf.PI) * 0.3f * scale, climbKneel, k);
+                body.localPosition = Vector3.up * (Mathf.Lerp(lift, 0f, hop) + Mathf.Sin(hop * Mathf.PI) * 0.25f * scale);
             }
             if (fall > 0f && grabStep < HangPunches.Length) grabStep = HangPunches.Length; // no more punches standing
             if (pose != null)
@@ -957,9 +970,10 @@ namespace Bubba.Gorilla
                 pose.swap = on;
                 pose.holdLeft = pose.holdRight = on;
                 pose.holdLegs = Mathf.SmoothStep(0f, 1f, (t - 0.2f) / 0.2f);
+                if (leaving) pose.holdLeft = pose.holdRight = pose.holdLegs = Mathf.Clamp01(1f - exit * 4f);
                 pose.weight = 0f;
                 var head = v.Bone("Head");
-                for (int n = 0; n < HangPunches.Length + MountPunches.Length && head != null; n++)
+                for (int n = 0; n < HangPunches.Length + MountPunches.Length && head != null && !leaving; n++)
                 {
                     bool mounted = n >= HangPunches.Length;
                     float d = t - (mounted ? MountPunches[n - HangPunches.Length] : HangPunches[n]);
@@ -981,8 +995,8 @@ namespace Bubba.Gorilla
                     else pose.holdLeft = Mathf.Min(pose.holdLeft, 1f - pose.weight);
                 }
             }
-            // They grab my arms, until they hit the floor; then they cover up.
-            if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.8f * Mathf.SmoothStep(0f, 1f, (t - 0.5f) / 0.3f);
+            // They grab my arms, until I let go.
+            if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.8f * Mathf.SmoothStep(0f, 1f, (t - 0.5f) / 0.3f) * (1f - exit);
             if (down && grabStep < 100)
             {
                 // Hit the mat.
@@ -991,7 +1005,7 @@ namespace Bubba.Gorilla
             }
             int punch = grabStep % 100;
             bool punchDue = punch < HangPunches.Length ? t >= HangPunches[punch] && fall <= 0f
-                          : punch - HangPunches.Length < MountPunches.Length && down && t >= MountPunches[punch - HangPunches.Length];
+                          : punch - HangPunches.Length < MountPunches.Length && down && !leaving && t >= MountPunches[punch - HangPunches.Length];
             if (punchDue)
             {
                 grabStep++;
@@ -1018,17 +1032,19 @@ namespace Bubba.Gorilla
                 Grappled?.Invoke(v, "SHOOK HIM OFF!", v.transform.position + Vector3.up * v.height * 0.8f, false);
                 return;
             }
-            if (!(down && (t >= MountEnd || (v.IsKO && v.anim.CurrentClip == "ThrowV")))) return;
-            // Climb off and stand up.
+            if (exit < 1f) return;
+            // Off, and they're back up (or out cold).
             IsDucking = false;
-            if (pose != null) { pose.free = false; pose.weight = 0f; pose.holdLegs = 0f; }
-            LeaveLying(v);
-            ClearHands();
-            pounding = false;
-            grabDir = Vector3.Cross(Vector3.up, climbFace); // step off to the side
-            if (body != null) body.rotation = Quaternion.LookRotation(myFwd);
-            NextGrab(Grab.Rise, "GroundRise", 1.6f);
+            if (pose != null) { pose.free = false; pose.weight = 0f; }
+            if (body != null) { body.localPosition = Vector3.zero; body.rotation = Quaternion.LookRotation(myFwd); }
+            bool ko = v.IsKO;
+            v.LetGo();
+            EndGrab();
+            v.grabSafeUntil = Time.time + 1.2f;
+            if (ko) v.Collapse(); else v.PlayIdle();
         }
+        private float climbExitAt = -1f, climbKneel, climbBackDepth;
+        private Vector3 climbTop;
 
         // ----- Big fighter on a small one: up over the head and slammed into the floor -----
 
