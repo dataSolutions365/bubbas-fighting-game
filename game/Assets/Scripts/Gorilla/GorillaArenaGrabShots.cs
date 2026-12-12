@@ -35,6 +35,8 @@ namespace Bubba.Gorilla
         };
 
         private static readonly float[] StillTimes = { 0.3f, 0.6f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f, 2.6f, 3.0f, 3.6f };
+        /// For the climbs: a still every 0.05 s, from 1.5 s to 3.5 s after the press (to catch the punches).
+        private static bool DenseStill(string scene, float st) => scene.Contains("climbs") && st >= 1.5f && st <= 3.5f;
 
         private IEnumerator GrabShots(string folder)
         {
@@ -130,6 +132,11 @@ namespace Bubba.Gorilla
                         RenderTexture.active = prev;
                         File.WriteAllBytes(Path.Combine(dir, view == 0 ? "side" : "angle", $"f{frame:00000}.jpg"), tex.EncodeToJPG(88));
                         // Stills at set times after the grab press, for checking contact.
+                        if (grabAt >= 0f && DenseStill(sc.name, clock - grabAt) && frame % 3 == 0)
+                        {
+                            Directory.CreateDirectory(Path.Combine(folder, "stills"));
+                            File.WriteAllBytes(Path.Combine(folder, "stills", $"{n + 1}_{(view == 0 ? "side" : "angle")}_d{clock - grabAt:0.00}.jpg"), tex.EncodeToJPG(85));
+                        }
                         if (grabAt >= 0f)
                             foreach (float st in StillTimes)
                                 if (Mathf.Abs(clock - grabAt - st) < 0.5f / fps)

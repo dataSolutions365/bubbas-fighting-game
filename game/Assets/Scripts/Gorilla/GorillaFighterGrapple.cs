@@ -651,7 +651,8 @@ namespace Bubba.Gorilla
             v.pose.elbowsOut = new Vector3(0.35f, -1f, 0f);
             v.pose.holding = pose;
             // Chest to chest: just far enough apart that the two bodies touch.
-            clinch = Mathf.Clamp(pose.Front(f) + v.pose.Front(-f) + 0.1f * PairSize, Gap * 0.75f, Gap);
+            // (the grab clip leans the grabber forward into them, so a little more room than the bodies alone)
+            clinch = Mathf.Clamp(pose.Front(f) + v.pose.Front(-f) + 0.15f * PairSize, Gap * 0.95f, Gap * 1.1f);
         }
 
         /// Moves my hands to new spots (smoothly, as pose.swap goes from 0 to 1).
@@ -710,7 +711,8 @@ namespace Bubba.Gorilla
         private bool climbAsked;
         private Vector3 climbFwd;
         private float climbLift;
-        private static readonly float[] ClimbPunches = { 0.75f, 1.1f, 1.45f, 1.8f, 2.15f };
+        private static readonly float[] ClimbPunches = { 0.8f, 1.25f, 1.7f, 2.15f };
+        private float climbBack;
         private const float ClimbShake = 2.6f;
 
         private void StartClimb()
@@ -719,6 +721,9 @@ namespace Bubba.Gorilla
             NextGrab(Grab.Climb, "Grab", 1.4f);
             presses = 0;
             climbFwd = -grabDir; // they face me: their back is on the far side
+            // Right against their back: how far their back sticks out behind them (a hammer, a hump, a tail
+            // base) plus how far my front sticks out, so nothing of mine ends up inside them.
+            climbBack = (v.pose != null ? v.pose.Front(-climbFwd) : v.Radius * 0.55f) + (pose != null ? pose.Front(climbFwd) * 0.9f : Radius * 0.35f);
             // Up at their shoulders: my chest level with their neck.
             var neck = v.Bone("Neck") != null ? v.Bone("Neck") : v.Bone("Spine2");
             var chest = Bone("Spine2");
@@ -761,7 +766,7 @@ namespace Bubba.Gorilla
             if (v.body != null) v.body.rotation = Quaternion.LookRotation(fwd);
             // Round the side (an arc), then on their back.
             Vector3 side = Vector3.Cross(Vector3.up, climbFwd);
-            Vector3 onBack = v.transform.position - fwd * (v.Radius * 0.55f + Radius * 0.35f);
+            Vector3 onBack = v.transform.position - fwd * climbBack;
             Vector3 me = Vector3.Lerp(grabFrom, onBack, up) + side * Mathf.Sin(up * Mathf.PI) * (v.Radius + Radius) * 0.6f;
             transform.position = ClampToArena(new Vector3(me.x, 0f, me.z));
             if (body != null)
@@ -779,14 +784,15 @@ namespace Bubba.Gorilla
                 for (int n = 0; n < ClimbPunches.Length && head != null; n++)
                 {
                     // Fist pulled back up high, then driven down onto the head, then back to the shoulder.
+                    // wind up 0.12 s, hold high 0.12 s, strike 0.07 s, stay 0.06 s, back 0.1 s
                     float d = t - ClimbPunches[n];
-                    if (d < -0.2f || d > 0.12f) continue;
+                    if (d < -0.31f || d > 0.16f) continue;
                     Vector3 hit = head.position - fwd * 0.08f * v.scale + Vector3.up * 0.06f * v.scale;
-                    Vector3 cocked = hit + Vector3.up * 0.4f * scale - fwd * 0.25f * scale + Vector3.Cross(Vector3.up, fwd) * 0.15f * scale;
+                    Vector3 cocked = hit + Vector3.up * 0.6f * scale - fwd * 0.3f * scale + Vector3.Cross(Vector3.up, fwd) * 0.2f * scale;
                     float strike = Mathf.Clamp01((d + 0.07f) / 0.07f);
                     pose.upper = Bone("RightArm"); pose.lower = Bone("RightForeArm"); pose.tip = Bone("RightHand");
                     pose.target = Vector3.Lerp(cocked, hit, strike * strike);
-                    pose.weight = d < -0.13f ? Mathf.SmoothStep(0f, 1f, (d + 0.2f) / 0.07f) : d > 0.05f ? 1f - Mathf.SmoothStep(0f, 1f, (d - 0.05f) / 0.07f) : 1f;
+                    pose.weight = d < -0.19f ? Mathf.SmoothStep(0f, 1f, (d + 0.31f) / 0.12f) : d > 0.06f ? 1f - Mathf.SmoothStep(0f, 1f, (d - 0.06f) / 0.1f) : 1f;
                     pose.holdRight = Mathf.Min(pose.holdRight, 1f - pose.weight);
                 }
             }
