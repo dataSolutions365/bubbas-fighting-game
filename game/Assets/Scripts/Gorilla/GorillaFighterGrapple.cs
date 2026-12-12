@@ -96,7 +96,7 @@ namespace Bubba.Gorilla
         private void ResetGrapple()
         {
             grab = Grab.None;
-            flung = false;
+            flung = pounding = false;
             ClearHands();
             grabSafeUntil = specialSafeUntil = 0f;
             wasInSpecial = false;
@@ -122,6 +122,7 @@ namespace Bubba.Gorilla
         private void EndGrab()
         {
             grab = Grab.None;
+            pounding = false;
             Current = null;
             lastMoveEnd = Time.time;
             if (pose != null) { pose.grip = pose.weight = 0f; pose.airborne = false; }
@@ -468,7 +469,7 @@ namespace Bubba.Gorilla
             // Drive them backward, then climb on top.
             Vector3 me = grabFrom + grabDir * path;
             float apart = Mathf.Lerp(grabApart, 0.12f * size, Mathf.SmoothStep(0f, 1f, (frame - 18f) / 40f));
-            PlacePair(me, me + grabDir * apart);
+            PlacePair(PoundEase(me, frame), me + grabDir * apart);
             if (body != null)
             {
                 body.rotation = Quaternion.LookRotation(grabDir);
@@ -520,6 +521,7 @@ namespace Bubba.Gorilla
             throwGrip = false;
             // Step back off them before they get up.
             LeaveLying(v);
+            pounding = false;
             NextGrab(Grab.Rise, "GroundRise", 1.6f);
         }
 
