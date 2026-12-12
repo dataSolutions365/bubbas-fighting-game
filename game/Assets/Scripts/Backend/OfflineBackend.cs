@@ -27,6 +27,10 @@ namespace Bubba.Backend
             public string dailyDay = "";
             public long dailyEarned;
             public string[] trophies = new string[0];
+            // Fighter cards (JsonUtility can't save dictionaries): ids with their XP and stars.
+            public string[] cardIds = new string[0];
+            public long[] cardXp = new long[0];
+            public int[] cardStars = new int[0];
         }
 
         private readonly PlayerProfile profile = new PlayerProfile();
@@ -55,6 +59,12 @@ namespace Bubba.Backend
             dailyDay = s.dailyDay ?? "";
             dailyEarned = s.dailyEarned;
             profile.trophies = (s.trophies ?? new string[0]).ToList();
+            var ids = s.cardIds ?? new string[0];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (s.cardXp != null && i < s.cardXp.Length && s.cardXp[i] > 0) profile.xp[ids[i]] = s.cardXp[i];
+                if (s.cardStars != null && i < s.cardStars.Length && s.cardStars[i] > 0) profile.stars[ids[i]] = s.cardStars[i];
+            }
         }
 
         private void Store()
@@ -70,6 +80,10 @@ namespace Bubba.Backend
                 dailyEarned = dailyEarned,
                 trophies = profile.trophies.ToArray(),
             };
+            var cards = profile.xp.Keys.Union(profile.stars.Keys).ToArray();
+            s.cardIds = cards;
+            s.cardXp = cards.Select(id => FighterCards.XpOf(profile, id)).ToArray();
+            s.cardStars = cards.Select(id => FighterCards.StarsOf(profile, id)).ToArray();
             PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(s));
             PlayerPrefs.Save();
         }
@@ -114,7 +128,21 @@ namespace Bubba.Backend
             return Task.FromResult(id);
         }
 
-        public Task<MatchReport> EndMatchAsync(string matchId, MatchResult result)
+        public Task<PlayerProfile> PromoteFighterAsync(string fighterId)
+        {
+            int star = FighterCards.StarsOf(profile, fighterId) + 1;
+            if (star > FighterCards.MaxStars) throw new BackendException("That fighter is fully powered up.");
+            if (FighterCards.LevelOf(profile, fighterId) < FighterCards.PromoteLevel(star))
+                throw new BackendException($"Reach level {FighterCards.PromoteLevel(star)} first.");
+            long cost = FighterCards.PromoteCost(star);
+            if (profile.fightPoints < cost) throw new BackendException("Not enough points.");
+            profile.fightPoints -= cost;
+            profile.stars[fighterId] = star;
+            Store();
+            return Task.FromResult(profile);
+        }
+
+        public Task<MatchReport> EndMatchAsync(string matchId, MatchResult result, IDictionary<string, long> xp = null)
         {
             if (!openMatches.TryGetValue(matchId, out float started))
             {
@@ -132,8 +160,18 @@ namespace Bubba.Backend
             else if (dailyEarned + full > 1000) { award = Math.Max(0, 1000 - dailyEarned); reason = "daily-cap"; }
             profile.fightPoints += award;
             dailyEarned += award;
+            var gained = new Dictionary<string, long>();
+            var totals = new Dictionary<string, long>();
+            if (xp != null && reason != "too-short" && reason != "abandoned")
+                foreach (var kv in xp.Take(2))
+                {
+                    long add = Math.Max(0, Math.Min(FighterCards.MaxXpPerFight, kv.Value));
+                    profile.xp[kv.Key] = FighterCards.XpOf(profile, kv.Key) + add;
+                    gained[kv.Key] = add;
+                    totals[kv.Key] = profile.xp[kv.Key];
+                }
             Store();
-            return Task.FromResult(new MatchReport { pointsAwarded = award, fightPoints = profile.fightPoints, reason = reason });
+            return Task.FromResult(new MatchReport { pointsAwarded = award, fightPoints = profile.fightPoints, reason = reason, xpAwarded = gained, xpTotal = totals });
         }
 
         public Task<long> PurchaseAbilityAsync(string abilityId)

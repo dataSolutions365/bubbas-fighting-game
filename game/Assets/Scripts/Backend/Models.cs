@@ -18,6 +18,10 @@ namespace Bubba.Backend
         /// Trophies won, e.g. "ladder-gorilla" (beat the Ladder with that fighter) or
         /// "tag-dino+gorilla" (beat the Tag Team Ladder with that pair).
         public List<string> trophies = new List<string>();
+        /// Fighter cards: XP earned by each fighter (its level comes from this).
+        public Dictionary<string, long> xp = new Dictionary<string, long>();
+        /// Fighter cards: power-up stars bought for each fighter, 0 to 5.
+        public Dictionary<string, int> stars = new Dictionary<string, int>();
     }
 
     public class CatalogAbility
@@ -48,6 +52,10 @@ namespace Bubba.Backend
         public long fightPoints;
         /// "ok", "daily-cap", "too-short", "abandoned" or "not-saved".
         public string reason;
+        /// XP each fighter got for the fight (empty when none was saved).
+        public Dictionary<string, long> xpAwarded = new Dictionary<string, long>();
+        /// Each of those fighters' XP after the fight.
+        public Dictionary<string, long> xpTotal = new Dictionary<string, long>();
     }
 
     public enum MatchResult { Win, Loss, Draw }
