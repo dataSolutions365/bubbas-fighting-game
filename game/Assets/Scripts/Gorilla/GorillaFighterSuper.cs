@@ -72,7 +72,8 @@ namespace Bubba.Gorilla
 
         private string Clip(params string[] names)
         {
-            foreach (var n in names) if (anim.Has(n)) return n;
+            // People don't roar: skip the roar for them and use the next pick (a flex, a sword power-up, a taunt).
+            foreach (var n in names) if (anim.Has(n) && !(human && n == "RoarMutant")) return n;
             return anim.Has(moves.idleClip) ? moves.idleClip : "Idle";
         }
 
