@@ -270,8 +270,9 @@ namespace Bubba.Gorilla
             grabDir = ToOpponent;
             grabApart = Distance;
             if (body != null) body.rotation = Quaternion.LookRotation(grabDir);
-            // Nobody throws or swings round someone a third bigger than themselves: they go for the legs instead.
-            if ((nextGrab == Grab.Throw || nextGrab == Grab.Fling || nextGrab == Grab.None) && v.height > height * 1.3f) nextGrab = Grab.Takedown;
+            // Nobody throws or swings round someone a fifth taller or more (warrior or hedgehog on the gorilla, anyone
+            // on the dino): they go for the legs instead.
+            if ((nextGrab == Grab.Throw || nextGrab == Grab.Fling || nextGrab == Grab.None) && v.height > height * 1.2f) nextGrab = Grab.Takedown;
             switch (nextGrab)
             {
                 case Grab.Fling:
