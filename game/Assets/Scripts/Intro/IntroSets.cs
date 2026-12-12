@@ -28,13 +28,16 @@ namespace Bubba.Intro
             public Color ambSky, ambEq, ambGround, sky;
             public Color fog; public float fogDensity;
             public Color tint = Color.white;
+            /// Wet floors: how glossy the puddles are, how much sky glare and sky light they pick up (0 to 1)
+            /// and how strong the mirror image is.
+            public float gloss = 0.95f, envLight = 1f, reflection = 1.1f;
         }
 
         public static readonly Dictionary<Kind, Look> Looks = new Dictionary<Kind, Look>
         {
             [Kind.Alley] = new Look
             {
-                picture = "alley", horizon = 0.52f, floor = new Color(0.1f, 0.1f, 0.13f), style = 0, wet = 1f,
+                picture = "alley", horizon = 0.52f, floor = new Color(0.075f, 0.07f, 0.09f), style = 0, wet = 1f, gloss = 0.78f, envLight = 0.25f, reflection = 0.8f,
                 rimA = new Color(1f, 0.3f, 0.75f), rimB = new Color(0.3f, 0.7f, 1f), key = new Color(0.65f, 0.72f, 1f), fill = new Color(0.4f, 0.3f, 0.6f),
                 ambSky = new Color(0.16f, 0.15f, 0.26f), ambEq = new Color(0.12f, 0.1f, 0.18f), ambGround = new Color(0.05f, 0.05f, 0.08f), sky = new Color(0.05f, 0.05f, 0.08f),
                 fog = new Color(0.08f, 0.065f, 0.11f), fogDensity = 0.015f,
@@ -210,7 +213,9 @@ namespace Bubba.Intro
                     m.SetTexture("_BumpMap", normal);
                     m.SetTextureScale("_BumpMap", m.mainTextureScale);
                     m.SetTexture("_ReflTex", reflRT);
-                    m.SetFloat("_ReflStrength", look.wet > 0f ? 1.1f * look.wet : 0f);
+                    m.SetFloat("_ReflStrength", look.wet > 0f ? look.reflection * look.wet : 0f);
+                    m.SetFloat("_Gloss", look.gloss);
+                    m.SetFloat("_EnvLight", look.envLight);
                     if (glow != null) { m.SetTexture("_EmissionMap", glow); m.SetColor("_EmissionColor", new Color(1f, 0.38f, 0.08f) * 2.2f); }
                     m.SetVector("_Fade", new Vector4(FloorSolid, FloorFade, 0f, 0f));
                     return m;

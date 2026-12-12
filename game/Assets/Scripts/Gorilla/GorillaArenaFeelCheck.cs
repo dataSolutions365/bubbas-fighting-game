@@ -87,7 +87,8 @@ namespace Bubba.Gorilla
                 float secs = float.Parse(System.Environment.GetEnvironmentVariable("BUBBA_FEEL_SECONDS") ?? "45");
                 string arenas = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_ARENAS") ?? "0";
                 var cam2 = new StringBuilder("arena  player vs rival  |  out-of-view stretches (t0-t1 who state...)\n");
-                int total = 0, shots = 0, highShots = 0;
+                int total = 0, shots = 0, highShots = 0, jawShots = 0;
+                RenderTexture jawRt = null; Texture2D jawTex = null;
                 string only = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_PAIRS"); // e.g. "0-1,2-0"
                 var shotRt = new RenderTexture(960, 540, 24);
                 var shotTex = new Texture2D(960, 540, TextureFormat.RGB24, false);
@@ -105,6 +106,7 @@ namespace Bubba.Gorilla
                     cam2.AppendLine($"{GorillaStage.Names[(int)arenaPick]}  {player.fighterId} vs {rival.fighterId}  flat={flat}  fps={fps}");
                     var snapAt = new List<int>();
                     bool highFrames = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_HIGHFRAMES") == "1";
+                    bool jawFrames = System.Environment.GetEnvironmentVariable("BUBBA_FEEL_JAWFRAMES") == "1";
                     int highTail = 0;
                     // BUBBA_FEEL_SNAPTIMES="7,9.5": pictures at these seconds whatever happens (for before/after).
                     foreach (var st in (System.Environment.GetEnvironmentVariable("BUBBA_FEEL_SNAPTIMES") ?? "").Split(','))
@@ -124,6 +126,24 @@ namespace Bubba.Gorilla
                             Directory.CreateDirectory(Path.Combine(folder, "high"));
                             File.WriteAllBytes(Path.Combine(folder, "high", $"f{highShots++:00000}.jpg"), shotTex.EncodeToJPG(88));
                         }
+                        // BUBBA_FEEL_JAWFRAMES=1: film the gorilla's open mouth (every other frame while it is open),
+                        // at 1920x1080, and log where his jaw is on screen for close-up crops.
+                        if (jawFrames && jawShots < 300 && i % 2 == 0)
+                            foreach (var f in new[] { player, rival })
+                            {
+                                var jw = f != null ? f.GetComponent<GorillaJaw>() : null;
+                                if (jw == null || jw.Open < 0.3f || jw.JawBone == null) continue;
+                                if (jawRt == null) { jawRt = new RenderTexture(1920, 1080, 24) { antiAliasing = 4 }; jawTex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); }
+                                var prevT = cam.targetTexture; cam.targetTexture = jawRt; cam.Render(); cam.targetTexture = prevT;
+                                var prevA = RenderTexture.active; RenderTexture.active = jawRt;
+                                jawTex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); jawTex.Apply(); RenderTexture.active = prevA;
+                                Directory.CreateDirectory(Path.Combine(folder, "jaw"));
+                                Vector3 sp = cam.WorldToViewportPoint(jw.JawBone.position);
+                                File.WriteAllBytes(Path.Combine(folder, "jaw", $"j{jawShots:00000}.jpg"), jawTex.EncodeToJPG(90));
+                                cam2.AppendLine($"   jaw j{jawShots:00000} t={t:0.00} open={jw.Open:0.00} clip={f.anim.CurrentClip} screen=({sp.x:0.000},{sp.y:0.000}) dist={sp.z:0.0}");
+                                jawShots++;
+                                break;
+                            }
                         if (snapAt.Contains(i) && shots < 40)
                         {
                             var prevT = cam.targetTexture; cam.targetTexture = shotRt; cam.Render(); cam.targetTexture = prevT;

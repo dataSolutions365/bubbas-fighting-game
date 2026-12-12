@@ -129,9 +129,10 @@ namespace Bubba.Gorilla
         // random and played at a slightly different pitch and level, so repeats never sound the same.
         // Smacks cut from the dullest punch recordings, low-passed with short tails, so a fist on a body
         // never rings like metal (the old punch_plain, punch_03 and punch_impact_hit did).
-        // Preston's punch and kick hits (Sfx/Preston/hit_*, cut from the sounds he picked) come first.
-        private static readonly string[] JabNames = { "Preston/hit_00", "Preston/hit_01", "Preston/hit_02", "Preston/hit_03", "Preston/hit_04", "Preston/hit_05", "Preston/hit_06", "Preston/hit_07", "smack_light_00", "smack_light_01" };
-        private static readonly string[] PunchNames = { "Preston/hit_heavy_00", "Preston/hit_heavy_01", "smack_heavy_00", "smack_heavy_01" };
+        // Preston's punch and kick hits, made crisp (tools/audio/crisp_hits.py: the bass thump filtered out,
+        // the slap lifted, a short crack on the front), since the plain cuts sounded like thuds to him.
+        private static readonly string[] JabNames = { "Preston/crisp_hit_00", "Preston/crisp_hit_01", "Preston/crisp_hit_02", "Preston/crisp_hit_03", "Preston/crisp_hit_04", "Preston/crisp_hit_05", "Preston/crisp_hit_06", "Preston/crisp_hit_07" };
+        private static readonly string[] PunchNames = { "Preston/crisp_heavy_00", "Preston/crisp_heavy_01", "Preston/crisp_hit_03", "Preston/crisp_hit_07" };
         private AudioClip[] blocks, bonks, bodies, jabs, punches, swishes, bigSwishes, slashes, clangs, slams, booms, falls, charges, zaps;
         private AudioSource[] pool;
         private int poolNext;
@@ -229,10 +230,10 @@ namespace Bubba.Gorilla
             }
             else
             {
-                // The smack of the hit on top, with a short, low thump of the body under it
-                // (quiet: the smack and the fighter's grunt carry the hit).
-                played = Play(damage >= 9f ? punches : jabs, Mathf.Lerp(0.6f, 1f, heavyness), Mathf.Lerp(1.08f, 0.9f, heavyness));
-                Play(bodies, Mathf.Lerp(0.18f, 0.4f, heavyness), Mathf.Lerp(1.1f, 0.9f, heavyness), 0.06f);
+                // A crisp smack and the fighter's grunt carry the hit. No body thump under it any more:
+                // it made punches sound like thuds (Preston). Only the heaviest blows keep a little.
+                played = Play(damage >= 9f ? punches : jabs, Mathf.Lerp(0.7f, 1f, heavyness), Mathf.Lerp(1.08f, 0.95f, heavyness));
+                if (damage >= 12f) Play(bodies, 0.15f, 1f, 0.06f);
             }
             HitLog?.AppendLine($"{Time.time,6:0.00}  hit dmg={damage,4:0.0} {(blocked ? "BLOCKED" : "landed ")} kind={(kind == 1 ? "sword " : kind == 2 ? "hammer" : "fist  ")} steel={(steel ? 1 : 0)}  clips:{lastClips}");
             if (!played)

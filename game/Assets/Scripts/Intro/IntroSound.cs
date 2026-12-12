@@ -154,7 +154,7 @@ namespace Bubba.Intro
         }
 
         /// A hit landed at film time t.
-        public void HitAt(float t, bool heavy) => PlayAt(t, heavy ? Sfx.HitHeavy : Sfx.HitLight);
+        public void HitAt(float t, bool heavy) => PlayAt(t, heavy ? Sfx.HitHeavy : Sfx.HitLight, heavy ? 1.15f : 1.0f); // crisp hits, loud enough to cut through the track
 
         /// A sound effect at film time t (heard now when playing live, mixed into the WAV when recording).
         public void PlayAt(float t, Sfx kind, float volume = 0.9f)
@@ -243,8 +243,9 @@ namespace Bubba.Intro
             Set(Sfx.Roar, Recorded("Preston/dino_roar")); // the roars Preston picked
             Set(Sfx.Growl, Recorded("trex_strong", 0.8f));
             Set(Sfx.Bellow, Recorded("Preston/gorilla_roar_cut"));
-            Set(Sfx.HitHeavy, Recorded("punch_hard"), Recorded("punch_impact_hit"), Recorded("punch_03"), Recorded("punch_plain"));
-            Set(Sfx.HitLight, Recorded("punch_classic"), Recorded("punch_04"), Recorded("punch_power"), Recorded("punch_06"));
+            // The game's crisp hits (Preston: the old ones "sound like thuds instead of actual hits").
+            Set(Sfx.HitHeavy, Recorded("Preston/crisp_heavy_00"), Recorded("Preston/crisp_heavy_01"), Recorded("Preston/crisp_hit_03"), Recorded("Preston/crisp_hit_07"));
+            Set(Sfx.HitLight, Recorded("Preston/crisp_hit_00"), Recorded("Preston/crisp_hit_01"), Recorded("Preston/crisp_hit_04"), Recorded("Preston/crisp_hit_05"));
             Set(Sfx.Whoosh, Recorded("whoosh_simple"), Recorded("whoosh_effect"), Recorded("whoosh_simple", 0.9f));
             Set(Sfx.Swish, Recorded("whoosh_effect", 1.15f), Recorded("whoosh_simple", 1.2f));
             Set(Sfx.Clang, Recorded("sword_clashhit"), Recorded("clang_metal"));
