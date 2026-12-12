@@ -34,6 +34,8 @@ namespace Bubba.Gorilla
             ("9_warrior_climbs_dino", 3, 2, "heavy"),
             ("10_warrior_climbs_gorilla", 3, 0, "heavy"),
             ("11_gorilla_slams_hedgehog", 0, 1, "grab"),
+            ("12_warrior_ground_pound", 3, 3, "swing"),
+            ("13_warrior_chest_slam", 3, 3, "grab"),
         };
 
         private static readonly float[] StillTimes = { 0.3f, 0.6f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f, 2.6f, 3.0f, 3.6f };

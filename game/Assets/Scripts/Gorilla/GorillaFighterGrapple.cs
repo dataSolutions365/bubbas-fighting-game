@@ -12,7 +12,7 @@ namespace Bubba.Gorilla
     /// mashing buttons while held breaks free.
     public partial class GorillaFighter
     {
-        private enum Grab { None, Reach, Hold, Throw, Fling, Takedown, Rise, Choke, Climb, Slam }
+        private enum Grab { None, Reach, Hold, Throw, Fling, Takedown, Rise, Choke, Climb, Slam, Paired }
 
         [Header("Grapple (damage before strength is counted)")]
         public float throwDamage = 9f;
@@ -172,6 +172,7 @@ namespace Bubba.Gorilla
                 return true;
             }
             anim.Paused = InHitstop;
+            if (grab == Grab.Paired && opponent != null) opponent.anim.Paused = InHitstop; // both halves stay in step
             if (InHitstop) { grabAt += Dt; return true; }
             float t = Time.time - grabAt;
             switch (grab)
@@ -184,6 +185,7 @@ namespace Bubba.Gorilla
                 case Grab.Choke: Choking(t); break;
                 case Grab.Climb: Climbing(t); break;
                 case Grab.Slam: Slamming(t); break;
+                case Grab.Paired: PairedTick(t); break;
                 case Grab.Rise:
                     if (body != null) body.localPosition = Vector3.MoveTowards(body.localPosition, Vector3.zero, 1.2f * Dt);
                     transform.position = ClampToArena(transform.position - grabDir * 1.7f * Dt);
@@ -279,6 +281,9 @@ namespace Bubba.Gorilla
             // U (heavy) jumps up on them instead.
             // Nobody lifts the dino (his tail and bulk), whatever their size.
             if (v.height > height * 1.2f || v.fighterId == "dino") nextGrab = climbAsked ? Grab.Climb : Grab.Takedown;
+            // A motion-captured version of the move, when both fighters have it.
+            var recorded = PickPaired(nextGrab, v);
+            if (recorded != null) { StartPaired(recorded); return; }
             switch (nextGrab)
             {
                 case Grab.Fling:
