@@ -114,8 +114,11 @@ namespace Bubba.Gorilla
                 bool levelled = lvl > Cards.Level(r.xpBefore);
                 var name = new GUIStyle(GUI.skin.label) { fontSize = (int)(17 * s), fontStyle = FontStyle.Bold, clipping = TextClipping.Clip };
                 name.normal.textColor = Color.white;
-                GUI.Label(new Rect(tx, box.y + 8 * s, tw, 22 * s), roster[r.roster].displayName.ToUpper(), name);
-                var plus = new GUIStyle(name) { fontSize = (int)(22 * s), alignment = TextAnchor.MiddleRight };
+                // The name stops before the +XP on the right, shrinking if it has to.
+                float nameW = tw - 78 * s, wide = name.CalcSize(new GUIContent(roster[r.roster].displayName.ToUpper())).x;
+                if (wide > nameW) name.fontSize = Mathf.Max(8, (int)(name.fontSize * nameW / wide));
+                GUI.Label(new Rect(tx, box.y + 8 * s, nameW, 22 * s), roster[r.roster].displayName.ToUpper(), name);
+                var plus = new GUIStyle(name) { fontSize = (int)(20 * s), alignment = TextAnchor.MiddleRight };
                 plus.normal.textColor = Gold;
                 GUI.Label(new Rect(tx, box.y + 6 * s, tw, 26 * s), $"+{r.gained} XP", plus);
                 var info = new GUIStyle(name) { fontSize = (int)(14 * s), fontStyle = FontStyle.Normal };
