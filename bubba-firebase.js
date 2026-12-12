@@ -36,7 +36,17 @@
     // A little inside the rules' 20 seconds / 30 minutes, for clock differences.
     minMatchMs: 21000,
     maxMatchMs: 29 * 60 * 1000,
+    // Fighter cards (FighterCards.cs): XP per fighter per fight, and star prices.
+    maxXpPerFight: 60,
+    promoteCost: [0, 200, 400, 700, 1000, 1500],
   };
+
+  /// The XP a card needs before it can get this star: level 4, 8, 12, 16, 20
+  /// (level L starts at 15 * L * (L - 1) XP).
+  function promoteXp(star) {
+    var level = star * 4;
+    return 15 * level * (level - 1);
+  }
 
   function utcDay(ms) {
     var d = new Date(ms);
@@ -53,7 +63,15 @@
       equippedWeapons: data.equippedWeapons || [],
       owned: data.owned || [],
       trophies: data.trophies || [],
+      cards: cardsOf(data),
     };
+  }
+
+  /// Fighter cards as a list (the game's JSON reader can't read maps).
+  function cardsOf(data) {
+    var xp = data.xp || {}, stars = data.stars || {};
+    var ids = Object.keys(xp).concat(Object.keys(stars).filter(function (k) { return !(k in xp); }));
+    return ids.map(function (id) { return { id: id, xp: xp[id] || 0, stars: stars[id] || 0 }; });
   }
 
   function friendly(err) {
@@ -154,15 +172,37 @@
         });
       },
 
+      /// Fighter cards: spends points on this fighter's next power-up star.
+      promote: function (fighterId, price) {
+        return fs.runTransaction(db, function (tx) {
+          return tx.get(ref).then(function (snap) {
+            var p = snap.data();
+            var stars = Object.assign({}, p.stars || {});
+            var star = (stars[fighterId] || 0) + 1;
+            if (star >= ECONOMY.promoteCost.length) throw new Error("That fighter is fully powered up.");
+            if (((p.xp || {})[fighterId] || 0) < promoteXp(star)) throw new Error("Reach level " + star * 4 + " first.");
+            var cost = ECONOMY.promoteCost[star];
+            if (price !== undefined && price !== cost) throw new Error("The price changed. Try again.");
+            if (p.fightPoints < cost) throw new Error("Not enough coins.");
+            stars[fighterId] = star;
+            tx.update(ref, { fightPoints: p.fightPoints - cost, stars: stars, lastPromote: fighterId });
+            p.fightPoints -= cost;
+            p.stars = stars;
+            return toProfile(p);
+          });
+        });
+      },
+
       start: function (matchId) {
         return fs.updateDoc(ref, { match: { id: matchId, startedAt: fs.serverTimestamp(), open: true } })
           .then(function () { return { matchId: matchId }; });
       },
 
-      /// Closes the open match and adds its coins. If the server won't accept
+      /// Closes the open match and adds its coins, and XP to the fighter cards
+      /// in xp ({ fighterId: amount }, at most 2). If the server won't accept
       /// the coins (clock trouble), the match is still closed with none.
-      finish: function (result, nowMs) {
-        function attempt(allowCoins) {
+      finish: function (result, nowMs, xp) {
+        function attempt(allowCoins, allowXp) {
           return fs.runTransaction(db, function (tx) {
             return tx.get(ref).then(function (snap) {
               var p = snap.data();
@@ -181,20 +221,39 @@
               else if (elapsed > ECONOMY.maxMatchMs) { award = 0; reason = "abandoned"; }
               else if (earned + full > cap) { award = Math.max(0, cap - earned); reason = "daily-cap"; }
               if (!allowCoins && award > 0) { award = 0; reason = "not-saved"; }
-              tx.update(ref, {
+              var change = {
                 match: { id: m.id, startedAt: m.startedAt, open: false },
                 fightPoints: p.fightPoints + award,
                 dailyDay: day,
                 dailyEarned: earned + award,
                 lastResult: result,
-              });
-              return { pointsAwarded: award, fightPoints: p.fightPoints + award, reason: reason };
+              };
+              // XP only for a real fight (the rules check the same 20 seconds).
+              var ids = [], gained = [], total = [];
+              if (allowCoins && allowXp && reason !== "too-short" && reason !== "abandoned") {
+                var cards = Object.assign({}, p.xp || {});
+                Object.keys(xp || {}).slice(0, 2).forEach(function (id) {
+                  var add = Math.max(0, Math.min(ECONOMY.maxXpPerFight, Math.floor(xp[id]) || 0));
+                  if (add <= 0) return;
+                  cards[id] = (cards[id] || 0) + add;
+                  ids.push(id); gained.push(add); total.push(cards[id]);
+                });
+                if (ids.length) { change.xp = cards; change.lastXp = ids; }
+              }
+              tx.update(ref, change);
+              return { pointsAwarded: award, fightPoints: p.fightPoints + award, reason: reason,
+                       xpIds: ids, xpGained: gained, xpTotal: total };
             });
           });
         }
-        return attempt(true).catch(function (err) {
-          if (String(err && err.code).indexOf("permission-denied") < 0) throw err;
-          return attempt(false);
+        function denied(err) { return String(err && err.code).indexOf("permission-denied") >= 0; }
+        // Coins and XP; if the server refuses, coins without XP; then the match closed with neither.
+        return attempt(true, true).catch(function (err) {
+          if (!denied(err)) throw err;
+          return attempt(true, false);
+        }).catch(function (err) {
+          if (!denied(err)) throw err;
+          return attempt(false, false);
         });
       },
     };
@@ -393,7 +452,12 @@
     else if (req.action === "buy") work = store.buy(a.itemId, a.price).then(withAccount);
     else if (req.action === "trophy") work = store.trophy(a.itemId).then(withAccount);
     else if (req.action === "start") work = store.start(a.matchId);
-    else if (req.action === "finish") work = store.finish(a.result);
+    else if (req.action === "finish") {
+      var xp = {};
+      (a.fields || []).forEach(function (id, i) { xp[id] = (a.amounts || [])[i] || 0; });
+      work = store.finish(a.result, undefined, xp);
+    }
+    else if (req.action === "promote") work = store.promote(a.itemId, a.price).then(withAccount);
     else if (req.action === "account") work = accountBox();
     else if (req.action === "signout") work = signOut();
     else if (req.action === "grant") work = store.grant(a.fields || []).then(withAccount);
@@ -418,6 +482,7 @@
     },
     createStore: createStore,
     utcDay: utcDay,
+    promoteXp: promoteXp,
     ECONOMY: ECONOMY,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = root.BubbaFirebase;
