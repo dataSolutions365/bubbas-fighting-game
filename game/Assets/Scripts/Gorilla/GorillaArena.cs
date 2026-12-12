@@ -219,6 +219,7 @@ namespace Bubba.Gorilla
             player.opponent = rival;
             rival.opponent = player;
             BuildPartners();
+            ApplyCards();
             player.FaceOpponentNow();
             rival.FaceOpponentNow();
             foreach (var f in AllFighters)
@@ -370,6 +371,7 @@ namespace Bubba.Gorilla
         private async void StartRound()
         {
             EndSlowMotion();
+            cardRewards.Clear();
             banner = FightBanner;
             bannerUntil = Time.time + 1.5f;
             matchReported = false;
@@ -433,8 +435,11 @@ namespace Bubba.Gorilla
                 return;
             }
             if (session == null || string.IsNullOrEmpty(matchId)) return;
-            await session.EndMatch(matchId, result);
+            var xp = FightXp(result);
+            var before = xp.Keys.ToDictionary(id => id, id => global::Bubba.Backend.FighterCards.XpOf(session.Profile, id));
+            var report = await session.EndMatch(matchId, result, xp);
             Popup(session.Status);
+            if (this != null) ShowCardRewards(before, report);
             if (trophy) AwardTrophy();
         }
 
@@ -911,7 +916,8 @@ namespace Bubba.Gorilla
             bool nearHammer = PickupNear(player) != null;
             CheckPickup(keys.pickUp);
             stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup);
-            TagTick(Key(KeyCode.P, true) || touch.Pressed("Tag"));
+            TagTick(Key(KeyCode.P, true) || touch.Pressed("Tag") || touch.TagZoneTapped || partnerClicked);
+            partnerClicked = false;
 
             // Let the knockout's slow-motion fall play out before the K.O. banner and the shop cover it.
             if (FightOver && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
@@ -1209,6 +1215,7 @@ namespace Bubba.Gorilla
                 if (onHome) HomeScreen(s);
                 else if (shopOpen) HomeShop(s);
                 else if (trophyCaseOpen) TrophyCase(s);
+                else if (cardsOpen) CardsScreen(s);
                 else SelectScreen(s);
                 return;
             }
@@ -1231,9 +1238,15 @@ namespace Bubba.Gorilla
             {
                 // The partners resting outside the ring, at the inner end of each health bar.
                 float pw = w * 0.15f, ph = 26 * s;
-                PartnerPanel(new Rect(20 * s + w * 0.4f - pw, 48 * s, pw, ph), playerMate, false, CanTag(true), s);
+                var mine = new Rect(20 * s + w * 0.4f - pw, 48 * s, pw, ph);
+                PartnerPanel(mine, playerMate, false, CanTag(true), s);
                 PartnerPanel(new Rect(w - 20 * s - w * 0.4f, 48 * s, pw, ph), rivalMate, true, false, s);
+                // Tap (or click) your partner's picture to tag them in. A bit bigger than the panel, for a thumb.
+                var zone = new Rect(mine.x - 10 * s, mine.y - 24 * s, mine.width + 20 * s, mine.height + 40 * s);
+                touch.tagZone = zone;
+                if (!touch.Active && GUI.Button(zone, GUIContent.none, GUIStyle.none)) partnerClicked = true;
             }
+            else touch.tagZone = Rect.zero;
 
             // Guard: shown in blue above the special meter once it has been worn down.
             GuardBar(new Rect(20 * s, 68 * s, w * 0.25f, 6 * s), player, false);
@@ -1288,7 +1301,9 @@ namespace Bubba.Gorilla
                 GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : banner == "K.O.!" ? 0.15f : 0.3f), w, 80 * s), text, style);
             }
 
-            if (FightOver && slowMo == null && session != null && session.Ready) Shop(session, s);
+            // Fighter cards: the XP each of your fighters earned shows first, then the shop.
+            if (CardRewardShowing) CardRewardPanel(s);
+            else if (FightOver && slowMo == null && session != null && session.Ready) Shop(session, s);
         }
 
         /// After a fight: spend points on new specials and weapons, and pick which two specials

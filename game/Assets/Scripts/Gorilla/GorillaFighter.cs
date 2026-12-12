@@ -547,6 +547,14 @@ namespace Bubba.Gorilla
             if (IsKO || Health >= upTo) return;
             Health = Mathf.Min(upTo, Health + amount);
         }
+        /// Fighter cards: its level and power-ups make it hit harder and last longer (1 = no change).
+        /// Called once, right after the fighter is built.
+        public void ApplyCard(float mult)
+        {
+            moves.maxHealth *= mult;
+            power *= mult;
+            Health = moves.maxHealth;
+        }
         /// Testing shortcut: fill the meter right away.
         public void FillSpecial() => Special = moves.specialMax;
         public void PickUpWeapon() { if (weapon != null) SetHammer(true, true); }
