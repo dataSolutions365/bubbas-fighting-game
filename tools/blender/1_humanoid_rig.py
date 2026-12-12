@@ -2,6 +2,7 @@
 # 0_slim_rodin.py). Finds the joints from the mesh itself (feet, hands, torso), builds the
 # Mixamo-named skeleton the other fighters use, skins the body with heat weights and cleans them.
 #   blender -b --python 1_humanoid_rig.py -- <slim.blend> <out.blend> [sword=1.1] [shoulder=0.10] [reach=0.065]
+#        [hips=.535] [knee=.285] [neck=.815] [head=.862] [shz=.79] [hand=.105] [hipx=.052]   (share of the height)
 #   sword: sword length in m (adds SwordTip and SwordGrip). shoulder: shoulder joint distance from the middle,
 #   as a share of the height (0.10 for most, more for very broad fighters). reach: how far from the arm bones
 #   (share of the height) the arms still pull the mesh; smaller keeps capes and coats still.
@@ -16,6 +17,9 @@ args = sys.argv[sys.argv.index('--') + 1:]
 src, dst = args[0], args[1]
 opt = dict(a.split('=') for a in args[2:])
 sword_len = float(opt.get('sword', 0)); shoulder = float(opt.get('shoulder', 0.10)); reach = float(opt.get('reach', 0.065))
+# joint heights as a share of the height (a person's; a big-headed or long-armed fighter needs others)
+P = {'hips': .535, 'knee': .285, 'neck': .815, 'head': .862, 'shz': .79, 'hand': .105, 'hipx': .052}
+P.update({k: float(v) for k, v in opt.items() if k in P})
 bpy.ops.wm.open_mainfile(filepath=src)
 mesh = bpy.data.objects['model']
 for o in [o for o in bpy.data.objects if o is not mesh]: bpy.data.objects.remove(o, do_unlink=True)
@@ -34,7 +38,8 @@ def centroid(p, r, mask=None):
     return p
 
 # --- torso: depth centre ---
-torso = (Z > 0.55 * H) & (Z < 0.72 * H) & (np.abs(X) < 0.08 * H)
+sp = lambda t: P['hips'] + (P['neck'] - P['hips']) * t   # a height along the spine, 0 = hips, 1 = neck
+torso = (Z > sp(.05) * H) & (Z < sp(.65) * H) & (np.abs(X) < 0.08 * H)
 y0 = float((Y[torso].min() + Y[torso].max()) / 2)   # middle of the chest's depth (the front has more detail than the back)
 print('TORSO y0 %.3f' % y0)
 
@@ -46,9 +51,9 @@ for s, sg in (('Left', 1), ('Right', -1)):
     J[s + 'Foot'] = np.array((fx, heel - 0.27 * L, 0.06 * H))
     J[s + 'ToeBase'] = np.array((fx, toe + 0.28 * L, 0.022 * H))
     J[s + 'Toe_End'] = np.array((fx, toe + 0.02 * L, 0.018 * H))
-    hipx = sg * 0.052 * H
-    J[s + 'UpLeg'] = np.array((hipx, y0, 0.515 * H))
-    knee = J[s + 'UpLeg'] + (J[s + 'Foot'] - J[s + 'UpLeg']) * 0.5; knee[2] = 0.285 * H
+    hipx = sg * P['hipx'] * H
+    J[s + 'UpLeg'] = np.array((hipx, y0, (P['hips'] - .02) * H))
+    knee = J[s + 'UpLeg'] + (J[s + 'Foot'] - J[s + 'UpLeg']) * 0.5; knee[2] = P['knee'] * H
     kc = centroid(knee, 0.07 * H, (sg * X > 0) & (np.abs(Z - knee[2]) < 0.03 * H))
     knee[0] = kc[0]; knee[1] = kc[1] - 0.005 * H   # bones a little in front of the leg centre at the knee
     J[s + 'Leg'] = knee
@@ -58,17 +63,17 @@ for s, sg in (('Left', 1), ('Right', -1)):
 def mid_y(z0, z1, xw):
     m = (Z > z0 * H) & (Z < z1 * H) & (np.abs(X) < xw * H)
     return float((Y[m].min() + Y[m].max()) / 2) if m.sum() > 10 else y0
-J['Hips'] = np.array((0, mid_y(.50, .56, .08), 0.535 * H))
-J['Spine'] = np.array((0, mid_y(.56, .61, .08), 0.585 * H))
-J['Spine1'] = np.array((0, mid_y(.61, .66, .08), 0.635 * H))
-J['Spine2'] = np.array((0, mid_y(.66, .72, .08), 0.69 * H))
-J['Neck'] = np.array((0, mid_y(.80, .84, .035), 0.815 * H))
-J['Head'] = np.array((0, mid_y(.85, .90, .04), 0.862 * H))
+J['Hips'] = np.array((0, mid_y(sp(-.12), sp(.09), .08), sp(0) * H))
+J['Spine'] = np.array((0, mid_y(sp(.09), sp(.27), .08), sp(.18) * H))
+J['Spine1'] = np.array((0, mid_y(sp(.27), sp(.45), .08), sp(.36) * H))
+J['Spine2'] = np.array((0, mid_y(sp(.45), sp(.66), .08), sp(.55) * H))
+J['Neck'] = np.array((0, mid_y(P['neck'] - .015, P['neck'] + .025, .035), P['neck'] * H))
+J['Head'] = np.array((0, mid_y(P['head'] - .01, P['head'] + .04, .04), P['head'] * H))
 J['HeadTop_End'] = np.array((0, J['Head'][1], 0.985 * H))
 for k in ('Hips', 'Spine', 'Spine1', 'Spine2'): J[k][1] = J[k][1] + 0.005 * H   # spine sits a little behind the middle
 
 # --- arms: shoulder from the height, hand from the farthest point ---
-sh_z = 0.79 * H
+sh_z = P['shz'] * H
 for s, sg in (('Left', 1), ('Right', -1)):
     shx = sg * shoulder * H
     sh = np.array((shx, y0, sh_z))
@@ -78,7 +83,7 @@ for s, sg in (('Left', 1), ('Right', -1)):
     near = co[side][np.linalg.norm(co[side] - far, axis=1) < 0.12 * H]
     tip = near[np.linalg.norm(near - sh, axis=1).argmax()]
     L = np.linalg.norm(tip - sh); u = (tip - sh) / L
-    wrist = sh + u * (L - 0.105 * H)
+    wrist = sh + u * (L - P['hand'] * H)
     # centre the wrist and elbow inside the arm (a slab across the arm)
     def slab(p, r):
         t = (co - p) @ u; perp = np.linalg.norm((co - p) - np.outer(t, u), axis=1)
