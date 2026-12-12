@@ -128,6 +128,34 @@ namespace Bubba.Intro
 
         // ----- Chrome Sea
 
+        /// Chrome Sea never touches the floor in the intro: the game's own float (GorillaHover), set a little
+        /// higher here, plus a soft chrome light under her and a ripple ring on the floor every 0.4 s.
+        private IEnumerator ChromeFloat()
+        {
+            var f = fighters[ChromeSea];
+            if (f == null) yield break;
+            var hover = f.GetComponent<GorillaHover>();
+            if (hover != null) { hover.height = 0.42f; hover.bob = 0.07f; }
+            var glow = new GameObject("Intro hover glow");
+            var l = glow.AddComponent<Light>();
+            l.type = LightType.Point; l.color = ChromeGlow; l.range = 1.5f; l.intensity = 0f; l.shadows = LightShadows.None;
+            float next = 0f;
+            while (true)
+            {
+                Vector3 p = f.transform.position;
+                bool here = f.gameObject.activeInHierarchy && new Vector2(p.x, p.z).magnitude < 60f && !f.IsKO && !f.IsDown && f.heldBy == null;
+                Vector3 at = new Vector3(p.x, 0.03f, p.z);
+                glow.transform.position = at + Vector3.up * 0.2f;
+                l.intensity = Mathf.MoveTowards(l.intensity, here ? 2.4f : 0f, Time.deltaTime * 12f);
+                if (here && Time.time >= next)
+                {
+                    next = Time.time + 0.4f;
+                    GorillaSuperFx.Ring(at, ChromeGlow, 0.12f * f.height / 1.68f, 0.9f);
+                }
+                yield return null;
+            }
+        }
+
         private IEnumerator ChromeSeaHero()
         {
             var f = fighters[ChromeSea];
@@ -135,13 +163,14 @@ namespace Bubba.Intro
             NewHeroSetup(f, ChromeSea, IntroSets.Kind.Temple);
             float from = 2.8f * s;
             f.transform.position = new Vector3(0f, 0f, from);
-            Shot(HeroCam(f, -1, NewFreeze, new Vector3(-1.45f, -0.35f, -3.9f), new Vector3(-1.05f, -0.25f, -2.9f), 0.5f, 37f, 32f));
-            string run = ClipOf(f, "RunArc", "GorillaRun"), idle = ClipOf(f, "FightIdle", "BoxIdle", "Idle");
+            Shot(HeroCam(f, -1, NewFreeze, new Vector3(-1.45f, -0.35f, -3.9f), new Vector3(-1.05f, -0.25f, -2.9f), 0.5f, 42f, 38f));
+            // She glides, she doesn't run: her floating idle (legs hanging, toes down) carried along in the air.
+            string idle = ClipOf(f, "FightIdle", "BoxIdle", "Idle"), run = idle;
             int step = 0;
             Vector3 last = f.transform.position;
             yield return NewHeroLoop(f, ChromeSea, start, t =>
             {
-                if (step == 0 && t >= 0.25f) { step = 1; f.anim.Play(run, true, 2.4f, true, 0.08f); snd.PlayAt(clock, IntroSound.Sfx.Whoosh, 1f); }
+                if (step == 0 && t >= 0.25f) { step = 1; f.anim.Play(run, true, 1f, true, 0.08f); snd.PlayAt(clock, IntroSound.Sfx.Whoosh, 1f); }
                 if (step == 1)
                 {
                     // Low and fast at the camera, slowing hard at the end.
@@ -155,7 +184,7 @@ namespace Bubba.Intro
                         step = 2;
                         f.anim.Play(idle, true, 1f, true, 0.15f);
                         Vector3 at = new Vector3(f.transform.position.x, 0.04f, f.transform.position.z);
-                        GorillaSuperFx.Ring(at, ChromeGlow, 0.55f * s, 0.6f);
+                        GorillaSuperFx.Ring(at, ChromeGlow, 0.32f * s, 0.6f);
                         arena.IntroImpact.DustRing(at, 0.9f);
                         shake = Mathf.Max(shake, 0.5f);
                         Flash(0.25f);

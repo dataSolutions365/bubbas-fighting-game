@@ -190,6 +190,7 @@ namespace Bubba.Intro
             ui.Bars(0.45f); // thin bars: more of each stage shows (Preston found the old 2.39:1 frame too close)
             ui.Fade(0f);
             StartCoroutine(Run());
+            StartCoroutine(ChromeFloat());
         }
 
         private Light MakeLight(string name, LightType type, Color c, bool shadows)
