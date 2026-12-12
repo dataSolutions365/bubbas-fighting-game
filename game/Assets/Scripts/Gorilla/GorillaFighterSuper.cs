@@ -20,7 +20,7 @@ namespace Bubba.Gorilla
         private float BarSize => moves.specialMax / MaxBars;
         /// How many bars a special costs.
         public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
-            || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop ? 2 : 1;
+            || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes ? 2 : 1;
         public static int BarsFor(Bubba.Abilities.AbilityDefinition a) => a == null ? 1 : Mathf.Clamp(a.bars, 1, 2);
         public static string TierName(int bars) => bars >= 3 ? "SUPER" : bars == 2 ? "HEAVY" : "LIGHT";
         public bool CanAfford(int bars) => Bars >= bars;
@@ -138,7 +138,7 @@ namespace Bubba.Gorilla
                 case Signature.CanopyCrash: RunCanopyCrash(); break;
                 case Signature.MeteorStomp: RunMeteorStomp(); break;
                 case Signature.TwisterRide: RunTwisterRide(); break;
-                case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: RunNewcomerSuper(); break;
+                case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero: RunNewcomerSuper(); break;
                 default: RunHundredShadows(); break;
             }
             if (sigActive && wildPhase >= 4 && wildPhase < 50) FrameBoth();

@@ -297,7 +297,8 @@ namespace Bubba.Gorilla
 
         // ----- Signature specials (Q) -----
         public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows,
-            MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm }
+            MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm,
+            FrostBolt, GlacierSpikes, AbsoluteZero }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
@@ -954,6 +955,7 @@ namespace Bubba.Gorilla
                     Hitstop(stop);
                     opponent.Hitstop(stop);
                     DinoStrikeFrame(Current, dealt > 0f);
+                    ElementStrikeFrame(Current, dealt > 0f && !opponent.lastBlocked);
                 }
                 else DinoStrikeFrame(Current, false);
             }

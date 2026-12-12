@@ -123,6 +123,12 @@ namespace Bubba.Gorilla
                              abilities = new[] { "roar", "charge", "thick-hide", "frenzy" },
                              role = "BOSS", statPower = 10, statSpeed = 3, statToughness = 9, statReach = 7,
                              blurb = "A 9-foot giant with two steel robot arms. Slow, but every punch is a wrecking ball. His shockwave punch hits from across the ring." },
+            new FighterDef { displayName = "Ice Queen", folder = "IceQueen", fighterId = "icequeen", height = 1.8f, legLength = 1f,
+                             maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.GlacierSpikes, superMove = GorillaFighter.Signature.AbsoluteZero,
+                             tough = false, impact = 1.1f, weapons = "Ice", needsModel = true,
+                             abilities = new[] { "pounce", "roar", "thick-hide", "frenzy" },
+                             role = "QUEEN", statPower = 6, statSpeed = 7, statToughness = 5, statReach = 8,
+                             blurb = "Queen of ice. Every hit chills you and slows you down, and four in a row freeze you solid. She fires frost bolts and splits the floor with ice spikes." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
@@ -688,10 +694,11 @@ namespace Bubba.Gorilla
                 trail.skin = (SkinnedMeshRenderer)renderers[0];
                 if (def.hasSword) trail.color = new Color(0.85f, 0.1f, 0.12f); // red like his mask
                 if (def.hovers) trail.color = new Color(0.4f, 0.9f, 1f); // chrome blue
+                if (def.fighterId == "icequeen") trail.color = new Color(0.75f, 0.95f, 1f); // frost
                 trail.Init(def.height);
             }
             var swordTip = def.hasSword ? FindDeep(model.transform, "SwordTip") : null;
-            if (swordTip != null) GorillaSwordTrail.Add(f, swordTip, scale);
+            if (swordTip != null) GorillaSwordTrail.Add(f, swordTip, scale, def.lavaSword ? new Color(1f, 0.35f, 0.02f, 0f) : (Color?)null);
             if (!string.IsNullOrEmpty(def.swordProp))
                 GorillaHeldSword.Add(f, Resources.Load<GameObject>(def.swordProp), model.transform, scale, def.lavaSword);
             if (def.hovers) GorillaHover.Add(f, model.transform);
