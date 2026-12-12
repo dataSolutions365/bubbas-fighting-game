@@ -714,7 +714,7 @@ namespace Bubba.Gorilla
 
         private bool climbAsked, climbFront;
         private Vector3 climbFace; // the way the climbed fighter faces at the start
-        private float climbLift, climbGap, climbHitAt = -1f;
+        private float climbLift, climbGap, climbNeckY, climbHitAt = -1f;
         private GorillaBody.Anchor climbHit;
         private static readonly float[] ChestPunches = { 0.7f, 0.98f, 1.26f, 1.54f, 1.82f, 2.1f, 2.38f };
         private static readonly float[] BackPunches = { 0.8f, 1.25f, 1.7f, 2.15f };
@@ -728,20 +728,20 @@ namespace Bubba.Gorilla
             climbHitAt = -1f;
             climbFront = v.fighterId != "dino";
             climbFace = -grabDir; // they face me
-            // Chest to chest (or against their back): how far their skin sticks out that way plus how far mine does,
-            // measured from their upper back bone so it follows them as they lean back.
-            var spine = v.Bone("Spine2");
-            float spineOut = spine != null ? Vector3.Dot(spine.position - v.transform.position, climbFace) : 0f;
+            // Chest to chest (or against their back): how far their skin sticks out that way plus how far mine does
+            // (on the chest, a little room more: a big jutting face and arms are in front of it too).
             if (climbFront)
-                climbGap = (v.pose != null ? v.pose.Front(climbFace) : v.Radius * 0.55f) - spineOut + (pose != null ? pose.Front(-climbFace) * 0.85f : Radius * 0.35f);
+                climbGap = (v.pose != null ? v.pose.Front(climbFace) : v.Radius * 0.55f) + (pose != null ? pose.Front(-climbFace) : Radius * 0.35f) + 0.12f * v.scale;
             else
-                climbGap = (v.pose != null ? v.pose.Front(-climbFace) : v.Radius * 0.55f) + spineOut + (pose != null ? pose.Front(climbFace) * 0.9f : Radius * 0.35f);
-            // Up at their shoulders: my chest level with their neck, so my fists are at their face.
+                climbGap = (v.pose != null ? v.pose.Front(-climbFace) : v.Radius * 0.55f) + (pose != null ? pose.Front(climbFace) * 0.9f : Radius * 0.35f);
+            // Up at their shoulders: my chest level with their neck (on the chest, just under it, so my head clears
+            // their chin), and my fists are at their face.
             var neck = v.Bone("Neck") != null ? v.Bone("Neck") : v.Bone("Spine2");
             var chest = Bone("Spine2");
             float neckY = neck != null ? neck.position.y - v.transform.position.y : v.height * 0.8f;
             float chestY = chest != null ? chest.position.y - transform.position.y - (body != null ? body.localPosition.y : 0f) : height * 0.7f;
-            climbLift = Mathf.Max(0f, neckY - chestY);
+            climbLift = Mathf.Max(0f, neckY - chestY - (climbFront ? 0.12f * v.scale : 0f));
+            climbNeckY = neckY;
             Vector3 myFwd = climbFront ? -climbFace : climbFace;
             Vector3 myRight = Vector3.Cross(Vector3.up, myFwd);
             if (pose != null && v.pose != null)
@@ -799,14 +799,13 @@ namespace Bubba.Gorilla
             // Each punch snaps them back a little; on the chest they also lean back and stagger under the weight.
             float since = climbHitAt < 0f ? 9f : t - climbHitAt;
             float recoil = since < 0.06f ? Mathf.Sin(since / 0.06f * Mathf.PI * 0.5f) : 1f - Mathf.SmoothStep(0f, 1f, (since - 0.06f) / 0.24f);
-            float lean = climbFront ? 9f * up + 9f * recoil : 0f;
+            float lean = climbFront ? 4f * up + 7f * recoil : 0f;
             if (v.body != null) v.body.rotation = Quaternion.LookRotation(face) * Quaternion.Euler(-lean, 0f, 0f);
             if (climbFront && up >= 1f) v.transform.position = v.ClampToArena(v.transform.position - climbFace * 0.35f * Dt);
             Vector3 myFwd = climbFront ? -face : face;
-            var spine = v.Bone("Spine2");
-            Vector3 anchor = spine != null ? spine.position : v.transform.position;
-            anchor.y = v.transform.position.y;
-            Vector3 onThem = anchor - myFwd * climbGap;
+            // Against them, following their chest as they lean back.
+            float back = Mathf.Sin(lean * Mathf.Deg2Rad) * climbNeckY * 0.8f;
+            Vector3 onThem = v.transform.position - myFwd * (climbGap - (climbFront ? back : 0f));
             // Up in an arc (round the side when going for the back).
             Vector3 side = Vector3.Cross(Vector3.up, climbFace);
             Vector3 me = Vector3.Lerp(grabFrom, onThem, up);
@@ -814,7 +813,7 @@ namespace Bubba.Gorilla
             transform.position = ClampToArena(new Vector3(me.x, grabFrom.y, me.z));
             if (body != null)
             {
-                body.rotation = Quaternion.LookRotation(myFwd) * Quaternion.Euler(lean * 0.6f, 0f, 0f);
+                body.rotation = Quaternion.LookRotation(myFwd);
                 body.localPosition = Vector3.up * (climbLift * up + Mathf.Sin(up * Mathf.PI) * 0.3f * scale);
             }
             float[] punches = climbFront ? ChestPunches : BackPunches;
@@ -837,7 +836,7 @@ namespace Bubba.Gorilla
                         if (d < -0.18f || d > 0.1f) continue;
                         bool right = n % 2 == 0;
                         Vector3 out_ = Vector3.Cross(Vector3.up, myFwd) * (right ? 1f : -1f);
-                        Vector3 cocked = hit - myFwd * 0.55f * scale + Vector3.up * 0.2f * scale + out_ * 0.35f * scale;
+                        Vector3 cocked = hit - myFwd * 0.5f * scale + Vector3.up * 0.3f * scale + out_ * 0.5f * scale;
                         float strike = Mathf.Clamp01((d + 0.05f) / 0.05f);
                         string s = right ? "Right" : "Left";
                         pose.upper = Bone(s + "Arm"); pose.lower = Bone(s + "ForeArm"); pose.tip = Bone(s + "Hand");

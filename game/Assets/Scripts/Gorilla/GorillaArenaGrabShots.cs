@@ -118,6 +118,8 @@ namespace Bubba.Gorilla
                     {
                         // behind the grabbed fighter's back (where a climber hangs and the hands hold on)
                         Vector3 back = rival.body != null ? rival.body.forward : -line; back.y = 0f;
+                        // (in front of them instead when a small fighter is up on a big one's chest)
+                        if (sc.name.Contains("climbs_gorilla")) back = -back;
                         Vector3 look = view == 0 ? side : (side * 0.55f + back.normalized).normalized;
                         shotCam.CopyFrom(cam);
                         shotCam.fieldOfView = 35f;
