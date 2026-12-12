@@ -175,7 +175,9 @@ namespace Bubba.Gorilla
             // On a wide screen the arenas stand in a column between the two fighters, with the
             // picked one's line (and whose home it is) just above the FIGHT! button. On a narrow
             // screen with no room in the middle they go in rows under the fighters, as before.
-            int n = GorillaStage.Names.Length;
+            var shown = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < GorillaStage.Names.Length; i++) if (GorillaStage.Ready((ArenaKind)i)) shown.Add(i);
+            int n = shown.Count;
             string owner = ArenaOwnerLine(arenaPick);
             float ownerH = owner != null ? 22 * s : 0f;
             float fightTop = h - 62 * s;
@@ -194,7 +196,7 @@ namespace Bubba.Gorilla
                 float listTop = top + 32 * s, bh = Mathf.Min(40 * s, (lineY - 6 * s - listTop) / n - 4 * s);
                 arenaStyle.fontSize = (int)Mathf.Min(15 * s, bh * 0.5f);
                 for (int i = 0; i < n; i++)
-                    ArenaButton(new Rect(cx, listTop + i * (bh + 4 * s), cw, bh), i, arenaStyle, s);
+                    ArenaButton(new Rect(cx, listTop + i * (bh + 4 * s), cw, bh), shown[i], arenaStyle, s);
                 ay = lineY - 41 * s;
             }
             else
@@ -207,7 +209,7 @@ namespace Bubba.Gorilla
                 for (int i = 0; i < n; i++)
                 {
                     int row = i / perRow, inRow = Mathf.Min(perRow, n - row * perRow);
-                    ArenaButton(new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s), i, arenaStyle, s);
+                    ArenaButton(new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s), shown[i], arenaStyle, s);
                 }
                 ay += (rows - 1) * 44 * s;
             }

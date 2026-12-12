@@ -10,18 +10,29 @@ namespace Bubba.Gorilla
     public partial class GorillaArena
     {
         /// Who owns which arena, by fighter id. Every fighter owns one; the Boxing Ring is neutral.
-        /// Change or add owners here.
-        public static readonly Dictionary<string, ArenaKind> HomeArenas = new Dictionary<string, ArenaKind>
+        /// Megaton, Intaragias and Chrome Sea move into their own arenas once those pictures are in;
+        /// until then they keep a stand-in. Change or add owners here.
+        public static readonly Dictionary<string, ArenaKind[]> HomeArenas = new Dictionary<string, ArenaKind[]>
         {
-            { "gorilla", ArenaKind.Temple },    // Jacke Nelson: the jungle temple (where the intro shows him)
-            { "hedgehog", ArenaKind.Street },   // Speed Zinc: the street
-            { "dino", ArenaKind.Cliff },        // Intaragias: the cliff
-            { "warrior", ArenaKind.Shrine },    // Phantom Warrior: the moonlit shrine
-            { "fireking", ArenaKind.Fire },     // Fire King: the ring of fire
-            { "chromesea", ArenaKind.Rooftop }, // Chrome Sea: the rooftop, until she gets a sea arena
-            { "megaton", ArenaKind.Pit },       // Megaton: the underground fight pit
-            { "icequeen", ArenaKind.Ice },      // Ice Queen: the ice lake
+            { "gorilla", new[] { ArenaKind.Temple } },                       // Jacke Nelson: the jungle temple
+            { "hedgehog", new[] { ArenaKind.Street } },                      // Speed Zinc: the street
+            { "dino", new[] { ArenaKind.DinoValley, ArenaKind.Cliff } },     // Intaragias: dino valley (cliff until then)
+            { "warrior", new[] { ArenaKind.Shrine } },                       // Phantom Warrior: the moonlit shrine
+            { "fireking", new[] { ArenaKind.Fire } },                        // Fire King: the ring of fire
+            { "chromesea", new[] { ArenaKind.Harbor, ArenaKind.Rooftop } },  // Chrome Sea: the harbor (rooftop until then)
+            { "megaton", new[] { ArenaKind.Foundry, ArenaKind.Pit } },       // Megaton: the steel foundry (fight pit until then)
+            { "icequeen", new[] { ArenaKind.Ice } },                         // Ice Queen: the ice lake
         };
+
+        /// The fighter's home: the first of its arenas that's in the game.
+        public static bool HomeOf(string fighterId, out ArenaKind home)
+        {
+            home = ArenaKind.BoxingRing;
+            if (fighterId == null || !HomeArenas.TryGetValue(fighterId, out var list)) return false;
+            foreach (var k in list)
+                if (GorillaStage.Ready(k)) { home = k; return true; }
+            return false;
+        }
 
         /// How much stronger, quicker and tougher a fighter is at home. 1.1 = 10%.
         public const float HomeBoost = 1.1f;
@@ -32,7 +43,7 @@ namespace Bubba.Gorilla
         private string homeBanner;
 
         public static bool IsHome(string fighterId, ArenaKind arena) =>
-            fighterId != null && HomeArenas.TryGetValue(fighterId, out var home) && home == arena;
+            HomeOf(fighterId, out var home) && home == arena;
 
         /// The fighters (from the roster) who own this arena, like "MEGATON".
         private string HomeOwnerOf(ArenaKind arena)
