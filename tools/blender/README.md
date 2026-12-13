@@ -68,6 +68,8 @@ Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={
    corner_y=-0.175 half=0.048 hinge=-0.085,1.49 chin=-0.20,1.42 size=0.45 fade=0.14 cut=plane uv=1,12 simplify=0.3`.
    Same Jaw bone name, so `GorillaJaw.cs` opens it on RoarMutant and the Canopy Crash victory roar. To check it in Unity:
    `Unity -batchmode -projectPath game -executeMethod StageShots.JawFromCommandLine -jawOut <folder>` (close-ups, shut and open).
+   Last, his open sleeves and arm holes get an inside lining (Preston saw through the back of his arms):
+   `8_inner_faces.py JackeNelson2.fbx JackeNelson2.fbx radius=0.18 below=1.4 simplify=0.3`.
    Intaragias: `intaragias_fit.json` has `tail_floor` (tail kept above this height in every clip) and `tail_lift`.
 
 To check a fix: `preview_poses.py <in.fbx> <out.png> <Color.png> "BoxIdle@0.3,Hook@0.45,..." frame=upper views=front,q,back`

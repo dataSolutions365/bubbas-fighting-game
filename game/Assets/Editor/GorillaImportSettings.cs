@@ -34,7 +34,19 @@ namespace Bubba.EditorTools
             var t = (TextureImporter)assetImporter;
             t.maxTextureSize = 2048;
             if (assetPath.EndsWith("_Normal.png")) t.textureType = TextureImporterType.NormalMap;
+            // The web game must stay under GitHub's 100 MB file limit (the whole game is one data
+            // file), so the newer fighters use 1024 maps in the web build only. Other builds keep 2048.
+            bool small = System.Array.Exists(WebSmall, f => assetPath.Contains("/Resources/" + f + "/"));
+            var web = t.GetPlatformTextureSettings("WebGL");
+            web.overridden = small;
+            web.maxTextureSize = small ? 1024 : 2048;
+            t.SetPlatformTextureSettings(web);
         }
+
+        // Raise this when the settings above change, so Unity imports the fighters again.
+        public override uint GetVersion() => 1;
+
+        private static readonly string[] WebSmall = { "IceQueen", "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2" };
 
         /// Makes Assets/Scenes/GorillaArena.unity (one object with the GorillaArena component).
         [MenuItem("Bubba/Create Gorilla Arena Scene")]
