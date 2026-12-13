@@ -172,29 +172,76 @@ namespace Bubba.Gorilla
             }
 
             // Arena: pick where you fight. The one you pick shows behind this screen.
-            float ay = Mathf.Max(h * 0.6f, infoBottom + 38 * s), aw = Mathf.Min(170 * s, w * 0.18f);
-            int perRow = 5, rows = (GorillaStage.Names.Length + perRow - 1) / perRow; // nine arenas: two rows
-            GUI.Label(new Rect(0, ay - 30 * s, w, 28 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
-            for (int i = 0; i < GorillaStage.Names.Length; i++)
+            // On a wide screen the arenas stand in a column between the two fighters, with the
+            // picked one's line (and whose home it is) just above the FIGHT! button. On a narrow
+            // screen with no room in the middle they go in rows under the fighters, as before.
+            var shown = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < GorillaStage.Names.Length; i++) if (GorillaStage.Ready((ArenaKind)i)) shown.Add(i);
+            int n = shown.Count;
+            string owner = ArenaOwnerLine(arenaPick);
+            float ownerH = owner != null ? 22 * s : 0f;
+            float fightTop = h - 62 * s;
+            float gap = (w * 0.74f - colW / 2f) - (w * 0.26f + colW / 2f);
+            var arenaStyle = new GUIStyle(button) { fontSize = (int)(15 * s), wordWrap = false };
+            var blurbStyle = new GUIStyle(label) { fontSize = (int)(16 * s) };
+            var homeStyle = new GUIStyle(label) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold };
+            homeStyle.normal.textColor = new Color(1f, 0.78f, 0.2f);
+            float ay;
+            if (gap >= 120 * s)
             {
-                bool picked = (int)arenaPick == i;
-                GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
-                int row = i / perRow, inRow = Mathf.Min(perRow, GorillaStage.Names.Length - row * perRow);
-                if (GUI.Button(new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s), GorillaStage.Names[i], new GUIStyle(button) { fontSize = (int)(15 * s) }) && !picked)
-                    PickArena(i - (int)arenaPick);
+                float cw = Mathf.Min(gap - 16 * s, 190 * s), cx = w / 2f - cw / 2f;
+                float top = h * 0.04f + 58 * s;
+                float lineY = fightTop - 8 * s - ownerH - 26 * s;
+                GUI.Label(new Rect(cx - 20 * s, top, cw + 40 * s, 30 * s), touch.Active ? "ARENA" : "ARENA (Q/E)", head);
+                float listTop = top + 32 * s, bh = Mathf.Min(40 * s, (lineY - 6 * s - listTop) / n - 4 * s);
+                arenaStyle.fontSize = (int)Mathf.Min(15 * s, bh * 0.5f);
+                for (int i = 0; i < n; i++)
+                    ArenaButton(new Rect(cx, listTop + i * (bh + 4 * s), cw, bh), shown[i], arenaStyle, s);
+                ay = lineY - 41 * s;
+            }
+            else
+            {
+                float aw = Mathf.Min(170 * s, w * 0.18f);
+                int perRow = 5, rows = (n + perRow - 1) / perRow;
+                float blockH = (rows - 1) * 44 * s + 41 * s + 26 * s + ownerH;
+                ay = Mathf.Min(Mathf.Max(h * 0.6f, infoBottom + 38 * s), fightTop - 8 * s - blockH);
+                GUI.Label(new Rect(0, ay - 30 * s, w, 28 * s), touch.Active ? "ARENA" : "ARENA  (Q / E)", head);
+                for (int i = 0; i < n; i++)
+                {
+                    int row = i / perRow, inRow = Mathf.Min(perRow, n - row * perRow);
+                    ArenaButton(new Rect(w / 2f + (i % perRow - inRow / 2f) * (aw + 6 * s), ay + row * 44 * s, aw, 40 * s), shown[i], arenaStyle, s);
+                }
+                ay += (rows - 1) * 44 * s;
             }
             GUI.backgroundColor = Color.white;
-            ay += (rows - 1) * 44 * s;
-            GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], new GUIStyle(label) { fontSize = (int)(16 * s) });
+            // The picked arena's line, and whose home it is. Drawn on a dark strip so it reads over anything.
+            Fill(new Rect(w * 0.15f, ay + 41 * s, w * 0.7f, 26 * s + ownerH), new Color(0f, 0f, 0f, 0.6f));
+            GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], blurbStyle);
+            if (owner != null) GUI.Label(new Rect(0, ay + 64 * s, w, 24 * s), owner, homeStyle);
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
-            float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s), h - 62 * s);
+            float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s + ownerH), fightTop);
             var fightRect = new Rect(w / 2f - 150 * s, fy, 300 * s, 58 * s);
-            if (GUI.Button(fightRect, FightButtonText(), new GUIStyle(button) { fontSize = (int)(26 * s), wordWrap = false }))
+            // Shrink the words to fit (UNLOCK FOR 400 PTS is longer than FIGHT!).
+            string fightText = FightButtonText();
+            var fightStyle = new GUIStyle(button) { fontSize = (int)(26 * s), wordWrap = false };
+            float fightWide = fightStyle.CalcSize(new GUIContent(fightText)).x;
+            if (fightWide > fightRect.width - 16 * s) fightStyle.fontSize = Mathf.Max(10, (int)(fightStyle.fontSize * (fightRect.width - 16 * s) / fightWide));
+            if (GUI.Button(fightRect, fightText, fightStyle))
                 TryStartFight();
             GUI.backgroundColor = Color.white;
             ModeButtons(fightRect, s);
             GUI.backgroundColor = Color.white;
+        }
+
+        /// One arena button: gold when picked, with a small gold mark when it's some fighter's home.
+        private void ArenaButton(Rect r, int i, GUIStyle style, float s)
+        {
+            bool picked = (int)arenaPick == i;
+            GUI.backgroundColor = picked ? new Color(1f, 0.8f, 0.2f) : Color.gray;
+            if (GUI.Button(r, GorillaStage.Names[i], style) && !picked) PickArena(i - (int)arenaPick);
+            if (HomeOwnerOf((ArenaKind)i) != null)
+                Fill(new Rect(r.xMax - 9 * s, r.y + 3 * s, 6 * s, 6 * s), new Color(1f, 0.78f, 0.15f));
         }
 
         /// A row of picture cards, one per fighter. Returns the one tapped, or -1.
@@ -238,6 +285,15 @@ namespace Bubba.Gorilla
                     var tag = new Rect(pic.x + 3 * s, pic.y + 3 * s, 40 * s, 16 * s);
                     Fill(tag, new Color(0.8f, 0.1f, 0.08f, 0.95f));
                     GUI.Label(tag, "BOSS", new GUIStyle(name) { fontSize = (int)(11 * s) });
+                }
+                if (IsHome(roster[i].fighterId, arenaPick))
+                {
+                    // This arena is its home: it fights a level up here.
+                    var tag = new Rect(pic.x + 3 * s, pic.yMax - 19 * s, 44 * s, 16 * s);
+                    Fill(tag, new Color(1f, 0.75f, 0.12f, 0.95f));
+                    var dark = new GUIStyle(name) { fontSize = (int)(11 * s) };
+                    dark.normal.textColor = new Color(0.15f, 0.08f, 0f);
+                    GUI.Label(tag, "HOME", dark);
                 }
                 if (showLocks) LockTag(pic, roster[i], s, name);
                 if (pick2 >= 0 && picked)
@@ -289,10 +345,12 @@ namespace Bubba.Gorilla
 
             // Stat bars, two to a row.
             float half = (w - 12 * s) / 2f;
-            StatBar(new Rect(x, y, half, barRowH), "POWER", def.statPower, new Color(0.95f, 0.35f, 0.15f), small, s);
-            StatBar(new Rect(x + half + 12 * s, y, half, barRowH), "SPEED", def.statSpeed, new Color(0.25f, 0.85f, 0.35f), small, s);
+            // In its home arena a fighter gets +1 Power, Speed and Tough, shown in gold.
+            int up = IsHome(def.fighterId, arenaPick) ? HomeStatBonus : 0;
+            StatBar(new Rect(x, y, half, barRowH), "POWER", def.statPower, new Color(0.95f, 0.35f, 0.15f), small, s, up);
+            StatBar(new Rect(x + half + 12 * s, y, half, barRowH), "SPEED", def.statSpeed, new Color(0.25f, 0.85f, 0.35f), small, s, up);
             y += barRowH;
-            StatBar(new Rect(x, y, half, barRowH), "TOUGH", def.statToughness, new Color(0.3f, 0.6f, 1f), small, s);
+            StatBar(new Rect(x, y, half, barRowH), "TOUGH", def.statToughness, new Color(0.3f, 0.6f, 1f), small, s, up);
             StatBar(new Rect(x + half + 12 * s, y, half, barRowH), "REACH", def.statReach, new Color(0.75f, 0.45f, 1f), small, s);
             y += barRowH + 6 * s;
 
@@ -315,14 +373,24 @@ namespace Bubba.Gorilla
             return "Specials: " + string.Join("  ·  ", parts) + (more > 0 ? $"   (+{more} more in the shop)" : "");
         }
 
-        private static void StatBar(Rect r, string name, int value, Color c, GUIStyle small, float s)
+        /// bonus: the home arena's extra segments, in gold (past 10 they spill into an 11th).
+        private static void StatBar(Rect r, string name, int value, Color c, GUIStyle small, float s, int bonus = 0)
         {
             float labelW = 52 * s;
             GUI.Label(new Rect(r.x, r.y, labelW, r.height), name, small);
-            float bx = r.x + labelW, bw = r.width - labelW, seg = 2 * s;
-            float each = (bw - seg * 9) / 10f, bh = r.height * 0.5f, by = r.y + (r.height - bh) / 2f;
-            for (int i = 0; i < 10; i++)
-                Fill(new Rect(bx + i * (each + seg), by, each, bh), i < value ? c : new Color(1f, 1f, 1f, 0.12f));
+            float plusW = bonus > 0 ? 24 * s : 0f;
+            int slots = Mathf.Max(10, value + bonus);
+            float bx = r.x + labelW, bw = r.width - labelW - plusW, seg = 2 * s;
+            float each = (bw - seg * (slots - 1)) / slots, bh = r.height * 0.5f, by = r.y + (r.height - bh) / 2f;
+            var gold = new Color(1f, 0.8f, 0.15f);
+            for (int i = 0; i < slots; i++)
+                Fill(new Rect(bx + i * (each + seg), by, each, bh), i < value ? c : i < value + bonus ? gold : new Color(1f, 1f, 1f, 0.12f));
+            if (bonus > 0)
+            {
+                var plus = new GUIStyle(small) { alignment = TextAnchor.MiddleRight };
+                plus.normal.textColor = gold;
+                GUI.Label(new Rect(r.xMax - plusW, r.y, plusW, r.height), "+" + bonus, plus);
+            }
         }
 
         private static void Fill(Rect r, Color c)

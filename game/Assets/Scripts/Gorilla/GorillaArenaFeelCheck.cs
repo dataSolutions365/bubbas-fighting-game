@@ -39,7 +39,7 @@ namespace Bubba.Gorilla
             {
                 var rt = new RenderTexture(1280, 720, 24) { antiAliasing = 2 };
                 log.AppendLine("arena                 mean ms  p95 ms  worst ms  particles  lights(shadow)  renderers");
-                for (int k = 0; k < GorillaStage.Names.Length; k++)
+                for (int k = 0; k < GorillaStage.Names.Length; k++) if (GorillaStage.Ready((ArenaKind)k))
                 {
                     arenaPick = (ArenaKind)k;
                     playerPick = k % roster.Length;

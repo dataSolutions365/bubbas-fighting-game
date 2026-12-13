@@ -375,10 +375,11 @@ namespace Bubba.Gorilla
             {
                 f.arenaHalfWidth = ringHalfWidth;
                 f.ledge = arenaPick == ArenaKind.Cliff;
-                f.slippery = arenaPick == ArenaKind.Ice;
+                f.slippery = arenaPick == ArenaKind.Ice || arenaPick == ArenaKind.FrozenPalace;
                 f.propAt = stage.PropAt;
                 f.nearestCar = stage.NearestCar;
             }
+            UseHomeArena();
         }
 
         private void ClearPickups()
@@ -405,8 +406,9 @@ namespace Bubba.Gorilla
         {
             if (step == 1)
             {
-                int n = GorillaStage.Names.Length;
-                GoToArena((ArenaKind)(((int)arenaPick + Random.Range(1, n)) % n));
+                int n = GorillaStage.Names.Length, next;
+                do next = ((int)arenaPick + Random.Range(1, n)) % n; while (!GorillaStage.Ready((ArenaKind)next));
+                GoToArena((ArenaKind)next);
                 whiteUntil = Time.time + 0.45f;
                 camReady = false;
                 return;
@@ -1154,8 +1156,11 @@ namespace Bubba.Gorilla
 
         private void PickArena(int step)
         {
-            int n = GorillaStage.Names.Length;
-            arenaPick = (ArenaKind)(((int)arenaPick + step + n) % n);
+            int n = GorillaStage.Names.Length, dir = step < 0 ? -1 : 1;
+            // Step over arenas whose picture isn't in yet.
+            int next = ((int)arenaPick + step % n + n) % n;
+            while (!GorillaStage.Ready((ArenaKind)next)) next = (next + dir + n) % n;
+            arenaPick = (ArenaKind)next;
             BuildArena();
         }
 
@@ -1404,6 +1409,8 @@ namespace Bubba.Gorilla
                 if (wide > w - 40 * s) style.fontSize = Mathf.Max(10, (int)(style.fontSize * (w - 40 * s) / wide));
                 GUI.Label(new Rect(0, Screen.height * (touch.Active ? 0.19f : banner == "K.O.!" ? 0.15f : 0.3f), w, 80 * s), text, style);
             }
+
+            HomeBadges(w, s, small);
 
             // Fighter cards: the XP each of your fighters earned shows first, then the shop.
             if (CardRewardShowing) CardRewardPanel(s);
