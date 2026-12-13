@@ -570,7 +570,7 @@ namespace Bubba.Gorilla
             flashLamp.color = new Color(1f, 0.8f, 0.4f);
             flashLamp.range = 4f;
             flashLamp.intensity = 0f;
-            AimGun();
+            AimGun(0f);
         }
 
         private void Part(PrimitiveType type, Color c, Vector3 at, Vector3 size, Vector3 euler)
