@@ -201,9 +201,9 @@ namespace Bubba.Gorilla
             "fireking" => new[] { "SwordPowerUp", "Flex" },
             "icequeen" => new[] { "Taunt", "Flex" },
             "chromesea" => new[] { "Backflip", "Taunt" },
-            "warrior" => new[] { "Backflip", "SwordPowerUp" },
+            "warrior" => new[] { "SwordPowerUp" },
             "hedgehog" => new[] { "Backflip", "Taunt" },
-            "dino" => new[] { "Victory", "Flex" },
+            "dino" => new[] { "RoarMutant", "Taunt" },
             _ => human ? new[] { "Flex", "Taunt" } : new[] { "Victory", "Flex" },
         };
 
@@ -216,7 +216,12 @@ namespace Bubba.Gorilla
             if (cam != null)
             {
                 Vector3 toCam = cam.transform.position - transform.position; toCam.y = 0f;
-                if (toCam.sqrMagnitude > 1e-4f) TurnToward(Vector3.Lerp(ToOpponent, toCam.normalized, 0.7f).normalized);
+                if (toCam.sqrMagnitude > 1e-4f)
+                {
+                    // Turn round smoothly, not in one snap.
+                    Vector3 want = Vector3.Lerp(ToOpponent, toCam.normalized, 0.7f).normalized;
+                    TurnToward(Vector3.Slerp(Forward, want, Mathf.Clamp01(3f * Time.deltaTime)).normalized);
+                }
             }
             bool done = celebrateClip != null && anim.CurrentClip == celebrateClip && anim.Progress >= 0.97f;
             if (celebrateClip == null || done || anim.CurrentClip != celebrateClip)
@@ -227,7 +232,13 @@ namespace Bubba.Gorilla
                 if (celebrateStep < routine.Length)
                 {
                     celebrateClip = routine[celebrateStep];
-                    anim.Play(celebrateClip, false, 0.9f);
+                    // Flex is long: quicker, so the routine moves on.
+                    anim.Play(celebrateClip, false, celebrateClip == "Flex" ? 1.5f : 0.95f);
+                    if (fighterId == "fireking" && celebrateClip == "SwordPowerUp")
+                    {
+                        GorillaSuperFx.Aura(transform, height, Lava, 2.2f);
+                        Destroy(GorillaStage.Flames(transform, Vector3.up * 0.1f, new Vector3(1.2f, 0.1f, 1.2f), 120f, 0.6f).gameObject, 2.5f);
+                    }
                 }
                 else if (anim.CurrentClip != moves.idleClip)
                 {
