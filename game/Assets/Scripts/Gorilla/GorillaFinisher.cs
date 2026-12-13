@@ -301,7 +301,6 @@ namespace Bubba.Gorilla
                     fly.vel = out_.normalized * Random.Range(2f, 5f) * S + Vector3.up * Random.Range(2f, 5.5f) * S;
                 }
                 Frost(mid, 90);
-                GorillaSuperFx.Flash(mid, Color.white, 0.5f * S, 0.15f);
                 var frostDisc = SoftDisc("Frost", new Color(0.75f, 0.93f, 1f, 0.7f));
                 frostDisc.position = spot + Vector3.up * 0.015f;
                 frostDisc.localScale = new Vector3(2.6f * S, 2.6f * S, 1f);

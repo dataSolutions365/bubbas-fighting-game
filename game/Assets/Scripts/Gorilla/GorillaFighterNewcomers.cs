@@ -166,7 +166,6 @@ namespace Bubba.Gorilla
                 Vector3 chestHigh = opponent.transform.position + Vector3.up * opponent.height * 0.6f;
                 Vector3 dir = chestHigh - from; if (flat) dir.z = 0f;
                 GorillaFireball.Throw(this, from, dir.normalized, scale);
-                GorillaSuperFx.Flash(from, Lava, 0.5f, 0.2f);
                 Said?.Invoke(this, "FIREBALL!");
             }
             if (p >= 1f) EndWild();
