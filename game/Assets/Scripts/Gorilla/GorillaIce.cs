@@ -120,7 +120,7 @@ namespace Bubba.Gorilla
             go.transform.position = body.position; // follows them (not parented: a fighter can be scaled)
             var fx = go.AddComponent<GorillaIce>();
             fx.root = go.transform; fx.born = Time.time; fx.life = seconds; fx.encase = true; fx.follow = body; fx.full = new Vector3(radius, height, radius);
-            const int n = 14;
+            const int n = 24; // many thin needles, like the Spikes, not a few fat blocks
             for (int i = 0; i < n; i++)
             {
                 // Thick and tall round the feet and legs, thinning out up the chest.
@@ -128,8 +128,8 @@ namespace Bubba.Gorilla
                 float y = Mathf.Lerp(0f, height * 0.62f, k * k);
                 Vector3 side = Quaternion.Euler(0f, i * 137.5f + Random.Range(-15f, 15f), 0f) * Vector3.forward;
                 Vector3 at = body.position + Vector3.up * y + side * radius * Mathf.Lerp(0.95f, 0.7f, k);
-                float h = Mathf.Lerp(0.85f, 0.45f, k) * height * Random.Range(0.8f, 1.1f);
-                float w = Mathf.Lerp(0.42f, 0.24f, k) * radius * 2f;
+                float h = Mathf.Lerp(0.8f, 0.4f, k) * height * Random.Range(0.7f, 1.15f);
+                float w = Mathf.Lerp(0.2f, 0.11f, k) * radius * 2f;
                 // Pointing up and a little outwards, so the body still shows between them.
                 var dir = (Vector3.up + side * Random.Range(0.25f, 0.6f)).normalized;
                 Shard(go.transform, at, Quaternion.FromToRotation(Vector3.up, dir) * Quaternion.Euler(0f, Random.Range(0f, 60f), 0f), new Vector3(w, h, w));
