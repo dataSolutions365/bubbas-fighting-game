@@ -381,7 +381,7 @@ namespace Bubba.Gorilla
                 {
                     step = 3;
                     Hide();
-                    Dent(spot, 2.6f);
+                    Dent(spot, 1.0f); // about his footprint: at 2.6 it was a 7 m black disc that read as a big shadow once they were gone
                     Shockwave(spot, 9f);
                     Burst(spot + Vector3.up * 0.3f, 60, Dust, new Color(0.35f, 0.3f, 0.25f), 6f, 0.5f, 0.3f, false, 1.4f);
                     Burst(spot + Vector3.up * 0.3f, 40, new Color(1f, 0.9f, 0.5f), new Color(1f, 0.45f, 0.1f), 9f, 0.07f, 1.2f, true, 0.7f);
