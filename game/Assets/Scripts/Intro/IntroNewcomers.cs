@@ -80,6 +80,23 @@ namespace Bubba.Intro
         private readonly System.Collections.Generic.List<ParticleSystem> temp = new System.Collections.Generic.List<ParticleSystem>();
         private readonly System.Collections.Generic.List<GameObject> tempGo = new System.Collections.Generic.List<GameObject>();
 
+        /// Megaton's super at this size: the power-up glow and the white flash balls cover him, so they're removed.
+        /// (They used to be swapped for small rings facing the camera; seen edge-on, a ring's white core read as an egg on the floor.)
+        private IEnumerator NoFlashBlobs(float from, float to)
+        {
+            while (clock < to)
+            {
+                if (clock >= from)
+                    foreach (var fx in FindObjectsByType<GorillaSuperFx>(FindObjectsSortMode.None))
+                    {
+                        string n = fx.gameObject.name;
+                        if (n != "Super flash" && n != "Super aura") continue;
+                        Destroy(fx.gameObject);
+                    }
+                yield return null;
+            }
+        }
+
         /// During Chrome Sea's montage dash: no big flash spheres or thick streaks (they turned Intaragias white),
         /// just thin cyan water streaks behind her and a small ring on each hit.
         private IEnumerator SoftTideDash(float from, float to)

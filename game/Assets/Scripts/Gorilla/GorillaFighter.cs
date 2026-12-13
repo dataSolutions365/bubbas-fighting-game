@@ -302,7 +302,7 @@ namespace Bubba.Gorilla
         // ----- Signature specials (Q) -----
         public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows,
             MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm,
-            FrostBolt, GlacierSpikes, AbsoluteZero }
+            FrostBolt, GlacierSpikes, AbsoluteZero, Fireball }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
@@ -667,6 +667,7 @@ namespace Bubba.Gorilla
             crouch =Mathf.MoveTowards(crouch, IsDucking ? 1f : 0f, Dt / 0.09f);
             if (pose != null) { pose.crouch = crouch; pose.facing = body != null ? body.forward : Forward; }
             UpdatePose();
+            BiteAim();
             ShowFront();
         }
 
@@ -700,13 +701,13 @@ namespace Bubba.Gorilla
             IceSlide();
             KeepOnLine();
             if (IsKO) return;
-            if (opponent != null && opponent.IsKO && Current == null && anim.Has("Victory"))
+            if (opponent != null && opponent.IsKO && Current == null)
             {
-                // Celebrate the knockout.
-                anim.Play("Victory", true, 1f, restart: false);
-                TurnToward(ToOpponent);
+                // Celebrate the knockout: each fighter's own little routine, played once, then a proud stance.
+                Celebrate();
                 return;
             }
+            celebrateStep = -1;
             if (Time.time >= buffUntil) armorMul = powerMul = speedMul = 1f;
 
             // Remember attack presses made while busy.
@@ -1151,6 +1152,7 @@ namespace Bubba.Gorilla
                 case AbilityEffect.Stagger:
                     // Roar: the blast happens when the roar peaks (see RoarBlast).
                     if (a.abilityId == "quill-burst") Begin(new GorillaMove("Flex", 2.4f, hitAt: moves.roar.hitAt) { special = true, endAt = 0.6f });
+                    else if (human) Begin(new GorillaMove(anim.Has("Flex") ? "Flex" : "Taunt", 2.4f, hitAt: moves.roar.hitAt) { special = true, endAt = 0.6f }); // people don't roar: a show of strength instead
                     else Begin(moves.roar);
                     roarPending = true;
                     roarAbility = a;

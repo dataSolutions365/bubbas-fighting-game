@@ -79,14 +79,12 @@ namespace Bubba.Gorilla
                     new Color(0.08f, 0.06f, 0.05f, 0.9f), 3.5f, new Vector3(0.07f * size, 0.01f, len * 0.3f), new Vector3(0.06f * size, 0.01f, len));
                 crack.keepAlpha = true;
             }
-            // Rubble thrown up.
-            for (int i = 0; i < 14; i++)
+            // Rubble thrown up: small lit chunks of concrete, dark and varied, mostly little ones.
+            for (int i = 0; i < 16; i++)
             {
-                var rock = Make(PrimitiveType.Cube, "Rubble", at + Random.insideUnitSphere * 0.6f * size + Vector3.up * 0.2f, Random.rotation,
-                    new Color(0.35f, 0.3f, 0.25f, 1f), 1.1f, Vector3.one * Random.Range(0.08f, 0.2f) * size, Vector3.one * 0.02f);
-                rock.keepAlpha = true;
-                var fly = rock.gameObject.AddComponent<GorillaSuperRubble>();
-                fly.vel = new Vector3(Random.Range(-1f, 1f), Random.Range(2.5f, 5.5f), Random.Range(-1f, 1f)) * size + Random.insideUnitSphere;
+                float r = Mathf.Lerp(0.018f, 0.06f, Mathf.Pow(Random.value, 2.5f)) * Mathf.Sqrt(size); // (a 6-30 cm chunk, whatever the blast)
+                GorillaSuperRubble.Throw(at + Random.insideUnitSphere * 0.5f * size + Vector3.up * 0.1f, r,
+                    new Vector3(Random.Range(-1.2f, 1.2f), Random.Range(2.2f, 4.8f), Random.Range(-1.2f, 1.2f)) * Mathf.Sqrt(size) + Random.insideUnitSphere);
             }
         }
 
@@ -140,17 +138,74 @@ namespace Bubba.Gorilla
     }
 
     /// A chunk of floor knocked into the air by a crater. Falls back down.
+    /// A chunk of broken floor: two lit, roughly cut blocks stuck together, flung up, bouncing, then gone.
+    /// (It used to be one flat, unlit cube, which read as a brown hexagon.) Hidden near the camera.
     public class GorillaSuperRubble : MonoBehaviour
     {
         public Vector3 vel;
+        private float born, size;
+        private const float Life = 1.3f;
+        private static Material[] mats;
+        private Renderer[] parts;
+
+        private static Material Mat()
+        {
+            if (mats == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) shader = Shader.Find("Standard");
+                mats = new Material[4];
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    float v = 0.24f + i * 0.045f; // concrete, grey-brown (darker than the floor's highlights, still lit)
+                    var c = new Color(v * 1.06f, v, v * 0.92f);
+                    var m = new Material(shader) { color = c };
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+                    if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.08f);
+                    if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.08f);
+                    mats[i] = m;
+                }
+            }
+            return mats[Random.Range(0, mats.Length)];
+        }
+
+        public static void Throw(Vector3 at, float radius, Vector3 velocity)
+        {
+            var root = new GameObject("Rubble");
+            root.transform.SetPositionAndRotation(at, Random.rotation);
+            var mat = Mat();
+            for (int k = 0; k < 2; k++)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.Destroy(g.GetComponent<Collider>());
+                g.transform.SetParent(root.transform, false);
+                g.transform.localRotation = k == 0 ? Quaternion.identity : Random.rotation;
+                g.transform.localPosition = k == 0 ? Vector3.zero : Random.insideUnitSphere * radius * 0.35f;
+                g.transform.localScale = new Vector3(Random.Range(0.7f, 1.3f), Random.Range(0.45f, 0.9f), Random.Range(0.7f, 1.2f)) * radius * (k == 0 ? 1.6f : 1.1f);
+                var r = g.GetComponent<Renderer>();
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            var fly = root.AddComponent<GorillaSuperRubble>();
+            fly.vel = velocity;
+            fly.born = Time.time;
+            fly.size = radius;
+            fly.parts = root.GetComponentsInChildren<Renderer>();
+        }
 
         private void Update()
         {
+            float age = Time.time - born;
+            if (age > Life) { Destroy(gameObject); return; }
             vel.y -= 14f * Time.deltaTime;
             var p = transform.position + vel * Time.deltaTime;
-            if (p.y < 0.05f) { p.y = 0.05f; vel *= 0.3f; vel.y = Mathf.Abs(vel.y) * 0.4f; }
+            if (p.y < size) { p.y = size; vel *= 0.3f; vel.y = Mathf.Abs(vel.y) * 0.35f; }
             transform.position = p;
             transform.Rotate(vel * 60f * Time.deltaTime, Space.World);
+            if (age > Life - 0.3f) transform.localScale = Vector3.one * Mathf.Clamp01((Life - age) / 0.3f);
+            var cam = Camera.main;
+            bool near = cam != null && (cam.transform.position - p).sqrMagnitude < 2.2f * 2.2f;
+            foreach (var r in parts) if (r != null) r.enabled = !near;
         }
     }
 }

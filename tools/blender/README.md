@@ -53,6 +53,15 @@ Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={
    keys a fist into the punch, strike and guard clips, a grip into the sword clips and a relaxed curl elsewhere (grabs,
    throws and falls stay nearly open). Options: `fist=78 thumb=40`. Chrome Sea is left open: her Rodin fingers came out as
    a claw. Regenerate hands in Rodin with "hands in tight closed fists" for her.
+5. Jacke Nelson's suit (JackeNelson2) only, after step 4: `2b_rodin_hammer.py ArmoredGorilla.fbx JackeNelson2.fbx JackeNelson2.fbx`.
+   Takes the war hammer from the old gorilla, puts it across his right fist (head on the thumb side, using the finger
+   bones from `9_fists.py`) and makes HammerSmash and HammerSide for his arm length. Options: `grip=0.18 back=0.05`.
+6. Jacke Nelson's suit, last: his mouth, with the old gorilla's jaw scripts fitted to the Rodin head:
+   `8_gorilla_mouth_colors.py JackeNelson2_Color.png JackeNelson2_Normal.png uv=1,12`, then
+   `8_gorilla_jaw.py JackeNelson2.fbx JackeNelson2.fbx [preview dir] [JackeNelson2_Color.png] mouth_z=1.458 lip_front=-0.212
+   corner_y=-0.175 half=0.048 hinge=-0.085,1.49 chin=-0.20,1.42 size=0.45 fade=0.14 cut=plane uv=1,12 simplify=0.3`.
+   Same Jaw bone name, so `GorillaJaw.cs` opens it on RoarMutant and the Canopy Crash victory roar. To check it in Unity:
+   `Unity -batchmode -projectPath game -executeMethod StageShots.JawFromCommandLine -jawOut <folder>` (close-ups, shut and open).
    Intaragias: `intaragias_fit.json` has `tail_floor` (tail kept above this height in every clip) and `tail_lift`.
 
 To check a fix: `preview_poses.py <in.fbx> <out.png> <Color.png> "BoxIdle@0.3,Hook@0.45,..." frame=upper views=front,q,back`

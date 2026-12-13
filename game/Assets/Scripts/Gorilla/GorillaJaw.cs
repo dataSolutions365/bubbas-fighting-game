@@ -13,6 +13,8 @@ namespace Bubba.Gorilla
         public float wide = 36f;
         /// Which way round the local X axis opens the mouth (set from test pictures).
         public float openSign = 1f;
+        /// The victory roar: seconds to open, to hold wide (the length of his roar), to close.
+        public const float RoarIn = 0.15f, RoarHold = 1.1f, RoarOut = 0.25f;
         /// 0 to 1 from outside (the intro); below 0 = let the fighter's moves decide.
         [HideInInspector] public float Override = -1f;
 
@@ -35,6 +37,8 @@ namespace Bubba.Gorilla
             return j;
         }
 
+        private float victoryAt = -1f;
+
         private float Want()
         {
             if (Override >= 0f) return Override;
@@ -42,6 +46,17 @@ namespace Bubba.Gorilla
             if (anim == null) return 0f;
             string clip = anim.CurrentClip;
             float p = anim.Progress;
+            // His victory roar (after Canopy Crash lands, and after a knockout): the mouth eases open, stays wide
+            // for the whole roar and then eases shut, on the clock rather than the clip (which plays fast and is
+            // cut off when the fight goes on). Preston: "his jaw looks off when he roars and quickly goes back".
+            bool victory = clip != null && clip.EndsWith("Victory") && (fighter.InSuper || (fighter.opponent != null && fighter.opponent.IsKO));
+            if (!victory) victoryAt = -1f;
+            else
+            {
+                if (victoryAt < 0f) victoryAt = Time.time;
+                float v = Time.time - victoryAt;
+                return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(v / RoarIn)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((v - RoarIn - RoarHold) / RoarOut)));
+            }
             if (clip != null && clip.EndsWith("RoarMutant"))
                 return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.24f, p)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 0.96f, p)));
             if (fighter.InSuper && clip != null && clip.EndsWith("Flex"))
@@ -53,8 +68,8 @@ namespace Bubba.Gorilla
         {
             if (jaw == null || fighter == null) return;
             float want = Want();
-            // Snaps open fast, closes a little slower.
-            open = Mathf.MoveTowards(open, want, (want > open ? 7f : 4f) * Time.deltaTime);
+            // Opens fast, closes a little slower (the victory roar's own ease is gentler than both).
+            open = Mathf.MoveTowards(open, want, (want > open ? 8f : 4.5f) * Time.deltaTime);
             jaw.localRotation = rest; // no clip writes this bone, so start from the shut mouth every frame
             if (open < 0.001f) return;
             float flutter = open > 0.6f ? 1f + 0.05f * Mathf.Sin(Time.time * 2f * Mathf.PI * 7f) : 1f; // the roar shakes it

@@ -4,7 +4,7 @@
 # fingers and <Side>Thumb, skins the finger part of the hand mesh to them (the vertices past the knuckles, measured along
 # the hand), and keys them:
 #   a full fist in the punch, strike and guard clips,
-#   closed round the grip in the sword clips (right hand; the left makes a fist),
+#   closed round the grip in the sword and hammer clips (right hand; the left makes a fist),
 #   a loose half-curl everywhere else, and open hands for grabs and throws.
 #   blender -b --python 9_fists.py -- in.fbx out.fbx [knuckle=0.5] [fist=78] [thumb=40]
 #   knuckle: where the knuckles are, as a share of the hand from the wrist to the finger tips. fist: degrees per joint.
@@ -35,7 +35,7 @@ names = [g.name for g in mesh.vertex_groups]
 W = np.zeros((nv, len(names) + 6))
 for v in me.vertices:
     for g in v.groups: W[v.index, g.group] = g.weight
-SWORD_CLIPS = {a.name for a in bpy.data.actions if a.name.startswith('Sword') or a.name in ('FlipSlash', 'SlideSlash', 'SkyCutter', 'BladeSpin')}
+SWORD_CLIPS = {a.name for a in bpy.data.actions if a.name.startswith(('Sword', 'Hammer')) or a.name in ('FlipSlash', 'SlideSlash', 'SkyCutter', 'BladeSpin')}
 H = co[:, 2].max() - co[:, 2].min() if (co[:, 2].max() - co[:, 2].min()) > 0.3 else co[:, 1].max() - co[:, 1].min()
 
 def setact(a):

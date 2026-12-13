@@ -74,8 +74,10 @@ namespace Bubba.Gorilla
             public bool heavyFists;
             [Tooltip("Only in the game once its model is in Resources/<folder>.")]
             public bool needsModel;
-            [Tooltip("A newer model to use instead when it's in Resources (folder name). Its sword is <folder>Sword.")]
+            [Tooltip("A newer model to use instead when it's in Resources (folder name). Its sword is <folder>Sword, if there is one.")]
             public string upgradeFolder = "";
+            [Tooltip("A person, not an animal: never roars (no roar special, no roaring power-ups or victory roars).")]
+            public bool human;
         }
 
         [Tooltip("The fighters you can pick. Add more here as characters are ready.")]
@@ -85,7 +87,8 @@ namespace Bubba.Gorilla
                              maxHealth = 135f, walkSpeed = 1.15f, hasHammer = true, power = 1.2f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam, superMove = GorillaFighter.Signature.CanopyCrash,
                              abilities = new[] { "roar", "arena-smash", "charge", "thick-hide", "chest-beat" },
                              role = "BOSS", statPower = 9, statSpeed = 3, statToughness = 10, statReach = 6,
-                             blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger." },
+                             blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger.",
+                             upgradeFolder = "JackeNelson2" }, // the pinstripe suit (Rodin), with the war hammer added by tools/blender/2b_rodin_hammer.py
             new FighterDef { displayName = "Speed Zinc", folder = "Hedgehog", fighterId = "hedgehog", height = 1.85f, legLength = 1f,
                              maxHealth = 110f, walkSpeed = 1.6f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.DizzyDash, ultimate = GorillaFighter.Signature.WorldRun, superMove = GorillaFighter.Signature.TwisterRide,
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
@@ -104,29 +107,29 @@ namespace Bubba.Gorilla
                              abilities = new[] { "shuriken", "hurricane-kick", "whirlwind", "sky-cutter", "frenzy" },
                              role = "ASSASSIN", statPower = 6, statSpeed = 9, statToughness = 4, statReach = 8,
                              blurb = "A masked ninja assassin. Fast blade, spinning kicks and throwing stars. He flips over you, vanishes in smoke, and hits hardest from behind.",
-                             upgradeFolder = "PhantomMask" },
+                             upgradeFolder = "PhantomMask", human = true },
             new FighterDef { displayName = "Fire King", folder = "FireKing", fighterId = "fireking", height = 1.95f, legLength = 1f,
-                             maxHealth = 120f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.15f, signature = GorillaFighter.Signature.MagmaLunge, ultimate = GorillaFighter.Signature.Eruption, superMove = GorillaFighter.Signature.VolcanoCrown,
-                             tough = true, impact = 1.4f, weapons = "Lava sword", swordProp = "FireKing/FireKingSword", lavaSword = true, needsModel = true,
-                             abilities = new[] { "roar", "charge", "thick-hide", "frenzy" },
+                             maxHealth = 120f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.15f, signature = GorillaFighter.Signature.Fireball, ultimate = GorillaFighter.Signature.Eruption, superMove = GorillaFighter.Signature.VolcanoCrown,
+                             tough = true, impact = 1.4f, weapons = "Lava sword", swordProp = "FireKing/FireKingSword", lavaSword = true, needsModel = true, human = true,
+                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
                              role = "KING", statPower = 8, statSpeed = 5, statToughness = 7, statReach = 8,
                              blurb = "King of fire and lava. His sword rides on his back until he draws it, burning orange. His cuts set you on fire, and the floor erupts under you." },
             new FighterDef { displayName = "Chrome Sea", folder = "ChromeSea", fighterId = "chromesea", height = 1.65f, legLength = 1f,
                              maxHealth = 100f, walkSpeed = 1.7f, hasHammer = false, power = 1f, signature = GorillaFighter.Signature.TideDash, ultimate = GorillaFighter.Signature.Riptide, superMove = GorillaFighter.Signature.ChromeTsunami,
-                             tough = false, impact = 1f, weapons = "Liquid chrome", hovers = true, needsModel = true,
+                             tough = false, impact = 1f, weapons = "Liquid chrome", hovers = true, needsModel = true, human = true,
                              abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
                              role = "FLOATER", statPower = 5, statSpeed = 9, statToughness = 4, statReach = 6,
                              blurb = "The smallest fighter, and she never touches the ground. She skims straight through you, spins up a chrome whirlpool, and drowns you in a tidal wave." },
             new FighterDef { displayName = "Megaton", folder = "Megaton", fighterId = "megaton", height = 2.7f, legLength = 1f,
                              maxHealth = 145f, walkSpeed = 1.45f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.PistonPunch, ultimate = GorillaFighter.Signature.MegatonDrop, superMove = GorillaFighter.Signature.SteelStorm,
-                             tough = true, impact = 2f, weapons = "Steel arms", needsModel = true,
-                             abilities = new[] { "roar", "charge", "thick-hide", "frenzy" },
+                             tough = true, impact = 2f, weapons = "Steel arms", needsModel = true, human = true,
+                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
                              role = "BOSS", statPower = 10, statSpeed = 6, statToughness = 9, statReach = 7,
                              blurb = "The top boss, last on the ladder. A 9-foot giant with two steel robot arms, quicker than he looks, and every punch is a wrecking ball. His shockwave punch hits from across the ring." },
             new FighterDef { displayName = "Ice Queen", folder = "IceQueen", fighterId = "icequeen", height = 1.8f, legLength = 1f,
                              maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.GlacierSpikes, superMove = GorillaFighter.Signature.AbsoluteZero,
-                             tough = false, impact = 1.1f, weapons = "Ice", needsModel = true,
-                             abilities = new[] { "pounce", "roar", "thick-hide", "frenzy" },
+                             tough = false, impact = 1.1f, weapons = "Ice", needsModel = true, human = true,
+                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
                              role = "QUEEN", statPower = 6, statSpeed = 7, statToughness = 5, statReach = 8,
                              blurb = "Queen of ice. Every hit chills you and slows you down, and four in a row freeze you solid. She fires frost bolts and splits the floor with ice spikes." },
         };
@@ -242,7 +245,9 @@ namespace Bubba.Gorilla
             {
                 if (string.IsNullOrEmpty(def.upgradeFolder) || Resources.Load<GameObject>(def.upgradeFolder + "/" + def.upgradeFolder) == null) continue;
                 def.folder = def.upgradeFolder;
-                def.swordProp = def.upgradeFolder + "/" + def.upgradeFolder + "Sword";
+                // only a model that comes with its own sword gets one (Jacke Nelson's suit keeps his hammer)
+                var sword = def.upgradeFolder + "/" + def.upgradeFolder + "Sword";
+                if (Resources.Load<GameObject>(sword) != null) def.swordProp = sword;
                 def.upgradeFolder = "";
             }
             roster = roster.Where(d => !d.needsModel || Resources.Load<GameObject>(d.folder + "/" + d.folder) != null).ToArray();
@@ -286,7 +291,7 @@ namespace Bubba.Gorilla
                     var foe = victim.opponent;
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
                     Vector3 at = limb != null ? limb.position : victim.transform.position + Vector3.up;
-                    impact.Hit(at, dmg, blocked, GorillaImpact.KindOf(foe), victim.SwordOut);
+                    impact.Hit(at, dmg, blocked, GorillaImpact.KindOf(foe), victim.SwordOut, foe != null ? foe.Current : null);
                     if (!blocked) impact.Say(victim, victim.IsKO ? GorillaImpact.Voice.KO : dmg >= 9f ? GorillaImpact.Voice.Heavy : GorillaImpact.Voice.Light);
                     HitFeel(victim, at, dmg, blocked);
                     flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);
@@ -295,7 +300,7 @@ namespace Bubba.Gorilla
                 };
                 f.Swung += (who, m) =>
                 {
-                    impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f), m.limb == "SwordTip");
+                    impact.Whoosh(m.damage / 5f * (who.impact > 1.5f ? 1.4f : 1f), m.limb == "SwordTip", m.limb.EndsWith("Foot") || m.limb.EndsWith("Leg"));
                     if (m.damage >= 8f) impact.Say(who, GorillaImpact.Voice.Effort);
                 };
                 impact.Watch(f);
@@ -371,7 +376,7 @@ namespace Bubba.Gorilla
             {
                 f.arenaHalfWidth = ringHalfWidth;
                 f.ledge = arenaPick == ArenaKind.Cliff;
-                f.slippery = arenaPick == ArenaKind.Ice;
+                f.slippery = arenaPick == ArenaKind.Ice || arenaPick == ArenaKind.FrozenPalace;
                 f.propAt = stage.PropAt;
                 f.nearestCar = stage.NearestCar;
             }
@@ -691,6 +696,7 @@ namespace Bubba.Gorilla
             f.quick = !def.tough;
             f.impact = def.impact;
             f.ninja = def.hasSword && def.fighterId == "warrior";
+            f.human = def.human;
             f.backstab = f.ninja ? 1.4f : 1f; // the assassin: hits from behind do 2.1 times the damage
             pose.hips = FindDeep(model.transform, "Hips"); pose.chest = FindDeep(model.transform, "Spine2"); pose.head = FindDeep(model.transform, "Head");
             f.feel = root.AddComponent<GorillaHitFeel>();

@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    public enum ArenaKind { BoxingRing, Street, Cliff, Fire, Ice, Temple, Rooftop, Shrine, Pit, Foundry, DinoValley, Harbor }
+    public enum ArenaKind { BoxingRing, Street, Cliff, Fire, Ice, Temple, Rooftop, Shrine, Pit, Foundry, DinoValley, Harbor, FrozenPalace, RobotFactory, Castle }
 
     /// Builds the arena you picked and runs its dangers: a cliff to be knocked
     /// off, fire that burns near the edge, slippery ice, and things to throw.
     /// Each one has a painted picture behind it (GorillaBackdrop); the rest is made in code.
     public class GorillaStage : MonoBehaviour
     {
-        public static readonly string[] Names = { "Boxing Ring", "Street Fight", "Cliff", "Ring of Fire", "Ice Lake", "Jungle Temple", "Rooftop", "Moonlit Shrine", "Fight Pit", "Steel Foundry", "Dino Valley", "Harbor" };
+        public static readonly string[] Names = { "Boxing Ring", "Street Fight", "Cliff", "Ring of Fire", "Ice Lake", "Jungle Temple", "Rooftop", "Moonlit Shrine", "Fight Pit", "Steel Foundry", "Dino Valley", "Harbor", "Frozen Palace", "Robot Factory", "Castle Tournament" };
         public static readonly string[] Blurbs =
         {
             "The classic. Ropes on every side.",
@@ -25,14 +25,17 @@ namespace Bubba.Gorilla
             "Molten steel and giant machines. Throw scrap metal.",
             "A steaming prehistoric valley. Throw rocks.",
             "A stormy harbor at high tide. Waves crash over the dock.",
+            "The Ice Queen's throne room. Slippery ice floor. Throw snowballs.",
+            "Robot arms and sparks on the assembly line. Throw scrap metal.",
+            "A knights' tournament outside the castle walls. Throw stones.",
         };
         /// Each arena's painted picture in Resources/Backdrops.
         public static readonly string[] Pictures =
-            { "boxing_arena", "alley", "cliff", "volcano", "ice_lake", "jungle_temple", "rooftop", "shrine", "fight_pit", "foundry", "dino_valley", "harbor" };
+            { "boxing_arena", "alley", "cliff", "volcano", "ice_lake", "jungle_temple", "rooftop", "shrine", "fight_pit", "foundry", "dino_valley", "harbor", "frozen_palace", "robot_factory", "castle_tournament" };
 
         private static bool[] ready;
         /// An arena is in the game once its painted picture is in Resources/Backdrops. The newer
-        /// arenas (Steel Foundry, Dino Valley, Harbor) stay hidden until Preston's pictures arrive.
+        /// home arenas (Steel Foundry, Dino Valley, Harbor, ...) only show once their pictures are in.
         public static bool Ready(ArenaKind k)
         {
             if (ready == null)
@@ -56,7 +59,7 @@ namespace Bubba.Gorilla
         private float nextItem;
         private readonly List<Light> flicker = new List<Light>();
 
-        public string ItemName => kind == ArenaKind.Street || kind == ArenaKind.Rooftop || kind == ArenaKind.Pit ? "brick" : kind == ArenaKind.Foundry ? "scrap" : kind == ArenaKind.Cliff || kind == ArenaKind.DinoValley ? "rock" : kind == ArenaKind.Temple ? "stone" : kind == ArenaKind.Ice ? "snowball" : null;
+        public string ItemName => kind == ArenaKind.Street || kind == ArenaKind.Rooftop || kind == ArenaKind.Pit ? "brick" : kind == ArenaKind.Foundry || kind == ArenaKind.RobotFactory ? "scrap" : kind == ArenaKind.Cliff || kind == ArenaKind.DinoValley ? "rock" : kind == ArenaKind.Temple || kind == ArenaKind.Castle ? "stone" : kind == ArenaKind.Ice || kind == ArenaKind.FrozenPalace ? "snowball" : null;
         /// Streets and the pit have trash cans lying around too.
         private bool HasTrashCans => kind == ArenaKind.Street || kind == ArenaKind.Pit;
 
@@ -78,6 +81,9 @@ namespace Bubba.Gorilla
                 case ArenaKind.Foundry: Foundry(); break;
                 case ArenaKind.DinoValley: DinoValley(); break;
                 case ArenaKind.Harbor: Harbor(); break;
+                case ArenaKind.FrozenPalace: FrozenPalace(); break;
+                case ArenaKind.RobotFactory: RobotFactory(); break;
+                case ArenaKind.Castle: Castle(); break;
                 default: Ring(); break;
             }
             for (int i = 0; i < 3; i++) SpawnItem();
@@ -262,13 +268,13 @@ namespace Bubba.Gorilla
             Weather(new Color(1f, 0.92f, 0.8f, 0.3f), 18f, 7f, new Vector3(0.8f, 0.1f, 0f), new Vector2(0.02f, 0.05f), true); // dust on the wind
         }
 
-        // The three newer arenas: picture, light and weather to match Preston's paintings (tune once they arrive).
+        // The home arenas: light and weather matched to Preston's paintings.
 
         /// Megaton's home: a steel foundry, molten metal pouring behind the fight.
         private void Foundry()
         {
             Half = 6f;
-            Backdrop("foundry", 0.42f, new Color(0.3f, 0.18f, 0.1f, 0.45f), 24f);
+            Backdrop("foundry", 0.43f, new Color(0.3f, 0.18f, 0.1f, 0.45f), 24f);
             Ambient(0.28f, 0.24f, 0.22f);
             Sun(60f, 10f, 0.8f, new Color(0.85f, 0.9f, 1f), true);   // the work lights up in the rafters
             Sun(25f, 180f, 0.6f, new Color(1f, 0.55f, 0.2f), false); // the glow of the molten steel behind
@@ -282,7 +288,7 @@ namespace Bubba.Gorilla
         private void DinoValley()
         {
             Half = 6f;
-            Backdrop("dino_valley", 0.45f, new Color(0.45f, 0.48f, 0.38f, 0.45f), 24f);
+            Backdrop("dino_valley", 0.39f, new Color(0.45f, 0.48f, 0.38f, 0.45f), 24f);
             Ambient(0.38f, 0.4f, 0.33f);
             Sun(35f, 190f, 0.9f, new Color(1f, 0.85f, 0.6f), true); // hazy sun behind the ferns
             Sun(30f, 20f, 0.35f, new Color(0.75f, 0.9f, 0.75f), false);
@@ -295,13 +301,54 @@ namespace Bubba.Gorilla
         private void Harbor()
         {
             Half = 6f;
-            Backdrop("harbor", 0.42f, new Color(0.3f, 0.38f, 0.45f, 0.45f), 24f);
+            Backdrop("harbor", 0.4f, new Color(0.3f, 0.38f, 0.45f, 0.45f), 24f);
             Ambient(0.32f, 0.37f, 0.44f);
             Sun(40f, 190f, 0.75f, new Color(0.8f, 0.88f, 1f), true); // light breaking through the storm
             Sun(30f, 20f, 0.3f, new Color(0.7f, 0.85f, 0.9f), false);
             Fog(new Color(0.28f, 0.34f, 0.4f), 18f, 65f);
             Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.34f, 0.36f, 0.38f), 0.5f); // wet dock
             Weather(new Color(0.8f, 0.9f, 1f, 0.5f), 140f, 1.2f, new Vector3(-1f, -9f, 0f), new Vector2(0.015f, 0.03f), false, true); // rain
+        }
+
+        /// Ice Queen's home: her ice throne room. The floor is ice, slippery like the Ice Lake.
+        private void FrozenPalace()
+        {
+            Half = 6.3f;
+            Backdrop("frozen_palace", 0.38f, new Color(0.5f, 0.6f, 0.72f, 0.4f), 26f);
+            Ambient(0.38f, 0.44f, 0.54f);
+            Sun(55f, 190f, 0.7f, new Color(0.8f, 0.9f, 1f), true);   // the ice chandeliers
+            Sun(30f, 20f, 0.35f, new Color(0.65f, 0.9f, 1f), false);
+            Fog(new Color(0.36f, 0.44f, 0.54f), 20f, 75f);
+            Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.52f, 0.62f, 0.72f), 0.7f);
+            Box("Ice", new Vector3(0f, -0.05f, 0f), new Vector3(Half * 2f + 0.6f, 0.1f, Half * 2f + 0.6f), new Color(0.42f, 0.55f, 0.66f), Cracks(), 1f, 0.9f);
+            Weather(new Color(0.85f, 0.95f, 1f, 0.6f), 30f, 8f, new Vector3(0.1f, -0.2f, 0f), new Vector2(0.02f, 0.05f), true); // ice glitter in the air
+        }
+
+        /// Metal Zinc's home: a robot factory with arms on the assembly line and purple light.
+        private void RobotFactory()
+        {
+            Half = 6f;
+            Backdrop("robot_factory", 0.37f, new Color(0.18f, 0.18f, 0.26f, 0.45f), 24f);
+            Ambient(0.26f, 0.26f, 0.32f);
+            Sun(60f, 10f, 0.8f, new Color(0.8f, 0.8f, 1f), true);    // the strip lights overhead
+            Sun(25f, 180f, 0.4f, new Color(0.75f, 0.45f, 1f), false); // purple glow from the line
+            Fog(new Color(0.14f, 0.14f, 0.2f), 18f, 60f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.3f, 0.3f, 0.34f), 0.35f);
+            flicker.Add(Lamp(new Vector3(0f, 1.5f, Half + 2f), new Color(1f, 0.25f, 0.2f), 7f, 1f)); // red warning lights
+            Weather(new Color(1f, 0.85f, 0.5f, 0.9f), 20f, 1.5f, new Vector3(0.3f, 1f, 0f), new Vector2(0.015f, 0.04f), true, false, 0.8f); // welding sparks
+        }
+
+        /// Sir Aurelius's home: a tournament field outside the castle, flags and fences all round.
+        private void Castle()
+        {
+            Half = 6f;
+            Backdrop("castle_tournament", 0.45f, new Color(0.75f, 0.62f, 0.48f, 0.35f), 24f);
+            Ambient(0.46f, 0.42f, 0.38f);
+            Sun(25f, 200f, 1f, new Color(1f, 0.82f, 0.58f), true);   // the low evening sun behind the castle
+            Sun(30f, 20f, 0.4f, new Color(0.75f, 0.75f, 0.9f), false);
+            Fog(new Color(0.68f, 0.58f, 0.48f), 28f, 110f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.55f, 0.45f, 0.34f), 0.08f); // packed dirt
+            Weather(new Color(1f, 0.92f, 0.78f, 0.3f), 18f, 7f, new Vector3(0.6f, 0.1f, 0f), new Vector2(0.02f, 0.05f), true); // dust kicked up
         }
 
         private void Fire()
@@ -487,7 +534,7 @@ namespace Bubba.Gorilla
             f.held = null;
             f.Gesture("Cross", 1.2f);
             items.Remove(i);
-            i.Throw(f, i.heavy ? 13f : kind == ArenaKind.Ice ? 5f : 8f);
+            i.Throw(f, i.heavy ? 13f : kind == ArenaKind.Ice || kind == ArenaKind.FrozenPalace ? 5f : 8f);
         }
 
         private void SpawnItem()
@@ -505,8 +552,8 @@ namespace Bubba.Gorilla
             Renderer r;
             if (ItemName == "scrap") r = Box("Scrap", Vector3.zero, new Vector3(0.34f, 0.08f, 0.2f), new Color(0.35f, 0.33f, 0.32f), Noise(0.5f, 1f, 16f), 1f, 0.6f);
             else if (ItemName == "brick") r = Box("Brick", Vector3.zero, new Vector3(0.3f, 0.12f, 0.15f), new Color(0.6f, 0.25f, 0.17f), Noise(0.6f, 1f, 20f), 1f);
-            else r = Shape(PrimitiveType.Sphere, ItemName, Vector3.zero, Vector3.one * 0.28f, kind == ArenaKind.Ice ? new Color(0.92f, 0.95f, 1f) : new Color(0.4f, 0.34f, 0.3f), Noise(0.6f, 1f, 8f));
-            if (kind == ArenaKind.Cliff || kind == ArenaKind.Temple) r.transform.localScale = new Vector3(0.32f, 0.23f, 0.27f);
+            else r = Shape(PrimitiveType.Sphere, ItemName, Vector3.zero, Vector3.one * 0.28f, kind == ArenaKind.Ice || kind == ArenaKind.FrozenPalace ? new Color(0.92f, 0.95f, 1f) : new Color(0.4f, 0.34f, 0.3f), Noise(0.6f, 1f, 8f));
+            if (kind == ArenaKind.Cliff || kind == ArenaKind.Temple || kind == ArenaKind.Castle) r.transform.localScale = new Vector3(0.32f, 0.23f, 0.27f);
             r.transform.position = new Vector3(Random.Range(-s, s), 0.1f, Random.Range(-deep, deep));
             items.Add(r.gameObject.AddComponent<GorillaThrowable>());
         }
