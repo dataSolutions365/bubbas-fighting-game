@@ -158,11 +158,12 @@ namespace Bubba.Gorilla
                     Dumpster(new Vector3(-3.2f, 0f, (Half + 0.75f) * side), asphalt);
                     edges.Add(Box("Crate", new Vector3(-4f * side, 0.55f, 8.6f * side), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.45f, 0.32f, 0.18f), asphalt, 1f));
                 }
-                // A parked car closes off each end of the street. In the flat fight the left end has a dumpster.
-                if (flat && side < 0)
+                // A parked car closes off each end of the street. In the flat fight both ends have a dumpster:
+                // a car seen side-on right next to the camera looked like a toy against the painting.
+                if (flat)
                 {
-                    var d = Dumpster(new Vector3(-Half - 0.75f, 0f, 0f), asphalt);
-                    d.transform.rotation = Quaternion.Euler(0f, -90f, 0f); // front toward the fight
+                    var d = Dumpster(new Vector3((Half + 0.75f) * side, 0f, 0f), asphalt);
+                    d.transform.rotation = Quaternion.Euler(0f, -90f * side, 0f); // front toward the fight
                     d.half = new Vector2(d.half.y, d.half.x);
                     d.atEnd = true;
                 }

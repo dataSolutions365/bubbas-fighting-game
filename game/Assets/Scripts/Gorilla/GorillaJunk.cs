@@ -18,7 +18,7 @@ namespace Bubba.Gorilla
             var rng = new System.Random(seed);
             var root = new GameObject("Trash can");
             root.transform.SetParent(parent, false);
-            var mat = Metal("can", Galvanized(), 0.55f, 0.38f);
+            var mat = Metal("can", Galvanized(), 0.5f, 0.3f);
 
             // A few dents, each an (angle, height, depth, size) on the side.
             var dents = new List<Vector4>();
@@ -234,11 +234,11 @@ namespace Bubba.Gorilla
         private static Texture2D Galvanized() => GorillaStage.Make("galvanized", 512, (u, v) =>
         {
             float spangle = Mathf.Floor(Mathf.PerlinNoise(u * 70f, v * 70f) * 6f) / 6f;
-            float g = Mathf.Lerp(0.72f, 0.95f, spangle * 0.5f + Fbm(u * 10f, v * 10f) * 0.5f);
+            float g = Mathf.Lerp(0.42f, 0.58f, spangle * 0.5f + Fbm(u * 10f, v * 10f) * 0.5f); // dull, weathered steel: the rainy night lights it, not a showroom
             var c = new Color(g, g * 1.01f, g * 1.03f);
             float grime = Mathf.Clamp01(1f - v * 1.6f + (Fbm(u * 9f + 2f, v * 4f) - 0.5f) * 0.8f);
             float drip = Mathf.Clamp01((Mathf.PerlinNoise(u * 45f, v * 1.5f + 3f) - 0.6f) * 4f);
-            c = Color.Lerp(c, new Color(0.3f, 0.28f, 0.25f), Mathf.Max(grime * 0.75f, drip * 0.45f));
+            c = Color.Lerp(c, new Color(0.2f, 0.19f, 0.17f), Mathf.Max(grime * 0.8f, drip * 0.5f));
             float rust = Mathf.Clamp01((Fbm(u * 7f + 21f, v * 7f) - 0.66f) * 6f);
             return Color.Lerp(c, new Color(0.42f, 0.25f, 0.13f), rust * 0.8f);
         });
