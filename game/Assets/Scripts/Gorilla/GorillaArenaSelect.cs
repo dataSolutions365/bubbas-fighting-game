@@ -178,7 +178,7 @@ namespace Bubba.Gorilla
             var shown = new System.Collections.Generic.List<int>();
             for (int i = 0; i < GorillaStage.Names.Length; i++) if (GorillaStage.Ready((ArenaKind)i)) shown.Add(i);
             int n = shown.Count;
-            string owner = ArenaOwnerLine(arenaPick);
+            string owner = ladderMode ? null : ArenaOwnerLine(arenaPick);
             float ownerH = owner != null ? 22 * s : 0f;
             float fightTop = h - 62 * s;
             float gap = (w * 0.74f - colW / 2f) - (w * 0.26f + colW / 2f);
@@ -187,7 +187,13 @@ namespace Bubba.Gorilla
             var homeStyle = new GUIStyle(label) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold };
             homeStyle.normal.textColor = new Color(1f, 0.78f, 0.2f);
             float ay;
-            if (gap >= 120 * s)
+            if (ladderMode)
+            {
+                // The ladder picks the arenas: every fight is on the opponent's home turf.
+                ay = fightTop - 8 * s - 26 * s - 41 * s;
+                GUI.Label(new Rect(0, ay, w, 30 * s), "ARENA", head);
+            }
+            else if (gap >= 120 * s)
             {
                 float cw = Mathf.Min(gap - 16 * s, 190 * s), cx = w / 2f - cw / 2f;
                 float top = h * 0.04f + 58 * s;
@@ -216,8 +222,8 @@ namespace Bubba.Gorilla
             GUI.backgroundColor = Color.white;
             // The picked arena's line, and whose home it is. Drawn on a dark strip so it reads over anything.
             Fill(new Rect(w * 0.15f, ay + 41 * s, w * 0.7f, 26 * s + ownerH), new Color(0f, 0f, 0f, 0.6f));
-            GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), GorillaStage.Blurbs[(int)arenaPick], blurbStyle);
-            if (owner != null) GUI.Label(new Rect(0, ay + 64 * s, w, 24 * s), owner, homeStyle);
+            GUI.Label(new Rect(0, ay + 41 * s, w, 26 * s), ladderMode ? "Each fight is in your opponent's home arena." : GorillaStage.Blurbs[(int)arenaPick], blurbStyle);
+            if (owner != null && !ladderMode) GUI.Label(new Rect(0, ay + 64 * s, w, 24 * s), owner, homeStyle);
 
             GUI.backgroundColor = new Color(0.9f, 0.2f, 0.15f);
             float fy = Mathf.Min(Mathf.Max(h * 0.8f, ay + 70 * s + ownerH), fightTop);

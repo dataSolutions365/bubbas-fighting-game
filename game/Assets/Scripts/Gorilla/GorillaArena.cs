@@ -257,6 +257,8 @@ namespace Bubba.Gorilla
         {
             selecting = false;
             camReady = false;
+            // In the ladder the game picks the arena: the opponent's home.
+            if (InLadder && rivalPick >= 0 && rivalPick < roster.Length && HomeOf(roster[rivalPick].fighterId, out var turf)) arenaPick = turf;
             homeArena = arenaPick;
             if (stage == null || stage.kind != arenaPick) BuildArena();
             foreach (var i in stage.items) if (i != null) Destroy(i.gameObject);
