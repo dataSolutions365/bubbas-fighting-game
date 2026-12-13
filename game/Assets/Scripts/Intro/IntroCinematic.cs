@@ -1285,6 +1285,8 @@ namespace Bubba.Intro
                     snd.PlayAt(clock + 0.02f, IntroSound.Sfx.ThumpBig, 1.1f);
                     Slow(0.1f, 0.4f);
                 }
+                {
+                }
                 // He stays down: lying still at the end of his knockdown.
                 if (victim != null && v >= DropLand - 0.1f)
                 {
