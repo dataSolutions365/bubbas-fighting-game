@@ -33,8 +33,7 @@ namespace Bubba.Gorilla
         };
 
         private Transform giant, giantJaw, gun, gunTip;
-        private AnimationClip roarClip, idleClip;
-        private GameObject giantGo;
+        private Transform[] giantFrom, giantTo;
         private Vector3 behind;          // flat, pointing away from the camera
         private ParticleSystem tornado, tornadoDust, waveSpray;
         private Transform[] debris;
@@ -191,6 +190,9 @@ namespace Bubba.Gorilla
             if (src == null) return;
             var go = Instantiate(src.gameObject);
             go.name = "Big Daddy";
+            // He moves exactly like his son: every bone copies Intaragias's pose each frame (same skeleton).
+            giantFrom = src.GetComponentsInChildren<Transform>(true);
+            giantTo = go.GetComponentsInChildren<Transform>(true);
             made.Add(go);
             giant = go.transform;
             giant.localScale = src.transform.lossyScale * 3.6f;
@@ -203,11 +205,7 @@ namespace Bubba.Gorilla
             foreach (var ps in go.GetComponentsInChildren<ParticleSystem>()) Destroy(ps.gameObject);
             foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>()) Destroy(mb);
             var animator = go.GetComponent<Animator>();
-            if (animator != null) animator.enabled = false; // posed by hand below
-            giantGo = go;
-            var clips = Resources.LoadAll<AnimationClip>("Dino").Where(c => !c.name.StartsWith("__preview__")).ToArray();
-            roarClip = clips.FirstOrDefault(c => c.name.EndsWith("RoarMutant"));
-            idleClip = clips.FirstOrDefault(c => c.name.EndsWith("|Idle") || c.name == "Idle");
+            if (animator != null) animator.enabled = false; // posed by copying below
             Pose(0.45f);
             giantJaw = go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Jaw")
                     ?? go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Head");
@@ -217,25 +215,27 @@ namespace Bubba.Gorilla
         /// The giant's pose this frame: roaring (mouth wide) on the way in, snapping shut on the bite.
         private void Pose(float t)
         {
-            if (giantGo == null) return;
-            if (t < 1.55f && roarClip != null)
-                roarClip.SampleAnimation(giantGo, Mathf.Clamp((t - 0.45f) * 0.9f, 0f, roarClip.length * 0.6f));
-            else if (idleClip != null)
-                idleClip.SampleAnimation(giantGo, Mathf.Repeat(t, idleClip.length));
+            if (giantFrom == null || giantTo == null || giantFrom.Length != giantTo.Length) return;
+            for (int i = 1; i < giantTo.Length; i++) // not the top (that's where we put him)
+            {
+                if (giantFrom[i] == null || giantTo[i] == null) continue;
+                giantTo[i].localRotation = giantFrom[i].localRotation;
+                giantTo[i].localPosition = giantFrom[i].localPosition;
+            }
         }
 
         /// Where the giant's mouth should be: rising up from behind, a roar high above, a dive onto them, back up, away.
         private Vector3 MouthTarget(float t)
         {
-            Vector3 high = spot + behind * 5.5f + Vector3.up * 6.5f;
-            Vector3 low = spot + behind * 9f + Vector3.up * -4f;
-            Vector3 gone = spot + behind * 14f + Vector3.up * 9f; // back up and away over the crowd
+            Vector3 high = spot + behind * 7f + Vector3.up * 7f;
+            Vector3 low = spot + behind * 11f + Vector3.up * -6f;
+            Vector3 gone = spot + behind * 18f + Vector3.up * -9f; // back down behind the crowd, out of sight
             Vector3 bite = spot + Vector3.up * (victim.height * 0.55f);
             if (t < 1.05f) return Vector3.Lerp(low, high, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.45f) / 0.55f)));
             if (t < 1.3f) return high;
             if (t < 1.55f) { float k = (t - 1.3f) / 0.25f; return Vector3.Lerp(high, bite, k * k); }
             if (t < 2.1f) return Vector3.Lerp(bite + Vector3.up * 0.4f, high, Mathf.SmoothStep(0f, 1f, (t - 1.6f) / 0.5f));
-            return Vector3.Lerp(high, gone, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 2.1f) / 0.6f)));
+            return Vector3.Lerp(high, gone, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 2.05f) / 0.6f)));
         }
 
         private void PlaceGiant(float t)
