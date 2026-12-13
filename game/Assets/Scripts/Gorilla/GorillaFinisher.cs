@@ -11,19 +11,20 @@ namespace Bubba.Gorilla
     /// Nothing gory: only fire, lava, ice and light. Everything comes back as it was when they're
     /// no longer knocked out (a rematch, the next round).
     [DefaultExecutionOrder(200)] // after GorillaBody has put the body on the floor
-    public class GorillaFinisher : MonoBehaviour
+    public partial class GorillaFinisher : MonoBehaviour
     {
-        public enum Kind { Underworld, Shatter }
+        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush }
 
         /// How long the finisher runs (game seconds). The arena waits this long before the K.O. banner.
-        public static float Length(Kind k) => k == Kind.Underworld ? 3f : 2.2f;
+        public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? 2.2f : MoreLength(k);
 
         private static readonly Color Lava = new Color(1f, 0.4f, 0.05f);
         private static readonly Color Ice = new Color(0.6f, 0.9f, 1f);
 
         private GorillaFighter victim, winner;
         private Kind kind;
-        private float start, sink;
+        private float start, sink, spin;
+        private Vector3 shift;
         private Vector3 spot;
         private bool hidden, cracked, burst;
         private readonly List<Renderer> turnedOff = new List<Renderer>();
@@ -42,7 +43,7 @@ namespace Bubba.Gorilla
             if (winner == null) return null;
             if (winner.fighterId == "fireking") return Kind.Underworld;
             if (winner.fighterId == "icequeen") return Kind.Shatter;
-            return null;
+            return MoreFor(winner.fighterId);
         }
 
         public static GorillaFinisher Play(GorillaFighter victim, GorillaFighter winner, Kind kind)
@@ -127,6 +128,7 @@ namespace Bubba.Gorilla
             spot = victim.transform.position;
             if (victim.body != null) { Vector3 b = victim.body.position; spot.x = b.x; spot.z = b.z; }
             spot.y = 0f;
+            if (kind != Kind.Underworld && kind != Kind.Shatter) { BeginMore(); return; }
             if (kind == Kind.Underworld)
             {
                 // On fire from head to toe.
@@ -175,25 +177,40 @@ namespace Bubba.Gorilla
             if (victim == null) { Destroy(this); return; }
             if (!victim.IsKO) { Restore(); Destroy(this); return; }
             float t = Time.time - start;
-            if (kind == Kind.Underworld) Underworld(t); else Shatter(t);
+            if (kind == Kind.Underworld) Underworld(t); else if (kind == Kind.Shatter) Shatter(t); else RunMore(t);
         }
 
         private void LateUpdate()
         {
-            if (victim == null || !victim.IsKO || kind != Kind.Underworld) return;
+            if (victim == null || !victim.IsKO) return;
             float t = Time.time - start;
-            // Down into the pit: slowly at first, then gone.
-            float k = Mathf.Clamp01((t - 1.05f) / 0.95f);
-            sink = Mathf.SmoothStep(0f, 1f, k) * 1.1f * S;
-            if (sink > 0f) victim.transform.position -= Vector3.up * sink;
+            if (kind == Kind.Underworld)
+            {
+                // Down into the pit: slowly at first, then gone.
+                float k = Mathf.Clamp01((t - 1.05f) / 0.95f);
+                sink = Mathf.SmoothStep(0f, 1f, k) * 1.1f * S;
+                if (sink > 0f) victim.transform.position -= Vector3.up * sink;
+            }
+            else if (kind != Kind.Shatter)
+            {
+                // Thrown, lifted or spun: where this frame's finisher wants them, from where they really are.
+                MoveMore(t, out shift, out spin);
+                if (spin != 0f) victim.transform.rotation *= Quaternion.Euler(0f, spin, 0f);
+                victim.transform.position += shift;
+            }
         }
 
         /// Puts the body back up where the fighter left it, before anything else runs this frame
         /// (GorillaFinisherUndo calls this first thing). LateUpdate sinks it again once the frame is posed.
         public void Unsink()
         {
-            if (sink != 0f && victim != null) victim.transform.position += Vector3.up * sink;
-            sink = 0f;
+            if (victim != null)
+            {
+                if (sink != 0f) victim.transform.position += Vector3.up * sink;
+                victim.transform.position -= shift;
+                if (spin != 0f) victim.transform.rotation *= Quaternion.Euler(0f, -spin, 0f);
+            }
+            sink = 0f; spin = 0f; shift = Vector3.zero;
         }
 
         private void Underworld(float t)

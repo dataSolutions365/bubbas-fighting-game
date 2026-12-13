@@ -61,7 +61,7 @@ namespace Bubba.Gorilla
                 yield return null;
             }
             // Big moments get a shake: the pit opening, the ice bursting.
-            float shakeAt = kind == GorillaFinisher.Kind.Underworld ? 0.3f : 1.15f, waited = 0f;
+            float shakeAt = GorillaFinisher.ShakeAt(kind), waited = 0f;
             bool shook = false;
             while (f != null && !f.Done && waited < 6f)
             {
