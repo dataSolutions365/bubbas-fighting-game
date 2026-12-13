@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace Bubba.Intro
 {
-    /// The three newest fighters' close-ups, after Phantom Warrior's and before the boss: each a short
+    /// The four newest fighters' close-ups, after Phantom Warrior's and before the boss: each a short
     /// burst of action, then the freeze frame with the name card, like the others.
     ///   Fire King draws the lava sword off his back and chops it into the floor: lava erupts.
     ///   Chrome Sea floats in fast, low over the floor (her Tide Dash), and stops in a splash of chrome.
     ///   Megaton, seen from low down so he towers over the camera: a Piston Punch, then both fists into the floor.
-    ///   Ice Queen, at the night shrine: a Frost Bolt from her hand, then her fist into the floor and a line of
-    ///   ice spikes bursts out across a patch of frost.
+    ///   Ice Queen, at the night shrine: a Frost Bolt from her hand, then Glacier Spikes: a downward palm blast and a line of
+    ///   ice spikes bursts out across a patch of frost (palm strikes, never kicks: her gown hides her legs).
     public partial class IntroCinematic
     {
         private const float NewFreeze = 1.6f; // film seconds into each new close-up when it freezes
@@ -95,6 +95,27 @@ namespace Bubba.Intro
                     }
                 yield return null;
             }
+        }
+
+        /// The game's block of ice reads as a white slab at this size, under the bloom: here it's clear, pale blue ice.
+        private IEnumerator ClearIce(GorillaFighter f, float from, float to)
+        {
+            while (clock < to)
+            {
+                if (clock >= from)
+                    foreach (Transform c in f.transform)
+                        if (c.name == "Ice block")
+                        {
+                            var r = c.GetComponent<Renderer>();
+                            if (r != null && r.sharedMaterial.name != "Intro ice") r.material = IceGlass(0.16f);
+                        }
+                yield return null;
+            }
+        }
+
+        private static Material IceGlass(float alpha)
+        {
+            return new Material(Shader.Find("Sprites/Default")) { name = "Intro ice", color = new Color(0.42f, 0.72f, 1f, alpha) };
         }
 
         /// During Chrome Sea's montage dash: no big flash spheres or thick streaks (they turned Intaragias white),
@@ -261,7 +282,8 @@ namespace Bubba.Intro
             NewHeroSetup(f, IceQueen, IntroSets.Kind.Shrine);
             Shot(HeroCam(f, -1, NewFreeze, new Vector3(-1.55f, -0.5f, -4.2f), new Vector3(-1.1f, -0.4f, -3.0f), 0.5f, 40f, 35f));
             var hand = f.Bone("RightHand");
-            string cast = ClipOf(f, "PowerPunch", "Cross"), pound = ClipOf(f, "GroundPunch", "PowerPunch");
+            // Her game clips: Cross for the Frost Bolt, PowerPunch for the Glacier Spikes palm blast.
+            string cast = ClipOf(f, "Cross", "Jab"), pound = ClipOf(f, "PowerPunch");
             int step = 0, spikes = 0;
             float spikeAt = 0f;
             Vector3 aim = new Vector3(1f, 0f, -0.35f).normalized; // out past the camera's side
@@ -281,7 +303,7 @@ namespace Bubba.Intro
                 if (step == 2 && t >= 0.75f) { step = 3; f.anim.Play(pound, false, 1.2f, true, 0.1f); }
                 if (step == 3 && t >= 1.12f)
                 {
-                    // Her fist hits the floor: frost spreads round her and a line of ice spikes bursts out.
+                    // The palm blast hits the floor: frost spreads round her and a line of ice spikes bursts out.
                     step = 4; spikeAt = t;
                     Vector3 at = new Vector3(f.transform.position.x, 0f, f.transform.position.z) + f.Forward * 0.5f * s;
                     tempGo.Add(Frost(at, 1.6f * s));
@@ -319,10 +341,10 @@ namespace Bubba.Intro
             var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Destroy(g.GetComponent<Collider>());
             g.name = "Intro ice spike";
-            g.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.72f, 0.92f, 1f, 0.45f) };
+            g.GetComponent<Renderer>().material = IceGlass(0.3f);
             g.transform.rotation = Quaternion.Euler(UnityEngine.Random.Range(-14f, 14f), UnityEngine.Random.Range(0f, 90f), UnityEngine.Random.Range(-14f, 14f)) * Quaternion.Euler(0f, 45f, 0f);
             g.transform.position = new Vector3(at.x, 0.45f * size, at.z);
-            StartCoroutine(Grow(g.transform, new Vector3(0.18f, 0.05f, 0.18f) * size, new Vector3(0.16f, 0.85f, 0.16f) * size, 0.1f));
+            StartCoroutine(Grow(g.transform, new Vector3(0.18f, 0.05f, 0.18f) * size, new Vector3(0.09f, 0.85f, 0.09f) * size, 0.1f));
             GorillaSuperFx.Ring(new Vector3(at.x, 0.03f, at.z), IceGlow, 0.12f * size, 0.35f);
             snd.PlayAt(clock, IntroSound.Sfx.Swish, 0.35f);
             return g;

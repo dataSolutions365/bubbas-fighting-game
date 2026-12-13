@@ -136,15 +136,17 @@ namespace Bubba.Intro
         }
 
         /// Big centred words (a title or a tag line). style: 0 = thin tag line, 1 = title slam, 2 = FIGHT!
-        public Card Words(string text, Color color, float height, float y, float now, int style)
+        /// overFade: drawn over the black fade (the cold open's words go up on a black screen).
+        public Card Words(string text, Color color, float height, float y, float now, int style, bool overFade = false)
         {
             var c = NewCard("Words " + text, now);
+            int o = overFade ? 40 : 0;
             if (style == 2)
             {
-                Add(c, Text("Glow", text, new Color(color.r, color.g, color.b, 0.35f), 0.01f, y - 0.008f, height * 1.04f, TextAnchor.MiddleCenter, 60, c.root));
+                Add(c, Text("Glow", text, new Color(color.r, color.g, color.b, 0.35f), 0.01f, y - 0.008f, height * 1.04f, TextAnchor.MiddleCenter, 60 + o, c.root));
             }
-            if (style >= 1) Add(c, Text("Shadow", text, new Color(0f, 0f, 0f, 0.85f), 0.008f, y - 0.008f, height, TextAnchor.MiddleCenter, 61, c.root));
-            Add(c, Text("Text", text, color, 0f, y, height, TextAnchor.MiddleCenter, 62, c.root));
+            if (style >= 1) Add(c, Text("Shadow", text, new Color(0f, 0f, 0f, 0.85f), 0.008f, y - 0.008f, height, TextAnchor.MiddleCenter, 61 + o, c.root));
+            Add(c, Text("Text", text, color, 0f, y, height, TextAnchor.MiddleCenter, 62 + o, c.root));
             c.animate = (card, t, left) =>
             {
                 float a, s;
