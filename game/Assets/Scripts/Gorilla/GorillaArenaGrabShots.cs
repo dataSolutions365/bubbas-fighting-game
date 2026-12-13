@@ -35,7 +35,7 @@ namespace Bubba.Gorilla
             ("10_warrior_climbs_gorilla", 3, 0, "heavy"),
             ("11_gorilla_slams_hedgehog", 0, 1, "grab"),
             ("12_warrior_ground_pound", 3, 3, "swing"),
-            ("13_warrior_chest_slam", 3, 3, "grab"),
+            ("13_warrior_spear", 3, 3, "grab"),
         };
 
         private static readonly float[] StillTimes = { 0.3f, 0.6f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f, 2.6f, 3.0f, 3.6f };
@@ -71,7 +71,7 @@ namespace Bubba.Gorilla
                 StartFight();
                 for (int i = 0; i < fps * 2; i++) yield return null;
                 // The recorded moves travel about 3 m: start them off to one side so the pair stays clear of the ropes.
-                if (sc.name.Contains("ground_pound") || sc.name.Contains("chest_slam"))
+                if (sc.name.Contains("ground_pound") || sc.name.Contains("spear"))
                 {
                     player.transform.position += Vector3.left * 1.5f;
                     rival.transform.position += Vector3.left * 1.5f;

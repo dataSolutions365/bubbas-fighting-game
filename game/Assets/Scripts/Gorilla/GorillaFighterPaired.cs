@@ -38,6 +38,14 @@ namespace Bubba.Gorilla
             blows = new[] { 71, 107 }, blowDamage = 2.5f, endFrame = 0, // a punch, then a two-fist hammer blow
         };
 
+        /// The spear: a low charge, shoulder into the stomach, driven down onto the mat, then up (the pack's chest
+        /// slam opening spliced straight onto its get-up on the build PC).
+        private static readonly PairedMove Spear = new PairedMove
+        {
+            name = "Spear", text = "SPEAR!", apart = 0.817f, blows = new[] { 12 }, blowDamage = 4f,
+            thuds = new[] { 27 }, thudDamage = 8f,
+        };
+
         private PairedMove paired;
         private int pairedThuds, pairedBlows;
         private Vector3 pairedFrom, pairedThemAt;
@@ -51,7 +59,7 @@ namespace Bubba.Gorilla
         {
             if (fighterId == "dino" || v.fighterId == "dino") return null;
             PairedMove m = g == Grab.Takedown || g == Grab.Climb ? GroundPound
-                         : g == Grab.Throw ? ChestSlam
+                         : g == Grab.Throw ? (HasPaired(Spear, v) ? Spear : ChestSlam)
                          : null;
             return HasPaired(m, v) ? m : null;
         }

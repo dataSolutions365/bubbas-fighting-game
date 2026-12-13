@@ -221,6 +221,7 @@ namespace Bubba.Gorilla
                 if (opponent.body != null) opponent.body.rotation = Quaternion.LookRotation(-ToOpponent);
                 LockUp();
                 reachHold = held;
+                if (pose != null) pose.holdLeft = pose.holdRight = held; // (this frame too: no flash of the bare clip's arms)
                 grab = Grab.Hold;
                 grabAt = Time.time;
                 nextGrab = Grab.None;
@@ -672,6 +673,8 @@ namespace Bubba.Gorilla
             // Hugging a much taller one round the middle: their belly sticks out further than their chest, so a bit
             // more room, or the hugger sinks into it.
             if (HeightRatio > 1.2f) clinch = Mathf.Min(clinch + 0.14f * v.scale, Gap * 1.3f);
+            // Bent over a much shorter one: a little room so the face stays clear of their head.
+            else if (HeightRatio < 0.85f) clinch = Mathf.Min(clinch + 0.08f * scale, Gap * 1.2f);
         }
 
         private float reachHold;
@@ -711,7 +714,7 @@ namespace Bubba.Gorilla
             if (pose.spine == null) pose.spine = new[] { Bone("Spine"), Bone("Spine1"), Bone("Spine2") };
             float want = 0f;
             if ((grab == Grab.Reach || grab == Grab.Hold) && opponent != null && HeightRatio < 0.85f)
-                want = Mathf.Clamp((1f - HeightRatio) * 170f, 0f, 55f);
+                want = Mathf.Clamp((1f - HeightRatio) * 160f, 0f, 48f);
             pose.stoop = Mathf.MoveTowards(pose.stoop, want, 160f * Dt);
         }
 
