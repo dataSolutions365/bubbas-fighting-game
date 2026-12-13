@@ -189,6 +189,55 @@ namespace Bubba.Gorilla
             return true;
         }
 
+        // ----- Winning -----
+
+        private int celebrateStep = -1;
+        private string celebrateClip;
+
+        /// Each fighter's victory routine: one-shot moves in order, then they stand proud (no looping laugh-and-throw).
+        private string[] VictoryRoutine() => fighterId switch
+        {
+            "megaton" => new[] { "Flex", "Taunt" },
+            "fireking" => new[] { "SwordPowerUp", "Flex" },
+            "icequeen" => new[] { "Taunt", "Flex" },
+            "chromesea" => new[] { "Backflip", "Taunt" },
+            "warrior" => new[] { "Backflip", "SwordPowerUp" },
+            "hedgehog" => new[] { "Backflip", "Taunt" },
+            "dino" => new[] { "Victory", "Flex" },
+            _ => human ? new[] { "Flex", "Taunt" } : new[] { "Victory", "Flex" },
+        };
+
+        private void Celebrate()
+        {
+            var routine = VictoryRoutine();
+            if (celebrateStep < 0) { celebrateStep = 0; celebrateClip = null; }
+            // Turn to the crowd (the camera) to show off.
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                Vector3 toCam = cam.transform.position - transform.position; toCam.y = 0f;
+                if (toCam.sqrMagnitude > 1e-4f) TurnToward(Vector3.Lerp(ToOpponent, toCam.normalized, 0.7f).normalized);
+            }
+            bool done = celebrateClip != null && anim.CurrentClip == celebrateClip && anim.Progress >= 0.97f;
+            if (celebrateClip == null || done || anim.CurrentClip != celebrateClip)
+            {
+                if (celebrateClip != null) celebrateStep++;
+                while (celebrateStep < routine.Length && (!anim.Has(routine[celebrateStep]) || (human && routine[celebrateStep].StartsWith("Roar"))))
+                    celebrateStep++;
+                if (celebrateStep < routine.Length)
+                {
+                    celebrateClip = routine[celebrateStep];
+                    anim.Play(celebrateClip, false, 0.9f);
+                }
+                else if (anim.CurrentClip != moves.idleClip)
+                {
+                    celebrateClip = moves.idleClip;
+                    anim.Play(moves.idleClip, true, 1f, restart: false);
+                    celebrateStep = routine.Length + 1;
+                }
+            }
+        }
+
         /// For the knockout finishers (GorillaFinisher): the winner swings into the finishing blow.
         public void FinisherMove(float speed, params string[] clips)
         {

@@ -699,13 +699,13 @@ namespace Bubba.Gorilla
             IceSlide();
             KeepOnLine();
             if (IsKO) return;
-            if (opponent != null && opponent.IsKO && Current == null && anim.Has("Victory"))
+            if (opponent != null && opponent.IsKO && Current == null)
             {
-                // Celebrate the knockout.
-                anim.Play("Victory", true, 1f, restart: false);
-                TurnToward(ToOpponent);
+                // Celebrate the knockout: each fighter's own little routine, played once, then a proud stance.
+                Celebrate();
                 return;
             }
+            celebrateStep = -1;
             if (Time.time >= buffUntil) damageTakenMul = powerMul = speedMul = 1f;
 
             // Remember attack presses made while busy.
