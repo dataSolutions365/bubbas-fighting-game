@@ -107,6 +107,14 @@ namespace Bubba.Intro
             var small = Text("Role", role, Color.white, left + 0.075f, y + nameH * 0.98f + 0.028f, 0.034f, TextAnchor.MiddleLeft, 24, c.root);
             float nameW = big.bounds.size.x, roleW = small.bounds.size.x;
             if (nameW <= 0.001f) nameW = name.Length * nameH * 0.75f;
+            // Long names (SIR AURELIUS) are shrunk so the whole card stays inside the safe area, with room for its drift.
+            float room = Aspect * 0.78f - 0.07f - 0.06f - nameH * 0.25f;
+            if (nameW > room)
+            {
+                float k = room / nameW;
+                big.transform.localScale *= k; shadow.transform.localScale *= k;
+                nameW *= k;
+            }
             if (roleW <= 0.001f) roleW = role.Length * 0.034f * 0.75f;
             float slabW = Mathf.Min(Aspect * 0.9f, 0.07f + nameW + 0.06f + nameH * 0.25f);
             // Long dark slab, then the coloured one, then a thin bright edge.
@@ -122,7 +130,8 @@ namespace Bubba.Intro
                 // Each piece slides in from the left, the slab first, the words a moment later; all slide off right.
                 for (int i = 0; i < card.parts.Count; i++)
                 {
-                    float delay = i < 3 ? 0f : 0.05f + (i - 3) * 0.015f;
+                    // (the name's shadow and the name move together: a gap between them read as doubled letters while sliding)
+                    float delay = i < 3 ? 0f : i == 4 || i == 5 ? 0.065f : 0.05f + (i - 3) * 0.015f;
                     float k = Mathf.Clamp01((t - delay) / 0.22f);
                     k = 1f - Mathf.Pow(1f - k, 3f);
                     float x = Mathf.Lerp(-Aspect * 0.9f, 0f, k);

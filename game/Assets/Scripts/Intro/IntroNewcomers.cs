@@ -134,10 +134,15 @@ namespace Bubba.Intro
                         string n = fx.gameObject.name;
                         if (n == "Super flash" || n == "Super aura" || (n == "Super streak" && fx.transform.localScale.x > 0.12f))
                         {
-                            if (n == "Super flash") GorillaSuperFx.Ring(new Vector3(fx.transform.position.x, 0.04f, fx.transform.position.z), glow, 0.18f, 0.5f);
+                            if (n == "Super flash" && who != MetalZinc) GorillaSuperFx.Ring(new Vector3(fx.transform.position.x, 0.04f, fx.transform.position.z), glow, 0.18f, 0.5f);
                             Destroy(fx.gameObject);
                         }
                     }
+                    // Metal Zinc's saw sparks (the game's slash marks) sit right in front of the camera here and bloom
+                    // into one white blob: smaller and orange instead, once each.
+                    if (who == MetalZinc)
+                        foreach (var cut in FindObjectsByType<GorillaSlash>(FindObjectsSortMode.None))
+                            if (cut.name == "Sword cut") { cut.name = "Intro saw spark"; cut.transform.localScale *= 0.45f; }
                     Vector3 p = f.transform.position;
                     if ((p - last).magnitude > 0.05f && Time.frameCount % 2 == 0)
                     {

@@ -388,8 +388,8 @@ namespace Bubba.Intro
                 ui.Fade(0f);
                 Flash(0.15f);
                 shake = 0.6f;
-                if (i == 0) ui.Words("TEN FIGHTERS.", new Color(0.92f, 0.92f, 0.92f), 0.05f, 0f, 0.75f, 0, overFade: true).hideAt = 1.5f;
-                if (i == 2) ui.Words("ONE CHAMPION.", new Color(0.92f, 0.92f, 0.92f), 0.05f, 0f, 2.25f, 0, overFade: true).hideAt = 2.95f;
+                if (i == 0) ui.Words("TEN FIGHTERS.", Color.white, 0.05f, 0f, 0.75f, 0, overFade: true).hideAt = 1.5f;
+                if (i == 2) ui.Words("ONE CHAMPION.", Color.white, 0.05f, 0f, 2.25f, 0, overFade: true).hideAt = 2.95f;
                 yield return Until(at + 0.32f);
                 ui.Fade(1f); // back to black
                 SetLights(0f, 0f, 0f, 0f);
@@ -1546,7 +1546,7 @@ namespace Bubba.Intro
             if (clock - slowAt > 0.75f) Slow(dmg >= 9f ? 0.12f : 0.2f, dmg >= 9f ? 0.45f : 0.28f);
             shake = Mathf.Max(shake, Mathf.Clamp(dmg / 10f, 0.4f, 1.2f));
             punchAt = clock;
-            flash = Mathf.Max(flash, dmg >= 9f ? 0.45f : 0.2f);
+            flash = Mathf.Max(flash, by != null && by == fighters[MetalZinc] ? 0.1f : dmg >= 9f ? 0.45f : 0.2f); // (the Saw Dash hit washed out white)
         }
 
         private void Slow(float to, float hold) { slowAt = clock; slowTo = to; slowHold = hold; }
