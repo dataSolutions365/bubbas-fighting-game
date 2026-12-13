@@ -49,6 +49,7 @@ namespace Bubba.Gorilla
             "warrior" => Kind.ShadowCut,
             "chromesea" => Kind.MindTide,
             "metalzinc" => Kind.GiantZinc,
+            "siraurelius" => Kind.RoyalDecree,
             _ => (Kind?)null,
         };
 

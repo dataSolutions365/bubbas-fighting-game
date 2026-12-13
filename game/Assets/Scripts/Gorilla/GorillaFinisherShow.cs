@@ -14,7 +14,7 @@ namespace Bubba.Gorilla
     ///                               tracers and sparks knock them back across the floor. No blood.
     public partial class GorillaFinisher
     {
-        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc;
+        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc || k == Kind.RoyalDecree;
 
         private static float ShowLength(Kind k) => k switch
         {
@@ -22,6 +22,7 @@ namespace Bubba.Gorilla
             Kind.F5 => 3.4f,
             Kind.MindTide => 2.9f,
             Kind.GiantZinc => 3.5f,
+            Kind.RoyalDecree => 2.9f,
             _ => 2.6f, // Tommy Gun
         };
 
@@ -31,6 +32,7 @@ namespace Bubba.Gorilla
             Kind.F5 => 2.75f,
             Kind.MindTide => 1.9f,
             Kind.GiantZinc => 1.95f,
+            Kind.RoyalDecree => 2.05f,
             _ => 0.3f,
         };
 
@@ -89,6 +91,10 @@ namespace Bubba.Gorilla
                         }
                     }
                     break;
+                case Kind.RoyalDecree:
+                    winner?.FinisherMove(0.9f, "SwordPowerUp", "Flex");
+                    winner?.Announce("BY ROYAL DECREE!");
+                    break;
                 case Kind.GiantZinc:
                     winner?.FinisherMove(1f, "Flex", "Taunt");
                     winner?.Announce("SYSTEM OVERRIDE!");
@@ -123,6 +129,7 @@ namespace Bubba.Gorilla
                 case Kind.F5: RunF5(t); break;
                 case Kind.MindTide: RunMindTide(t); break;
                 case Kind.GiantZinc: RunGiantZinc(t); break;
+                case Kind.RoyalDecree: RunRoyalDecree(t); break;
                 default: RunTommyGun(t); break;
             }
         }
@@ -161,6 +168,14 @@ namespace Bubba.Gorilla
                     // Knocked back a little with every burst.
                     float k = Mathf.Clamp01((t - 0.25f) / 1.3f);
                     move = away * (2.4f * k + jolt * 0.06f);
+                    break;
+                }
+                case Kind.RoyalDecree:
+                {
+                    // Raised slowly into the light, turning, then gone.
+                    float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.6f) / 1.4f)) * 1.6f;
+                    move = Vector3.up * (up + Mathf.Sin(t * 2.5f) * 0.05f);
+                    turn = t * 40f;
                     break;
                 }
                 case Kind.BigDaddy:
@@ -263,6 +278,53 @@ namespace Bubba.Gorilla
                 giant.position += MouthTarget(t) - mouth;
             }
             else giant.position = MouthTarget(t) + behind * 2f + Vector3.down * 8f;
+        }
+
+        // ----- Royal Decree (Sir Aurelius) -----
+        // He raises his sword to the sky: a pillar of golden light comes down on them, lifts them off the floor
+        // in a storm of gold sparkles, and they vanish in a flash.
+
+        private static readonly Color RoyalGold = new Color(1f, 0.85f, 0.35f);
+        private ParticleSystem pillar;
+        private Light pillarLamp;
+
+        private void RunRoyalDecree(float t)
+        {
+            if (step == 0 && t > 0.45f)
+            {
+                step = 1;
+                pillar = GorillaStage.Flames(null, spot, new Vector3(0.9f, 0.1f, 0.9f), 0f, 0.6f);
+                made.Add(pillar.gameObject);
+                Recolor(pillar, Color.white, RoyalGold, 0.8f);
+                Spiral(pillar, 2.5f, 5f, 1.5f, 3f);
+                var m = pillar.main; m.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.4f); m.maxParticles = 1500;
+                var lampGo = new GameObject("Royal light");
+                made.Add(lampGo);
+                lampGo.transform.position = spot + Vector3.up * 4f;
+                pillarLamp = lampGo.AddComponent<Light>();
+                pillarLamp.type = LightType.Spot;
+                pillarLamp.spotAngle = 30f;
+                pillarLamp.range = 12f;
+                pillarLamp.color = RoyalGold;
+                lampGo.transform.rotation = Quaternion.LookRotation(Vector3.down);
+                Burst(spot + Vector3.up * 0.2f, 30, Color.white, RoyalGold, 3f, 0.08f, -0.3f, true, 1.2f);
+            }
+            if (pillar != null)
+            {
+                float h = Mathf.Clamp01((t - 0.45f) / 0.4f) * (1f - Mathf.Clamp01((t - 2.2f) / 0.5f));
+                var e = pillar.emission; e.rateOverTime = 500f * h;
+                if (pillarLamp != null) pillarLamp.intensity = 6f * h;
+            }
+            if (step == 1 && t > 2.05f)
+            {
+                step = 2;
+                MoveShow(t, out var lifted, out _);
+                Vector3 at = Chest + lifted;
+                Hide();
+                Burst(at, 80, Color.white, RoyalGold, 5f, 0.09f, -0.2f, true, 1.1f);
+                GorillaSuperFx.Flash(at, RoyalGold, 1.4f, 0.3f);
+                winner?.Announce("BANISHED.");
+            }
         }
 
         // ----- Giant Zinc (Metal Zinc) -----
