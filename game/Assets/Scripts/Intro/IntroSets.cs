@@ -61,7 +61,7 @@ namespace Bubba.Intro
                 picture = "jungle_temple", horizon = 0.4f, floor = new Color(0.34f, 0.31f, 0.24f), style = 3, wet = 0f,
                 rimA = new Color(1f, 0.76f, 0.42f), rimB = new Color(1f, 0.6f, 0.32f), key = new Color(1f, 0.82f, 0.6f), fill = new Color(0.45f, 0.55f, 0.35f),
                 ambSky = new Color(0.4f, 0.38f, 0.3f), ambEq = new Color(0.3f, 0.28f, 0.2f), ambGround = new Color(0.14f, 0.13f, 0.09f), sky = new Color(0.5f, 0.42f, 0.3f),
-                fog = new Color(0.55f, 0.47f, 0.33f), fogDensity = 0.012f,
+                fog = new Color(0.36f, 0.31f, 0.22f), fogDensity = 0.005f, // (0.012 of a pale tan fog turned wide shots milky)
             },
             [Kind.Pit] = new Look
             {

@@ -46,11 +46,11 @@ namespace Bubba.Intro
         {
             OnlyShow(who);
             PlaceHero(f);
-            Widen(f, clock);
+            Widen(f, clock, NewFreeze);
             SetStage(0.2f, 0.4f);
             UseSet(set); sets.SetLevel(0.85f);
             f.anim.Play(ClipOf(f, "FightIdle", "BoxIdle", "Idle"), true);
-            Flash(0.4f); // (0.8 washed the whole first second out to white)
+            Flash(0.3f); // a 2-frame flash on the cut (0.8 washed the whole first second out to white)
             shake = 0.5f;
             SetLights(2.5f, 4.6f, 3.4f, 0.6f);
             SetLook();

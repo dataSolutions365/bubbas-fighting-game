@@ -318,7 +318,7 @@ namespace Bubba.Intro
         {
             dofNow = 0.004f;
             yield return ColdOpen();
-            dofNow = 0.0022f; // hero shots: the stage behind stays readable (it was 0.006, a long-lens blur)
+            dofNow = 0.0035f; // hero shots: the stage behind goes soft as the camera pushes in (0.006 was too much)
             yield return HogShowcase();
             yield return DinoRoar();
             yield return NinjaKata();
@@ -405,7 +405,7 @@ namespace Bubba.Intro
             float start = T1, s = f.height / 1.8f;
             OnlyShow(Hog);
             PlaceHero(f);
-            Widen(f, clock);
+            Widen(f, clock, HeroFreeze);
             SetStage(0.2f, 0.4f);
             UseSet(IntroSets.Kind.Alley); sets.SetLevel(0.85f);
             SetLights(2.5f, 4.6f, 3.4f, 0.6f);
@@ -498,7 +498,7 @@ namespace Bubba.Intro
         {
             frozen = true;
             freezeClock = clock;
-            Flash(1f);
+            Flash(0.6f); // (1 whited out the whole freeze frame for a few frames)
             shake = 0.9f;
             punchAt = clock;
             var def = arena.roster[who];
@@ -539,11 +539,11 @@ namespace Bubba.Intro
             float start = T2;
             OnlyShow(Dino);
             PlaceHero(f);
-            Widen(f, clock);
+            Widen(f, clock, DinoFreeze);
             SetStage(0.2f, 0.4f);
             UseSet(IntroSets.Kind.Volcano); sets.SetLevel(0.85f);
             f.anim.Play("BoxIdle", true);
-            Flash(0.8f);
+            Flash(0.3f); // a 2-frame flash on the cut (0.8 washed the first moments out)
             shake = 0.5f;
             Shot(HeroCam(f, 1, DinoFreeze, new Vector3(2.0f, -1.45f, -3.7f), new Vector3(1.5f, -1.15f, -2.5f), 0.75f, 38f, 33f)); // low three-quarter view, looking up at the open jaws
             SetLights(2.5f, 4.6f, 3.4f, 0.6f);
@@ -636,13 +636,13 @@ namespace Bubba.Intro
             float start = T3;
             OnlyShow(Ninja);
             PlaceHero(f);
-            Widen(f, clock);
+            Widen(f, clock, NinjaFreeze);
             SetStage(0.2f, 0.4f);
             UseSet(IntroSets.Kind.Shrine); sets.SetLevel(0.85f);
             f.anim.Play("SwordGuard", true);
             SwordIn(f, 1); // the Phantom Mask's sword is its own model: in his hand for the whole kata
             float s = f.height / 1.8f;
-            Flash(0.8f);
+            Flash(0.3f);
             shake = 0.5f;
             Shot(HeroCam(f, -1, NinjaFreeze, new Vector3(-1.45f, -0.3f, -4.9f), new Vector3(-1.05f, -0.2f, -3.5f), 0.45f, 37f, 32f));
             SetLights(2.5f, 4.6f, 3.4f, 0.6f);
@@ -746,7 +746,7 @@ namespace Bubba.Intro
             var f = fighters[Gorilla];
             OnlyShow(Gorilla);
             PlaceHero(f);
-            Widen(f, clock);
+            Widen(f, clock, BossFreeze);
             SetStage(0f, 0.04f);
             UseSet(IntroSets.Kind.Temple); sets.SetLevel(0.06f);
             SetLights(0f, 0f, 0f, 0f);
@@ -1538,21 +1538,24 @@ namespace Bubba.Intro
         private float camRoll;
         private float focusDist = 4f, dofNow;
 
-        // Hero shots are pulled back so the fighter fills about half the frame height and the stage shows
-        // around them. Each one opens wider still (an establishing look at the stage), then glides in.
+        // Hero shots open wide (an establishing look at the stage), glide in, and keep pushing in until the freeze
+        // frame, where the fighter fills about 2/3 of the frame height and the background is soft.
         private GorillaFighter widen;
         private float widenStart;
-        private const float WideOpen = 2.5f, WideHero = 1.8f;
+        private const float WideOpen = 2.5f, WideHero = 1.8f, WideTight = 1.2f;
+        private float widenTight = 1.6f; // seconds in when the push-in reaches WideTight: the fighter fills about 2/3 of the frame
         private const float WideRoom = 6.2f; // metres from the middle the wide shots may back off to
 
-        private void Widen(GorillaFighter f, float start) { widen = f; widenStart = start; }
+        private void Widen(GorillaFighter f, float start, float tightAt = 1.6f) { widen = f; widenStart = start; widenTight = tightAt; }
 
         private void Cam(Vector3 pos, Vector3 look, float fov, float roll)
         {
             if (widen != null)
             {
+                // Opens wide on the stage, glides in, then keeps pushing in until the freeze: a real close-up.
                 float e = Smooth(clock - widenStart, 0.2f, 1.4f);
                 float k = Mathf.Lerp(WideOpen, WideHero, e);
+                k = Mathf.Lerp(k, WideTight, Smooth(clock - widenStart, Mathf.Min(1.0f, widenTight * 0.5f), widenTight));
                 Vector3 mid = widen.transform.position + Vector3.up * widen.height * 0.55f;
                 Vector3 aim = Vector3.Lerp(look, mid, 0.5f);
                 Vector3 far = aim + (pos - look) * k, near = aim + (pos - look);
