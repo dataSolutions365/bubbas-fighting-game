@@ -11,7 +11,7 @@ namespace Bubba.Gorilla
         private Color color;
         private float born, life, spin;
         private Vector3 fromScale, toScale;
-        private bool keepAlpha;
+        private bool keepAlpha, billboard;
 
         private static Material NewMat(Color c) => new Material(Shader.Find("Sprites/Default")) { color = c };
 
@@ -36,21 +36,58 @@ namespace Bubba.Gorilla
             return fx;
         }
 
-        /// A flat ring of light that races out along the floor (or any plane facing `up`).
-        public static void Ring(Vector3 at, Color c, float size, float seconds = 0.45f, Vector3? up = null)
+        // Soft textures instead of solid shapes: a solid sphere or disc reads as a toy ball or a paper plate,
+        // a soft glow reads as light, and a soft dark smudge reads as a dent in the floor.
+        private static Texture2D ringTex;
+        private static Texture2D RingTex()
         {
-            var rot = Quaternion.FromToRotation(Vector3.up, up ?? Vector3.up);
-            // A wide, paper-thin cylinder reads as a disc; two of them (outer bright, inner faint) read as a ring.
-            Make(PrimitiveType.Cylinder, "Super ring", at, rot, new Color(c.r, c.g, c.b, 0.55f), seconds,
-                new Vector3(0.4f, 0.01f, 0.4f) * size, new Vector3(5.5f, 0.01f, 5.5f) * size);
-            Make(PrimitiveType.Cylinder, "Super ring core", at + Vector3.up * 0.01f, rot, new Color(1f, 1f, 1f, 0.4f), seconds * 0.6f,
-                new Vector3(0.2f, 0.012f, 0.2f) * size, new Vector3(3f, 0.012f, 3f) * size);
+            if (ringTex != null) return ringTex;
+            const int n = 128;
+            ringTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Soft ring" };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f) / n, Vector2.one * 0.5f) * 2f; // 0 centre, 1 edge
+                    float a = Mathf.Clamp01(1f - Mathf.Abs(d - 0.82f) / 0.16f); // a soft band near the edge
+                    a = a * a * (3f - 2f * a) + 0.08f * Mathf.Clamp01(1f - d); // and a faint wash inside
+                    px[y * n + x] = new Color(1f, 1f, 1f, a);
+                }
+            ringTex.SetPixels(px);
+            ringTex.Apply();
+            return ringTex;
         }
 
-        /// A burst of light that swells and fades.
+        private static GorillaSuperFx MakeSoft(string name, Vector3 at, Quaternion rot, Color c, float seconds, Vector3 from, Vector3 to, Texture2D tex, bool billboard)
+        {
+            var fx = Make(PrimitiveType.Quad, name, at, rot, c, seconds, from, to);
+            fx.mat.mainTexture = tex;
+            fx.billboard = billboard;
+            if (billboard) fx.Face();
+            return fx;
+        }
+
+        private void Face()
+        {
+            var cam = Camera.main;
+            if (cam != null) transform.rotation = cam.transform.rotation;
+        }
+
+        /// A soft ring of light that races out along the floor (or any plane facing `up`).
+        public static void Ring(Vector3 at, Color c, float size, float seconds = 0.45f, Vector3? up = null)
+        {
+            var rot = Quaternion.FromToRotation(Vector3.forward, up ?? Vector3.up);
+            MakeSoft("Super ring", at, rot, new Color(c.r, c.g, c.b, 0.6f), seconds,
+                new Vector3(0.5f, 0.5f, 1f) * size, new Vector3(5f, 5f, 1f) * size, RingTex(), false);
+        }
+
+        /// A burst of light that swells and fades: a soft glow with a hot white middle.
         public static void Flash(Vector3 at, Color c, float size, float seconds = 0.3f)
         {
-            Make(PrimitiveType.Sphere, "Super flash", at, Quaternion.identity, new Color(c.r, c.g, c.b, 0.8f), seconds, Vector3.one * 0.3f * size, Vector3.one * 2.2f * size);
+            MakeSoft("Super flash", at, Quaternion.identity, new Color(c.r, c.g, c.b, 0.75f), seconds,
+                Vector3.one * 0.5f * size, Vector3.one * 2f * size, GorillaStage.Soft(), true);
+            MakeSoft("Super flash core", at, Quaternion.identity, new Color(1f, 1f, 1f, 0.7f), seconds * 0.6f,
+                Vector3.one * 0.25f * size, Vector3.one * 0.8f * size, GorillaStage.Soft(), true);
         }
 
         /// A bright line from a to b that thins out: a dash too fast to see.
@@ -63,21 +100,20 @@ namespace Bubba.Gorilla
                 new Vector3(thickness, d.magnitude * 0.5f, thickness), new Vector3(thickness * 0.1f, d.magnitude * 0.55f, thickness * 0.1f));
         }
 
-        /// A dark dent in the floor with cracks running out of it. Stays a few seconds.
+        /// A soft dark dent in the floor (no drawn-on cracks), dust and rubble thrown up. Stays a few seconds.
         public static void Crater(Vector3 at, float size)
         {
             at.y = 0.015f;
-            var dent = Make(PrimitiveType.Cylinder, "Crater", at, Quaternion.identity, new Color(0.12f, 0.1f, 0.08f, 0.85f), 3.5f,
-                new Vector3(2.4f, 0.01f, 2.4f) * size, new Vector3(2.6f, 0.01f, 2.6f) * size);
+            var flat = Quaternion.FromToRotation(Vector3.forward, Vector3.up);
+            var dent = MakeSoft("Crater", at, flat, new Color(0.1f, 0.08f, 0.06f, 0.75f), 3.5f,
+                new Vector3(2.6f, 2.6f, 1f) * size, new Vector3(2.9f, 2.9f, 1f) * size, GorillaStage.Soft(), false);
             dent.keepAlpha = true;
-            for (int i = 0; i < 9; i++)
+            // A puff of dust that rolls out low and fades.
+            for (int i = 0; i < 5; i++)
             {
-                float a = i * 40f + Random.Range(-12f, 12f);
-                float len = Random.Range(1.2f, 2.4f) * size;
-                var dir = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
-                var crack = Make(PrimitiveType.Cube, "Crack", at + dir * len * 0.5f + Vector3.up * 0.005f, Quaternion.LookRotation(dir),
-                    new Color(0.08f, 0.06f, 0.05f, 0.9f), 3.5f, new Vector3(0.07f * size, 0.01f, len * 0.3f), new Vector3(0.06f * size, 0.01f, len));
-                crack.keepAlpha = true;
+                Vector3 p = at + Quaternion.Euler(0f, i * 72f + Random.Range(-20f, 20f), 0f) * Vector3.forward * Random.Range(0.3f, 0.8f) * size + Vector3.up * 0.35f * size;
+                MakeSoft("Crater dust", p, Quaternion.identity, new Color(0.62f, 0.56f, 0.48f, 0.45f), Random.Range(0.6f, 0.9f),
+                    Vector3.one * 0.6f * size, Vector3.one * 2.2f * size, GorillaStage.Soft(), true);
             }
             // Rubble thrown up: small lit chunks of concrete, dark and varied, mostly little ones.
             for (int i = 0; i < 16; i++)
@@ -93,9 +129,9 @@ namespace Bubba.Gorilla
         {
             for (int i = 0; i < 3; i++)
             {
-                var fx = Make(PrimitiveType.Sphere, "Super aura", around.position + Vector3.up * height * 0.5f, Quaternion.identity,
-                    new Color(c.r, c.g, c.b, 0.22f), seconds - i * 0.12f, new Vector3(0.7f, 1.1f, 0.7f) * height * (0.6f + i * 0.12f),
-                    new Vector3(0.9f, 1.25f, 0.9f) * height * (0.9f + i * 0.15f));
+                var fx = MakeSoft("Super aura", around.position + Vector3.up * height * 0.5f, Quaternion.identity,
+                    new Color(c.r, c.g, c.b, 0.35f), seconds - i * 0.12f, new Vector3(0.9f, 1.3f, 1f) * height * (0.6f + i * 0.12f),
+                    new Vector3(1.1f, 1.5f, 1f) * height * (0.9f + i * 0.15f), GorillaStage.Soft(), true);
                 fx.transform.SetParent(around, true);
                 fx.born = Time.time + i * 0.12f;
             }
@@ -129,6 +165,7 @@ namespace Bubba.Gorilla
             float alpha = keepAlpha ? (k < 0.75f ? 1f : (1f - k) / 0.25f) : 1f - k;
             mat.color = new Color(color.r, color.g, color.b, color.a * alpha);
             if (spin != 0f) transform.Rotate(0f, spin * Time.deltaTime, 0f, Space.World);
+            if (billboard) Face();
         }
 
         private void OnDestroy()
