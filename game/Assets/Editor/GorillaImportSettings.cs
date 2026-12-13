@@ -11,7 +11,7 @@ namespace Bubba.EditorTools
     {
         // every fighter folder in Resources (the Rodin fighters too: FireKing, ChromeSea, Megaton, PhantomMask, ...)
         private static readonly string[] Folders = { "ArmoredGorilla", "Hedgehog", "Dino", "Warrior",
-            "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "SpeedZinc2", "Intaragias2" };
+            "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "SpeedZinc2", "Intaragias2", "IceQueen" };
 
         private bool IsGorilla => System.Array.Exists(Folders, f => assetPath.Contains("/Resources/" + f + "/"));
 

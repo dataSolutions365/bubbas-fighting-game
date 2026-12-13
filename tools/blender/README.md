@@ -41,6 +41,12 @@ They come from Rodin at ~500k triangles, without bones, standing on the floor fa
    finds the joints and builds the Warrior's skeleton (also writes `Name1.fbx`). `sword=` adds SwordTip and SwordGrip.
    Settings used: Megaton `shoulder=0.115`; Phantom Mask `sword=1.1 reach=0.055`; Fire King `sword=1.1`; the others are in each folder's CREDITS.txt.
    `1_sword_prop.py <Sword_slim.blend> <Fighter>Sword.fbx 1.1`: the separate sword (grip at the origin).
+   `1_gun_prop.py <TommyGun_slim.blend> TommyGun.fbx [muzzle=0.72]`: Jacke's tommy gun for his finisher (slimmed to 8k
+   triangles at 1024 px). Rear pistol grip at the origin, barrel +Z, top +Y, scaled so the muzzle is at z = 0.72 where
+   `GorillaFinisherShow.MakeGun` puts the flash. Goes in `Resources/JackeNelson2/`.
+   Ice Queen: `1_humanoid_rig.py ... gown=1 reach=0.055`. Her ball gown reaches the floor, so the skirt (and the legs
+   hidden in it) follows the hips with a little of each leg, instead of tearing between the legs. Then steps 3-5,
+   `6_get_up.py` and `9_fists.py`, as for Megaton.
 2. Steps 3, 4, 5 as above (the job list is the Warrior's: every `art/moves` clip). Sword fighters: step 4 with the
    extra keep list, `6_sword_moves.py`, `6_flip_moves.py`. Chrome Sea and Speed Zinc: `6_flip_moves.py`. Everyone
    without the sword step: `6_get_up.py` (adds Roll).

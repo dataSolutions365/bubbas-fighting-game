@@ -6,6 +6,8 @@
 #   sword: sword length in m (adds SwordTip and SwordGrip). shoulder: shoulder joint distance from the middle,
 #   as a share of the height (0.10 for most, more for very broad fighters). reach: how far from the arm bones
 #   (share of the height) the arms still pull the mesh; smaller keeps capes and coats still.
+#   gown=1: a long dress down to the floor (Ice Queen). The feet are hidden, so they go under the hips instead of
+#   being found, and the skirt follows the hips (with a little of each leg near the top) instead of tearing between the legs.
 # Writes out.blend and out.fbx (the fbx is the input of 3_retarget_mixamo.py).
 # The model must stand on z=0 facing -Y, in a T- or A-pose. With a sword length it also adds the
 # SwordTip bone (no skin) to the right hand, held the way the hooded warrior holds his, and a
@@ -16,7 +18,7 @@ from mathutils import Vector, Matrix
 args = sys.argv[sys.argv.index('--') + 1:]
 src, dst = args[0], args[1]
 opt = dict(a.split('=') for a in args[2:])
-sword_len = float(opt.get('sword', 0)); shoulder = float(opt.get('shoulder', 0.10)); reach = float(opt.get('reach', 0.065))
+gown = opt.get('gown', '0') == '1'; sword_len = float(opt.get('sword', 0)); shoulder = float(opt.get('shoulder', 0.10)); reach = float(opt.get('reach', 0.065))
 # joint heights as a share of the height (a person's; a big-headed or long-armed fighter needs others)
 P = {'hips': .535, 'knee': .285, 'neck': .815, 'head': .862, 'shz': .79, 'hand': .105, 'hipx': .052}
 P.update({k: float(v) for k, v in opt.items() if k in P})
@@ -47,7 +49,10 @@ print('TORSO y0 %.3f' % y0)
 J = {}
 for s, sg in (('Left', 1), ('Right', -1)):
     f = (Z < 0.045 * H) & (sg * X > 0.01 * H)
-    fx = float(np.median(X[f])); toe = float(Y[f].min()); heel = float(Y[f].max()); L = heel - toe
+    if gown: f &= (np.abs(X) < 0.13 * H) & (np.abs(Y - y0) < 0.13 * H)   # the feet under the skirt, not its hem
+    fx = float(np.median(X[f])) if f.sum() > 20 else sg * 0.06 * H
+    toe = float(Y[f].min()) if f.sum() > 20 else y0 - 0.075 * H; heel = float(Y[f].max()) if f.sum() > 20 else y0 + 0.06 * H; L = heel - toe
+    if gown: print('GOWN %s foot verts %d x %.3f toe %.3f heel %.3f' % (s, int(f.sum()), fx, toe, heel))
     J[s + 'Foot'] = np.array((fx, heel - 0.27 * L, 0.06 * H))
     J[s + 'ToeBase'] = np.array((fx, toe + 0.28 * L, 0.022 * H))
     J[s + 'Toe_End'] = np.array((fx, toe + 0.02 * L, 0.018 * H))
@@ -57,7 +62,11 @@ for s, sg in (('Left', 1), ('Right', -1)):
     kc = centroid(knee, 0.07 * H, (sg * X > 0) & (np.abs(Z - knee[2]) < 0.03 * H))
     knee[0] = kc[0]; knee[1] = kc[1] - 0.005 * H   # bones a little in front of the leg centre at the knee
     J[s + 'Leg'] = knee
-    J[s + 'Foot'][0] = centroid(J[s + 'Foot'], 0.05 * H, sg * X > 0)[0]
+    if gown:   # the knee from the leg inside the skirt (the skirt itself is much wider)
+        kc = centroid(knee, 0.05 * H, (sg * X > 0) & (np.abs(Z - knee[2]) < 0.03 * H) & (np.abs(X) < 0.13 * H) & (np.abs(Y - y0) < 0.13 * H))
+        knee[0] = kc[0]; knee[1] = kc[1] - 0.005 * H
+        print('GOWN %s knee %s' % (s, np.round(knee, 3)))
+    else: J[s + 'Foot'][0] = centroid(J[s + 'Foot'], 0.05 * H, sg * X > 0)[0]
 
 # --- spine and head ---
 def mid_y(z0, z1, xw):
@@ -158,6 +167,24 @@ if empty.any():
     rows = np.nonzero(empty)[0]
     for k in range(2): W[rows, near[:, k]] = ww[:, k]
 W /= W.sum(1, keepdims=True)
+if gown:
+    # the skirt: below the waist it follows the hips, with a share of the leg on its own side that grows to
+    # 12% down at the knees and fades to 50/50 across the middle, so a kick swings it a little without tearing it.
+    # The legs inside it go with the skirt too: given their own weights (gownlegs=1) they kick out from under it,
+    # but in a wide stance (Cross, Flex) they poke through the front of the dress.
+    waist = J['Hips'][2] + 0.03 * H
+    armw = W[:, [names.index(s + b) for s in ('Left', 'Right') for b in ('Arm', 'ForeArm', 'Hand')]].sum(1)
+    armd = np.min(D[:, [names.index(s + b) for s in ('Left', 'Right') for b in ('ForeArm', 'Hand')]], 1)
+    armd[armw > 0.3] = 0.0  # spread fingers reach past the hand bone: anything the heat weights gave the arms stays on them
+    legd = np.min(D[:, [names.index(s + b) for s in ('Left', 'Right') for b in ('UpLeg', 'Leg', 'Foot', 'ToeBase')]], 1)
+    legs = (legd < 0.045 * H) & (Z < J['Hips'][2] - 0.12 * H) & (opt.get('gownlegs', '0') == '1')
+    m = (Z < waist) & (armd > 0.035 * H) & ~legs   # the hands hang below the waist in her A-pose: leave them on the arms
+    print('GOWN legs inside the skirt', int(legs.sum()))
+    k = np.clip((waist - Z) / (waist - P['knee'] * H), 0, 1) * 0.12
+    side = np.clip(0.5 + X / (0.12 * H), 0, 1)   # 1 = all left, 0 = all right
+    W[m] = 0; W[m, names.index('Hips')] = 1 - k[m]
+    W[m, names.index('LeftUpLeg')] = k[m] * side[m]; W[m, names.index('RightUpLeg')] = k[m] * (1 - side[m])
+    print('GOWN skirt verts', int(m.sum()), 'below', round(float(waist), 3))
 for g in list(mesh.vertex_groups): mesh.vertex_groups.remove(g)
 for i, n in enumerate(names):
     g = mesh.vertex_groups.new(name=n); col = W[:, i]
