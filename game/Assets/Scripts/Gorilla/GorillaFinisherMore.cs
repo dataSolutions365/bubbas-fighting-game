@@ -52,7 +52,6 @@ namespace Bubba.Gorilla
 
         private Vector3 away;            // flat, from the winner toward the victim
         private int step;                // which beat of the finisher has already happened
-        private float nextFx;
         private Transform dark, foam;
         private ParticleSystem wind, spray;
         private Material darkMat;
@@ -63,7 +62,6 @@ namespace Bubba.Gorilla
             away.y = 0f;
             away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.right;
             step = 0;
-            nextFx = 0f;
             winner?.Announce(kind switch
             {
                 Kind.HammerHome => "HAMMER HOME!",
