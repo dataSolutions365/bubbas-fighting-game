@@ -944,16 +944,8 @@ namespace Bubba.Gorilla
         private void IceSpike(Vector3 at, float size)
         {
             at.y = 0.03f;
-            GorillaSuperFx.Ring(at, Ice, 0.5f * size * Mathf.Max(1f, scale * 0.8f), 0.4f);
-            var spike = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            spike.name = "Ice spike";
-            Destroy(spike.GetComponent<Collider>());
-            spike.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.7f, 0.93f, 1f, 0.8f) };
-            spike.transform.position = at + Vector3.up * 0.7f * size;
-            spike.transform.rotation = Quaternion.Euler(UnityEngine.Random.Range(-12f, 12f), UnityEngine.Random.Range(0f, 90f), UnityEngine.Random.Range(-12f, 12f)) * Quaternion.Euler(0f, 45f, 0f);
-            spike.transform.localScale = new Vector3(0.22f, 1.4f, 0.22f) * size;
-            Destroy(spike, 0.6f);
-            GorillaSuperFx.Flash(at + Vector3.up * 0.6f * size, Ice, 0.6f * size, 0.3f);
+            // Real crystals of ice burst out of the floor (lit and glossy), with frost rolling off them.
+            GorillaIce.Spikes(at, size * Mathf.Max(1f, scale * 0.8f));
         }
 
         // ----- Ice Queen -----
@@ -975,15 +967,13 @@ namespace Bubba.Gorilla
                 float along = Vector3.Dot(d, dir), off = (d - dir * along).magnitude;
                 bool hit = OpponentHittable && along > 0f && along < reach && off < opponent.Radius + 0.45f;
                 Vector3 to = hit ? ChestOf(opponent) : from + dir * reach;
-                GorillaSuperFx.Streak(from, to, Ice, 0.22f, 0.3f);
-                GorillaSuperFx.Flash(from, Ice, 0.4f, 0.2f);
+                GorillaIce.Bolt(from, to, Mathf.Max(1f, scale * 0.8f)); // a spear of ice that shatters where it hits
                 Said?.Invoke(this, "FROST BOLT!");
                 if (hit)
                 {
                     sigHit = true;
                     SpecialHit(9f, false, 0.1f);
                     if (!opponent.lastBlocked && !opponent.IsKO) opponent.Freeze(1.4f);
-                    GorillaSuperFx.Flash(to, Color.white, 0.8f);
                     WildHit?.Invoke(to, 1);
                 }
             }

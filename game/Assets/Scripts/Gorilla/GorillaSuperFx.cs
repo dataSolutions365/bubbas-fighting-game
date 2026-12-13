@@ -73,6 +73,15 @@ namespace Bubba.Gorilla
             if (cam != null) transform.rotation = cam.transform.rotation;
         }
 
+        /// A soft puff (mist, dust, steam) that swells, drifts up a little and fades.
+        public static void Puff(Vector3 at, Color c, float size, float seconds)
+        {
+            var fx = MakeSoft("Puff", at, Quaternion.identity, c, seconds, Vector3.one * 0.5f * size, Vector3.one * 1.8f * size, GorillaStage.Soft(), true);
+            fx.drift = Vector3.up * 0.5f * size;
+        }
+
+        private Vector3 drift;
+
         /// A soft ring of light that races out along the floor (or any plane facing `up`).
         public static void Ring(Vector3 at, Color c, float size, float seconds = 0.45f, Vector3? up = null)
         {
@@ -166,6 +175,7 @@ namespace Bubba.Gorilla
             mat.color = new Color(color.r, color.g, color.b, color.a * alpha);
             if (spin != 0f) transform.Rotate(0f, spin * Time.deltaTime, 0f, Space.World);
             if (billboard) Face();
+            if (drift != Vector3.zero) transform.position += drift * Time.deltaTime;
         }
 
         private void OnDestroy()
