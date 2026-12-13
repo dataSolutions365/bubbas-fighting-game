@@ -559,6 +559,8 @@ namespace Bubba.Gorilla
             {
                 var model = Instantiate(prefab, gun, false);
                 model.name = "Tommy gun model";
+                // The model is built with its barrel along -Z (stock at +Z): turned round so the barrel leads.
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.transform.localRotation;
             }
             else
             {
@@ -574,8 +576,10 @@ namespace Bubba.Gorilla
             }
             gunTip = new GameObject("Muzzle").transform;
             gunTip.SetParent(gun, false);
-            gunTip.localPosition = new Vector3(0f, 0.01f, 0.72f);
-            gun.localScale = Vector3.one * s;
+            gunTip.localPosition = new Vector3(0f, 0.13f, 0.72f); // the end of the barrel on the real model
+            // The model is 1.17 m long: at his full scale it came out nearly two metres, too long for his arms to reach
+            // both grips. Three quarters keeps it about half his height, like a real one.
+            gun.localScale = Vector3.one * s * GunSize;
             var lampGo = new GameObject("Muzzle light");
             lampGo.transform.SetParent(gunTip, false);
             flashLamp = lampGo.AddComponent<Light>();
@@ -596,6 +600,8 @@ namespace Bubba.Gorilla
         }
 
         /// In his right hand, pointed at them.
+        private const float GunSize = 0.75f;
+
         private void AimGun(float t)
         {
             if (gun == null || winner == null) return;
@@ -606,7 +612,7 @@ namespace Bubba.Gorilla
             Vector3 dir = Chest - at; dir.y *= 0.3f;
             var face = dir.sqrMagnitude > 1e-4f ? dir.normalized : winner.Forward;
             float s = winner.scale;
-            Vector3 hip = at + face * 0.32f * s + Vector3.down * 0.2f * s;
+            Vector3 hip = at + face * 0.2f * s + Vector3.down * 0.12f * s;
             Vector3 jacket = at + face * 0.08f * s + Vector3.up * 0.05f * s;
             float draw = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f));
             gun.position = Vector3.Lerp(jacket, hip, draw) - face * 0.035f * s * jolt;
@@ -619,8 +625,8 @@ namespace Bubba.Gorilla
                 float w = gun.gameObject.activeSelf ? Mathf.Clamp01(t / 0.12f) : 0f;
                 p.holding = null;
                 p.swap = 1f;
-                p.rightAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.05f, 0f) };
-                p.leftAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.06f, 0.36f) };
+                p.rightAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.04f, -0.03f) }; // the pistol grip
+                p.leftAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.01f, 0.34f) }; // the front grip
                 p.holdRight = w;
                 p.holdLeft = w * Mathf.Clamp01((t - 0.1f) / 0.15f); // the left hand comes on once it's out
                 p.elbowsOut = new Vector3(0.35f, -0.7f, 0f);
