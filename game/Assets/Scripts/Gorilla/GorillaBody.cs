@@ -75,6 +75,10 @@ namespace Bubba.Gorilla
 
         /// For lying down flat, and not sinking into cars and dumpsters.
         [HideInInspector] public Transform hips, chest, head;
+        /// Bending forward at the waist, in degrees (a big fighter reaching down to grab a small one).
+        [HideInInspector] public float stoop;
+        /// The spine bones the bend is shared over, lowest first.
+        [HideInInspector] public Transform[] spine;
         /// 0 standing, 1 crouched: the hips sink and the knees bend while the feet stay put.
         [HideInInspector] public float crouch;
         /// Which way the fighter faces, so the knees bend forward.
@@ -175,6 +179,7 @@ namespace Bubba.Gorilla
             Place();
             if (holding != null) holding.Place();
             Aim();
+            Stoop();
             if (weight > 0.01f && upper != null && lower != null && tip != null) Reach(upper, lower, tip, target, weight);
             if (grip > 0.01f && arms != null && arms.Length == 6)
             {
@@ -191,6 +196,16 @@ namespace Bubba.Gorilla
                 Wrap(0, leftFootAt, -1f);
                 Wrap(3, rightFootAt, 1f);
             }
+        }
+
+        private void Stoop()
+        {
+            if (stoop < 0.5f || spine == null || spine.Length == 0) return;
+            Vector3 right = Vector3.Cross(Vector3.up, facing);
+            if (right.sqrMagnitude < 1e-4f) return;
+            right.Normalize();
+            float each = stoop / spine.Length;
+            foreach (var b in spine) if (b != null) b.rotation = Quaternion.AngleAxis(each, right) * b.rotation;
         }
 
         /// Thigh, shin and foot of each leg, found once. False if the rig has none.
