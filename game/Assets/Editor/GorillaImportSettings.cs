@@ -44,9 +44,9 @@ namespace Bubba.EditorTools
         }
 
         // Raise this when the settings above change, so Unity imports the fighters again.
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
-        private static readonly string[] WebSmall = { "IceQueen", "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "MetalZinc", "SirAurelius" };
+        private static readonly string[] WebSmall = { "IceQueen", "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "MetalZinc", "SirAurelius", "Hedgehog", "Dino", "ArmoredGorilla", "Warrior", "SpeedZinc2", "Intaragias2" };
 
         /// Makes Assets/Scenes/GorillaArena.unity (one object with the GorillaArena component).
         [MenuItem("Bubba/Create Gorilla Arena Scene")]

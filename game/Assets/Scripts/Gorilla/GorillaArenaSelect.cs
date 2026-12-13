@@ -254,7 +254,9 @@ namespace Bubba.Gorilla
         /// pick2: tag team partner, marked 2 (the pick is marked 1). -1 outside tag team.
         private int FighterCards(Rect area, int pick, float s, out float height, bool showLocks = false, int pick2 = -1)
         {
-            int perRow = Mathf.Clamp(roster.Length, 1, 4);
+            // Up to eight fighters: four to a row. More: five to a row, so it stays two rows and the arena buttons
+            // under it (and the new fighters) still fit on a phone screen.
+            int perRow = roster.Length > 8 ? 5 : Mathf.Clamp(roster.Length, 1, 4);
             float gap = 6 * s, cardW = (area.width - gap * (perRow - 1)) / perRow;
             float picH = cardW, nameH = 22 * s, cardH = picH + nameH;
             int rows = (roster.Length + perRow - 1) / perRow;
