@@ -168,30 +168,40 @@ namespace Bubba.Intro
             NewHeroSetup(f, FireKing, IntroSets.Kind.Pit);
             SwordIn(f, 0); // starts on his back
             Shot(HeroCam(f, 1, NewFreeze, new Vector3(1.6f, -0.6f, -4.3f), new Vector3(1.15f, -0.45f, -3.1f), 0.5f, 38f, 33f));
+            LogClips(f);
             var tip = f.Bone("SwordTip"); var hand = f.Bone("RightHand");
-            string draw = ClipOf(f, "SwordPowerUp", "SwordGuard"), chop = ClipOf(f, "SwordHeavy", "SwordChop");
+            // Preston: "the fire king sword goes down. I don't know who swings a sword like that." No chop into the floor:
+            // he draws it off his back, cuts flat across with the follow-through (the Phantom Warrior's kata cut), and settles
+            // into his guard with the blade glowing. The fire follows the blade, not the floor.
+            string draw = ClipOf(f, "SwordPowerUp", "SwordGuard"), slash = ClipOf(f, "SwordOutward", "Cross"), guard = ClipOf(f, "SwordGuard", "FightIdle");
+            var glow = new GameObject("Intro blade glow").AddComponent<Light>();
+            glow.type = LightType.Point; glow.color = LavaGlow; glow.range = 2.2f * s; glow.intensity = 0f; glow.shadows = LightShadows.None;
+            tempGo.Add(glow.gameObject);
             int step = 0;
+            Vector3 lastTip = Vector3.zero;
             yield return NewHeroLoop(f, FireKing, start, t =>
             {
-                if (step == 0 && t >= 0.12f) { step = 1; Drive(f, draw); snd.PlayAt(clock + 0.15f, IntroSound.Sfx.Swish, 0.8f); }
+                Vector3 p = tip != null ? tip.position : hand != null ? hand.position : Chest(f);
+                glow.transform.position = p;
+                if (step == 0 && t >= 0.1f) { step = 1; Drive(f, draw); snd.PlayAt(clock + 0.15f, IntroSound.Sfx.Swish, 0.7f); }
                 if (step == 1)
                 {
-                    f.anim.DrivenPart = 0.9f * Smooth(t, 0.12f, 0.85f);
-                    if (t >= 0.3f) SwordIn(f, 1); // the hand comes over the shoulder and the sword comes with it
+                    f.anim.DrivenPart = 0.85f * Smooth(t, 0.1f, 0.7f);
+                    if (t >= 0.28f) SwordIn(f, 1); // the hand comes over the shoulder and the sword comes with it
+                    glow.intensity = 1.2f * Smooth(t, 0.3f, 0.7f);
                 }
-                if (step == 1 && t >= 0.85f) { step = 2; Drive(f, chop, 0.08f); snd.PlayAt(clock + 0.2f, IntroSound.Sfx.Swish, 1f); }
+                if (step == 1 && t >= 0.7f) { step = 2; Drive(f, slash, 0.1f); lastTip = p; snd.PlayAt(clock + 0.12f, IntroSound.Sfx.Swish, 1f); snd.PlayAt(clock + 0.14f, IntroSound.Sfx.Whoosh, 0.6f); }
                 if (step == 2)
                 {
-                    float u = Mathf.Clamp01((t - 0.85f) / 0.7f);
-                    f.anim.DrivenPart = 0.55f * (1f - Mathf.Pow(1f - u, 2f));
-                    Vector3 p = tip != null ? tip.position : hand != null ? hand.position : f.transform.position;
-                    if (t >= 1.42f || (t > 1.15f && p.y < 0.35f * s))
-                    {
-                        step = 3;
-                        Vector3 at = (tip != null ? tip.position : f.transform.position + f.Forward * 1.2f * s);
-                        Eruption(new Vector3(at.x, 0f, at.z), s);
-                    }
+                    // The cut: fast through the middle, easing out into the follow-through.
+                    float u = Mathf.Clamp01((t - 0.7f) / 0.55f);
+                    f.anim.DrivenPart = 1f - Mathf.Pow(1f - u, 2.2f);
+                    glow.intensity = 2.2f;
+                    if ((p - lastTip).sqrMagnitude > 0.0004f) GorillaSuperFx.Streak(lastTip, p, LavaGlow, 0.05f * s, 0.3f);
+                    lastTip = p;
+                    if (t >= 1.25f) { step = 3; f.anim.Play(guard, true, 1f, true, 0.25f); f.anim.Driven = false; }
                 }
+                if (step == 3) glow.intensity = 1.6f + 0.4f * Mathf.Sin(t * 14f);
             });
         }
 
@@ -220,7 +230,7 @@ namespace Bubba.Intro
             var f = fighters[ChromeSea];
             if (f == null) yield break;
             var hover = f.GetComponent<GorillaHover>();
-            if (hover != null) { hover.height = 0.42f; hover.bob = 0.07f; }
+            if (hover != null) { hover.height = 0.22f; hover.bob = 0.03f; } // just off the floor: higher, with her knees bent, she looked like she was frozen mid-jump
             var glow = new GameObject("Intro hover glow");
             var l = glow.AddComponent<Light>();
             l.type = LightType.Point; l.color = ChromeGlow; l.range = 1.5f; l.intensity = 0f; l.shadows = LightShadows.None;
@@ -231,12 +241,8 @@ namespace Bubba.Intro
                 bool here = f.gameObject.activeInHierarchy && new Vector2(p.x, p.z).magnitude < 60f && !f.IsKO && !f.IsDown && f.heldBy == null;
                 Vector3 at = new Vector3(p.x, 0.03f, p.z);
                 glow.transform.position = at + Vector3.up * 0.2f;
-                l.intensity = Mathf.MoveTowards(l.intensity, here ? 2.4f : 0f, Time.deltaTime * 12f);
-                if (here && Time.time >= next)
-                {
-                    next = Time.time + 0.4f;
-                    GorillaSuperFx.Ring(at, ChromeGlow, 0.12f * f.height / 1.68f, 0.9f);
-                }
+                l.intensity = Mathf.MoveTowards(l.intensity, here ? 0.9f : 0f, Time.deltaTime * 12f);
+                // (no ripple rings: they read as glowing white discs on the floor)
                 yield return null;
             }
         }
@@ -268,11 +274,8 @@ namespace Bubba.Intro
                     {
                         step = 2;
                         f.anim.Play(idle, true, 1f, true, 0.15f);
-                        Vector3 at = new Vector3(f.transform.position.x, 0.04f, f.transform.position.z);
-                        GorillaSuperFx.Ring(at, ChromeGlow, 0.32f * s, 0.6f);
-                        arena.IntroImpact.DustRing(at, 0.9f);
-                        shake = Mathf.Max(shake, 0.5f);
-                        Flash(0.25f);
+                        // (no ring, dust or flash here: from this low camera they made a big white disc under her)
+                        shake = Mathf.Max(shake, 0.25f);
                         snd.PlayAt(clock, IntroSound.Sfx.Swish, 0.9f);
                     }
                 }
@@ -375,53 +378,44 @@ namespace Bubba.Intro
             var f = fighters[Megaton];
             float start = TNew + 2f * NewLen, s = f.height / 1.8f;
             NewHeroSetup(f, Megaton, IntroSets.Kind.Alley);
+            sets.Mist(false); // Preston saw big soft smoke blobs over this low shot
             widen = null; // not pulled back: close and low on the floor, looking up, so the 9-foot giant fills the frame
             Shot(HeroCam(f, 1, NewFreeze, new Vector3(1.25f, -1.15f, -2.95f), new Vector3(1.1f, -1.12f, -2.7f), 0.4f, 56f, 52f));
-            var fist = f.Bone("RightHand"); var leftFist = f.Bone("LeftHand");
-            string punch = ClipOf(f, "PowerPunch", "Cross"), pound = ClipOf(f, "GroundPunch", "PowerPunch");
+            var fist = f.Bone("RightHand");
+            // Preston: "I don't know why megaton ends up in the air." The ground pound's leap had him mid-air at the freeze.
+            // Now: feet planted, he loads up and fires the Piston Punch, and the freeze catches the arm fully out.
+            string punch = ClipOf(f, "PowerPunch", "Cross");
             int step = 0;
             yield return NewHeroLoop(f, Megaton, start, t =>
             {
-                if (step == 0 && t >= 0.2f) { step = 1; Drive(f, punch); }
+                var pos = f.transform.position; f.transform.position = new Vector3(pos.x, 0f, pos.z); // never off the floor
+                if (step == 0 && t >= 0.15f) { step = 1; Drive(f, punch); }
                 if (step == 1)
                 {
-                    f.anim.DrivenPart = 0.75f * Smooth(t, 0.2f, 0.75f);
-                    if (fist != null && Time.frameCount % 3 == 0) GorillaSuperFx.Flash(fist.position, SteelGlow, 0.06f + 0.08f * Smooth(t, 0.2f, 0.6f), 0.1f);
-                    if (t >= 0.6f)
+                    // The load-up: slow, heavy, the steel fist pulled back and charging.
+                    f.anim.DrivenPart = 0.42f * Smooth(t, 0.15f, 1.05f);
+                    if (fist != null && Time.frameCount % 3 == 0) GorillaSuperFx.Flash(fist.position, SteelGlow, 0.04f + 0.06f * Smooth(t, 0.3f, 1.0f), 0.1f);
+                    if (t >= 1.05f) { step = 2; snd.PlayAt(clock - 0.05f, IntroSound.Sfx.Whoosh, 0.8f); }
+                }
+                if (step == 2)
+                {
+                    // Fire: the arm snaps out, the piston shockwave straight off the fist.
+                    f.anim.DrivenPart = Mathf.Lerp(0.42f, 0.78f, Smooth(t, 1.05f, 1.22f));
+                    if (t >= 1.2f)
                     {
-                        // The piston fires: a shockwave straight out of the steel fist.
-                        step = 2;
+                        step = 3;
                         Vector3 a = fist != null ? fist.position : Chest(f);
                         Vector3 dir = f.Forward; dir.y = 0f; dir.Normalize();
                         GorillaSuperFx.Streak(a, a + dir * 3.5f * s, SteelGlow, 0.08f * s, 0.25f);
-                        // (no ring: facing the camera it was a big flat white disc over him)
-                        shake = Mathf.Max(shake, 0.6f);
+                        shake = Mathf.Max(shake, 0.9f);
                         punchAt = clock;
-                        snd.PlayAt(clock - 0.08f, IntroSound.Sfx.Whoosh, 0.7f);
                         snd.HitAt(clock, true);
+                        snd.PlayAt(clock, IntroSound.Sfx.ThumpBig, 0.6f);
                     }
                 }
-                if (step == 2) f.anim.DrivenPart = Mathf.Lerp(0.75f, 0.9f, Smooth(t, 0.6f, 0.8f));
-                if (step == 2 && t >= 0.8f) { step = 3; Drive(f, pound, 0.1f); }
-                if (step == 3)
-                {
-                    f.anim.DrivenPart = 0.62f * Smooth(t, 0.8f, 1.45f);
-                    float low = Mathf.Min(fist != null ? fist.position.y : 9f, leftFist != null ? leftFist.position.y : 9f);
-                    if (t >= 1.45f || (t > 1.1f && low < 0.25f * s))
-                    {
-                        step = 4;
-                        Vector3 at = (fist != null ? fist.position : f.transform.position + f.Forward * 0.8f * s);
-                        at = new Vector3(at.x, 0f, at.z);
-                        // No crater or ring here: with the camera this low and close to the floor, their discs filled the frame.
-                        arena.IntroImpact.DustRing(at, 1.8f);
-                        shake = Mathf.Max(shake, 1.1f);
-                        Flash(0.35f);
-                        punchAt = clock;
-                        snd.PlayAt(clock, IntroSound.Sfx.Slam, 1f);
-                        snd.PlayAt(clock, IntroSound.Sfx.ThumpBig, 0.8f);
-                    }
-                }
+                if (step == 3) f.anim.DrivenPart = Mathf.Lerp(0.78f, 0.82f, Smooth(t, 1.2f, 1.6f));
             });
+            sets.Mist(true);
         }
     }
 }

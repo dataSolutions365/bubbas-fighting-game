@@ -509,7 +509,7 @@ namespace Bubba.Intro
         {
             frozen = true;
             freezeClock = clock;
-            Flash(0.6f); // (1 whited out the whole freeze frame for a few frames)
+            Flash(0.35f); // (1, then 0.6, whited out the freeze frame)
             shake = 0.9f;
             punchAt = clock;
             var def = arena.roster[who];
@@ -937,12 +937,12 @@ namespace Bubba.Intro
                 (a, b, t) => Towering(a, b, t), superReady: true);
             // The Tide Dash's own flash and thick streaks wash Intaragias out to white at this size: the intro swaps
             // them for a thin cyan rim and water streaks while this shot is on.
-            StartCoroutine(SoftTideDash(TMontage + 2.3f, TMontage + 3.4f));
-            yield return Fight(TMontage + 2.3f, 1.1f, ArenaKind.BoxingRing, ChromeSea, Dino, Presses((0.05f, Signature)), None,
+            // Her strikes, not the Tide Dash: its flash turned Intaragias white, and she reads better as a fighter.
+            yield return Fight(TMontage + 2.3f, 1.1f, ArenaKind.BoxingRing, ChromeSea, Dino, Presses((0.05f, Swing), (0.33f, Swing), (0.64f, Kick)), None,
                 (a, b, t) => Low(a, b, -1, -11f, t), superReady: true);
             // Ice Queen's Frost Bolt (her real Q) freezes the Fire King solid, at her night shrine.
             StartCoroutine(NoFlashBlobs(TMontage + 3.4f, TMontage + NewMontage));
-            StartCoroutine(ClearIce(fighters[FireKing], TMontage + 3.4f, TMontage + NewMontage));
+            StartCoroutine(FrostOver(fighters[FireKing], TMontage + 3.4f, TMontage + 3.4f + IceMontage));
             yield return Fight(TMontage + 3.4f, IceMontage, ArenaKind.Ice, IceQueen, FireKing, Presses((0.05f, Signature)), None,
                 (a, b, t) => Low(a, b, 1, 9f, t), superReady: true);
             // Metal Zinc's Saw Dash rips through Speed Zinc in the robot factory: the twin against the original.

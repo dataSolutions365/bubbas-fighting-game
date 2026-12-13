@@ -134,6 +134,14 @@ namespace Bubba.Intro
             SetLevel(1f);
         }
 
+        /// Turns the drifting mist of the current set on or off (off for very low close-ups, where it reads as smoke blobs).
+        public void Mist(bool on)
+        {
+            foreach (var kv in extras)
+                foreach (var ps in kv.Value.GetComponentsInChildren<ParticleSystem>(true))
+                    if (ps.name == "Mist") ps.GetComponent<ParticleSystemRenderer>().enabled = on;
+        }
+
         /// How lit the set is (0 = dark, 1 = full): the picture and the set's own lights.
         public void SetLevel(float k)
         {

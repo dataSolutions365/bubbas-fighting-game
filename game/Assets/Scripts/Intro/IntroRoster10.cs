@@ -18,7 +18,7 @@ namespace Bubba.Intro
         private static readonly string[] ClipNames =
         {
             "FightIdle", "BoxIdle", "Idle", "Taunt", "Flex", "Victory", "PowerUp", "SwordPowerUp", "SwordGuard", "SwordHeavy", "SwordChop",
-            "SwordSlash", "Jab", "Cross", "PowerPunch", "Throw", "Kick", "Walk", "Run",
+            "SwordSlash", "SwordOutward", "Uppercut", "Jab", "Cross", "PowerPunch", "Throw", "Kick", "Walk", "Run",
         };
 
         private static void LogClips(GorillaFighter f) =>
@@ -29,6 +29,117 @@ namespace Bubba.Intro
             if (t.name == name) return t;
             for (int i = 0; i < t.childCount; i++) { var c = FindDeep(t.GetChild(i), name); if (c != null) return c; }
             return null;
+        }
+
+        // ----- Ice Queen's freeze
+
+        /// The game freezes a fighter in a see-through box ("Ice block"), which Preston found horrible. Here the box is
+        /// hidden: frost creeps up his body instead (his materials turn icy blue with a frosty sheen), jagged ice crystals
+        /// grow on his limbs, and when the freeze ends the ice bursts off him in shards.
+        private IEnumerator FrostOver(GorillaFighter f, float from, float to)
+        {
+            var mats = new System.Collections.Generic.List<(Material m, Color c, bool emit, Color e)>();
+            var crystals = new System.Collections.Generic.List<GameObject>();
+            float frozenAt = -1f, s = f.height / 1.8f;
+            Transform block = null;
+            string[] bones = { "Hips", "Spine1", "Spine2", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "Head" };
+            while (clock < to)
+            {
+                if (clock >= from)
+                {
+                    if (block == null)
+                        foreach (Transform c in f.transform) if (c.name == "Ice block") { block = c; break; }
+                    if (block != null && frozenAt < 0f)
+                    {
+                        frozenAt = clock;
+                        foreach (var r in f.GetComponentsInChildren<Renderer>())
+                        {
+                            if (r.transform == block) continue;
+                            if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+                            foreach (var m in r.materials)
+                            {
+                                bool hasC = m.HasProperty("_Color");
+                                bool hasE = m.HasProperty("_EmissionColor");
+                                mats.Add((m, hasC ? m.color : Color.white, hasE, hasE ? m.GetColor("_EmissionColor") : Color.black));
+                                if (hasE) m.EnableKeyword("_EMISSION");
+                            }
+                        }
+                        // Jagged crystals on the limbs, growing in over a third of a second.
+                        for (int i = 0; i < bones.Length; i++)
+                        {
+                            var b = f.Bone(bones[i]);
+                            if (b == null) continue;
+                            for (int k = 0; k < (i < 3 ? 2 : 1); k++)
+                            {
+                                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                                Destroy(g.GetComponent<Collider>());
+                                g.name = "Intro frost crystal";
+                                g.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.72f, 0.9f, 1f, 0.55f) };
+                                g.transform.SetParent(b, false);
+                                g.transform.localPosition = Random.insideUnitSphere * 0.06f;
+                                g.transform.rotation = Random.rotation;
+                                float len = Random.Range(0.12f, 0.24f) * s;
+                                StartCoroutine(Grow(g.transform, Vector3.one * 0.005f, new Vector3(0.035f * s, len, 0.035f * s) / Mathf.Max(0.01f, b.lossyScale.x), 0.3f + 0.04f * i));
+                                crystals.Add(g);
+                            }
+                        }
+                        snd.PlayAt(clock, IntroSound.Sfx.Swish, 0.6f);
+                    }
+                    if (block != null)
+                    {
+                        var br = block.GetComponent<Renderer>();
+                        if (br != null) br.enabled = false;
+                        // The frost creeps on: the colour cools to ice blue and a pale frosty glow comes up.
+                        float k = Mathf.Clamp01((clock - frozenAt) / 0.35f);
+                        foreach (var (m, c, emit, e) in mats)
+                        {
+                            if (m == null) continue;
+                            if (m.HasProperty("_Color")) m.color = Color.Lerp(c, new Color(0.62f, 0.82f, 1f, c.a) * Mathf.Max(0.6f, c.grayscale + 0.35f), k * 0.85f);
+                            if (emit) m.SetColor("_EmissionColor", Color.Lerp(e, new Color(0.08f, 0.18f, 0.3f), k));
+                        }
+                    }
+                    if (frozenAt >= 0f && block == null) break; // the game melted the block: he breaks free
+                }
+                yield return null;
+            }
+            if (frozenAt < 0f) yield break;
+            // He breaks free: the ice bursts off him in shards and his colour comes back.
+            foreach (var (m, c, emit, e) in mats)
+            {
+                if (m == null) continue;
+                if (m.HasProperty("_Color")) m.color = c;
+                if (emit) m.SetColor("_EmissionColor", e);
+            }
+            foreach (var g in crystals) if (g != null) Destroy(g);
+            Vector3 mid = f.transform.position + Vector3.up * f.height * 0.5f;
+            for (int i = 0; i < 18; i++) StartCoroutine(Shard(mid + Random.insideUnitSphere * 0.35f * s, s));
+            snd.PlayAt(clock, IntroSound.Sfx.Clang, 0.7f);
+            shake = Mathf.Max(shake, 0.5f);
+        }
+
+        private IEnumerator Shard(Vector3 at, float s)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(g.GetComponent<Collider>());
+            g.name = "Intro ice shard";
+            var mat = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.75f, 0.92f, 1f, 0.7f) };
+            g.GetComponent<Renderer>().material = mat;
+            g.transform.position = at; g.transform.rotation = Random.rotation;
+            g.transform.localScale = new Vector3(0.03f, Random.Range(0.06f, 0.14f), 0.02f) * s;
+            Vector3 v = (Random.onUnitSphere + Vector3.up * 0.6f).normalized * Random.Range(2f, 4.5f) * s;
+            Vector3 spin = Random.onUnitSphere * 720f;
+            float t0 = clock;
+            while (clock - t0 < 0.6f && g != null)
+            {
+                float dt = RealDt;
+                v += Physics.gravity * dt;
+                g.transform.position += v * dt;
+                g.transform.Rotate(spin * dt, Space.World);
+                mat.color = new Color(0.75f, 0.92f, 1f, 0.7f * (1f - (clock - t0) / 0.6f));
+                if (g.transform.position.y < 0.02f) { var p = g.transform.position; g.transform.position = new Vector3(p.x, 0.02f, p.z); v = Vector3.zero; }
+                yield return null;
+            }
+            if (g != null) Destroy(g);
         }
 
         // ----- Metal Zinc
