@@ -166,8 +166,8 @@ namespace Bubba.Intro
                 }
 
             key = MakeLight("Key", LightType.Spot, new Color(1f, 0.86f, 0.7f), true);
-            rimA = MakeLight("Rim A", LightType.Spot, Color.white, false);
-            rimB = MakeLight("Rim B", LightType.Spot, new Color(0.55f, 0.7f, 1f), false);
+            rimA = MakeLight("Rim A", LightType.Spot, Color.white, true); // rims cast shadows too: no light glowing through bodies
+            rimB = MakeLight("Rim B", LightType.Spot, new Color(0.55f, 0.7f, 1f), true);
             fill = MakeLight("Fill", LightType.Point, new Color(0.4f, 0.45f, 0.6f), false);
             embers = Embers();
 
@@ -203,6 +203,8 @@ namespace Bubba.Intro
             var l = new GameObject("Intro " + name).AddComponent<Light>();
             l.type = type; l.color = c; l.intensity = 0f; l.range = 14f; l.spotAngle = 42f;
             l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            l.shadowResolution = UnityEngine.Rendering.LightShadowResolution.VeryHigh;
+            l.shadowBias = 0.02f; l.shadowNormalBias = 0.25f; // tight contact shadows without acne
             l.renderMode = LightRenderMode.ForcePixel;
             return l;
         }

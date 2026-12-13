@@ -1,5 +1,6 @@
 // The intro film's camera look (IntroPost.cs): camera motion blur, depth of field, bloom,
-// filmic tone mapping, a cold-shadow / warm-highlight grade, chromatic aberration, vignette and grain.
+// filmic tone mapping, a cold-shadow / warm-highlight grade, chromatic aberration, vignette and grain,
+// plus ambient occlusion (soft contact shadows in creases and under feet) and anamorphic light streaks.
 Shader "Hidden/Bubba/IntroPost"
 {
     Properties { _MainTex ("", 2D) = "white" {} }
@@ -14,6 +15,8 @@ Shader "Hidden/Bubba/IntroPost"
     float _FocusDist, _FocusRange, _DofRadius;
     float4x4 _InvVP, _PrevVP;
     float _MotionAmount;
+    float _AO, _AORadius, _Streak;
+    float4 _StreakTint;
 
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 uvd : TEXCOORD1; float flip : TEXCOORD2; };
 
@@ -95,6 +98,30 @@ Shader "Hidden/Bubba/IntroPost"
         return half4(acc / 12, 1);
     }
 
+    // 6: ambient occlusion from the depth buffer: darkens creases, corners and the floor round the feet.
+    float EyeDepth(float2 uvd) { return LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uvd)); }
+    half4 fragAO(v2f i) : SV_Target
+    {
+        half3 col = tex2D(_MainTex, i.uv).rgb;
+        float d0 = EyeDepth(i.uvd);
+        if (d0 > 120) return half4(col, 1); // the backdrops: no occlusion
+        float aspect = abs(_MainTex_TexelSize.x / _MainTex_TexelSize.y);
+        float r = _AORadius / d0; // a fixed size in the world, so smaller far away
+        float occ = 0;
+        float jitter = frac(sin(dot(i.uv * 4000, float2(12.9898, 78.233))) * 43758.5453) * 6.283;
+        [unroll] for (int k = 0; k < 16; k++)
+        {
+            float rr = sqrt((k + 0.5) / 16.0);
+            float a = k * 2.39996 + jitter;
+            float2 off = float2(cos(a) * aspect, sin(a)) * rr * r;
+            float ds = EyeDepth(i.uvd + off);
+            float diff = d0 - ds;                       // > 0: the neighbour is nearer the camera
+            occ += saturate(diff / (0.08 + d0 * 0.01)) * saturate(1 - diff / (0.6 + d0 * 0.05)); // range check: no halos
+        }
+        occ = occ / 16;
+        return half4(col * (1 - _AO * occ), 1);
+    }
+
     // 5: bloom on, tone mapping, colour grade, lens effects, grain.
     half4 fragUber(v2f i) : SV_Target
     {
@@ -104,6 +131,15 @@ Shader "Hidden/Bubba/IntroPost"
         c.g = tex2D(_MainTex, i.uv).g;
         c.b = tex2D(_MainTex, i.uv - d * _CA).b;
         c += tex2D(_BloomTex, i.uv).rgb * _BloomIntensity;
+        // Anamorphic streaks: the bloom smeared sideways off bright lights.
+        half3 st = 0;
+        [unroll] for (int s = 1; s <= 8; s++)
+        {
+            float w = exp(-s * 0.32);
+            st += (tex2D(_BloomTex, i.uv + float2(s * 0.022, 0)).rgb + tex2D(_BloomTex, i.uv - float2(s * 0.022, 0)).rgb) * w;
+        }
+        half stl = max(st.r, max(st.g, st.b));
+        c += _StreakTint.rgb * stl * _Streak * 0.25;
         // The project works in gamma space: tone map in (roughly) linear light, then back.
         c = pow(max(c, 0), 2.2) * _Exposure;
         c = saturate((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14)); // ACES (fitted)
@@ -152,6 +188,12 @@ Shader "Hidden/Bubba/IntroPost"
         Pass { CGPROGRAM
                #pragma vertex vert
                #pragma fragment fragUber
+               #pragma target 3.5
+               ENDCG }
+        Pass { CGPROGRAM
+               #pragma vertex vert
+               #pragma fragment fragAO
+               #pragma target 3.5
                ENDCG }
     }
 }

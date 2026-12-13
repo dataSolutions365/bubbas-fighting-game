@@ -50,7 +50,7 @@ namespace Bubba.Intro
             SetStage(0.2f, 0.4f);
             UseSet(set); sets.SetLevel(0.85f);
             f.anim.Play(ClipOf(f, "FightIdle", "BoxIdle", "Idle"), true);
-            Flash(0.8f);
+            Flash(0.4f); // (0.8 washed the whole first second out to white)
             shake = 0.5f;
             SetLights(2.5f, 4.6f, 3.4f, 0.6f);
             SetLook();
@@ -388,7 +388,7 @@ namespace Bubba.Intro
                         Vector3 a = fist != null ? fist.position : Chest(f);
                         Vector3 dir = f.Forward; dir.y = 0f; dir.Normalize();
                         GorillaSuperFx.Streak(a, a + dir * 3.5f * s, SteelGlow, 0.08f * s, 0.25f);
-                        GorillaSuperFx.Ring(a, SteelGlow, 0.5f * s, 0.3f, dir);
+                        // (no ring: facing the camera it was a big flat white disc over him)
                         shake = Mathf.Max(shake, 0.6f);
                         punchAt = clock;
                         snd.PlayAt(clock - 0.08f, IntroSound.Sfx.Whoosh, 0.7f);

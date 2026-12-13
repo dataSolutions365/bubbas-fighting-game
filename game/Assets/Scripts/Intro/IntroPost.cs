@@ -5,7 +5,7 @@ namespace Bubba.Intro
     /// The intro film's camera look, made without any post-processing package (shader:
     /// Resources/IntroFx/IntroPost): camera motion blur, depth of field for close-ups, bloom on lights
     /// and neon, filmic tone mapping, a grade with cold blue shadows and warm highlights, a touch of
-    /// chromatic aberration, vignette and film grain. IntroCinematic sets the focus for each shot.
+    /// chromatic aberration, vignette and film grain, plus ambient occlusion and anamorphic streaks. IntroCinematic sets the focus for each shot.
     [RequireComponent(typeof(Camera))]
     public class IntroPost : MonoBehaviour
     {
@@ -22,6 +22,11 @@ namespace Bubba.Intro
         public float motion = 0.5f;
         [Tooltip("When set, the finished picture goes here (shrunk if the camera renders bigger: supersampling).")]
         public RenderTexture output;
+        [Tooltip("Ambient occlusion: how dark (0 = off) and how far it reaches (metres).")]
+        public float ao = 0.7f, aoRadius = 0.4f;
+        [Tooltip("Anamorphic streaks off bright lights: 0 = off.")]
+        public float streak = 0.9f;
+        public Color streakTint = new Color(0.55f, 0.7f, 1f);
 
         private Material mat;
         private Camera cam;
@@ -55,7 +60,16 @@ namespace Bubba.Intro
             mat.SetFloat("_MotionAmount", cut ? 0f : motion);
             prevVP = vp; prevPos = cam.transform.position; prevRot = cam.transform.rotation; hasPrev = true;
             var a = RenderTexture.GetTemporary(w, h, 0, fmt);
-            Graphics.Blit(src, a, mat, 4);
+            if (ao > 0.001f)
+            {
+                mat.SetFloat("_AO", ao);
+                mat.SetFloat("_AORadius", aoRadius);
+                var o = RenderTexture.GetTemporary(w, h, 0, fmt);
+                Graphics.Blit(src, o, mat, 6);
+                Graphics.Blit(o, a, mat, 4);
+                RenderTexture.ReleaseTemporary(o);
+            }
+            else Graphics.Blit(src, a, mat, 4);
 
             if (dof > 0.0005f)
             {
@@ -91,6 +105,8 @@ namespace Bubba.Intro
             mat.SetFloat("_Vignette", vignette);
             mat.SetFloat("_Grain", grain);
             mat.SetFloat("_CA", chroma);
+            mat.SetFloat("_Streak", streak);
+            mat.SetColor("_StreakTint", streakTint);
             mat.SetColor("_ShadowTint", shadowTint);
             mat.SetColor("_HighlightTint", highlightTint);
             mat.SetFloat("_Seed", seed = (seed + 1) % 997);
