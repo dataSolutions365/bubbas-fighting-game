@@ -663,6 +663,16 @@ namespace Bubba.Gorilla
                 opponent.Burn(1.2f * power);
                 GorillaSuperFx.Flash(at, Lava, 0.45f, 0.18f);
             }
+            else if (fighterId == "megaton")
+            {
+                // A ton of steel: sparks off the steel fists, a short hold on impact, a puff of steam from the arm.
+                GorillaSlash.At(at, 1.1f * scale, 2, new Color(1f, 0.75f, 0.3f));
+                GorillaSuperFx.Flash(at, new Color(1f, 0.8f, 0.45f), 0.35f, 0.12f);
+                Hitstop(0.07f);
+                opponent.Hitstop(0.09f);
+                var arm = Bone("RightForeArm") ?? Bone("LeftForeArm");
+                if (arm != null) GorillaSuperFx.Flash(arm.position, new Color(0.9f, 0.9f, 0.95f), 0.4f, 0.35f);
+            }
             else if (fighterId == "icequeen")
             {
                 opponent.slowUntil = Mathf.Max(opponent.slowUntil, Time.time + 0.9f);
