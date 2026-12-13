@@ -50,7 +50,7 @@ namespace Bubba.Gorilla
         /// into the mat behind him (the slam lands at frame 44).
         private static readonly PairedMove BackSlam = new PairedMove
         {
-            name = "BackSlam", text = "RAG DOLL SLAM!", apart = 0.755f, thuds = new[] { 44 }, thudDamage = 24f,
+            name = "BackSlam", text = "RAG DOLL SLAM!", apart = 0.916f, thuds = new[] { 44 }, thudDamage = 24f,
         };
 
         /// Starts the recorded Rag Doll Slam from the special, if both fighters have it. False: use the code version.
