@@ -11,7 +11,7 @@ namespace Bubba.EditorTools
     {
         // every fighter folder in Resources (the Rodin fighters too: FireKing, ChromeSea, Megaton, PhantomMask, ...)
         private static readonly string[] Folders = { "ArmoredGorilla", "Hedgehog", "Dino", "Warrior",
-            "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "SpeedZinc2", "Intaragias2", "IceQueen" };
+            "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "SpeedZinc2", "Intaragias2", "IceQueen", "MetalZinc", "SirAurelius" };
 
         private bool IsGorilla => System.Array.Exists(Folders, f => assetPath.Contains("/Resources/" + f + "/"));
 
@@ -46,7 +46,7 @@ namespace Bubba.EditorTools
         // Raise this when the settings above change, so Unity imports the fighters again.
         public override uint GetVersion() => 1;
 
-        private static readonly string[] WebSmall = { "IceQueen", "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2" };
+        private static readonly string[] WebSmall = { "IceQueen", "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "MetalZinc", "SirAurelius" };
 
         /// Makes Assets/Scenes/GorillaArena.unity (one object with the GorillaArena component).
         [MenuItem("Bubba/Create Gorilla Arena Scene")]

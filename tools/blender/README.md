@@ -44,6 +44,14 @@ They come from Rodin at ~500k triangles, without bones, standing on the floor fa
    `1_gun_prop.py <TommyGun_slim.blend> TommyGun.fbx [muzzle=0.72]`: Jacke's tommy gun for his finisher (slimmed to 8k
    triangles at 1024 px). Rear pistol grip at the origin, barrel +Z, top +Y, scaled so the muzzle is at z = 0.72 where
    `GorillaFinisherShow.MakeGun` puts the flash. Goes in `Resources/JackeNelson2/`.
+   `1_javelin_prop.py <Javelin_slim.blend> <out folder> <Fighter> [length=2.0] [grip=0.4]`: Sir Aurelius's javelin as
+   two models, both 2 m. `<Fighter>Sword.fbx` is held like a sword (grip 0.4 of the way up from the butt at the origin,
+   point toward Unity -Z and the flat along Y, the same as `FireKingSword.fbx`). `Javelin.fbx` is the thrown one (point
+   +Z, middle of the shaft at the origin).
+   `1_horse_prop.py <Horse_slim.blend> Horse.fbx [head=2.4]`: Sir Aurelius's horse, a static prop (18k triangles, 1024 px):
+   faces +Z, hooves on y = 0, centred, 2.4 m to the top of the head. The legs below the barding (0.66 m up) are child
+   objects FrontLeft, FrontRight, BackLeft and BackRight, each pivoting at its top where it meets the body, so the game
+   can swing them for a walk or a rear. The tail stays on the body.
    Ice Queen: `1_humanoid_rig.py ... gown=1 reach=0.055`. Her ball gown reaches the floor, so the skirt (and the legs
    hidden in it) follows the hips with a little of each leg, instead of tearing between the legs. Then steps 3-5,
    `6_get_up.py` and `9_fists.py`, as for Megaton.
@@ -74,3 +82,17 @@ Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={
 
 To check a fix: `preview_poses.py <in.fbx> <out.png> <Color.png> "BoxIdle@0.3,Hook@0.45,..." frame=upper views=front,q,back`
 (a picture sheet, one column per pose; `frame=hand` follows the right hand).
+
+## Adding a clip to a finished fighter
+
+Run `3_retarget_mixamo.py <game FBX> <out FBX> <jobs.json>` on the game FBX itself (its clips are kept), then
+`9b_copy_fingers.py <out FBX> <game FBX> NewClip=FromClip` so the new clip's finger bones from `9_fists.py` hold the same
+curl as another clip (they would be open otherwise). Done this way: Megaton `MegaDrop` (Creature Pack "mutant jump attack",
+fingers from JumpAttack), Fire King and Ice Queen `SpellCast` ("Spell Cast") and `SpellCast2` ("Sword And Shield Casting"),
+fingers from Dying (open hands).
+
+## Something rigid in the hands
+
+`8_rigid_hands.py <game FBX> <out FBX> [radius=0.2] [back=0.35] [reach=0.09] [hub=0]` makes what a fighter holds (Metal
+Zinc's saw blades) move wholly with the hand bone, and strips the forearm and hand weights that heat weighting leaks onto
+nearby body parts. Run it last, on the finished FBX. Metal Zinc used the defaults.

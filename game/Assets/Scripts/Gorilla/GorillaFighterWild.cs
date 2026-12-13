@@ -230,6 +230,7 @@ namespace Bubba.Gorilla
                         EndWild();
                         return;
                     }
+                    if (TryPairedSlam()) return; // the motion-captured lift and slam, when it's installed
                     opponent.DropWeapon();
                     opponent.GetHeld(this, lifted: true);
                     opponent.anim.Play(opponent.anim.Has("Dizzy") ? "Dizzy" : "Idle", true, 2.5f); // hanging limp

@@ -302,7 +302,8 @@ namespace Bubba.Gorilla
         // ----- Signature specials (Q) -----
         public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows,
             MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm,
-            FrostBolt, GlacierSpikes, AbsoluteZero, Fireball }
+            FrostBolt, GlacierSpikes, AbsoluteZero, Fireball,
+            SawDash, BuzzSaw, SawStorm, JavelinThrow, GoldenLance, RoyalJoust }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
@@ -454,15 +455,20 @@ namespace Bubba.Gorilla
             }
             else if (opponent != null)
             {
-                // Circle the opponent: seven laps, a green blur.
-                float lapSpeed = Mathf.PI * 2f * 7f / Mathf.Max(0.1f, moveDuration);
+                // Circle the opponent: four laps, a green blur. He speeds up out of the start and slows into
+                // the finish, leans into the turn like a sprinter on a bend, and his legs keep pace with the
+                // ground (the run clip is sped up to match how fast he's really going).
+                float r = Radius + opponent.Radius + 0.45f * Mathf.Max(scale, opponent.scale);
+                float ease = Mathf.Clamp01(p / 0.12f) * Mathf.Clamp01((1f - p) / 0.1f);
+                float lapSpeed = Mathf.PI * 2f * 4.4f / Mathf.Max(0.1f, moveDuration) * Mathf.Lerp(0.35f, 1f, ease);
                 sigAngle += lapSpeed * Dt;
-                float r = 1.5f * Mathf.Max(scale, opponent.scale);
                 Vector3 c = opponent.transform.position;
                 Vector3 pos = c + new Vector3(Mathf.Cos(sigAngle), 0f, Mathf.Sin(sigAngle)) * r;
                 Vector3 tangent = new Vector3(-Mathf.Sin(sigAngle), 0f, Mathf.Cos(sigAngle));
                 transform.position = new Vector3(Mathf.Clamp(pos.x, -arenaHalfWidth, arenaHalfWidth), 0f, Mathf.Clamp(pos.z, -arenaHalfWidth, arenaHalfWidth));
-                if (body != null) body.rotation = Quaternion.LookRotation(tangent);
+                if (body != null) body.rotation = Quaternion.LookRotation(tangent) * Quaternion.Euler(0f, 0f, 28f * ease); // lean in
+                float metres = lapSpeed * r, loop = Mathf.Max(0.1f, moves.runLoopDistance * scale);
+                anim.Speed = Mathf.Clamp(metres / loop * anim.Length(Current.clip), 1f, 3.5f); // faster and the run cycle strobes
                 // After the first lap the spin takes hold, unless the other fighter has its guard up by then.
                 if (!dizzyTried && p >= 0.35f)
                 {

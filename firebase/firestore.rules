@@ -40,7 +40,8 @@ service cloud.firestore {
         // Fighters to unlock (the gorilla and hedgehog are free)
         'fighter-dino': 400, 'fighter-warrior': 400,
         'fighter-fireking': 400, 'fighter-chromesea': 400, 'fighter-megaton': 600,
-        'fighter-icequeen': 400
+        'fighter-icequeen': 400, 'fighter-metalzinc': 500,
+        'fighter-siraurelius': 500
       }.get(id, -1);
     }
 

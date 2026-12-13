@@ -14,13 +14,14 @@ namespace Bubba.Gorilla
     ///                               tracers and sparks knock them back across the floor. No blood.
     public partial class GorillaFinisher
     {
-        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun;
+        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc;
 
         private static float ShowLength(Kind k) => k switch
         {
             Kind.BigDaddy => 2.7f,
             Kind.F5 => 3.4f,
             Kind.MindTide => 2.9f,
+            Kind.GiantZinc => 3.5f,
             _ => 2.6f, // Tommy Gun
         };
 
@@ -29,11 +30,13 @@ namespace Bubba.Gorilla
             Kind.BigDaddy => 0.5f,
             Kind.F5 => 2.75f,
             Kind.MindTide => 1.9f,
+            Kind.GiantZinc => 1.95f,
             _ => 0.3f,
         };
 
         private Transform giant, giantJaw, gun, gunTip;
         private Transform[] giantFrom, giantTo;
+        private Vector3 giantBase = Vector3.one;
         private Vector3 behind;          // flat, pointing away from the camera
         private ParticleSystem tornado, tornadoDust, waveSpray;
         private Transform[] debris;
@@ -86,6 +89,10 @@ namespace Bubba.Gorilla
                         }
                     }
                     break;
+                case Kind.GiantZinc:
+                    winner?.FinisherMove(1f, "Flex", "Taunt");
+                    winner?.Announce("SYSTEM OVERRIDE!");
+                    break;
                 default:
                     winner?.Announce("TIME TO PAY UP!");
                     MakeGun();
@@ -115,6 +122,7 @@ namespace Bubba.Gorilla
                 case Kind.BigDaddy: RunBigDaddy(t); break;
                 case Kind.F5: RunF5(t); break;
                 case Kind.MindTide: RunMindTide(t); break;
+                case Kind.GiantZinc: RunGiantZinc(t); break;
                 default: RunTommyGun(t); break;
             }
         }
@@ -184,18 +192,21 @@ namespace Bubba.Gorilla
         }
 
         /// A giant copy of the winner, behind the ring.
-        private void MakeGiant()
+        private void MakeGiant() => MakeGiant("Big Daddy", 3.6f);
+
+        private void MakeGiant(string name, float size)
         {
             var src = winner != null ? winner.GetComponentInChildren<Animator>() : null;
             if (src == null) return;
             var go = Instantiate(src.gameObject);
-            go.name = "Big Daddy";
+            go.name = name;
             // He moves exactly like his son: every bone copies Intaragias's pose each frame (same skeleton).
             giantFrom = src.GetComponentsInChildren<Transform>(true);
             giantTo = go.GetComponentsInChildren<Transform>(true);
             made.Add(go);
             giant = go.transform;
-            giant.localScale = src.transform.lossyScale * 3.6f;
+            giantBase = src.transform.lossyScale;
+            giant.localScale = giantBase * size;
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
                 r.enabled = r is SkinnedMeshRenderer || r is MeshRenderer;
@@ -207,6 +218,7 @@ namespace Bubba.Gorilla
             var animator = go.GetComponent<Animator>();
             if (animator != null) animator.enabled = false; // posed by copying below
             Pose(0.45f);
+            if (kind == Kind.GiantZinc) return;
             giantJaw = go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Jaw")
                     ?? go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Head");
             PlaceGiant(0f);
@@ -251,6 +263,91 @@ namespace Bubba.Gorilla
                 giant.position += MouthTarget(t) - mouth;
             }
             else giant.position = MouthTarget(t) + behind * 2f + Vector3.down * 8f;
+        }
+
+        // ----- Giant Zinc (Metal Zinc) -----
+        // He overrides his own limits: steam and sparks burst off him and he grows into a robot four and a half
+        // times his size, steps over them, lifts his foot and stomps them into the floor. Then he shrinks back.
+
+        private readonly System.Collections.Generic.List<Renderer> winnerHidden = new System.Collections.Generic.List<Renderer>();
+        private Vector3 zincFrom, zincTo, zincFace;
+        private float zincFootTop;
+        private const float ZincSize = 4.5f, ZincGrow = 0.35f, ZincGrown = 1.25f, ZincShrink = 2.75f, ZincEnd = 3.3f;
+
+        private void RunGiantZinc(float t)
+        {
+            if (step == 0 && t > ZincGrow)
+            {
+                step = 1;
+                if (winner != null)
+                {
+                    zincFrom = new Vector3(winner.transform.position.x, 0f, winner.transform.position.z);
+                    zincFace = away;
+                    // His front foot comes down on them: the giant ends up standing just behind where they lie.
+                    zincTo = new Vector3(spot.x, 0f, spot.z) - away * 0.35f * ZincSize * winner.scale;
+                    MakeGiant("Giant Metal Zinc", 1f);
+                    foreach (var r in winner.GetComponentsInChildren<Renderer>())
+                        if (r.enabled && giant != null && !r.transform.IsChildOf(giant)) { r.enabled = false; winnerHidden.Add(r); }
+                }
+                Burst(zincFrom + Vector3.up, 50, Color.white, new Color(0.75f, 0.75f, 0.8f), 5f, 0.4f, -0.2f, false, 1.2f); // steam
+                Burst(zincFrom + Vector3.up, 30, new Color(1f, 0.9f, 0.5f), new Color(1f, 0.5f, 0.1f), 7f, 0.06f, 1f, true, 0.6f); // sparks
+            }
+            if (step == 1 && t > ZincGrown)
+            {
+                step = 2;
+                zincFootTop = 0f;
+                winner?.Announce("MAXIMUM SIZE.");
+                winner?.FinisherMove(0.75f, "Knee", "FrontKick", "KickFront");
+            }
+            if (step == 2)
+            {
+                // The stomp lands when a foot that went up high comes back down to the floor.
+                float foot = ZincFootHeight();
+                zincFootTop = Mathf.Max(zincFootTop, foot);
+                if ((zincFootTop > 1.2f && foot < 0.25f) || t > 2.3f)
+                {
+                    step = 3;
+                    Hide();
+                    Dent(spot, 2.6f);
+                    Shockwave(spot, 9f);
+                    Burst(spot + Vector3.up * 0.3f, 60, Dust, new Color(0.35f, 0.3f, 0.25f), 6f, 0.5f, 0.3f, false, 1.4f);
+                    Burst(spot + Vector3.up * 0.3f, 40, new Color(1f, 0.9f, 0.5f), new Color(1f, 0.45f, 0.1f), 9f, 0.07f, 1.2f, true, 0.7f);
+                    winner?.Announce("TERMINATED.");
+                }
+            }
+        }
+
+        private float ZincFootHeight()
+        {
+            if (giantTo == null) return 0f;
+            float high = 0f;
+            foreach (var b in giantTo)
+                if (b != null && (b.name == "LeftFoot" || b.name == "RightFoot")) high = Mathf.Max(high, b.position.y);
+            return high;
+        }
+
+        private void PlaceZinc(float t)
+        {
+            if (giant == null) return;
+            if (t > ZincEnd)
+            {
+                Destroy(giant.gameObject);
+                giant = null;
+                foreach (var r in winnerHidden) if (r != null) r.enabled = true;
+                winnerHidden.Clear();
+                return;
+            }
+            Pose(t);
+            float grow = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - ZincGrow) / (ZincGrown - ZincGrow)));
+            float shrink = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - ZincShrink) / (ZincEnd - ZincShrink)));
+            float size = Mathf.Lerp(1f, ZincSize, grow * (1f - shrink));
+            giant.localScale = giantBase * size;
+            // As he grows he steps forward over them, and shrinks back where he stood.
+            Vector3 at = Vector3.Lerp(zincFrom, zincTo, grow * (1f - shrink));
+            if (t < ZincGrown) at += Random.insideUnitSphere * 0.04f * size; // shuddering as he grows
+            at.y = 0f;
+            giant.position = at;
+            giant.rotation = Quaternion.LookRotation(zincFace);
         }
 
         // ----- F5 -----
@@ -472,12 +569,15 @@ namespace Bubba.Gorilla
         {
             if (kind == Kind.TommyGun && gun != null && gun.gameObject.activeSelf) AimGun();
             if (kind == Kind.BigDaddy) PlaceGiant(t);
+            if (kind == Kind.GiantZinc) PlaceZinc(t);
         }
 
         private void ReleaseShow()
         {
             if (winnerHeld && winner != null) winner.HoldPose(false);
             winnerHeld = false;
+            foreach (var r in winnerHidden) if (r != null) r.enabled = true;
+            winnerHidden.Clear();
         }
     }
 }

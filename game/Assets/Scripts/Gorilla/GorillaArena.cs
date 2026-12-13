@@ -132,6 +132,18 @@ namespace Bubba.Gorilla
                              abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
                              role = "QUEEN", statPower = 6, statSpeed = 7, statToughness = 5, statReach = 8,
                              blurb = "Queen of ice. Every hit chills you and slows you down, and four in a row freeze you solid. She fires frost bolts and splits the floor with ice spikes." },
+            new FighterDef { displayName = "Metal Zinc", folder = "MetalZinc", fighterId = "metalzinc", height = 1.89f, legLength = 1f,
+                             maxHealth = 115f, walkSpeed = 1.55f, hasHammer = false, power = 1.1f, signature = GorillaFighter.Signature.SawDash, ultimate = GorillaFighter.Signature.BuzzSaw, superMove = GorillaFighter.Signature.SawStorm,
+                             tough = false, impact = 1.2f, weapons = "Saw blades", needsModel = true, human = true, // a machine: no roars
+                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             role = "MACHINE", statPower = 7, statSpeed = 8, statToughness = 6, statReach = 6,
+                             blurb = "A chrome robot hedgehog with spinning saw blades for hands. He rips straight through you, throws buzz saws across the ring, and when he wins he grows into a giant." },
+            new FighterDef { displayName = "Sir Aurelius", folder = "SirAurelius", fighterId = "siraurelius", height = 1.95f, legLength = 1f,
+                             maxHealth = 120f, walkSpeed = 1.45f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.JavelinThrow, ultimate = GorillaFighter.Signature.GoldenLance, superMove = GorillaFighter.Signature.RoyalJoust,
+                             tough = true, impact = 1.3f, weapons = "Javelin sword", swordProp = "SirAurelius/SirAureliusSword", needsModel = true, human = true,
+                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             role = "KNIGHT", statPower = 7, statSpeed = 5, statToughness = 8, statReach = 9,
+                             blurb = "A knight in golden armour. He hurls javelins, charges in with a golden lance thrust, and calls his armoured war horse to run you down." },
         };
         [Tooltip("Damage, reach and speed of every move, shared by all fighters. Changes apply when a fight starts.")]
         public GorillaMoveSet moves = new GorillaMoveSet();
@@ -713,10 +725,11 @@ namespace Bubba.Gorilla
                 if (def.hasSword) trail.color = new Color(0.85f, 0.1f, 0.12f); // red like his mask
                 if (def.hovers) trail.color = new Color(0.4f, 0.9f, 1f); // chrome blue
                 if (def.fighterId == "icequeen") trail.color = new Color(0.75f, 0.95f, 1f); // frost
+                if (def.fighterId == "metalzinc") trail.color = new Color(0.6f, 0.35f, 0.95f); // chrome and purple
                 trail.Init(def.height);
             }
             var swordTip = def.hasSword ? FindDeep(model.transform, "SwordTip") : null;
-            if (swordTip != null) GorillaSwordTrail.Add(f, swordTip, scale, def.lavaSword ? new Color(1f, 0.35f, 0.02f, 0f) : (Color?)null);
+            if (swordTip != null) GorillaSwordTrail.Add(f, swordTip, scale, def.lavaSword ? new Color(1f, 0.35f, 0.02f, 0f) : def.fighterId == "siraurelius" ? new Color(1f, 0.82f, 0.3f, 0f) : (Color?)null);
             if (!string.IsNullOrEmpty(def.swordProp))
                 GorillaHeldSword.Add(f, Resources.Load<GameObject>(def.swordProp), model.transform, scale, def.lavaSword);
             if (def.hovers) GorillaHover.Add(f, model.transform);
