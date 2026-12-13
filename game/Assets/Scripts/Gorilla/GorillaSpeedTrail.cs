@@ -78,6 +78,9 @@ namespace Bubba.Gorilla
             ghosts.RemoveAt(i);
         }
 
+        // Put away with its fighter (back to the menus): the afterimages go too, so none hang in the air.
+        private void OnDisable() => OnDestroy();
+
         private void OnDestroy()
         {
             for (int i = ghosts.Count - 1; i >= 0; i--) Drop(i);

@@ -85,6 +85,17 @@ namespace Bubba.Gorilla
         private int FixPartner(int lead, int partner)
         {
             if (partner >= 0 && partner < roster.Length && partner != lead) return partner;
+            return FirstPartner(lead);
+        }
+
+        /// The first fighter after the lead that you own, so the game never picks a locked partner for you.
+        private int FirstPartner(int lead)
+        {
+            for (int k = 1; k < roster.Length; k++)
+            {
+                int i = (lead + k) % roster.Length;
+                if (Session == null || Session.Unlocked(roster[i].fighterId)) return i;
+            }
             return (lead + 1) % roster.Length;
         }
 
