@@ -375,7 +375,7 @@ namespace Bubba.Gorilla
             {
                 f.arenaHalfWidth = ringHalfWidth;
                 f.ledge = arenaPick == ArenaKind.Cliff;
-                f.slippery = arenaPick == ArenaKind.Ice;
+                f.slippery = arenaPick == ArenaKind.Ice || arenaPick == ArenaKind.FrozenPalace;
                 f.propAt = stage.PropAt;
                 f.nearestCar = stage.NearestCar;
             }

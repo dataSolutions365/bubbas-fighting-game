@@ -10,8 +10,7 @@ namespace Bubba.Gorilla
     public partial class GorillaArena
     {
         /// Who owns which arena, by fighter id. Every fighter owns one; the Boxing Ring is neutral.
-        /// Megaton, Intaragias and Chrome Sea move into their own arenas once those pictures are in;
-        /// until then they keep a stand-in. Change or add owners here.
+        /// A fighter with two arenas uses the second only if the first's picture is missing. Change or add owners here.
         public static readonly Dictionary<string, ArenaKind[]> HomeArenas = new Dictionary<string, ArenaKind[]>
         {
             { "gorilla", new[] { ArenaKind.Temple } },                       // Jacke Nelson: the jungle temple
@@ -21,7 +20,10 @@ namespace Bubba.Gorilla
             { "fireking", new[] { ArenaKind.Fire } },                        // Fire King: the ring of fire
             { "chromesea", new[] { ArenaKind.Harbor, ArenaKind.Rooftop } },  // Chrome Sea: the harbor (rooftop until then)
             { "megaton", new[] { ArenaKind.Foundry, ArenaKind.Pit } },       // Megaton: the steel foundry (fight pit until then)
-            { "icequeen", new[] { ArenaKind.Ice } },                         // Ice Queen: the ice lake
+            { "icequeen", new[] { ArenaKind.FrozenPalace, ArenaKind.Ice } }, // Ice Queen: her frozen palace
+            // Fighters still on their way into the game: these ids are what their roster entries should use.
+            { "metalzinc", new[] { ArenaKind.RobotFactory } },               // Metal Zinc: the robot factory
+            { "siraurelius", new[] { ArenaKind.Castle } },                   // Sir Aurelius: the castle tournament
         };
 
         /// The fighter's home: the first of its arenas that's in the game.
