@@ -90,17 +90,20 @@ namespace Bubba.Gorilla
             go.transform.position = at;
             var fx = go.AddComponent<GorillaIce>();
             fx.root = go.transform; fx.born = Time.time; fx.life = seconds; fx.full = Vector3.one;
-            int n = Random.Range(4, 6);
+            // Many thin needles read as ice; a few fat ones read as plastic blocks.
+            int n = Random.Range(8, 11);
             for (int i = 0; i < n; i++)
             {
-                float h = (i == 0 ? 1.6f : Random.Range(0.7f, 1.3f)) * size;
-                float w = (i == 0 ? 0.32f : Random.Range(0.16f, 0.26f)) * size;
+                float h = (i == 0 ? 1.6f : Random.Range(0.5f, 1.35f)) * size;
+                float w = (i == 0 ? 0.2f : Random.Range(0.07f, 0.15f)) * size;
                 Vector3 off = i == 0 ? Vector3.zero : Quaternion.Euler(0f, i * 360f / (n - 1) + Random.Range(-25f, 25f), 0f) * Vector3.forward * Random.Range(0.15f, 0.35f) * size;
                 Quaternion lean = Quaternion.LookRotation(off.sqrMagnitude > 1e-4f ? off : Vector3.forward) * Quaternion.Euler(90f - Random.Range(55f, 75f) * (i == 0 ? 0.15f : 1f), 0f, 0f);
                 lean = Quaternion.FromToRotation(Vector3.up, lean * Vector3.forward); // point up and outwards
                 Shard(go.transform, at + off, lean * Quaternion.Euler(0f, Random.Range(0f, 60f), 0f), new Vector3(w, h, w));
             }
             go.transform.localScale = new Vector3(1f, 0.01f, 1f);
+            // Light caught on the tips: a cold white sparkle as they burst up.
+            GorillaSuperFx.Flash(at + Vector3.up * 1.1f * size, new Color(0.8f, 0.92f, 1f), 0.5f * size, 0.25f);
             Mist(at + Vector3.up * 0.3f * size, size, 5);
         }
 
