@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         private readonly List<GameObject> made = new List<GameObject>();
         private readonly List<Material> mats = new List<Material>();
         private Transform pit, pitGlow, block;
-        private ParticleSystem flames;
+        private ParticleSystem flames, pitFire;
         private Light lamp;
 
         public bool Done => Time.time > start + Length(kind);
@@ -79,6 +79,49 @@ namespace Bubba.Gorilla
             return g.transform;
         }
 
+        /// A flat, soft-edged glow on the floor (a quad with a round, fading texture: no hard edges).
+        private Transform SoftDisc(string name, Color c)
+        {
+            var q = Shape(PrimitiveType.Quad, name, c);
+            q.GetComponent<Renderer>().sharedMaterial.mainTexture = GorillaStage.Soft();
+            q.rotation = Quaternion.Euler(90f, 0f, 0f);
+            return q;
+        }
+
+        /// A burst of glittering frost.
+        private void Frost(Vector3 at, int count)
+        {
+            var ps = GorillaStage.Particles(null, at, GorillaStage.Soft(), true);
+            made.Add(ps.gameObject);
+            var m = ps.main;
+            m.loop = false; m.duration = 0.2f;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1.2f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(1.5f * S, 4.5f * S);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.08f * S, 0.3f * S);
+            m.gravityModifier = 0.35f;
+            m.maxParticles = count;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.6f, 0.88f, 1f), 1f) },
+                      new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+            var col = ps.colorOverLifetime; col.enabled = true; col.color = g;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.4f * S;
+            var em = ps.emission; em.rateOverTime = 0f; em.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+            ps.Play();
+        }
+
+        /// The box around everything drawn for the fighter, as posed right now.
+        private Bounds BodyBounds()
+        {
+            var b = new Bounds(spot + Vector3.up * victim.height * 0.5f, new Vector3(victim.Radius * 2f, victim.height, victim.Radius * 2f));
+            bool first = true;
+            foreach (var r in victim.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || made.Contains(r.gameObject)) continue;
+                if (first) { b = r.bounds; first = false; } else b.Encapsulate(r.bounds);
+            }
+            return b;
+        }
+
         private void Begin()
         {
             spot = victim.transform.position;
@@ -89,19 +132,32 @@ namespace Bubba.Gorilla
                 // On fire from head to toe.
                 flames = GorillaStage.Flames(victim.transform, Vector3.up * 0.5f * victim.height, new Vector3(0.7f, victim.height * 0.7f, 0.7f) * 1f, 160f, 0.8f * S);
                 made.Add(flames.gameObject);
-                GorillaSuperFx.Flash(spot + Vector3.up * victim.height * 0.5f, Lava, 1.4f * S, 0.4f);
                 winner?.Announce("TO THE UNDERWORLD!");
             }
             else
             {
                 // Frozen solid where they stand, mid-fall.
                 victim.HoldPose(true);
+                // The ice fits round everything: arms, weapon and all.
+                var fit = BodyBounds();
                 block = Shape(PrimitiveType.Cube, "Finisher ice", new Color(0.62f, 0.9f, 1f, 0f));
-                block.position = spot + Vector3.up * victim.height * 0.5f;
-                block.rotation = Quaternion.LookRotation(victim.Forward);
-                block.localScale = new Vector3(victim.Radius * 2.8f, victim.height * 1.12f, victim.Radius * 2.8f);
-                GorillaSuperFx.Ring(spot + Vector3.up * 0.03f, Ice, 0.7f * S, 0.5f);
-                GorillaSuperFx.Flash(block.position, Ice, 1.2f * S, 0.35f);
+                Vector3 size = fit.size + Vector3.one * 0.18f * S;
+                size.y = Mathf.Max(size.y, 0.6f * S);
+                block.position = new Vector3(fit.center.x, Mathf.Max(fit.center.y, size.y * 0.5f), fit.center.z);
+                block.localScale = size;
+                // Jagged crystals jutting up round the bottom, so it reads as ice and not a glass box.
+                for (int i = 0; i < 7; i++)
+                {
+                    var c = Shape(PrimitiveType.Cube, "Ice crystal", new Color(0.75f, 0.95f, 1f, 0.55f));
+                    float a = i * 51f + Random.Range(-15f, 15f);
+                    Vector3 o = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                    float h = Random.Range(0.35f, 0.8f) * size.y;
+                    c.position = new Vector3(block.position.x, 0f, block.position.z) + Vector3.Scale(o, size * 0.5f) + Vector3.up * h * 0.4f;
+                    c.rotation = Quaternion.LookRotation(o) * Quaternion.Euler(Random.Range(10f, 25f), 0f, Random.Range(-15f, 15f)) * Quaternion.Euler(0f, 45f, 0f);
+                    c.localScale = new Vector3(0.16f * S, h, 0.16f * S);
+                }
+                GorillaSuperFx.Ring(spot + Vector3.up * 0.03f, Ice, 0.5f * S, 0.4f);
+                Frost(block.position, 40);
                 winner?.Announce("FROZEN SOLID!");
             }
             var lightGo = new GameObject("Finisher light");
@@ -127,16 +183,16 @@ namespace Bubba.Gorilla
             if (victim == null || !victim.IsKO || kind != Kind.Underworld) return;
             float t = Time.time - start;
             // Down into the pit: slowly at first, then gone.
-            float k = Mathf.Clamp01((t - 0.75f) / 1.1f);
+            float k = Mathf.Clamp01((t - 0.7f) / 1.2f);
             sink = k * k * (victim.height + 0.6f * S) * 1.2f;
-            if (sink > 0f && victim.body != null) victim.body.position -= Vector3.up * sink;
+            if (sink > 0f) victim.transform.position -= Vector3.up * sink;
         }
 
         /// Puts the body back up where the fighter left it, before anything else runs this frame
         /// (GorillaFinisherUndo calls this first thing). LateUpdate sinks it again once the frame is posed.
         public void Unsink()
         {
-            if (sink != 0f && victim != null && victim.body != null) victim.body.position += Vector3.up * sink;
+            if (sink != 0f && victim != null) victim.transform.position += Vector3.up * sink;
             sink = 0f;
         }
 
@@ -147,35 +203,30 @@ namespace Bubba.Gorilla
             float open = Mathf.Clamp01((t - 0.25f) / 0.45f) * (1f - Mathf.Clamp01((t - 2.1f) / 0.4f));
             if (t >= 0.25f && pit == null)
             {
-                pitGlow = Shape(PrimitiveType.Cylinder, "Lava pit glow", new Color(1f, 0.45f, 0.05f, 0.85f));
-                pit = Shape(PrimitiveType.Cylinder, "Lava pit", new Color(0.12f, 0.01f, 0f, 1f));
-                GorillaSuperFx.Ring(spot + Vector3.up * 0.03f, Lava, 0.9f * S, 0.5f);
+                pitGlow = SoftDisc("Lava pit glow", new Color(1f, 0.45f, 0.05f, 0.9f));
+                pit = SoftDisc("Lava pit", new Color(0.08f, 0f, 0f, 1f));
+                // Fire roaring up out of the whole pit.
+                pitFire = GorillaStage.Flames(null, spot, new Vector3(r * 1.2f, 0.05f, r * 1.2f), 0f, 0.8f * S);
+                made.Add(pitFire.gameObject);
                 winner?.Announce("BURN!");
             }
             if (pit != null)
             {
                 float e = 1f - (1f - open) * (1f - open);
                 pitGlow.position = spot + Vector3.up * 0.012f;
-                pitGlow.localScale = new Vector3(r * 2.3f * e, 0.004f, r * 2.3f * e);
-                pit.position = spot + Vector3.up * 0.018f;
-                pit.localScale = new Vector3(r * 1.9f * e, 0.004f, r * 1.9f * e);
-                pit.Rotate(0f, 90f * Time.deltaTime, 0f);
-                // The rim glows brighter and dimmer like boiling lava.
-                pitGlow.GetComponent<Renderer>().sharedMaterial.color = new Color(1f, 0.38f + 0.15f * Mathf.Sin(t * 14f), 0.05f, 0.85f * Mathf.Max(open, 0.01f));
+                pitGlow.localScale = new Vector3(r * 3.4f * e, r * 3.4f * e, 1f);
+                pit.position = spot + Vector3.up * 0.02f;
+                pit.localScale = new Vector3(r * 2.2f * e, r * 2.2f * e, 1f);
+                // The glow boils brighter and dimmer like lava.
+                pitGlow.GetComponent<Renderer>().sharedMaterial.color = new Color(1f, 0.38f + 0.15f * Mathf.Sin(t * 14f), 0.05f, 0.9f * Mathf.Max(open, 0.01f));
+                var em = pitFire.emission; em.rateOverTime = 260f * open;
             }
             if (lamp != null) lamp.intensity = 3.5f * Mathf.Max(open, t < 0.25f ? t * 4f : 0f);
-            // Bursts of fire spit up from the pit now and then.
-            if (open > 0.5f && Mathf.Repeat(t, 0.3f) < Time.deltaTime)
-            {
-                Vector3 at = spot + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(0.2f, 0.9f) * r;
-                GorillaSuperFx.Flash(at + Vector3.up * 0.2f, Lava, 0.5f * S, 0.25f);
-            }
-            if (!hidden && t > 1.9f)
+            if (!hidden && t > 2f)
             {
                 // All the way under: put them out of sight so nothing pokes through the floor.
                 Hide();
                 if (flames != null) flames.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-                GorillaSuperFx.Flash(spot + Vector3.up * 0.2f, Lava, 1.2f * S, 0.35f);
             }
         }
 
@@ -198,9 +249,9 @@ namespace Bubba.Gorilla
                     c.SetParent(block, false);
                     c.localPosition = new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(-0.35f, 0.35f), -0.51f * (i % 2 == 0 ? 1f : -1f));
                     c.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 180f));
-                    c.localScale = new Vector3(Random.Range(0.3f, 0.7f), 0.012f, 0.01f);
+                    c.localScale = new Vector3(Random.Range(0.3f, 0.7f), 0.03f, 0.01f);
                 }
-                GorillaSuperFx.Flash(block.position, Color.white, 0.6f * S, 0.15f);
+                Frost(block.position, 20);
                 winner?.Announce("CRACK...");
             }
             if (!burst && t > 1.15f)
@@ -209,10 +260,11 @@ namespace Bubba.Gorilla
                 Vector3 mid = block != null ? block.position : spot + Vector3.up * victim.height * 0.5f;
                 Hide();
                 if (block != null) block.gameObject.SetActive(false);
+                foreach (var g in made) if (g != null && g.name == "Ice crystal") g.SetActive(false);
                 // The whole thing bursts into ice shards and a puff of frost.
                 for (int i = 0; i < 26; i++)
                 {
-                    var shard = Shape(PrimitiveType.Cube, "Ice shard", new Color(0.72f, 0.94f, 1f, 0.9f));
+                    var shard = Shape(PrimitiveType.Cube, "Ice shard", i % 3 == 0 ? new Color(0.95f, 0.99f, 1f, 0.9f) : new Color(0.72f, 0.94f, 1f, 0.9f));
                     shard.position = mid + new Vector3(Random.Range(-0.4f, 0.4f) * S, Random.Range(-0.5f, 0.5f) * victim.height, Random.Range(-0.4f, 0.4f) * S);
                     shard.rotation = Random.rotation;
                     shard.localScale = new Vector3(Random.Range(0.06f, 0.16f), Random.Range(0.12f, 0.34f), Random.Range(0.05f, 0.12f)) * S;
@@ -220,10 +272,9 @@ namespace Bubba.Gorilla
                     Vector3 out_ = shard.position - mid; out_.y = 0f;
                     fly.vel = out_.normalized * Random.Range(2f, 5f) * S + Vector3.up * Random.Range(2f, 5.5f) * S;
                 }
-                GorillaSuperFx.Flash(mid, Ice, 2f * S, 0.45f);
-                GorillaSuperFx.Flash(mid, Color.white, 1f * S, 0.2f);
-                GorillaSuperFx.Ring(spot + Vector3.up * 0.03f, Ice, 1.1f * S, 0.6f);
-                GorillaSlash.Puff(spot, victim.height);
+                Frost(mid, 90);
+                GorillaSuperFx.Flash(mid, Color.white, 0.5f * S, 0.15f);
+                GorillaSuperFx.Ring(spot + Vector3.up * 0.03f, Ice, 0.6f * S, 0.5f);
                 winner?.Announce("SHATTERED!");
             }
             // The shards fade out as they settle.

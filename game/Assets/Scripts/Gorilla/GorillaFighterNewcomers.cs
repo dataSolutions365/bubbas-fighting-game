@@ -181,6 +181,7 @@ namespace Bubba.Gorilla
             if (!who.lastBlocked && !who.IsKO)
             {
                 if (who.Burn(3f * power)) Said?.Invoke(this, (who.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");
+                who.burnUntil = Time.time + 2f; // the flames on them keep burning for a couple of seconds
                 Vector3 push = who.transform.position - transform.position; push.y = 0f;
                 who.Knockback(push.sqrMagnitude > 1e-4f ? push.normalized : Forward, 4f);
             }
