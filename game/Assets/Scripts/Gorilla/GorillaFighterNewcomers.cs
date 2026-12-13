@@ -31,7 +31,7 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes;
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball;
 
         private static bool IsNewcomerSuper(Signature s) =>
             s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero;
@@ -42,6 +42,7 @@ namespace Bubba.Gorilla
         private static string NewcomerName(Signature s) => s switch
         {
             Signature.MagmaLunge => "Magma Lunge",
+            Signature.Fireball => "Fireball",
             Signature.Eruption => "Eruption",
             Signature.VolcanoCrown => "Volcano Crown",
             Signature.TideDash => "Tide Dash",
@@ -57,7 +58,7 @@ namespace Bubba.Gorilla
         };
 
         private static Color NewcomerColor(Signature s) =>
-            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown ? Lava
+            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball ? Lava
             : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
             : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero ? Ice
             : Steel;
@@ -100,6 +101,9 @@ namespace Bubba.Gorilla
                 case Signature.FrostBolt:
                     Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.8f));
                     break;
+                case Signature.Fireball:
+                    Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.8f));
+                    break;
                 case Signature.GlacierSpikes:
                     Begin(new GorillaMove(Clip("GroundPunch", "PowerPunch", "Uppercut"), 0.9f));
                     break;
@@ -109,7 +113,7 @@ namespace Bubba.Gorilla
                     break;
             }
             moveDuration = activeSig == Signature.MegatonDrop || activeSig == Signature.PistonPunch || activeSig == Signature.Eruption
-                || activeSig == Signature.FrostBolt || activeSig == Signature.GlacierSpikes ? moveDuration : 30f; // the moving ones end when the special says so
+                || activeSig == Signature.FrostBolt || activeSig == Signature.GlacierSpikes || activeSig == Signature.Fireball ? moveDuration : 30f; // the moving ones end when the special says so
         }
 
         private void RunNewcomer()
@@ -122,6 +126,7 @@ namespace Bubba.Gorilla
                 case Signature.Riptide: RunRiptide(); break;
                 case Signature.PistonPunch: RunPistonPunch(); break;
                 case Signature.FrostBolt: RunFrostBolt(); break;
+                case Signature.Fireball: RunFireball(); break;
                 case Signature.GlacierSpikes: RunEruption(); break; // the same line of bursts, in ice
                 default: RunMegatonDrop(); break;
             }
@@ -146,6 +151,50 @@ namespace Bubba.Gorilla
         private bool OpponentHittable => opponent != null && !opponent.IsKO && !opponent.Helpless && !(opponent.IsAirborne && !opponent.LowJump);
 
         // ----- Fire King -----
+
+        /// A ball of fire thrown from his free hand. It flies at them; ducking or jumping gets out of the way.
+        private void RunFireball()
+        {
+            float p = Progress;
+            TurnToward(ToOpponent);
+            if (wildPhase == 0 && p >= Current.hitAt)
+            {
+                wildPhase = 1;
+                var hand = Bone("LeftHand") ?? Bone("RightHand");
+                Vector3 from = hand != null ? hand.position : transform.position + Vector3.up * height * 0.6f;
+                from += wildDir * 0.3f * scale;
+                Vector3 chestHigh = opponent.transform.position + Vector3.up * opponent.height * 0.6f;
+                Vector3 dir = chestHigh - from; if (flat) dir.z = 0f;
+                GorillaFireball.Throw(this, from, dir.normalized, scale);
+                GorillaSuperFx.Flash(from, Lava, 0.5f, 0.2f);
+                Said?.Invoke(this, "FIREBALL!");
+            }
+            if (p >= 1f) EndWild();
+        }
+
+        /// A fireball reached somebody. Called by GorillaFireball. True when it hit (and should go out).
+        public bool FireballReached(GorillaFighter who, Vector3 at)
+        {
+            if (who != opponent || who.IsKO || who.IsDown || who.IsDucking || (who.IsAirborne && !who.LowJump) || (who.jumping && !who.LowJump)) return false;
+            float dealt = who.TakeHit(10f * Strength * power, true, 0f, transform.position, special: true);
+            AddSpecial(dealt * 0.5f);
+            if (!who.lastBlocked && !who.IsKO)
+            {
+                if (who.Burn(3f * power)) Said?.Invoke(this, (who.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");
+                Vector3 push = who.transform.position - transform.position; push.y = 0f;
+                who.Knockback(push.sqrMagnitude > 1e-4f ? push.normalized : Forward, 4f);
+            }
+            GorillaSuperFx.Flash(at, Lava, 1f, 0.3f);
+            GorillaSuperFx.Ring(at, Lava, 0.4f * scale, 0.3f, (transform.position - who.transform.position).normalized);
+            WildHit?.Invoke(at, 1);
+            Hitstop(0.06f);
+            return true;
+        }
+
+        /// For the knockout finishers (GorillaFinisher).
+        public void Announce(string words) => Said?.Invoke(this, words);
+        /// Holds the pose exactly as it is (frozen solid), or lets it move again.
+        public void HoldPose(bool on) { if (anim != null) anim.enabled = !on; }
 
         /// Run in, then one big burning cut. They catch fire.
         private void RunMagmaLunge()

@@ -109,7 +109,7 @@ namespace Bubba.Gorilla
                              blurb = "A masked ninja assassin. Fast blade, spinning kicks and throwing stars. He flips over you, vanishes in smoke, and hits hardest from behind.",
                              upgradeFolder = "PhantomMask", human = true },
             new FighterDef { displayName = "Fire King", folder = "FireKing", fighterId = "fireking", height = 1.95f, legLength = 1f,
-                             maxHealth = 120f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.15f, signature = GorillaFighter.Signature.MagmaLunge, ultimate = GorillaFighter.Signature.Eruption, superMove = GorillaFighter.Signature.VolcanoCrown,
+                             maxHealth = 120f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.15f, signature = GorillaFighter.Signature.Fireball, ultimate = GorillaFighter.Signature.Eruption, superMove = GorillaFighter.Signature.VolcanoCrown,
                              tough = true, impact = 1.4f, weapons = "Lava sword", swordProp = "FireKing/FireKingSword", lavaSword = true, needsModel = true, human = true,
                              abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
                              role = "KING", statPower = 8, statSpeed = 5, statToughness = 7, statReach = 8,
