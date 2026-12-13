@@ -41,7 +41,7 @@ namespace Bubba.Gorilla
                     Said?.Invoke(this, "SAW DASH!");
                     break;
                 case Signature.BuzzSaw:
-                    Begin(new GorillaMove(Clip("Hook", "Cross", "Jab"), 0.8f));
+                    Begin(new GorillaMove(Clip("Cross", "Hook", "Jab"), 0.8f)); // Cross: the saw leaves the right hand, so a right-hand throw
                     break;
                 case Signature.JavelinThrow:
                     Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.75f));
@@ -71,6 +71,8 @@ namespace Bubba.Gorilla
 
         private void Round2Cleanup()
         {
+            var carried = GetComponentInChildren<GorillaHeldSword>();
+            if (carried != null) carried.thrown = false;
             if (heldJavelin != null) Destroy(heldJavelin.gameObject);
             heldJavelin = null;
             if (horse != null) Destroy(horse.gameObject);
@@ -87,6 +89,9 @@ namespace Bubba.Gorilla
             {
                 // The javelin in his fist, point forward and a little up, until he lets go.
                 if (heldJavelin == null) heldJavelin = GorillaThrownProp.MakeJavelin(scale);
+                // That javelin is his weapon, so the one he carries (his sword prop) goes until the move is over.
+                var carried = GetComponentInChildren<GorillaHeldSword>();
+                if (carried != null) carried.thrown = true;
                 heldJavelin.position = hand.position;
                 heldJavelin.rotation = Quaternion.LookRotation((wildDir + Vector3.up * 0.25f).normalized);
             }
@@ -206,6 +211,17 @@ namespace Bubba.Gorilla
                 GorillaSuperFx.Streak(new Vector3(p.x, 0.05f, p.z), new Vector3(p.x, 0.05f, p.z) - horse.forward * 1.2f, new Color(0.6f, 0.52f, 0.42f, 0.5f), 0.3f, 0.35f);
         }
 
+        /// Which way the war horse runs: toward the camera and away from him, 35 degrees off the camera's view.
+        private Vector3 HorseRunDir(Vector3 side)
+        {
+            var c = Camera.main;
+            Vector3 toCam = c != null ? -c.transform.forward : side; toCam.y = 0f;
+            if (toCam.sqrMagnitude < 1e-4f) toCam = side;
+            Vector3 run = toCam.normalized * Mathf.Cos(35f * Mathf.Deg2Rad) + wildDir * Mathf.Sin(35f * Mathf.Deg2Rad);
+            run.y = 0f;
+            return run.sqrMagnitude > 1e-4f ? run.normalized : side;
+        }
+
         /// He raises his sword and calls; his war horse thunders through them and throws them high, and he
         /// leaps after them and cuts them down.
         private void RunRoyalJoust()
@@ -222,13 +238,15 @@ namespace Bubba.Gorilla
                 {
                     anim.Play(Clip("SwordPowerUp", "Taunt", "Flex"), false, 1.2f, true, 0.2f);
                     Said?.Invoke(this, "ROYAL JOUST!");
-                    // Across the line between them, so it thunders past him and straight through them.
-                    MakeHorse(under - side * 10f * scale, under + side * 10f * scale);
+                    // Through them at 35 degrees to the camera: it comes from the far side, so it is seen galloping in
+                    // (straight across the line between them it ran along the camera's view: never seen coming), and it
+                    // passes about a metre from him and well beside the camera.
+                    MakeHorse(under - HorseRunDir(side) * 10f * scale, under + HorseRunDir(side) * 10f * scale);
                 }
                 HoldAt(under, 0f, Quaternion.LookRotation(-wildDir));
                 SuperFocus = under + Vector3.up * 1.4f;
                 SuperDistance = 8f;
-                if (horse != null && Vector3.Dot(horse.position - under, side) < -0.4f * scale) return;
+                if (horse != null && Vector3.Dot(horse.position - under, (horseTo - horseFrom).normalized) < -0.4f * scale) return;
                 if (horse == null && t < HorseRun * 0.5f) return;
                 WildDamage(6f, ChestOf(opponent));
                 GorillaSuperFx.Flash(ChestOf(opponent), Gold, 1.1f, 0.25f);

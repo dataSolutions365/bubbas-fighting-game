@@ -14,7 +14,7 @@ namespace Bubba.Gorilla
     ///                               tracers and sparks knock them back across the floor. No blood.
     public partial class GorillaFinisher
     {
-        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc;
+        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc || k == Kind.RoyalDecree;
 
         private static float ShowLength(Kind k) => k switch
         {
@@ -22,6 +22,7 @@ namespace Bubba.Gorilla
             Kind.F5 => 3.4f,
             Kind.MindTide => 2.9f,
             Kind.GiantZinc => 3.5f,
+            Kind.RoyalDecree => 2.9f,
             _ => 2.6f, // Tommy Gun
         };
 
@@ -31,6 +32,7 @@ namespace Bubba.Gorilla
             Kind.F5 => 2.75f,
             Kind.MindTide => 1.9f,
             Kind.GiantZinc => 1.95f,
+            Kind.RoyalDecree => 2.05f,
             _ => 0.3f,
         };
 
@@ -89,11 +91,16 @@ namespace Bubba.Gorilla
                         }
                     }
                     break;
+                case Kind.RoyalDecree:
+                    winner?.FinisherMove(0.9f, "SwordPowerUp", "Flex");
+                    winner?.Announce("BY ROYAL DECREE!");
+                    break;
                 case Kind.GiantZinc:
                     winner?.FinisherMove(1f, "Flex", "Taunt");
                     winner?.Announce("SYSTEM OVERRIDE!");
                     break;
                 default:
+                    winner?.Holster(); // the hammer goes on his back: both hands for the gun
                     winner?.Announce("TIME TO PAY UP!");
                     MakeGun();
                     break;
@@ -123,6 +130,7 @@ namespace Bubba.Gorilla
                 case Kind.F5: RunF5(t); break;
                 case Kind.MindTide: RunMindTide(t); break;
                 case Kind.GiantZinc: RunGiantZinc(t); break;
+                case Kind.RoyalDecree: RunRoyalDecree(t); break;
                 default: RunTommyGun(t); break;
             }
         }
@@ -161,6 +169,14 @@ namespace Bubba.Gorilla
                     // Knocked back a little with every burst.
                     float k = Mathf.Clamp01((t - 0.25f) / 1.3f);
                     move = away * (2.4f * k + jolt * 0.06f);
+                    break;
+                }
+                case Kind.RoyalDecree:
+                {
+                    // Raised slowly into the light, turning, then gone.
+                    float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.6f) / 1.4f)) * 1.6f;
+                    move = Vector3.up * (up + Mathf.Sin(t * 2.5f) * 0.05f);
+                    turn = t * 40f;
                     break;
                 }
                 case Kind.BigDaddy:
@@ -265,6 +281,53 @@ namespace Bubba.Gorilla
             else giant.position = MouthTarget(t) + behind * 2f + Vector3.down * 8f;
         }
 
+        // ----- Royal Decree (Sir Aurelius) -----
+        // He raises his sword to the sky: a pillar of golden light comes down on them, lifts them off the floor
+        // in a storm of gold sparkles, and they vanish in a flash.
+
+        private static readonly Color RoyalGold = new Color(1f, 0.85f, 0.35f);
+        private ParticleSystem pillar;
+        private Light pillarLamp;
+
+        private void RunRoyalDecree(float t)
+        {
+            if (step == 0 && t > 0.45f)
+            {
+                step = 1;
+                pillar = GorillaStage.Flames(null, spot, new Vector3(0.9f, 0.1f, 0.9f), 0f, 0.6f);
+                made.Add(pillar.gameObject);
+                Recolor(pillar, Color.white, RoyalGold, 0.8f);
+                Spiral(pillar, 2.5f, 5f, 1.5f, 3f);
+                var m = pillar.main; m.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.4f); m.maxParticles = 1500;
+                var lampGo = new GameObject("Royal light");
+                made.Add(lampGo);
+                lampGo.transform.position = spot + Vector3.up * 4f;
+                pillarLamp = lampGo.AddComponent<Light>();
+                pillarLamp.type = LightType.Spot;
+                pillarLamp.spotAngle = 30f;
+                pillarLamp.range = 12f;
+                pillarLamp.color = RoyalGold;
+                lampGo.transform.rotation = Quaternion.LookRotation(Vector3.down);
+                Burst(spot + Vector3.up * 0.2f, 30, Color.white, RoyalGold, 3f, 0.08f, -0.3f, true, 1.2f);
+            }
+            if (pillar != null)
+            {
+                float h = Mathf.Clamp01((t - 0.45f) / 0.4f) * (1f - Mathf.Clamp01((t - 2.2f) / 0.5f));
+                var e = pillar.emission; e.rateOverTime = 500f * h;
+                if (pillarLamp != null) pillarLamp.intensity = 6f * h;
+            }
+            if (step == 1 && t > 2.05f)
+            {
+                step = 2;
+                MoveShow(t, out var lifted, out _);
+                Vector3 at = Chest + lifted;
+                Hide();
+                Burst(at, 80, Color.white, RoyalGold, 5f, 0.09f, -0.2f, true, 1.1f);
+                GorillaSuperFx.Flash(at, RoyalGold, 1.4f, 0.3f);
+                winner?.Announce("BANISHED.");
+            }
+        }
+
         // ----- Giant Zinc (Metal Zinc) -----
         // He overrides his own limits: steam and sparks burst off him and he grows into a robot four and a half
         // times his size, steps over them, lifts his foot and stomps them into the floor. Then he shrinks back.
@@ -272,6 +335,11 @@ namespace Bubba.Gorilla
         private readonly System.Collections.Generic.List<Renderer> winnerHidden = new System.Collections.Generic.List<Renderer>();
         private Vector3 zincFrom, zincTo, zincFace;
         private float zincFootTop;
+        private Animator zincAnimator;
+        private AnimatorCullingMode zincCull;
+
+        /// How tall the giant on screen is right now (0 when there is none), so the camera can back off to fit him in.
+        public static float GiantHeight { get; private set; }
         private const float ZincSize = 4.5f, ZincGrow = 0.35f, ZincGrown = 1.25f, ZincShrink = 2.75f, ZincEnd = 3.3f;
 
         private void RunGiantZinc(float t)
@@ -288,6 +356,9 @@ namespace Bubba.Gorilla
                     MakeGiant("Giant Metal Zinc", 1f);
                     foreach (var r in winner.GetComponentsInChildren<Renderer>())
                         if (r.enabled && giant != null && !r.transform.IsChildOf(giant)) { r.enabled = false; winnerHidden.Add(r); }
+                    // With all his renderers off his Animator would stop moving his bones, and the giant copies those bones.
+                    zincAnimator = winner.GetComponentInChildren<Animator>();
+                    if (zincAnimator != null) { zincCull = zincAnimator.cullingMode; zincAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate; }
                 }
                 Burst(zincFrom + Vector3.up, 50, Color.white, new Color(0.75f, 0.75f, 0.8f), 5f, 0.4f, -0.2f, false, 1.2f); // steam
                 Burst(zincFrom + Vector3.up, 30, new Color(1f, 0.9f, 0.5f), new Color(1f, 0.5f, 0.1f), 7f, 0.06f, 1f, true, 0.6f); // sparks
@@ -297,14 +368,16 @@ namespace Bubba.Gorilla
                 step = 2;
                 zincFootTop = 0f;
                 winner?.Announce("MAXIMUM SIZE.");
-                winner?.FinisherMove(0.75f, "Knee", "FrontKick", "KickFront");
+                winner?.FinisherMove(1f, "Knee", "FrontKick", "KickFront"); // full speed: the foot is back down at about 2.4 s, before he shrinks
             }
             if (step == 2)
             {
                 // The stomp lands when a foot that went up high comes back down to the floor.
                 float foot = ZincFootHeight();
                 zincFootTop = Mathf.Max(zincFootTop, foot);
-                if ((zincFootTop > 1.2f && foot < 0.25f) || t > 2.3f)
+                // Measured against his size: at 4.5x a planted foot bone is already about half a metre up.
+                float size = giant != null ? giant.localScale.y / Mathf.Max(0.001f, giantBase.y) : 1f;
+                if ((zincFootTop > 0.28f * size && foot < 0.15f * size) || t > 2.6f)
                 {
                     step = 3;
                     Hide();
@@ -328,11 +401,13 @@ namespace Bubba.Gorilla
 
         private void PlaceZinc(float t)
         {
-            if (giant == null) return;
+            if (giant == null) { GiantHeight = 0f; return; }
             if (t > ZincEnd)
             {
                 Destroy(giant.gameObject);
                 giant = null;
+                GiantHeight = 0f;
+                RestoreZincAnimator();
                 foreach (var r in winnerHidden) if (r != null) r.enabled = true;
                 winnerHidden.Clear();
                 return;
@@ -342,6 +417,7 @@ namespace Bubba.Gorilla
             float shrink = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - ZincShrink) / (ZincEnd - ZincShrink)));
             float size = Mathf.Lerp(1f, ZincSize, grow * (1f - shrink));
             giant.localScale = giantBase * size;
+            GiantHeight = winner != null ? winner.height * size : 0f;
             // As he grows he steps forward over them, and shrinks back where he stood.
             Vector3 at = Vector3.Lerp(zincFrom, zincTo, grow * (1f - shrink));
             if (t < ZincGrown) at += Random.insideUnitSphere * 0.04f * size; // shuddering as he grows
@@ -483,6 +559,8 @@ namespace Bubba.Gorilla
             {
                 var model = Instantiate(prefab, gun, false);
                 model.name = "Tommy gun model";
+                // The model is built with its barrel along -Z (stock at +Z): turned round so the barrel leads.
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.transform.localRotation;
             }
             else
             {
@@ -498,8 +576,10 @@ namespace Bubba.Gorilla
             }
             gunTip = new GameObject("Muzzle").transform;
             gunTip.SetParent(gun, false);
-            gunTip.localPosition = new Vector3(0f, 0.01f, 0.72f);
-            gun.localScale = Vector3.one * s;
+            gunTip.localPosition = new Vector3(0f, 0.13f, 0.72f); // the end of the barrel on the real model
+            // The model is 1.17 m long: at his full scale it came out nearly two metres, too long for his arms to reach
+            // both grips. Three quarters keeps it about half his height, like a real one.
+            gun.localScale = Vector3.one * s * GunSize;
             var lampGo = new GameObject("Muzzle light");
             lampGo.transform.SetParent(gunTip, false);
             flashLamp = lampGo.AddComponent<Light>();
@@ -507,7 +587,7 @@ namespace Bubba.Gorilla
             flashLamp.color = new Color(1f, 0.8f, 0.4f);
             flashLamp.range = 4f;
             flashLamp.intensity = 0f;
-            AimGun();
+            AimGun(0f);
         }
 
         private void Part(PrimitiveType type, Color c, Vector3 at, Vector3 size, Vector3 euler)
@@ -520,20 +600,55 @@ namespace Bubba.Gorilla
         }
 
         /// In his right hand, pointed at them.
-        private void AimGun()
+        private const float GunSize = 0.75f;
+
+        private void AimGun(float t)
         {
             if (gun == null || winner == null) return;
-            // Held low at the hip in both hands, gangster style, pointed at them.
+            // Pulled out from inside his jacket (0 to 0.25 s), then held at the hip in both hands, gangster
+            // style, pointed at them. Every shot kicks it back and up a little.
             var chest = winner.Bone("Spine1") ?? winner.Bone("Spine");
             Vector3 at = chest != null ? chest.position : winner.transform.position + Vector3.up * winner.height * 0.55f;
             Vector3 dir = Chest - at; dir.y *= 0.3f;
             var face = dir.sqrMagnitude > 1e-4f ? dir.normalized : winner.Forward;
-            gun.rotation = Quaternion.LookRotation(face);
-            gun.position = at + face * 0.3f * winner.scale + Vector3.down * 0.15f * winner.scale;
+            float s = winner.scale;
+            Vector3 hip = at + face * 0.2f * s + Vector3.down * 0.12f * s;
+            Vector3 jacket = at + face * 0.08f * s + Vector3.up * 0.05f * s;
+            float draw = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f));
+            gun.position = Vector3.Lerp(jacket, hip, draw) - face * 0.035f * s * jolt;
+            gun.rotation = Quaternion.Slerp(Quaternion.LookRotation(Vector3.down, face), Quaternion.LookRotation(face), draw) * Quaternion.Euler(-4f * jolt, 0f, 0f);
+            // Both hands on it: right on the pistol grip, left on the front grip (as the model is built:
+            // rear grip at the origin, barrel along +Z).
+            var p = winner.pose;
+            if (p != null)
+            {
+                float w = gun.gameObject.activeSelf ? Mathf.Clamp01(t / 0.12f) : 0f;
+                p.holding = null;
+                p.swap = 1f;
+                p.rightAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.04f, -0.03f) }; // the pistol grip
+                p.leftAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.01f, 0.34f) }; // the front grip
+                p.holdRight = w;
+                p.holdLeft = w * Mathf.Clamp01((t - 0.1f) / 0.15f); // the left hand comes on once it's out
+                p.elbowsOut = new Vector3(0.35f, -0.7f, 0f);
+                handsOnGun = true;
+            }
+        }
+
+        private bool handsOnGun;
+
+        private void HandsOffGun()
+        {
+            if (!handsOnGun || winner == null || winner.pose == null) return;
+            handsOnGun = false;
+            var p = winner.pose;
+            p.holdLeft = p.holdRight = 0f;
+            p.leftAt = p.rightAt = default;
+            p.elbowsOut = Vector3.zero;
         }
 
         private void RunTommyGun(float t)
         {
+            if (gun != null && gun.gameObject.activeSelf) AimGun(t); // before the body is posed, so the hands land on it
             // He holds the gun out: the pose stops partway into the jab.
             jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 6f);
             if (flashLamp != null) flashLamp.intensity = Mathf.MoveTowards(flashLamp.intensity, 0f, Time.deltaTime * 60f);
@@ -561,23 +676,32 @@ namespace Bubba.Gorilla
                 step = 1;
                 winner?.Announce("NOTHING PERSONAL.");
                 if (gun != null) gun.gameObject.SetActive(false); // back inside the jacket before he celebrates
+                HandsOffGun();
             }
         }
 
         /// Follows the hand after the fighter is posed this frame.
         private void LateShow(float t)
         {
-            if (kind == Kind.TommyGun && gun != null && gun.gameObject.activeSelf) AimGun();
             if (kind == Kind.BigDaddy) PlaceGiant(t);
             if (kind == Kind.GiantZinc) PlaceZinc(t);
         }
 
+        private void RestoreZincAnimator()
+        {
+            if (zincAnimator != null) zincAnimator.cullingMode = zincCull;
+            zincAnimator = null;
+        }
+
         private void ReleaseShow()
         {
+            GiantHeight = 0f;
+            RestoreZincAnimator();
             if (winnerHeld && winner != null) winner.HoldPose(false);
             winnerHeld = false;
             foreach (var r in winnerHidden) if (r != null) r.enabled = true;
             winnerHidden.Clear();
+            HandsOffGun();
         }
     }
 }

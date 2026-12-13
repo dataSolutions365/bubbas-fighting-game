@@ -104,6 +104,11 @@ namespace Bubba.Gorilla
             if (body != null) { body.localPosition = Vector3.zero; body.rotation = Quaternion.LookRotation(grabDir); }
             if (v.body != null) { v.body.localPosition = Vector3.zero; v.body.rotation = Quaternion.LookRotation(m.faceToFace ? -grabDir : grabDir); }
             pairedSize = (HipsUp(this) + HipsUp(v)) * 0.5f / 0.95f;
+            // Both recordings were made by two people of the same size, each played back at its own fighter's size, so a
+            // big one on a small one would travel different distances and drift apart (Megaton on Chrome Sea ended 2 m
+            // away). Each one's travel is scaled to the pair's shared size instead.
+            pairedK = pairedSize * 0.95f / Mathf.Max(0.1f, HipsUp(this));
+            pairedTheirK = pairedSize * 0.95f / Mathf.Max(0.1f, HipsUp(v));
             // Where both roots go over the blend into the move: hips m.apart apart along the grab line, each moving
             // half of the difference (so neither slides far), worked out once here.
             Vector3 mid = (transform.position + v.transform.position) * 0.5f;
@@ -137,8 +142,8 @@ namespace Bubba.Gorilla
             pairedThemAt = Vector3.Lerp(pairedThem0, pairedThemTo, s);
             // Each root rides along under its body (the recordings carry the travel in the hips), so the camera,
             // the ring and the next move know where the fighters really are.
-            RideAlong(this, pairedFrom, pairedHips);
-            RideAlong(v, pairedThemAt, pairedTheirHips);
+            RideAlong(this, pairedFrom, pairedHips, pairedK);
+            RideAlong(v, pairedThemAt, pairedTheirHips, pairedTheirK);
             v.anim.Paused = false;
             string clip = "Paired" + m.name + "_A";
             float frame = anim.Progress * anim.Length(clip) * 30f;
@@ -159,6 +164,7 @@ namespace Bubba.Gorilla
             FinishPaired();
         }
 
+        private float pairedK = 1f, pairedTheirK = 1f;
         private Vector3 pairedHips, pairedTheirHips, pairedMe0, pairedThem0, pairedMeTo, pairedThemTo;
         private readonly System.Collections.Generic.List<Renderer> pairedHidden = new System.Collections.Generic.List<Renderer>();
         /// After a paired move: where the hips were drawn when it ended, the facing it ended with, and when.
@@ -233,12 +239,12 @@ namespace Bubba.Gorilla
 
         /// Moves the root by how far the hips have travelled (flat) and the body back by the same: the body is
         /// drawn exactly where the recording puts it, and the root stays under it.
-        private static void RideAlong(GorillaFighter f, Vector3 anchor, Vector3 hips0)
+        private static void RideAlong(GorillaFighter f, Vector3 anchor, Vector3 hips0, float k = 1f)
         {
             if (f.body == null) return;
             Vector3 d = HipsOffset(f) - hips0;
             d.y = 0f;
-            f.transform.position = anchor + d;
+            f.transform.position = anchor + d * k;
             f.body.localPosition = -d;
         }
 

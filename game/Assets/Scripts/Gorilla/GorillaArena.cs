@@ -1099,6 +1099,13 @@ namespace Bubba.Gorilla
             float dist = Mathf.Clamp(axis.magnitude * 1.1f + 5.4f, slamming ? 8.5f : 7f, 15f) * zoom;
             dist *= Mathf.Clamp(1.6f / Mathf.Max(0.1f, cam.aspect), 1f, 1.8f); // a narrow window needs more room
             if (slamming) mid += Vector3.up * 0.5f;
+            // A finisher giant (Metal Zinc at 4.5x): back off and look up until he fits, head to toe.
+            float giantH = GorillaFinisher.GiantHeight;
+            if (giantH > 0f)
+            {
+                dist = Mathf.Max(dist, giantH * 0.6f / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+                mid += Vector3.up * Mathf.Max(0f, giantH * 0.45f - 1f);
+            }
             Vector3 target = mid + dir * dist + Vector3.up * (1.1f + dist * 0.1f);
             target += (mid - target) * CameraPunch * 0.07f; // push in a little on big hits
             cam.transform.position = Vector3.Lerp(cam.transform.position - lastShake, target, onGlobe ? 1f : 1f - Mathf.Exp(-5f * Time.deltaTime));
