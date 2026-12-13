@@ -74,3 +74,11 @@ Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={
 
 To check a fix: `preview_poses.py <in.fbx> <out.png> <Color.png> "BoxIdle@0.3,Hook@0.45,..." frame=upper views=front,q,back`
 (a picture sheet, one column per pose; `frame=hand` follows the right hand).
+
+## Adding a clip to a finished fighter
+
+Run `3_retarget_mixamo.py <game FBX> <out FBX> <jobs.json>` on the game FBX itself (its clips are kept), then
+`9b_copy_fingers.py <out FBX> <game FBX> NewClip=FromClip` so the new clip's finger bones from `9_fists.py` hold the same
+curl as another clip (they would be open otherwise). Done this way: Megaton `MegaDrop` (Creature Pack "mutant jump attack",
+fingers from JumpAttack), Fire King and Ice Queen `SpellCast` ("Spell Cast") and `SpellCast2` ("Sword And Shield Casting"),
+fingers from Dying (open hands).
