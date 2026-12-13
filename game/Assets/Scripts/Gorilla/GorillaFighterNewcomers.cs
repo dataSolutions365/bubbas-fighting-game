@@ -404,7 +404,7 @@ namespace Bubba.Gorilla
             // A glowing pool of heat where it breaks through, a burst of light, and a real column of fire and smoke.
             GorillaSuperFx.Patch(at, new Color(1f, 0.45f, 0.08f, 0.55f), 0.45f * wide, 0.6f);
             GorillaSuperFx.Flash(at + Vector3.up * 0.4f * size, new Color(1f, 0.55f, 0.1f), 0.6f * size, 0.3f);
-            GorillaSuperFx.Plume(at, 2.2f * size, 0.55f * size, 0.65f);
+            GorillaSuperFx.Plume(at, 3f * size, 0.75f * size, 0.75f);
             var fire = GorillaStage.Flames(null, at, new Vector3(0.3f, 0.6f, 0.3f) * size, 90f, 0.5f * size);
             if (fire != null) Destroy(fire.gameObject, 0.7f);
         }

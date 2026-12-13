@@ -100,6 +100,15 @@ namespace Bubba.Gorilla
                 fx.born = Time.time + k * 0.12f; // the bottom catches first, the flame climbs
                 fx.drift = Vector3.up * height * Mathf.Lerp(0.9f, 1.3f, k) / seconds;
             }
+            // A white-hot core up the middle, so it reads as an eruption from across the ring.
+            for (int i = 0; i < 6; i++)
+            {
+                float k = i / 5f;
+                var core = MakeSoft("Fire core", at + Vector3.up * height * k * 0.45f, Quaternion.identity, new Color(1f, 0.95f, 0.75f, 0.9f),
+                    seconds * 0.6f, Vector3.one * 0.35f * size, Vector3.one * 0.8f * size, GorillaStage.Soft(), true);
+                core.born = Time.time + k * 0.1f;
+                core.drift = Vector3.up * height * 1.1f / seconds;
+            }
         }
 
         /// A soft patch of light or shadow lying on the floor (a glowing pool of heat, a frost bloom, a scorch).

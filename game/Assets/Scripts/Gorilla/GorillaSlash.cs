@@ -52,8 +52,9 @@ namespace Bubba.Gorilla
                     Quaternion.LookRotation(look) * Quaternion.Euler(0f, 0f, angle));
                 var s = q.AddComponent<GorillaSlash>();
                 // Mostly white light with a tint of the colour, the way steel catches a glare.
-                var tint = Color.Lerp(color, Color.white, 0.55f);
-                s.Init(new Color(tint.r, tint.g, tint.b, 0.85f), 0.2f + i * 0.04f, new Vector3(0.4f, 0.1f, 1f) * scale, new Vector3(1.7f, 0.05f, 1f) * scale);
+                // A blade flash is quick and thin: almost white, gone in about a tenth of a second.
+                var tint = Color.Lerp(color, Color.white, 0.8f);
+                s.Init(new Color(tint.r, tint.g, tint.b, 0.95f), 0.11f + i * 0.025f, new Vector3(0.6f, 0.05f, 1f) * scale, new Vector3(1.8f, 0.018f, 1f) * scale);
                 s.mat.mainTexture = Glint();
                 s.born = Time.time + i * 0.03f;
             }

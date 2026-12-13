@@ -7,7 +7,6 @@ namespace Bubba.Gorilla
     public class GorillaIce : MonoBehaviour
     {
         private static Mesh crystal;
-        private static Material ice;
 
         /// A six-sided crystal, 1 tall: a short base under the floor, a long body and a sharp point.
         private static Mesh Crystal()
@@ -35,19 +34,32 @@ namespace Bubba.Gorilla
             return crystal;
         }
 
+        // Real ice isn't one flat colour: thick crystals look deep cyan, thin ones nearly white.
+        // Each shard picks one of these, so a cluster has depth. (Kept opaque: a see-through
+        // Standard material can lose its shader variant in the web build.)
+        private static Material[] ices;
         private static Material Ice()
         {
-            if (ice != null) return ice;
-            var shader = Shader.Find("Standard");
-            ice = new Material(shader != null ? shader : Shader.Find("Sprites/Default")) { name = "Ice", color = new Color(0.72f, 0.88f, 1f, 1f) };
-            if (ice.HasProperty("_Glossiness")) ice.SetFloat("_Glossiness", 0.95f);
-            if (ice.HasProperty("_Metallic")) ice.SetFloat("_Metallic", 0.15f);
-            if (ice.HasProperty("_EmissionColor"))
+            if (ices == null)
             {
-                ice.EnableKeyword("_EMISSION");
-                ice.SetColor("_EmissionColor", new Color(0.12f, 0.28f, 0.42f)); // a cold glow from inside
+                var shader = Shader.Find("Standard");
+                var tints = new[] { new Color(0.55f, 0.78f, 0.95f), new Color(0.74f, 0.9f, 1f), new Color(0.92f, 0.97f, 1f) };
+                var glows = new[] { new Color(0.05f, 0.22f, 0.4f), new Color(0.12f, 0.3f, 0.45f), new Color(0.3f, 0.42f, 0.5f) };
+                ices = new Material[tints.Length];
+                for (int i = 0; i < tints.Length; i++)
+                {
+                    var m = new Material(shader != null ? shader : Shader.Find("Sprites/Default")) { name = "Ice " + i, color = tints[i] };
+                    if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.97f);
+                    if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.05f);
+                    if (m.HasProperty("_EmissionColor"))
+                    {
+                        m.EnableKeyword("_EMISSION");
+                        m.SetColor("_EmissionColor", glows[i]); // a cold glow from inside
+                    }
+                    ices[i] = m;
+                }
             }
-            return ice;
+            return ices[Random.Range(0, ices.Length)];
         }
 
         private static Transform Shard(Transform parent, Vector3 at, Quaternion rot, Vector3 scale)
