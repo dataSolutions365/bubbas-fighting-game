@@ -101,7 +101,13 @@ namespace Bubba.Gorilla
             // Everyone else freezes while it powers up.
             if (opponent != null) opponent.Hitstop(0.85f);
             GorillaSuperFx.Aura(transform, height, SuperColor(activeSig), 0.85f);
-            GorillaSuperFx.Ring(transform.position + Vector3.up * 0.05f, SuperColor(activeSig), Mathf.Max(0.8f, scale * 0.8f), 0.7f);
+            if (activeSig == Signature.AbsoluteZero)
+            {
+                // Frost spreading out from her feet instead of a blue ring.
+                GorillaSuperFx.Patch(transform.position, new Color(0.85f, 0.95f, 1f, 0.5f), Mathf.Max(0.8f, scale * 0.8f), 1.6f);
+                GorillaIce.Mist(transform.position + Vector3.up * 0.2f, 0.9f, 6);
+            }
+            else GorillaSuperFx.Ring(transform.position + Vector3.up * 0.05f, SuperColor(activeSig), Mathf.Max(0.8f, scale * 0.8f), 0.7f);
             SuperFocus = transform.position + Vector3.up * height * 0.6f;
             SuperDistance = 3.6f + height;
             SuperYaw = -28f;
@@ -201,8 +207,14 @@ namespace Bubba.Gorilla
             at.y = 0f;
             var c = SuperColor(activeSig);
             GorillaSuperFx.Crater(at, size);
-            GorillaSuperFx.Ring(at + Vector3.up * 0.04f, c, size * 1.1f, 0.6f);
-            GorillaSuperFx.Flash(at + Vector3.up * 0.5f, c, size * 0.7f, 0.25f);
+            // The shock of the landing rolls out as dust, not as a coloured ring.
+            GorillaSuperFx.Ring(at + Vector3.up * 0.04f, new Color(0.7f, 0.64f, 0.56f), size * 1.1f, 0.6f);
+            if (activeSig == Signature.AbsoluteZero)
+            {
+                GorillaIce.Shatter(at + Vector3.up * 0.3f, size * 0.6f, 14);
+                GorillaIce.Mist(at + Vector3.up * 0.2f, size * 0.8f, 6);
+            }
+            else GorillaSuperFx.Flash(at + Vector3.up * 0.5f, c, size * 0.7f, 0.25f);
             SuperImpact?.Invoke(this, at, size, c);
             SuperSlowMo?.Invoke(0.25f, 0.45f);
             Hitstop(0.12f);

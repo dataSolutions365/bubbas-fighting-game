@@ -400,9 +400,11 @@ namespace Bubba.Gorilla
         private void Geyser(Vector3 at, float size)
         {
             at.y = 0.03f;
-            GorillaSuperFx.Ring(at, Lava, 0.5f * size * Mathf.Max(1f, scale * 0.8f), 0.4f);
-            GorillaSuperFx.Flash(at + Vector3.up * 0.6f * size, new Color(1f, 0.55f, 0.1f), 0.7f * size, 0.35f);
-            GorillaSuperFx.Streak(at, at + Vector3.up * 2.2f * size, new Color(1f, 0.35f, 0.05f), 0.35f * size, 0.3f);
+            float wide = size * Mathf.Max(1f, scale * 0.8f);
+            // A glowing pool of heat where it breaks through, a burst of light, and a real column of fire and smoke.
+            GorillaSuperFx.Patch(at, new Color(1f, 0.45f, 0.08f, 0.55f), 0.45f * wide, 0.6f);
+            GorillaSuperFx.Flash(at + Vector3.up * 0.4f * size, new Color(1f, 0.55f, 0.1f), 0.6f * size, 0.3f);
+            GorillaSuperFx.Plume(at, 2.2f * size, 0.55f * size, 0.65f);
             var fire = GorillaStage.Flames(null, at, new Vector3(0.3f, 0.6f, 0.3f) * size, 90f, 0.5f * size);
             if (fire != null) Destroy(fire.gameObject, 0.7f);
         }
@@ -1015,6 +1017,7 @@ namespace Bubba.Gorilla
                 HoldAt(under, up, Quaternion.LookRotation(-wildDir));
                 if (t < 0.25f) return;
                 if (opponent.iceBlock != null) Destroy(opponent.iceBlock);
+                GorillaIce.Shatter(opponent.transform.position + Vector3.up * opponent.height * 0.5f, 2.2f, 18);
                 for (int i = 0; i < 8; i++) IceSpike(under + UnityEngine.Random.insideUnitSphere * 0.8f, 1.2f);
                 GorillaSuperFx.Flash(opponent.transform.position + Vector3.up * opponent.height * 0.5f, Color.white, 1.6f);
                 wildPhase = 5;
