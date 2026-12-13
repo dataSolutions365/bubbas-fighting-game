@@ -38,8 +38,8 @@ namespace Bubba.Intro
         public int recordWidth = 1920, recordHeight = 1080, recordFps = 30;
 
         // Roster order in GorillaArena: 0 Jacke Nelson (gorilla), 1 Speed Zinc (hedgehog), 2 Intaragias (dino), 3 Phantom Warrior,
-        // 4 Fire King, 5 Chrome Sea, 6 Megaton, 7 Ice Queen.
-        private const int Gorilla = 0, Hog = 1, Dino = 2, Ninja = 3, FireKing = 4, ChromeSea = 5, Megaton = 6, IceQueen = 7, FighterCount = 8;
+        // 4 Fire King, 5 Chrome Sea, 6 Megaton, 7 Ice Queen, 8 Metal Zinc, 9 Sir Aurelius.
+        private const int Gorilla = 0, Hog = 1, Dino = 2, Ninja = 3, FireKing = 4, ChromeSea = 5, Megaton = 6, IceQueen = 7, MetalZinc = 8, SirAurelius = 9, FighterCount = 10;
         private static readonly Color[] Colors =
         {
             new Color(1f, 0.68f, 0.12f),   // Jacke Nelson: gold
@@ -50,17 +50,21 @@ namespace Bubba.Intro
             new Color(0.05f, 0.62f, 0.8f), // Chrome Sea: deep sea (white letters read on it)
             new Color(0.78f, 0.82f, 0.9f), // Megaton: steel
             new Color(0.3f, 0.55f, 0.95f), // Ice Queen: glacier blue
+            new Color(0.55f, 0.3f, 0.95f), // Metal Zinc: chrome purple
+            new Color(0.92f, 0.74f, 0.28f), // Sir Aurelius: royal gold
         };
 
         // The timeline, in film seconds.
         private const float HeroLen = 4.6f, DinoLen = 5.2f, NinjaLen = 6.0f, BossLen = 6f;
         // The four newest fighters get a short close-up each after Phantom Warrior (TNew), and open the fight montage.
-        private const float NewLen = 2.3f, IceMontage = 1.6f, NewMontage = 3.4f + IceMontage;
+        private const float NewLen = 2.3f, IceMontage = 1.6f, ZincMontage = 1.3f, KnightMontage = 1.5f, NewMontage = 3.4f + IceMontage + ZincMontage + KnightMontage;
+        // Metal Zinc's and Sir Aurelius's close-ups are longer: a stare-down with Speed Zinc, and the war horse.
+        private const float ZincLen = 3.4f, ZincFreeze = 2.5f, KnightLen = 3.6f, KnightFreeze = 2.75f;
         // Then the gorilla grabs Speed Zinc, lifts him overhead and slams him (the game's real grab).
         private const float GrabLen = 2.9f;
         // The last montage shot is this much longer: room for Megaton's drop, or the gorilla's whole roar (2.6 s).
         private const float LastShotExtra = 1.3f;
-        private const float T1 = 3.6f, T2 = T1 + HeroLen, T3 = T2 + DinoLen, TNew = T3 + NinjaLen, TBoss = TNew + 4f * NewLen, TMontage = TBoss + BossLen, TFinale = TMontage + NewMontage + GrabLen + 13.2f + LastShotExtra, TEnd = TFinale + 7.4f;
+        private const float T1 = 3.6f, T2 = T1 + HeroLen, T3 = T2 + DinoLen, TNew = T3 + NinjaLen, TBoss = TNew + 4f * NewLen + ZincLen + KnightLen, TMontage = TBoss + BossLen, TFinale = TMontage + NewMontage + GrabLen + 13.2f + LastShotExtra, TEnd = TFinale + 7.4f;
 
         private GorillaArena arena;
         private readonly GorillaFighter[] fighters = new GorillaFighter[FighterCount];
@@ -156,6 +160,9 @@ namespace Bubba.Intro
                 f.SuperImpact += (who, at, size, color) => { superLanded = true; rush = 1f; Slow(0.12f, 0.6f); shake = 1.2f; Flash(0.6f); punchAt = clock; snd.HitAt(clock, true); snd.PlayAt(clock, IntroSound.Sfx.Slam, 1f); };
                 f.SuperSlowMo += (s, sec) => { }; // the intro does its own slow motion
             }
+            // Sir Aurelius's gold sword trail reads as a white slab under the intro's bloom in the sunny castle: thinner and fainter here.
+            foreach (var tr in fighters[SirAurelius].GetComponentsInChildren<TrailRenderer>(true))
+                if (tr.name == "Sword trail") { tr.startColor = new Color(1f, 0.78f, 0.35f, 0.35f); tr.widthMultiplier *= 0.55f; }
             if (Environment.GetEnvironmentVariable("BUBBA_INTRO_SIZES") == "1")
                 foreach (var f in fighters)
                 {
@@ -248,7 +255,8 @@ namespace Bubba.Intro
 
         private static IntroSets.Kind SetFor(ArenaKind kind) =>
             kind == ArenaKind.Street ? IntroSets.Kind.Alley : kind == ArenaKind.Fire ? IntroSets.Kind.Volcano
-            : kind == ArenaKind.Ice || kind == ArenaKind.Shrine ? IntroSets.Kind.Shrine : IntroSets.Kind.Pit;
+            : kind == ArenaKind.Ice || kind == ArenaKind.Shrine ? IntroSets.Kind.Shrine
+            : kind == ArenaKind.RobotFactory ? IntroSets.Kind.Factory : kind == ArenaKind.Castle ? IntroSets.Kind.Castle : IntroSets.Kind.Pit;
 
         /// Dims the ambient light (1 = as in a fight). lights: kept for the old stage lights (none in the sets).
         private void SetStage(float lights, float amb)
@@ -287,7 +295,8 @@ namespace Bubba.Intro
             snd.Add(IntroSound.Cue.Riser, 2.3f, T1 - 2.3f, 0.7f);
             // Close-ups: a boom on the cut and on the freeze, whooshes out.
             foreach (var (h, freeze, len) in new[] { (T1, HeroFreeze, HeroLen), (T2, DinoFreeze, DinoLen), (T3, NinjaFreeze, NinjaLen),
-                                                     (TNew, NewFreeze, NewLen), (TNew + NewLen, NewFreeze, NewLen), (TNew + 2f * NewLen, NewFreeze, NewLen), (TNew + 3f * NewLen, NewFreeze, NewLen) })
+                                                     (TNew, NewFreeze, NewLen), (TNew + NewLen, NewFreeze, NewLen), (TNew + 2f * NewLen, NewFreeze, NewLen), (TNew + 3f * NewLen, NewFreeze, NewLen),
+                                                     (TNew + 4f * NewLen, ZincFreeze, ZincLen), (TNew + 4f * NewLen + ZincLen, KnightFreeze, KnightLen) })
             {
                 snd.Add(IntroSound.Cue.BigBoom, h, 1f, 0.6f);
                 snd.Add(IntroSound.Cue.BigBoom, h + freeze, 1f, 0.9f);
@@ -326,6 +335,8 @@ namespace Bubba.Intro
             yield return ChromeSeaHero();
             yield return MegatonHero();
             yield return IceQueenHero();
+            yield return MetalZincHero();
+            yield return SirAureliusHero();
             yield return Boss();
             widen = null;
             dofNow = 0.0025f;
@@ -377,7 +388,7 @@ namespace Bubba.Intro
                 ui.Fade(0f);
                 Flash(0.15f);
                 shake = 0.6f;
-                if (i == 0) ui.Words("EIGHT FIGHTERS.", new Color(0.92f, 0.92f, 0.92f), 0.05f, 0f, 0.75f, 0, overFade: true).hideAt = 1.5f;
+                if (i == 0) ui.Words("TEN FIGHTERS.", new Color(0.92f, 0.92f, 0.92f), 0.05f, 0f, 0.75f, 0, overFade: true).hideAt = 1.5f;
                 if (i == 2) ui.Words("ONE CHAMPION.", new Color(0.92f, 0.92f, 0.92f), 0.05f, 0f, 2.25f, 0, overFade: true).hideAt = 2.95f;
                 yield return Until(at + 0.32f);
                 ui.Fade(1f); // back to black
@@ -934,6 +945,14 @@ namespace Bubba.Intro
             StartCoroutine(ClearIce(fighters[FireKing], TMontage + 3.4f, TMontage + NewMontage));
             yield return Fight(TMontage + 3.4f, IceMontage, ArenaKind.Ice, IceQueen, FireKing, Presses((0.05f, Signature)), None,
                 (a, b, t) => Low(a, b, 1, 9f, t), superReady: true);
+            // Metal Zinc's Saw Dash rips through Speed Zinc in the robot factory: the twin against the original.
+            float tz = TMontage + 3.4f + IceMontage;
+            StartCoroutine(SoftTideDash(tz, tz + ZincMontage, MetalZinc)); // the Saw Dash is the Tide Dash with saws: same soft streaks
+            yield return Fight(tz, ZincMontage, ArenaKind.RobotFactory, MetalZinc, Hog, Presses((0.05f, Signature)), None,
+                (a, b, t) => Low(a, b, -1, -10f, t), superReady: true);
+            // Sir Aurelius's sword on Phantom Warrior at the castle tournament: blade on blade.
+            yield return Fight(tz + ZincMontage, KnightMontage, ArenaKind.Castle, SirAurelius, Ninja, Presses((0.05f, Swing), (0.42f, Swing), (0.85f, Heavy)), None,
+                (a, b, t) => Low(a, b, 1, 9f, t));
 
             // The gorilla grabs Speed Zinc, then grabs again: up over his head and down into the floor.
             yield return Fight(TMontage + NewMontage, GrabLen, ArenaKind.Street, Gorilla, Hog, GrabAndSlam(fighters[Gorilla]), None,

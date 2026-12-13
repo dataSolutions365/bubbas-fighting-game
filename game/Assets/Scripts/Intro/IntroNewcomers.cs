@@ -42,11 +42,11 @@ namespace Bubba.Intro
             f.anim.DrivenPart = 0f;
         }
 
-        private void NewHeroSetup(GorillaFighter f, int who, IntroSets.Kind set)
+        private void NewHeroSetup(GorillaFighter f, int who, IntroSets.Kind set, float freeze = NewFreeze)
         {
             OnlyShow(who);
             PlaceHero(f);
-            Widen(f, clock, NewFreeze);
+            Widen(f, clock, freeze);
             SetStage(0.2f, 0.4f);
             UseSet(set); sets.SetLevel(0.85f);
             f.anim.Play(ClipOf(f, "FightIdle", "BoxIdle", "Idle"), true);
@@ -56,13 +56,13 @@ namespace Bubba.Intro
             SetLook();
         }
 
-        private IEnumerator NewHeroLoop(GorillaFighter f, int who, float start, Action<float> act)
+        private IEnumerator NewHeroLoop(GorillaFighter f, int who, float start, Action<float> act, float len = NewLen, float freeze = NewFreeze)
         {
-            while (clock < start + NewLen)
+            while (clock < start + len)
             {
                 float t = clock - start;
                 if (!frozen) act(t);
-                if (!frozen && t >= NewFreeze) FreezeCard(who, start + NewLen);
+                if (!frozen && t >= freeze) FreezeCard(who, start + len);
                 yield return null;
             }
             frozen = false;
@@ -120,9 +120,10 @@ namespace Bubba.Intro
 
         /// During Chrome Sea's montage dash: no big flash spheres or thick streaks (they turned Intaragias white),
         /// just thin cyan water streaks behind her and a small ring on each hit.
-        private IEnumerator SoftTideDash(float from, float to)
+        private IEnumerator SoftTideDash(float from, float to, int who = ChromeSea)
         {
-            var f = fighters[ChromeSea];
+            var f = fighters[who];
+            Color glow = who == MetalZinc ? SparkColor : ChromeGlow;
             Vector3 last = f.transform.position;
             while (clock < to)
             {
@@ -133,7 +134,7 @@ namespace Bubba.Intro
                         string n = fx.gameObject.name;
                         if (n == "Super flash" || n == "Super aura" || (n == "Super streak" && fx.transform.localScale.x > 0.12f))
                         {
-                            if (n == "Super flash") GorillaSuperFx.Ring(new Vector3(fx.transform.position.x, 0.04f, fx.transform.position.z), ChromeGlow, 0.18f, 0.5f);
+                            if (n == "Super flash") GorillaSuperFx.Ring(new Vector3(fx.transform.position.x, 0.04f, fx.transform.position.z), glow, 0.18f, 0.5f);
                             Destroy(fx.gameObject);
                         }
                     }
@@ -144,7 +145,7 @@ namespace Bubba.Intro
                         for (int i = -1; i <= 1; i += 2)
                         {
                             Vector3 a = p + Vector3.up * (0.55f + 0.25f * i) * f.height / 1.68f;
-                            GorillaSuperFx.Streak(a, a + back, ChromeGlow, 0.03f, 0.2f);
+                            GorillaSuperFx.Streak(a, a + back, glow, 0.03f, 0.2f);
                         }
                     }
                     last = p;

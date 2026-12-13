@@ -13,7 +13,7 @@ namespace Bubba.Intro
     /// horizon at the camera's eye level) and slides a little as the camera turns, like a distant view.
     public class IntroSets : MonoBehaviour
     {
-        public enum Kind { Alley, Volcano, Shrine, Temple, Pit }
+        public enum Kind { Alley, Volcano, Shrine, Temple, Pit, Factory, Castle }
         public const int FloorLayer = 30;
         private const float FloorSolid = 7f, FloorFade = 13f;
 
@@ -69,6 +69,23 @@ namespace Bubba.Intro
                 rimA = new Color(1f, 0.86f, 0.62f), rimB = new Color(0.6f, 0.7f, 0.95f), key = new Color(1f, 0.88f, 0.7f), fill = new Color(0.35f, 0.33f, 0.3f),
                 ambSky = new Color(0.2f, 0.19f, 0.17f), ambEq = new Color(0.15f, 0.14f, 0.12f), ambGround = new Color(0.07f, 0.065f, 0.06f), sky = new Color(0.09f, 0.08f, 0.07f),
                 fog = new Color(0.14f, 0.13f, 0.12f), fogDensity = 0.018f,
+            },
+            // Metal Zinc's robot factory: cold steel, red warning lights and purple strips, a wet concrete floor.
+            [Kind.Factory] = new Look
+            {
+                picture = "robot_factory", horizon = 0.38f, floor = new Color(0.13f, 0.135f, 0.15f), style = 4, wet = 0.6f, gloss = 0.85f, envLight = 0.4f, reflection = 0.9f,
+                rimA = new Color(1f, 0.22f, 0.18f), rimB = new Color(0.6f, 0.4f, 1f), key = new Color(0.75f, 0.82f, 1f), fill = new Color(0.3f, 0.3f, 0.45f),
+                ambSky = new Color(0.16f, 0.17f, 0.22f), ambEq = new Color(0.12f, 0.12f, 0.16f), ambGround = new Color(0.05f, 0.05f, 0.06f), sky = new Color(0.06f, 0.06f, 0.08f),
+                fog = new Color(0.09f, 0.09f, 0.12f), fogDensity = 0.012f,
+            },
+            // Sir Aurelius's castle tournament: low golden sun, packed dirt and straw.
+            [Kind.Castle] = new Look
+            {
+                picture = "castle_tournament", horizon = 0.45f, floor = new Color(0.36f, 0.28f, 0.18f), style = 4, wet = 0f,
+                rimA = new Color(1f, 0.8f, 0.5f), rimB = new Color(0.65f, 0.72f, 1f), key = new Color(1f, 0.88f, 0.68f), fill = new Color(0.5f, 0.45f, 0.38f),
+                ambSky = new Color(0.26f, 0.26f, 0.3f), ambEq = new Color(0.22f, 0.19f, 0.15f), ambGround = new Color(0.1f, 0.08f, 0.05f), sky = new Color(0.4f, 0.36f, 0.3f),
+                fog = new Color(0.3f, 0.27f, 0.22f), fogDensity = 0.0015f,
+                tint = new Color(0.74f, 0.71f, 0.68f), // the sunny picture is far brighter than the other sets: toned down so it isn't milky
             },
         };
 
@@ -232,6 +249,8 @@ namespace Bubba.Intro
             BuildShrine();
             BuildTemple();
             BuildPit();
+            BuildFactory();
+            BuildCastle();
             Camera.onPreCull += BeforeCull;
             Use(Kind.Alley);
         }
@@ -596,6 +615,25 @@ namespace Bubba.Intro
             Motes(k, new Color(1f, 0.95f, 0.85f, 0.35f), new Color(0.9f, 0.85f, 0.8f, 0.25f), 0.03f, 0.05f, 40f, false);
             Motes(k, new Color(1f, 0.7f, 0.25f, 1f), new Color(1f, 0.9f, 0.5f, 1f), 0.035f, -1.2f, 25f, true); // sparks falling from the welding overhead
             Haze(k, new Color(0.45f, 0.42f, 0.38f, 0.035f), 0.6f, 10f);
+        }
+
+        private void BuildFactory()
+        {
+            var k = Kind.Factory;
+            Practical(k, LightType.Spot, new Vector3(0f, 7f, 1f), Vector3.zero, new Color(0.8f, 0.86f, 1f), 2.2f, 14f, true);
+            Practical(k, LightType.Point, new Vector3(-4.5f, 1.2f, 4f), new Vector3(-4.5f, 1.2f, 4f), new Color(1f, 0.15f, 0.1f), 1.6f, 6f);
+            Practical(k, LightType.Point, new Vector3(4.5f, 1.2f, 4f), new Vector3(4.5f, 1.2f, 4f), new Color(1f, 0.15f, 0.1f), 1.6f, 6f);
+            Practical(k, LightType.Point, new Vector3(0f, 4f, 6f), new Vector3(0f, 4f, 6f), new Color(0.6f, 0.35f, 1f), 1.5f, 9f);
+            Motes(k, new Color(1f, 0.7f, 0.25f, 1f), new Color(1f, 0.9f, 0.5f, 1f), 0.03f, -1.4f, 20f, true); // welding sparks falling
+            Haze(k, new Color(0.4f, 0.42f, 0.5f, 0.03f), 0.6f, 10f);
+        }
+
+        private void BuildCastle()
+        {
+            var k = Kind.Castle;
+            Practical(k, LightType.Directional, new Vector3(6f, 6f, 8f), Vector3.zero, new Color(1f, 0.86f, 0.62f), 0.9f, 30f, true); // the low sun behind the stands
+            Motes(k, new Color(1f, 0.92f, 0.75f, 0.25f), new Color(0.95f, 0.85f, 0.65f, 0.15f), 0.03f, 0.05f, 25f, false); // dust in the sun
+            Haze(k, new Color(0.6f, 0.52f, 0.4f, 0.012f), 0.5f, 8f);
         }
 
         private static Texture2D CloudTexture()
