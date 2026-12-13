@@ -100,15 +100,15 @@ def ice_fx(fk, iq, tipb, cast, hit):
     hitp = bone(hit, fk, tipb)
     # steam where ice meets the lava blade
     st = smoke(hitp, (0.1, 0.1, 0.1), 0.0, (0.92, 0.92, 0.95)); st.name = "steam"
-    dens_key(st, ((hit - 1, 0.0), (hit + 2, 16), (hit + 50, 7), (hit + 110, 0.0)))
+    dens_key(st, ((hit - 1, 0.0), (hit + 2, 10), (hit + 40, 3), (hit + 90, 0.0)))
     stc = st.constraints.new("COPY_LOCATION"); stc.target = fk.arm; stc.subtarget = tipb; stc.use_offset = True
-    for ff, r, z in ((hit, 0.12, 0), (hit + 50, 0.45, 0.25), (hit + 110, 0.7, 0.6)):
+    for ff, r, z in ((hit, 0.05, 0), (hit + 40, 0.18, 0.15), (hit + 90, 0.3, 0.4)):
         st.scale = (r, r, r * 1.5); st.location = (0, 0, z); st.keyframe_insert("scale", frame=ff); st.keyframe_insert("location", frame=ff)
     # splinters: the shard bursts, pieces tumble away and fall (slow motion: 1/5 speed gravity)
     random.seed(7)
     g = 9.8 / (30 * 30) * 0.04
     for i in range(16):
-        sp = crystal("splinter%d" % i, random.uniform(0.03, 0.07), random.uniform(0.01, 0.02), ice, 20 + i)
+        sp = crystal("splinter%d" % i, random.uniform(0.018, 0.04), random.uniform(0.005, 0.01), ice, 20 + i)
         v = Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-0.2, 1.2))).normalized() * random.uniform(0.004, 0.012)
         spin = Vector((random.uniform(-0.15, 0.15) for _ in range(3)))
         sp.hide_render = True; sp.keyframe_insert("hide_render", frame=1)
@@ -133,7 +133,7 @@ def ice_fx(fk, iq, tipb, cast, hit):
                 c.scale = (r, r, r); c.keyframe_insert("scale", frame=ff)
     # light: a soft cold flash at the hit, and the blade's own glow dims where the frost takes it
     fl = point_light("hit_flash", hitp, 0, (0.8, 0.9, 1.0), 0.15)
-    for f, e in ((1, 0), (hit - 1, 0), (hit + 1, 120), (hit + 30, 25), (hit + 70, 0)):
+    for f, e in ((1, 0), (hit - 1, 0), (hit + 1, 50), (hit + 20, 10), (hit + 50, 0)):
         fl.data.energy = e; fl.data.keyframe_insert("energy", frame=f)
     bl = bpy.data.objects.get("fireking_blade_light")
     if bl:
@@ -199,8 +199,8 @@ def shot_fire_ice(engine, quality):
     cam.shake(1, 180, 0.012, 0.4)
     cam.shake(70, 82, 0.05, 0.12)
     glare(0.25, 2.0)
-    title_text("FIRE KING", 20, 60, cam, (1, 0.55, 0.25), 0.05, -0.2, -0.44, "LEFT")
-    title_text("ICE QUEEN", 150, 180, cam, (0.7, 0.88, 1.0), 0.05, -0.2, 0.44, "RIGHT")
+    title_text("FIRE KING", 20, 62, cam, (1, 0.62, 0.32), 0.07, -0.19, -0.40, "LEFT")
+    title_text("ICE QUEEN", 146, 181, cam, (0.75, 0.9, 1.0), 0.07, -0.19, 0.40, "RIGHT")
     return 1, 180
 
 
@@ -245,8 +245,8 @@ def board_text(cam, text, color=(1, 1, 1), size=0.075, y=0.0):
 
 
 def lower_third(cam, text, color, boss=False):
-    title_text(text, -20, 400, cam, color, 0.045, -0.2, -0.44, "LEFT")
-    if boss: title_text("BOSS", -20, 400, cam, (1, 0.2, 0.15), 0.026, -0.235, -0.44, "LEFT")
+    title_text(text, -20, 400, cam, color, 0.065, -0.19, -0.40, "LEFT")
+    if boss: title_text("BOSS", -20, 400, cam, (1, 0.25, 0.18), 0.035, -0.24, -0.40, "LEFT")
 
 
 def sb01_coldopen(e, q):

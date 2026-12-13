@@ -138,6 +138,39 @@ def fix_fighter_materials(objs, folder):
             except Exception: pass
 
 
+def lava_material(src, glow):
+    """Fire King's blade: charred dark steel (the model's own relief) split by thin glowing lava cracks."""
+    m = src.copy(); m.name = "lava_blade"; nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    img = next((l.from_node for l in nt.links if l.to_socket == b.inputs["Base Color"] and l.from_node.type == "TEX_IMAGE"), None)
+    dark = nt.nodes.new("ShaderNodeMix"); dark.data_type = "RGBA"; dark.blend_type = "MULTIPLY"; dark.inputs[0].default_value = 1.0
+    dark.inputs[7].default_value = (0.09, 0.07, 0.065, 1)
+    if img: nt.links.new(img.outputs[0], dark.inputs[6])
+    else: dark.inputs[6].default_value = (1, 1, 1, 1)
+    nt.links.new(dark.outputs[2], b.inputs["Base Color"])
+    b.inputs["Metallic"].default_value = 0.7; b.inputs["Roughness"].default_value = 0.42
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    warp = nt.nodes.new("ShaderNodeTexNoise"); warp.inputs["Scale"].default_value = 6; warp.inputs["Detail"].default_value = 4
+    add = nt.nodes.new("ShaderNodeVectorMath"); add.operation = "MULTIPLY_ADD"; add.inputs[1].default_value = (0.06, 0.06, 0.06)
+    nt.links.new(warp.outputs["Color"], add.inputs[0]); nt.links.new(tc.outputs["Object"], add.inputs[2])
+    vo = nt.nodes.new("ShaderNodeTexVoronoi"); vo.feature = "DISTANCE_TO_EDGE"; vo.inputs["Scale"].default_value = 22
+    nt.links.new(add.outputs[0], vo.inputs["Vector"])
+    cr = nt.nodes.new("ShaderNodeValToRGB")  # thin bright cracks, dark elsewhere
+    cr.color_ramp.elements[0].position = 0.0; cr.color_ramp.elements[0].color = (1.0, 0.75, 0.3, 1)
+    cr.color_ramp.elements[1].position = 0.045; cr.color_ramp.elements[1].color = (0, 0, 0, 1)
+    mid = cr.color_ramp.elements.new(0.018); mid.color = (1.0, 0.28, 0.03, 1)
+    nt.links.new(vo.outputs["Distance"], cr.inputs[0])
+    flick = nt.nodes.new("ShaderNodeTexNoise"); flick.inputs["Scale"].default_value = 3
+    fr = nt.nodes.new("ShaderNodeMapRange"); fr.inputs["To Min"].default_value = 0.45; fr.inputs["To Max"].default_value = 1.0
+    nt.links.new(flick.outputs[0], fr.inputs[0])
+    mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
+    nt.links.new(fr.outputs[0], mul.inputs[0]); nt.links.new(cr.outputs[0], mul.inputs[6]); mul.inputs[7].default_value = (0, 0, 0, 1)
+    mul.blend_type = "MIX"
+    nt.links.new(mul.outputs[2], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 9.0
+    return m
+
+
 # ------------------------------------------------------------------ fighters
 
 class Fighter:
@@ -276,20 +309,18 @@ class Fighter:
             c2 = holder.constraints.new("COPY_ROTATION"); c2.target = self.arm; c2.subtarget = hand.name
         if glow:
             for o in meshes:
-                for s in o.material_slots:
-                    m = s.material
-                    if m and m.use_nodes:
-                        b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-                        if b:
-                            img = next((l.from_node for l in m.node_tree.links if l.to_socket == b.inputs["Base Color"] and l.from_node.type == "TEX_IMAGE"), None)
-                            if img:
-                                mul = m.node_tree.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
-                                mul.inputs[0].default_value = 1.0; mul.inputs[7].default_value = (*glow, 1)
-                                m.node_tree.links.new(img.outputs[0], mul.inputs[6]); m.node_tree.links.new(mul.outputs[2], b.inputs["Emission Color"])
-                            else: b.inputs["Emission Color"].default_value = (*glow, 1)
-                            b.inputs["Emission Strength"].default_value = 2.2
-            L = point_light(self.key + "_blade_light", (0, 0, 0), 60, glow, 0.1)
-            L.parent = holder; L.location = (0, 0, 0.6 / k)
+                for sl in o.material_slots:
+                    if sl.material: sl.material = lava_material(sl.material, glow)
+                # embers drifting up off the hot blade
+                ps = o.modifiers.new("embers", "PARTICLE_SYSTEM").particle_system.settings
+                ps.count = 900; ps.frame_start = -40; ps.frame_end = 400; ps.lifetime = 26; ps.lifetime_random = 0.6
+                ps.normal_factor = 0.04; ps.factor_random = 0.12; ps.effector_weights.gravity = -0.06
+                ps.render_type = "OBJECT"; ps.particle_size = 0.0045; ps.size_random = 0.6
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1, location=(0, 0, -60)); dot = bpy.context.object
+                dot.name = self.key + "_ember"; dot.data.materials.append(mat_principled("ember", (1, 0.4, 0.1), 0.5, 0, (1, 0.42, 0.08), 30))
+                ps.instance_object = dot
+            L = point_light(self.key + "_blade_light", (0, 0, 0), 110, (1.0, 0.42, 0.12), 0.25)
+            L.parent = holder; L.location = (0, 0, 0.5 / k)
         self.props.append(holder)
         return holder
 
@@ -527,7 +558,7 @@ def title_text(text, frame_in, frame_out, cam, color=(1, 1, 1), size=0.05, y=-0.
     for fp in (r"C:\Windows\Fonts\impact.ttf", r"C:\Windows\Fonts\arialbi.ttf", r"C:\Windows\Fonts\arialbd.ttf"):
         if os.path.exists(fp): cu.font = bpy.data.fonts.load(fp); break
     cu.extrude = 0.0; cu.offset_x = 0
-    o = bpy.data.objects.new("txt_" + text[:10], cu); bpy.context.scene.collection.objects.link(o)
+    o = bpy.data.objects.new("txt_" + text[:10], cu); o["title"] = True; bpy.context.scene.collection.objects.link(o)
     o.parent = cam.o; o.location = (x, y, -1.0)
     # The words sit in the focus plane (so depth of field never blurs them), scaled so x, y and size stay in
     # frame widths: at distance D the frame is D*sensor/lens wide.
@@ -556,8 +587,38 @@ def title_text(text, frame_in, frame_out, cam, color=(1, 1, 1), size=0.05, y=-0.
     return o
 
 
+def layer_titles():
+    """Titles are drawn on top of the picture (a view layer of their own, laid over after the bloom), so a fighter
+    standing nearer the camera never covers them and they never pick up the depth-of-field blur."""
+    sc = bpy.context.scene
+    titles = [o for o in sc.collection.objects if o.get("title")]
+    if not titles: return
+    cam = sc.camera
+    keep = {cam, cam.data and None} | {o for o in sc.collection.objects if o.name == "cam_target"}
+    stage = bpy.data.collections.new("Stage"); sc.collection.children.link(stage)
+    tcol = bpy.data.collections.new("Titles"); sc.collection.children.link(tcol)
+    for o in list(sc.collection.objects):
+        if o in keep: continue
+        (tcol if o.get("title") else stage).objects.link(o); sc.collection.objects.unlink(o)
+    main = sc.view_layers[0]
+    main.layer_collection.children["Titles"].exclude = True
+    tl = sc.view_layers.new("titles")
+    tl.layer_collection.children["Stage"].exclude = True
+    sc.render.film_transparent = True
+    nt = sc.compositing_node_group if getattr(sc, "compositing_node_group", None) else sc.node_tree
+    out = next(n for n in nt.nodes if n.type in ("COMPOSITE", "GROUP_OUTPUT"))
+    last = out.inputs[0].links[0].from_socket
+    rl2 = nt.nodes.new("CompositorNodeRLayers"); rl2.layer = "titles"
+    ov = nt.nodes.new("CompositorNodeAlphaOver")
+    nt.links.new(last, ov.inputs["Background"] if "Background" in ov.inputs else ov.inputs[1])
+    nt.links.new(rl2.outputs[0], ov.inputs["Foreground"] if "Foreground" in ov.inputs else ov.inputs[2])
+    nt.links.new(ov.outputs[0], out.inputs[0])
+
+
 def render(out_path, frame0, frame1=None, still=False):
     sc = bpy.context.scene
+    if not sc.get("layered"):
+        layer_titles(); sc["layered"] = True
     if still:
         sc.frame_set(frame0); sc.render.filepath = out_path; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 92
         bpy.ops.render.render(write_still=True)
