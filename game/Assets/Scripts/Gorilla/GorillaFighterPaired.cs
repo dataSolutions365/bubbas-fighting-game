@@ -46,6 +46,30 @@ namespace Bubba.Gorilla
             thuds = new[] { 27 }, thudDamage = 8f,
         };
 
+        /// Jacke's Rag Doll Slam: clinch, hoist them upside down over his shoulder and drive them head-first
+        /// into the mat behind him (the slam lands at frame 44).
+        private static readonly PairedMove BackSlam = new PairedMove
+        {
+            name = "BackSlam", text = "RAG DOLL SLAM!", apart = 0.755f, thuds = new[] { 44 }, thudDamage = 24f,
+        };
+
+        /// Starts the recorded Rag Doll Slam from the special, if both fighters have it. False: use the code version.
+        private bool TryPairedSlam()
+        {
+            var v = opponent;
+            if (v == null || !HasPaired(BackSlam, v) || v.fighterId == "dino" || v.height > height * 1.2f) return false;
+            sigActive = false;
+            wildPhase = 0;
+            Current = null;
+            v.DropWeapon();
+            v.GetHeld(this, lifted: false);
+            grabFrom = transform.position;
+            grabDir = ToOpponent;
+            grabApart = Distance;
+            StartPaired(BackSlam);
+            return true;
+        }
+
         private PairedMove paired;
         private int pairedThuds, pairedBlows;
         private Vector3 pairedFrom, pairedThemAt;

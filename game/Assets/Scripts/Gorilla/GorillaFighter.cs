@@ -467,7 +467,7 @@ namespace Bubba.Gorilla
                 transform.position = new Vector3(Mathf.Clamp(pos.x, -arenaHalfWidth, arenaHalfWidth), 0f, Mathf.Clamp(pos.z, -arenaHalfWidth, arenaHalfWidth));
                 if (body != null) body.rotation = Quaternion.LookRotation(tangent) * Quaternion.Euler(0f, 0f, 28f * ease); // lean in
                 float metres = lapSpeed * r, loop = Mathf.Max(0.1f, moves.runLoopDistance * scale);
-                anim.Speed = Mathf.Clamp(metres / loop * anim.Length(Current.clip), 1f, 6f);
+                anim.Speed = Mathf.Clamp(metres / loop * anim.Length(Current.clip), 1f, 3.5f); // faster and the run cycle strobes
                 // After the first lap the spin takes hold, unless the other fighter has its guard up by then.
                 if (!dizzyTried && p >= 0.35f)
                 {

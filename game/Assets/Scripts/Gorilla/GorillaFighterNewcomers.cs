@@ -74,7 +74,7 @@ namespace Bubba.Gorilla
             wildPhase = wildCount = 0;
             wildAt = 0f;
             sigHit = false;
-            strikeBest = float.NegativeInfinity; strikeFalling = 0;
+            strikeBest = float.NegativeInfinity; strikeFalling = strikeRising = 0;
             wildDir = flat ? Vector3.right * (opponent != null && opponent.transform.position.x < transform.position.x ? -1f : 1f) : ToOpponent;
             switch (activeSig)
             {
@@ -84,7 +84,7 @@ namespace Bubba.Gorilla
                     Said?.Invoke(this, "MAGMA LUNGE!");
                     break;
                 case Signature.Eruption:
-                    Begin(new GorillaMove(Clip("SwordHeavy", "SwordChop", "HammerSmash", "PowerPunch"), 0.9f));
+                    Begin(new GorillaMove(Clip("SpellCast2", "SwordHeavy", "SwordChop", "HammerSmash", "PowerPunch"), 0.9f));
                     break;
                 case Signature.TideDash:
                     Begin(new GorillaMove(Clip(moves.runClip, moves.walkClip), 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
@@ -107,13 +107,25 @@ namespace Bubba.Gorilla
                     break;
                 case Signature.GlacierSpikes:
                     // A downward palm blast (her gown can't kneel for a ground punch).
-                    Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.9f));
+                    Begin(new GorillaMove(Clip("SpellCast", "PowerPunch", "Cross", "Uppercut"), 0.9f));
                     break;
                 default: // Megaton Drop: timed in seconds (see RunMegatonDrop), not by the clip
                     Begin(new GorillaMove(Clip("MegaDrop", "JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 1f) { passThrough = true, solid = true, airFrom = DropCrouch / 6f, airTo = (DropCrouch + DropRise + DropFall) / 6f });
                     moveDuration = 6f; // RunMegatonDrop ends it
-                    anim.Play(Current.clip, false, Mathf.Clamp(anim.Length(Current.clip) / (DropCrouch + DropRise + DropFall + 0.1f), 0.8f, 1.4f)); // faster than ~1.4x and the limbs snap
                     sigTarget = opponent != null ? opponent.transform.position : transform.position + Forward * 3f;
+                    if (Current.clip == "MegaDrop")
+                    {
+                        // The motion-captured leap and two-fist slam: the recording carries the body (see RunMegaDrop).
+                        anim.Play(Current.clip, false, MegaDropSpeed);
+                        moveDuration = anim.Duration(Current.clip, MegaDropSpeed);
+                        Current.airFrom = 0.22f; Current.airTo = 0.5f;
+                        dropFrom = transform.position;
+                        dropHips = HipsOffset(this);
+                        // The leap travels about 1.7 m by itself; whatever else it takes to reach them happens in the air.
+                        dropShift = opponent != null ? Mathf.Clamp(Distance - (Gap + 0.25f * scale) - 1.69f * scale, -0.6f * scale, 3.5f * scale) : 0f;
+                        dropDir = DropFacing();
+                    }
+                    else anim.Play(Current.clip, false, Mathf.Clamp(anim.Length(Current.clip) / (DropCrouch + DropRise + DropFall + 0.1f), 0.8f, 1.4f)); // faster than ~1.4x and the limbs snap
                     Said?.Invoke(this, "MEGATON DROP!");
                     break;
             }
@@ -159,7 +171,7 @@ namespace Bubba.Gorilla
 
         /// A ball of fire thrown from his free hand. It flies at them; ducking or jumping gets out of the way.
         private float strikeBest;
-        private int strikeFalling;
+        private int strikeFalling, strikeRising;
 
         /// True on the frame the strike really lands: when the bone has reached as far toward them as it
         /// goes (or, with down, as low as it goes) and starts to come back. The clip decides, not a fixed time.
@@ -170,9 +182,10 @@ namespace Bubba.Gorilla
             if (b == null) return p >= Current.hitAt;
             Vector3 dir = wildDir; dir.y = 0f; dir.Normalize();
             float v = down ? -b.position.y : Vector3.Dot(b.position - transform.position, dir);
-            if (v > strikeBest + 0.002f) { strikeBest = v; strikeFalling = 0; }
-            else if (p > notBefore) strikeFalling++;
-            return (p > notBefore && strikeFalling >= 2) || p >= latest;
+            if (p <= notBefore) { strikeBest = v; return false; } // only the strike itself counts, not the wind-up
+            if (v > strikeBest + 0.002f) { strikeBest = v; strikeFalling = 0; strikeRising++; }
+            else strikeFalling++;
+            return (strikeRising >= 2 && strikeFalling >= 2) || p >= latest;
         }
 
         private void RunFireball()
@@ -327,7 +340,8 @@ namespace Bubba.Gorilla
             if (wildPhase == 0)
             {
                 // Fire when the blade (or her fist) actually reaches the floor, and hold it there.
-                if (!StrikeLands(IceSig ? "RightHand" : (Bone("SwordTip") != null ? "SwordTip" : "RightHand"), !IceSig, 0.2f)) return;
+                bool kneel = Current.clip == "SpellCast2"; // raises the arm first, then slams the floor at about 0.7
+                if (!StrikeLands(IceSig ? "RightHand" : (Bone("SwordTip") != null ? "SwordTip" : "RightHand"), !IceSig, kneel ? 0.45f : 0.2f, kneel ? 0.8f : 0.85f)) return;
                 wildPhase = 1;
                 wildAt = moveElapsed;
                 var tip = Bone(IceSig ? "RightHand" : "SwordTip") ?? Bone("RightHand");
@@ -479,8 +493,69 @@ namespace Bubba.Gorilla
         // get-up motion instead of swinging back upright.
         private const float DropCrouch = 0.3f, DropRise = 0.5f, DropFall = 0.34f, DropLie = 0.45f, DropRiseUp = 0.6f;
 
+        private const float MegaDropSpeed = 1.15f;
+        private Vector3 dropFrom, dropHips, dropDir;
+        private float dropShift;
+
+        private Vector3 DropFacing()
+        {
+            Vector3 f = ToOpponent; f.y = 0f;
+            return f.sqrMagnitude < 1e-4f ? Forward : f.normalized;
+        }
+
+        /// Megaton Drop on the recorded leap: the body goes where the recording takes it and the root rides along
+        /// under it (no foot slide, no jump back at the end). The extra distance to reach them is covered while
+        /// he's in the air, and the hit lands on the frame his fists reach the floor.
+        private void RunMegaDrop()
+        {
+            float p = Progress;
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Current.airFrom, Current.airTo, p));
+            RideAlong(this, dropFrom + dropDir * dropShift * k, dropHips);
+            if (!sigHit)
+            {
+                if (!StrikeLands("RightHand", true, 0.35f, 0.75f)) return;
+                sigHit = true;
+                var l = Bone("LeftHand"); var r = Bone("RightHand");
+                Vector3 at = l != null && r != null ? (l.position + r.position) * 0.5f : transform.position + dropDir * Radius;
+                at.y = 0f;
+                DropImpact(at);
+                return;
+            }
+            if (p >= 1f) EndMegaDrop();
+        }
+
+        private void EndMegaDrop()
+        {
+            var hips = Bone("Hips");
+            Vector3 hipsWas = hips != null ? hips.position : transform.position;
+            Quaternion turn = body != null ? body.rotation : Quaternion.identity;
+            Vector3 flatHips = new Vector3(hipsWas.x, transform.position.y, hipsWas.z);
+            EndWild();
+            transform.position = ClampToArena(flatHips);
+            Settle(this, hipsWas, turn); // the body eases from where the recording left it onto the root
+        }
+
+        /// The landing: a hit-pause, the arena shakes, rubble flies, and it hurts if they're close.
+        private void DropImpact(Vector3 at)
+        {
+            Hitstop(0.12f);
+            Pounded?.Invoke(this);
+            Stomped?.Invoke(this, new Vector3(at.x, 0f, at.z), true);
+            for (int i = 0; i < 9; i++)
+                GorillaSuperRubble.Throw(at + UnityEngine.Random.insideUnitSphere * 0.4f + Vector3.up * 0.15f, UnityEngine.Random.Range(0.05f, 0.12f),
+                    new Vector3(UnityEngine.Random.Range(-2.5f, 2.5f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-2.5f, 2.5f)));
+            Vector3 them = opponent != null ? opponent.transform.position : at; them.y = 0f;
+            if (opponent != null && !opponent.IsKO && Vector3.Distance(them, at) <= 2.2f * Mathf.Max(1f, scale * 0.7f) && !(opponent.IsAirborne && !opponent.LowJump) && !opponent.IsDown)
+            {
+                SpecialHit(19f, true, 0.16f);
+                opponent.Hitstop(0.12f);
+                if (!opponent.lastBlocked && !opponent.IsKO) opponent.popSpeed = Mathf.Max(opponent.popSpeed, 3.5f);
+            }
+        }
+
         private void RunMegatonDrop()
         {
+            if (Current.clip == "MegaDrop") { RunMegaDrop(); return; }
             float t = moveElapsed;
             Vector3 face = ToOpponent; face.y = 0f;
             if (face.sqrMagnitude < 1e-4f) face = Forward;
@@ -524,19 +599,7 @@ namespace Bubba.Gorilla
                 sigHit = true;
                 wildAt = t;
                 anim.Paused = true;
-                Hitstop(0.12f);
-                Pounded?.Invoke(this);
-                Vector3 at = transform.position + face * Radius;
-                Stomped?.Invoke(this, new Vector3(at.x, 0f, at.z), true);
-                for (int i = 0; i < 9; i++)
-                    GorillaSuperRubble.Throw(at + UnityEngine.Random.insideUnitSphere * 0.4f + Vector3.up * 0.15f, UnityEngine.Random.Range(0.05f, 0.12f),
-                        new Vector3(UnityEngine.Random.Range(-2.5f, 2.5f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-2.5f, 2.5f)));
-                if (opponent != null && !opponent.IsKO && Distance <= 3.4f * Mathf.Max(1f, scale * 0.7f) && !(opponent.IsAirborne && !opponent.LowJump) && !opponent.IsDown)
-                {
-                    SpecialHit(19f, true, 0.16f);
-                    opponent.Hitstop(0.12f);
-                    if (!opponent.lastBlocked && !opponent.IsKO) opponent.popSpeed = Mathf.Max(opponent.popSpeed, 3.5f);
-                }
+                DropImpact(transform.position + face * Radius);
                 return;
             }
             float d = t - wildAt;
