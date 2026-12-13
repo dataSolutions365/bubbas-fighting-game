@@ -168,6 +168,8 @@ namespace Bubba.Gorilla
 
         private void RunMore(float t)
         {
+            var hb = victim.Bone("Hips");
+            if (hb != null) hipsUp = hb.position - victim.transform.position;
             if (IsShow(kind)) { if (step == 0) FollowHips(); RunShow(t); return; }
             // Until the big moment, everything happens where they actually are (the knockout blow slides them).
             if (step == 0 && kind != Kind.ChromeTide && kind != Kind.TailLaunch && kind != Kind.SteelCrush) FollowHips();
@@ -252,16 +254,16 @@ namespace Bubba.Gorilla
                         Hide();
                         for (int i = 0; i < 22; i++)
                         {
-                            var shard = Shape(PrimitiveType.Cube, "Shadow shard", i % 4 == 0 ? new Color(0.45f, 0.02f, 0.02f, 0.95f) : new Color(0.06f, 0.05f, 0.07f, 0.95f));
+                            var shard = Shape(PrimitiveType.Cube, "Shadow shard", i % 5 == 0 ? new Color(0.9f, 0.15f, 0.1f, 1f) : new Color(0.12f, 0.1f, 0.14f, 1f));
                             shard.position = mid + new Vector3(Random.Range(-0.3f, 0.3f) * S, Random.Range(-0.5f, 0.5f) * victim.height, Random.Range(-0.3f, 0.3f) * S);
                             shard.rotation = Random.rotation;
-                            shard.localScale = new Vector3(Random.Range(0.08f, 0.2f), Random.Range(0.15f, 0.4f), Random.Range(0.03f, 0.08f)) * S;
+                            shard.localScale = new Vector3(Random.Range(0.12f, 0.28f), Random.Range(0.2f, 0.5f), Random.Range(0.05f, 0.1f)) * S;
                             var fly = shard.gameObject.AddComponent<GorillaSuperRubble>();
                             Vector3 o = shard.position - mid; o.y = 0f;
                             fly.vel = o.normalized * Random.Range(0.8f, 2.2f) + Vector3.up * Random.Range(0.5f, 2f);
-                            Destroy(shard.gameObject, Random.Range(0.35f, 0.6f));
+                            Destroy(shard.gameObject, Random.Range(0.7f, 1f));
                         }
-                        Burst(mid, 70, new Color(0.35f, 0.05f, 0.05f), new Color(0.08f, 0.06f, 0.08f), 1.8f, 0.8f, -0.15f, false, 1.3f);
+                        Burst(mid, 50, new Color(0.3f, 0.3f, 0.33f), new Color(0.1f, 0.1f, 0.12f), 1.5f, 0.7f, -0.15f, false, 1.2f);
                         winner?.Announce("CUT.");
                     }
                     break;
@@ -291,6 +293,8 @@ namespace Bubba.Gorilla
         }
 
         /// Where the fighter is moved this frame (on top of where their own code put them).
+        private Vector3 hipsUp;   // the victim's hips, from their root (measured before they're moved)
+
         private void FollowHips()
         {
             var hips = victim.Bone("Hips");
@@ -312,7 +316,10 @@ namespace Bubba.Gorilla
                 {
                     // Hoisted up over his head (0.1 to 0.6 s), held there, then slammed down in front of him (0.95 to 1.15 s).
                     Vector3 root = victim.transform.position;
-                    Vector3 overhead = winner != null ? winner.transform.position + Vector3.up * (winner.height * 0.95f) - Vector3.up * victim.height * 0.3f : root + Vector3.up * 2f;
+                    var head = winner != null ? winner.Bone("Head") : null;
+                    Vector3 top = head != null ? head.position : winner != null ? winner.transform.position + Vector3.up * winner.height * 0.9f : root + Vector3.up * 2f;
+                    // Their hips sit just above his head.
+                    Vector3 overhead = top + Vector3.up * 0.35f * S - hipsUp;
                     float lift = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.1f) / 0.5f));
                     float slam = Mathf.Clamp01((t - 0.95f) / 0.2f);
                     Vector3 held = Vector3.Lerp(root, overhead, lift) + Vector3.up * Mathf.Sin(Mathf.Clamp01((t - 0.6f) / 0.35f) * Mathf.PI) * 0.25f;
