@@ -18,10 +18,10 @@ namespace Bubba.Gorilla
 
         private static float MoreLength(Kind k) => k switch
         {
-            Kind.HammerHome => 2f,
+            Kind.HammerHome => 2.2f,
             Kind.SteelCrush => 2.3f,
-            Kind.Cyclone => 2.6f,
-            Kind.TailLaunch => 2.6f,
+            Kind.Cyclone => 2.5f,
+            Kind.TailLaunch => 2f,
             Kind.ShadowCut => 2.2f,
             _ => 2.6f, // Chrome Tide
         };
@@ -31,10 +31,10 @@ namespace Bubba.Gorilla
         {
             Kind.Underworld => 0.3f,
             Kind.Shatter => 1.15f,
-            Kind.HammerHome => 0.15f,
+            Kind.HammerHome => 0.45f,
             Kind.SteelCrush => 0.95f,
             Kind.Cyclone => 1.7f,
-            Kind.TailLaunch => 0.12f,
+            Kind.TailLaunch => 0.35f,
             Kind.ShadowCut => 0.75f,
             _ => 0.6f,
         };
@@ -53,7 +53,8 @@ namespace Bubba.Gorilla
         private Vector3 away;            // flat, from the winner toward the victim
         private int step;                // which beat of the finisher has already happened
         private float nextFx;
-        private Transform wave, dark, twister;
+        private Transform dark, foam;
+        private ParticleSystem wind, spray;
         private Material darkMat;
 
         private void BeginMore()
@@ -72,19 +73,33 @@ namespace Bubba.Gorilla
                 Kind.ShadowCut => "SHADOW CUT...",
                 _ => "CHROME TIDE!",
             });
+            // The winner swings into the finishing blow.
+            if (kind == Kind.HammerHome) winner?.FinisherMove(1.2f, "HammerSmash", "PowerPunch");
+            if (kind == Kind.TailLaunch) winner?.FinisherMove(1.3f, "TailSmack", "Sweep", "SpinKick");
+            if (kind == Kind.SteelCrush) winner?.FinisherMove(1.1f, "Uppercut", "PowerPunch");
             if (kind == Kind.Cyclone)
             {
-                var tw = GorillaSuperFx.Twister(spot, victim.height * 2.2f, 2f);
-                made.Add(tw);
-                twister = tw.transform;
+                // A swirling column of wind: streaks of air spiralling up round them.
+                wind = GorillaStage.Flames(null, spot, new Vector3(1.8f * S, 0.1f, 1.8f * S), 260f, 0.45f * S);
+                made.Add(wind.gameObject);
+                Recolor(wind, new Color(1f, 1f, 1f), new Color(0.6f, 0.8f, 1f), 0.45f);
+                var v = wind.velocityOverLifetime;
+                v.orbitalX = new ParticleSystem.MinMaxCurve(0f, 0f);
+                v.orbitalY = new ParticleSystem.MinMaxCurve(7f, 10f);
+                v.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
+                v.y = new ParticleSystem.MinMaxCurve(2.2f * S, 3.6f * S);
             }
             if (kind == Kind.ShadowCut) MakeDark();
             if (kind == Kind.ChromeTide)
             {
-                wave = Shape(PrimitiveType.Sphere, "Chrome wave", new Color(ChromeBlue.r, ChromeBlue.g, ChromeBlue.b, 0.55f));
-                wave.rotation = Quaternion.LookRotation(away);
-                wave.localScale = new Vector3(4.5f * S, 1.9f * S, 1.4f * S);
-                wave.position = WaveAt(0f);
+                // The wave: a wall of chrome spray racing across the floor, with foam under it.
+                spray = GorillaStage.Flames(null, WaveAt(0f), new Vector3(4.5f * S, 0.1f, 0.5f * S), 0f, 0.7f * S);
+                made.Add(spray.gameObject);
+                spray.transform.rotation = Quaternion.LookRotation(away);
+                Recolor(spray, Color.white, ChromeBlue, 0.6f);
+                var v = spray.velocityOverLifetime;
+                v.y = new ParticleSystem.MinMaxCurve(2.5f * S, 4.5f * S);
+                foam = SoftDisc("Chrome foam", new Color(ChromeBlue.r, ChromeBlue.g, ChromeBlue.b, 0.55f));
             }
         }
 
@@ -111,6 +126,33 @@ namespace Bubba.Gorilla
             ps.Play();
         }
 
+        /// Turns a fire emitter into wind or water.
+        private static void Recolor(ParticleSystem ps, Color a, Color b, float alpha)
+        {
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(a, 0f), new GradientColorKey(b, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(alpha, 0.15f), new GradientAlphaKey(0f, 1f) });
+            var c = ps.colorOverLifetime; c.color = g;
+        }
+
+        /// A soft dark dent in the floor with dust settling: no drawn-on lines. Goes when the finisher does.
+        private void Dent(Vector3 at, float size)
+        {
+            var d = SoftDisc("Dent", new Color(0.1f, 0.08f, 0.06f, 0.8f));
+            d.position = new Vector3(at.x, 0.016f, at.z);
+            d.localScale = new Vector3(size * 2.6f, size * 2.6f, 1f);
+            for (int i = 0; i < 10; i++)
+            {
+                var rock = Shape(PrimitiveType.Cube, "Rubble", new Color(0.4f, 0.35f, 0.3f, 1f));
+                rock.position = at + Random.insideUnitSphere * 0.5f * size + Vector3.up * 0.2f;
+                rock.rotation = Random.rotation;
+                rock.localScale = Vector3.one * Random.Range(0.06f, 0.14f) * size;
+                var fly = rock.gameObject.AddComponent<GorillaSuperRubble>();
+                fly.vel = new Vector3(Random.Range(-1f, 1f), Random.Range(2.5f, 5f), Random.Range(-1f, 1f)) * size;
+                Destroy(rock.gameObject, 1.1f);
+            }
+        }
+
         private Vector3 Chest => victim.transform.position + Vector3.up * victim.height * 0.45f;
 
         private void Shockwave(Vector3 at, float size)
@@ -131,26 +173,26 @@ namespace Bubba.Gorilla
             {
                 var hips = victim.Bone("Hips");
                 if (hips != null) spot = new Vector3(hips.position.x, 0f, hips.position.z);
-                if (twister != null) twister.position = spot;
+                if (wind != null) wind.transform.position = spot;
             }
             switch (kind)
             {
                 case Kind.HammerHome:
-                    if (step == 0 && t > 0.15f)
+                    if (step == 0 && t > 0.45f)
                     {
                         step = 1;
-                        GorillaSuperFx.Crater(spot, 1.1f * S);
+                        Dent(spot, 1.1f * S);
                         Shockwave(spot, 3.2f * S);
                         Burst(spot + Vector3.up * 0.1f, 60, Dust, new Color(0.4f, 0.36f, 0.3f), 3.5f, 0.6f, 0.2f, false, 1.3f);
                     }
-                    if (step == 1 && t > 0.9f) { step = 2; winner?.Announce("NAILED IT!"); }
+                    if (step == 1 && t > 1.1f) { step = 2; winner?.Announce("NAILED IT!"); }
                     break;
 
                 case Kind.SteelCrush:
                     if (step == 0 && t > 0.95f)
                     {
                         step = 1;
-                        GorillaSuperFx.Crater(spot, 1.3f * S);
+                        Dent(spot, 1.3f * S);
                         Shockwave(spot, 4f * S);
                         Burst(spot + Vector3.up * 0.1f, 70, Dust, new Color(0.4f, 0.36f, 0.3f), 4f, 0.65f, 0.2f, false, 1.3f);
                         Burst(spot + Vector3.up * 0.2f, 40, new Color(1f, 0.85f, 0.4f), new Color(1f, 0.4f, 0.1f), 6f, 0.12f, 1.2f, true, 0.6f);
@@ -172,23 +214,23 @@ namespace Bubba.Gorilla
                     if (step == 0 && t > 1.7f)
                     {
                         step = 1;
-                        Burst(Chest, 40, Color.white, Zinc, 5f, 0.25f, 0f, true, 0.6f);
+                        if (wind != null) wind.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                        Burst(Chest + Vector3.up * Lift(t), 40, Color.white, Zinc, 5f, 0.25f, 0f, true, 0.6f);
                         winner?.Announce("GONE!");
                     }
-                    if (step == 1 && t > 2.25f) { step = 2; Hide(); }
+                    if (step == 1 && t > 2.1f) { step = 2; Hide(); Burst(Chest + Fling(t), 20, Color.white, Zinc, 3f, 0.2f, 0f, true, 0.5f); }
                     break;
 
                 case Kind.TailLaunch:
-                    if (step == 0 && t > 0.12f)
+                    if (step == 0 && t > 0.35f)
                     {
                         step = 1;
                         Burst(Chest, 30, Color.white, Dust, 4f, 0.3f, 0f, true, 0.5f);
-                        Shockwave(spot, 2.5f * S);
                     }
-                    if (step == 1 && t > 1.75f)
+                    if (step == 1 && t > 1.45f)
                     {
                         step = 2;
-                        Vector3 far = Chest + Fly(1.75f);
+                        Vector3 far = Chest + Fly(1.45f);
                         Hide();
                         Twinkle(far);
                         winner?.Announce("SEE YA!");
@@ -222,18 +264,16 @@ namespace Bubba.Gorilla
                     break;
 
                 default: // Chrome Tide
-                    if (wave != null)
+                    if (spray != null)
                     {
-                        wave.position = WaveAt(t);
-                        // It swells up, then sinks away at the end.
-                        float h = Mathf.Clamp01(t / 0.3f) * (1f - Mathf.Clamp01((t - 2f) / 0.5f));
-                        wave.localScale = new Vector3(4.5f * S, 1.9f * S * Mathf.Max(0.02f, h), 1.4f * S);
-                        if (t > nextFx && h > 0.3f)
-                        {
-                            nextFx = t + 0.08f;
-                            Vector3 crest = wave.position + Vector3.up * 0.8f * S * h + away * 0.5f * S;
-                            Burst(crest + Vector3.Cross(Vector3.up, away) * Random.Range(-1.8f, 1.8f) * S, 14, Color.white, ChromeBlue, 3f, 0.25f, 1f, true, 0.6f);
-                        }
+                        // It swells up, then dies away at the end.
+                        float h = Mathf.Clamp01(t / 0.25f) * (1f - Mathf.Clamp01((t - 1.9f) / 0.4f));
+                        Vector3 w = WaveAt(t);
+                        spray.transform.position = w;
+                        var em = spray.emission; em.rateOverTime = 520f * h;
+                        foam.position = new Vector3(w.x, 0.014f, w.z) - away * 0.4f * S;
+                        foam.rotation = Quaternion.LookRotation(Vector3.down, away);
+                        foam.localScale = new Vector3(5f * S * Mathf.Max(0.02f, h), 2.2f * S * Mathf.Max(0.02f, h), 1f);
                     }
                     if (step == 0 && Caught(t) > 0f)
                     {
@@ -254,12 +294,12 @@ namespace Bubba.Gorilla
             {
                 case Kind.HammerHome:
                     // Driven down into the crater in an instant, and stuck there.
-                    move = Vector3.down * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.1f) / 0.12f)) * 0.4f * S;
+                    move = Vector3.down * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.42f) / 0.12f)) * 0.4f * S;
                     break;
                 case Kind.SteelCrush:
                 {
                     // Up (0 to 0.55 s, slowing), a moment at the top, then slammed down (0.75 to 0.95 s).
-                    float up = 2.6f * S;
+                    float up = 1.9f; // high, but still on screen
                     float y = t < 0.55f ? up * (1f - (1f - t / 0.55f) * (1f - t / 0.55f))
                             : t < 0.75f ? up
                             : up * (1f - Mathf.Pow(Mathf.Clamp01((t - 0.75f) / 0.2f), 2f));
@@ -271,15 +311,11 @@ namespace Bubba.Gorilla
                 {
                     move = Vector3.up * Lift(t);
                     turn = 360f * t * t * 1.4f;
-                    if (t > 1.7f)
-                    {
-                        float k = (t - 1.7f) / 0.55f;
-                        move += away * 10f * k * k * S + Vector3.up * 2f * k * S;
-                    }
+                    if (t > 1.7f) move += Fling(t);
                     break;
                 }
                 case Kind.TailLaunch:
-                    move = Fly(Mathf.Min(t, 1.75f));
+                    move = Fly(Mathf.Min(t, 1.45f));
                     turn = t * 540f;
                     break;
                 case Kind.ChromeTide:
@@ -293,19 +329,26 @@ namespace Bubba.Gorilla
         }
 
         /// The tornado lifts them up off the floor (game seconds).
-        private float Lift(float t) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.2f) / 1.3f)) * 1.6f * S;
+        private float Lift(float t) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.2f) / 1.3f)) * 1.1f;
+
+        /// Flung out of the tornado, sideways across the ring and out.
+        private Vector3 Fling(float t)
+        {
+            float k = Mathf.Clamp01((t - 1.7f) / 0.4f);
+            return away * 7f * k * k + Vector3.up * 0.6f * k;
+        }
 
         /// The flight up into the sky.
         private Vector3 Fly(float t)
         {
-            float k = Mathf.Clamp01((t - 0.1f) / 1.65f);
-            return away * 9f * k * S + Vector3.up * (7f * k - 2f * k * k) * S;
+            float k = Mathf.Clamp01((t - 0.35f) / 1.1f);
+            return away * 7f * k + Vector3.up * (4.5f * k - 1.5f * k * k);
         }
 
         private Vector3 WaveAt(float t)
         {
-            float k = Mathf.Clamp01((t - 0.15f) / 1.75f);
-            return spot - away * 3.5f * S + away * 12f * S * k + Vector3.up * 0.2f;
+            float k = Mathf.Clamp01((t - 0.15f) / 1.6f);
+            return spot - away * 1.2f * S + away * 9f * k + Vector3.up * 0.05f;
         }
 
         /// How far the wave has carried them (0 until it reaches them).

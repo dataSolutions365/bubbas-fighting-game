@@ -189,6 +189,15 @@ namespace Bubba.Gorilla
             return true;
         }
 
+        /// For the knockout finishers (GorillaFinisher): the winner swings into the finishing blow.
+        public void FinisherMove(float speed, params string[] clips)
+        {
+            if (IsKO || anim == null) return;
+            string c = Clip(clips);
+            if (string.IsNullOrEmpty(c) || !anim.Has(c)) return;
+            Begin(new GorillaMove(c, speed), aim: false);
+        }
+
         /// For the knockout finishers (GorillaFinisher).
         public void Announce(string words) => Said?.Invoke(this, words);
         /// Holds the pose exactly as it is (frozen solid), or lets it move again.
