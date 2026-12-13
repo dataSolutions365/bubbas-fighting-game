@@ -51,8 +51,8 @@ def reset(engine="eevee", quality="final", res=(1920, 1080)):
     else:
         sc.render.engine = "BLENDER_EEVEE"
         e = sc.eevee
-        for k, v in (("taa_render_samples", 16 if quality == "draft" else 64), ("use_raytracing", True), ("use_shadows", True),
-                     ("shadow_ray_count", 2), ("shadow_step_count", 8), ("use_volumetric_shadows", True), ("volumetric_tile_size", "4" if quality == "draft" else "2"),
+        for k, v in (("taa_render_samples", 16 if quality == "draft" else 32), ("use_raytracing", True), ("use_shadows", True),
+                     ("shadow_ray_count", 2), ("shadow_step_count", 8), ("use_volumetric_shadows", True), ("volumetric_tile_size", "4"),
                      ("use_fast_gi", True), ("fast_gi_method", "GLOBAL_ILLUMINATION")):
             try: setattr(e, k, v)
             except Exception: pass
