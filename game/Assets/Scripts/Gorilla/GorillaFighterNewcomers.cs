@@ -827,7 +827,12 @@ namespace Bubba.Gorilla
                     Vector3 at = ChestOf(opponent);
                     WildDamage(1.2f, at);
                     GorillaSuperFx.Flash(fist != null ? Vector3.Lerp(fist.position, at, 0.6f) : at, Steel, 0.6f, 0.15f);
-                    if (activeSig == Signature.SawStorm) GorillaSlash.At(at, 1f * scale, 2, new Color(1f, 0.75f, 0.3f)); // the saws bite: sparks
+                    if (activeSig == Signature.SawStorm)
+                    {
+                        // The saws bite: a warm spark glow and three glints.
+                        GorillaSlash.At(at, 1.15f * scale, 3, new Color(1f, 0.75f, 0.3f));
+                        GorillaSuperFx.Flash(at, new Color(1f, 0.62f, 0.22f), 0.5f * scale, 0.12f);
+                    }
                     opponent.anim.Play(opponent.anim.Has(wildCount % 2 == 0 ? "HitHead" : "HitStomach") ? (wildCount % 2 == 0 ? "HitHead" : "HitStomach") : "Idle", false, 1.6f);
                 }
                 if (t < 1.25f) return;
