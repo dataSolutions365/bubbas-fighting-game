@@ -22,7 +22,7 @@ namespace Bubba.Gorilla
             Kind.SteelCrush => 2.3f,
             Kind.Cyclone => 2.5f,
             Kind.TailLaunch => 2f,
-            Kind.ShadowCut => 2.2f,
+            Kind.ShadowCut => 1.7f,
             _ => 2.6f, // Chrome Tide
         };
 
@@ -161,7 +161,6 @@ namespace Bubba.Gorilla
             d.position = new Vector3(at.x, 0.02f, at.z);
             d.localScale = new Vector3(size, size, 1f);
             Destroy(d.gameObject, 0.35f);
-            GorillaSuperFx.Ring(new Vector3(at.x, 0.03f, at.z), Color.white, 0.6f * size / 3f, 0.4f);
         }
 
         // ----- each frame -----
@@ -181,7 +180,7 @@ namespace Bubba.Gorilla
                     if (step == 0 && t > 0.45f)
                     {
                         step = 1;
-                        Dent(spot, 1.1f * S);
+                        Dent(spot, 1.5f * S);
                         Shockwave(spot, 3.2f * S);
                         Burst(spot + Vector3.up * 0.1f, 60, Dust, new Color(0.4f, 0.36f, 0.3f), 3.5f, 0.6f, 0.2f, false, 1.3f);
                     }
@@ -201,16 +200,6 @@ namespace Bubba.Gorilla
                     break;
 
                 case Kind.Cyclone:
-                    // Blue streaks racing round them, faster and faster, until the fling.
-                    if (t < 1.75f && t > nextFx)
-                    {
-                        nextFx = t + 0.05f;
-                        float a = t * (500f + t * 400f);
-                        float r = 1.1f * S, y = Random.Range(0.2f, 1.6f) * S + Lift(t);
-                        Vector3 p0 = spot + Quaternion.Euler(0f, a, 0f) * Vector3.forward * r + Vector3.up * y;
-                        Vector3 p1 = spot + Quaternion.Euler(0f, a + 50f, 0f) * Vector3.forward * r + Vector3.up * y;
-                        GorillaSuperFx.Streak(p0, p1, Zinc, 0.07f * S, 0.18f);
-                    }
                     if (step == 0 && t > 1.7f)
                     {
                         step = 1;
