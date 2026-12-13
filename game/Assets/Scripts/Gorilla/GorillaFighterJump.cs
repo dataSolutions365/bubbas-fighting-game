@@ -15,6 +15,8 @@ namespace Bubba.Gorilla
         public float showFront = 30f;
         /// The hooded warrior: smoke when he flips away.
         [System.NonSerialized] public bool ninja;
+        /// A person, not an animal: never roars (set by the arena).
+        [System.NonSerialized] public bool human;
         /// The model inside the body pivot, and how it was turned to begin with.
         [System.NonSerialized] public Quaternion modelTurn = Quaternion.identity;
 

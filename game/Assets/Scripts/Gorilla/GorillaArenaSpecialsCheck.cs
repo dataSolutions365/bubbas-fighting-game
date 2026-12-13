@@ -70,12 +70,12 @@ namespace Bubba.Gorilla
                 Save(rt, tex, Path.Combine(folder, $"size_{id}.jpg"));
             }
 
-            var sigs = new[] { "Q", "G", "V" };
+            var sigs = new[] { "Q", "G", "V", "H" }; // H: two hammer swings (HammerSmash, then HammerSide), for a fighter with the hammer
             foreach (var id in who.Split(','))
             {
                 int k = System.Array.FindIndex(roster, d => d.fighterId == id);
                 if (k < 0) continue;
-                for (int s = 0; s < 3; s++)
+                for (int s = 0; s < (roster[k].hasHammer ? 4 : 3); s++)
                 {
                     arenaPick = ArenaKind.BoxingRing; playerPick = k; rivalPick = gorilla;
                     int phase = 0; float pressedAt = -1f, quietSince = -1f;
@@ -91,8 +91,12 @@ namespace Bubba.Gorilla
                             if (f.Distance > want && Time.time - t0 < 4f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
                             if (f.Busy) return c;
                             f.FillSpecial();
-                            if (s == 0) c.signature = true; else if (s == 1) c.ultimate = true; else c.super = true;
+                            if (s == 0) c.signature = true; else if (s == 1) c.ultimate = true; else if (s == 2) c.super = true; else c.hammer = true;
                             phase = 1; pressedAt = Time.time;
+                        }
+                        else if (phase == 1 && s == 3 && Time.time - pressedAt > 0.35f && Time.time - pressedAt < 0.7f)
+                        {
+                            c.hammer = true; // the second press chains into the side swing
                         }
                         return c;
                     };
@@ -112,7 +116,9 @@ namespace Bubba.Gorilla
                     {
                         yield return null;
                         if (player == null || rival == null) break;
-                        if (phase == 1 && (player.InSpecial || player.InSuper)) { started = true; if (sigName == "-") sigName = player.Current != null ? player.Current.clip : "?"; }
+                        bool swinging = s == 3 && player.Current != null && player.Current.clip.StartsWith("Hammer");
+                        if (swinging && !sigName.Contains(player.Current.clip)) sigName = (sigName == "-" ? "" : sigName + ",") + player.Current.clip;
+                        if (phase == 1 && (player.InSpecial || player.InSuper || swinging)) { started = true; if (sigName == "-") sigName = player.Current != null ? player.Current.clip : "?"; }
                         // Done once the special is over and both are back on their feet for a moment.
                         bool quiet = phase == 1 && Time.time - pressedAt > 0.3f && !player.InSpecial && !player.InSuper && !rival.Busy && !player.Busy;
                         if (quiet) { if (quietSince < 0f) quietSince = Time.time; } else quietSince = -1f;
@@ -147,7 +153,7 @@ namespace Bubba.Gorilla
                             frames.Add(Grab(rt, W, H));
                             // A close-up of the right hand while the sword is out (or the fist on a punch).
                             var hand = player.Bone("RightHand");
-                            if (hand != null && (player.SwordOut || player.InSpecial || frame < 6) && closeFrames.Count < 48)
+                            if (hand != null && (player.SwordOut || player.InSpecial || s == 3 || frame < 6) && closeFrames.Count < 48)
                             {
                                 // From where the game camera is (nothing in the way), zoomed in on the upper body and the hand.
                                 Vector3 look = Vector3.Lerp(hand.position, player.transform.position + Vector3.up * player.height * 0.7f, 0.5f);
@@ -180,7 +186,7 @@ namespace Bubba.Gorilla
                     float dealt = hp0 - (rival != null ? rival.Health : hp0);
                     bool stuck = frame >= limit * 30 - 1;
                     log.AppendLine($"\n== {tag}: {(player != null ? player.displayName : id)} vs Jacke Nelson ==");
-                    log.AppendLine($"   special={(player != null ? SigNameOf(player, s) : "-")} started={started} damage={dealt:0.0} seconds={frame / 30f:0.0} {(stuck ? "NEVER FINISHED (freeze?)" : "finished")} furthest from centre={maxX:0.0}");
+                    log.AppendLine($"   special={(player != null ? SigNameOf(player, s) : "-")} clips={sigName} started={started} damage={dealt:0.0} seconds={frame / 30f:0.0} {(stuck ? "NEVER FINISHED (freeze?)" : "finished")} furthest from centre={maxX:0.0}");
                     if (id == "chromesea") log.AppendLine($"   hover: feet between {minHover:0.00} and {maxHover:0.00} m above the floor while upright");
                     if (worstSink < 0f) log.AppendLine($"   lowest point below the floor: {worstSink:0.00} m");
                     log.Append(notes);
@@ -208,7 +214,7 @@ namespace Bubba.Gorilla
             if (Application.isBatchMode) UnityEditor.EditorApplication.Exit(0);
         }
 
-        private static string SigNameOf(GorillaFighter f, int s) => (s == 0 ? f.signature : s == 1 ? f.ultimate : f.superMove).ToString();
+        private static string SigNameOf(GorillaFighter f, int s) => s == 3 ? "Hammer" : (s == 0 ? f.signature : s == 1 ? f.ultimate : f.superMove).ToString();
 
         /// The lowest point of the fighter's body (skinned mesh bounds), above the floor.
         private static float Lowest(GorillaFighter f)
