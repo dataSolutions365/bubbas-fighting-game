@@ -31,13 +31,14 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball;
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || IsRound2Sig(s);
 
         private static bool IsNewcomerSuper(Signature s) =>
-            s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero;
+            s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || IsRound2Super(s);
 
         /// Fire King's blade is out for these (it moves from his back to his hand).
-        private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown;
+        private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown
+            || s == Signature.GoldenLance || s == Signature.RoyalJoust;
 
         private static string NewcomerName(Signature s) => s switch
         {
@@ -54,10 +55,11 @@ namespace Bubba.Gorilla
             Signature.FrostBolt => "Frost Bolt",
             Signature.GlacierSpikes => "Glacier Spikes",
             Signature.AbsoluteZero => "Absolute Zero",
-            _ => "",
+            _ => Round2Name(s),
         };
 
         private static Color NewcomerColor(Signature s) =>
+            IsGoldSig(s) ? Gold :
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball ? Lava
             : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
             : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero ? Ice
@@ -109,6 +111,9 @@ namespace Bubba.Gorilla
                     // A downward palm blast (her gown can't kneel for a ground punch).
                     Begin(new GorillaMove(Clip("SpellCast", "PowerPunch", "Cross", "Uppercut"), 0.9f));
                     break;
+                case Signature.SawDash: case Signature.BuzzSaw: case Signature.JavelinThrow: case Signature.GoldenLance:
+                    StartRound2();
+                    break;
                 default: // Megaton Drop: timed in seconds (see RunMegatonDrop), not by the clip
                     Begin(new GorillaMove(Clip("MegaDrop", "JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 1f) { passThrough = true, solid = true, airFrom = DropCrouch / 6f, airTo = (DropCrouch + DropRise + DropFall) / 6f });
                     moveDuration = 6f; // RunMegatonDrop ends it
@@ -131,7 +136,8 @@ namespace Bubba.Gorilla
                     break;
             }
             moveDuration = activeSig == Signature.MegatonDrop || activeSig == Signature.PistonPunch || activeSig == Signature.Eruption
-                || activeSig == Signature.FrostBolt || activeSig == Signature.GlacierSpikes || activeSig == Signature.Fireball ? moveDuration : 30f; // the moving ones end when the special says so
+                || activeSig == Signature.FrostBolt || activeSig == Signature.GlacierSpikes || activeSig == Signature.Fireball
+                || activeSig == Signature.BuzzSaw || activeSig == Signature.JavelinThrow ? moveDuration : 30f; // the moving ones end when the special says so
         }
 
         private void RunNewcomer()
@@ -146,6 +152,7 @@ namespace Bubba.Gorilla
                 case Signature.FrostBolt: RunFrostBolt(); break;
                 case Signature.Fireball: RunFireball(); break;
                 case Signature.GlacierSpikes: RunEruption(); break; // the same line of bursts, in ice
+                case Signature.SawDash: case Signature.BuzzSaw: case Signature.JavelinThrow: case Signature.GoldenLance: RunRound2(); break;
                 default: RunMegatonDrop(); break;
             }
         }
@@ -154,6 +161,7 @@ namespace Bubba.Gorilla
         {
             if (whirl != null) Destroy(whirl);
             whirl = null;
+            Round2Cleanup();
         }
 
         /// A clean hit from a special: damage, a little meter back, a short freeze.
@@ -241,6 +249,8 @@ namespace Bubba.Gorilla
             "warrior" => new[] { "SwordPowerUp" },
             "hedgehog" => new[] { "Backflip", "Taunt" },
             "dino" => new[] { "RoarMutant", "Taunt" },
+            "metalzinc" => new[] { "Flex", "Taunt" },
+            "siraurelius" => new[] { "SwordPowerUp", "Flex" },
             _ => human ? new[] { "Flex", "Taunt" } : new[] { "Victory", "Flex" },
         };
 
@@ -414,7 +424,7 @@ namespace Bubba.Gorilla
             Vector3 dir = wildDir;
             Slide(dir * 12f * Dt);
             if (body != null) body.rotation = Quaternion.LookRotation(dir);
-            if (Time.frameCount % 3 == 0) GorillaSuperFx.Streak(transform.position + Vector3.up * 0.3f, transform.position + Vector3.up * 0.3f - dir * 1.2f, Chrome, 0.25f, 0.25f);
+            if (Time.frameCount % 3 == 0) GorillaSuperFx.Streak(transform.position + Vector3.up * 0.3f, transform.position + Vector3.up * 0.3f - dir * 1.2f, NewcomerColor(activeSig), 0.25f, 0.25f);
             Vector3 d = opponent.transform.position - transform.position; d.y = 0f;
             if (wildCount < 2 && OpponentHittable && d.magnitude < Gap + 0.35f && Time.time - lastGeyser > 0.12f)
             {
@@ -423,7 +433,7 @@ namespace Bubba.Gorilla
                 sigHit = true;
                 SpecialHit(wildCount == 1 ? 5f : 7f, wildCount == 2, 0.06f);
                 if (wildCount == 2 && !opponent.lastBlocked) opponent.Knockback(Vector3.Cross(Vector3.up, dir).normalized * (flat ? 0f : 1f) + dir * 0.6f, 6f);
-                GorillaSuperFx.Flash(ChestOf(opponent), Chrome, 0.7f);
+                GorillaSuperFx.Flash(ChestOf(opponent), NewcomerColor(activeSig), 0.7f);
                 WildHit?.Invoke(ChestOf(opponent), wildCount);
             }
             bool past = Vector3.Dot(d, dir) < -(Gap + 1.2f);
@@ -655,7 +665,8 @@ namespace Bubba.Gorilla
                 case Signature.VolcanoCrown: RunVolcanoCrown(); break;
                 case Signature.ChromeTsunami: RunChromeTsunami(); break;
                 case Signature.AbsoluteZero: RunAbsoluteZero(); break;
-                default: RunSteelStorm(); break;
+                case Signature.RoyalJoust: RunRoyalJoust(); break;
+                default: RunSteelStorm(); break; // Steel Storm, and Metal Zinc's Saw Storm
             }
         }
 
@@ -805,6 +816,7 @@ namespace Bubba.Gorilla
                     Vector3 at = ChestOf(opponent);
                     WildDamage(1.2f, at);
                     GorillaSuperFx.Flash(fist != null ? Vector3.Lerp(fist.position, at, 0.6f) : at, Steel, 0.6f, 0.15f);
+                    if (activeSig == Signature.SawStorm) GorillaSlash.At(at, 1f * scale, 2, new Color(1f, 0.75f, 0.3f)); // the saws bite: sparks
                     opponent.anim.Play(opponent.anim.Has(wildCount % 2 == 0 ? "HitHead" : "HitStomach") ? (wildCount % 2 == 0 ? "HitHead" : "HitStomach") : "Idle", false, 1.6f);
                 }
                 if (t < 1.25f) return;
