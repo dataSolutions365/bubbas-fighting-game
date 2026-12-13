@@ -92,6 +92,38 @@ namespace Bubba.Gorilla
             Mist(at + Vector3.up * 0.3f * size, size, 5);
         }
 
+        // ----- frozen solid: a crust of crystals round the body -----
+
+        private bool encase;
+        private Transform follow;
+
+        /// Freezes a fighter in a crust of glossy crystals growing round the legs and body (not a see-through box).
+        /// It follows them and shatters into chips when it melts.
+        public static GameObject Encase(Transform body, float height, float radius, float seconds)
+        {
+            var go = new GameObject("Ice block");
+            go.transform.position = body.position; // follows them (not parented: a fighter can be scaled)
+            var fx = go.AddComponent<GorillaIce>();
+            fx.root = go.transform; fx.born = Time.time; fx.life = seconds; fx.encase = true; fx.follow = body; fx.full = new Vector3(radius, height, radius);
+            const int n = 14;
+            for (int i = 0; i < n; i++)
+            {
+                // Thick and tall round the feet and legs, thinning out up the chest.
+                float k = i / (float)(n - 1);
+                float y = Mathf.Lerp(0f, height * 0.62f, k * k);
+                Vector3 side = Quaternion.Euler(0f, i * 137.5f + Random.Range(-15f, 15f), 0f) * Vector3.forward;
+                Vector3 at = body.position + Vector3.up * y + side * radius * Mathf.Lerp(0.95f, 0.7f, k);
+                float h = Mathf.Lerp(0.85f, 0.45f, k) * height * Random.Range(0.8f, 1.1f);
+                float w = Mathf.Lerp(0.42f, 0.24f, k) * radius * 2f;
+                // Pointing up and a little outwards, so the body still shows between them.
+                var dir = (Vector3.up + side * Random.Range(0.25f, 0.6f)).normalized;
+                Shard(go.transform, at, Quaternion.FromToRotation(Vector3.up, dir) * Quaternion.Euler(0f, Random.Range(0f, 60f), 0f), new Vector3(w, h, w));
+            }
+            go.transform.localScale = new Vector3(1f, 0.01f, 1f);
+            Mist(body.position + Vector3.up * height * 0.3f, height * 0.6f, 4);
+            return go;
+        }
+
         /// Frost mist: a few soft white puffs that drift up and fade.
         public static void Mist(Vector3 at, float size, int puffs)
         {
@@ -158,6 +190,19 @@ namespace Bubba.Gorilla
                 if (p.y < 0.03f) { p.y = 0.03f; vel *= 0.35f; vel.y = Mathf.Abs(vel.y); }
                 root.position = p;
                 root.Rotate(spinAxis, 720f * Time.deltaTime, Space.World);
+                return;
+            }
+            if (encase)
+            {
+                if (follow != null) root.position = follow.position;
+                // Grows up the body fast, holds, then shatters.
+                float g = Mathf.Clamp01(t / 0.18f);
+                root.localScale = new Vector3(1f, Mathf.Max(0.01f, 1f - (1f - g) * (1f - g)), 1f);
+                if (t >= life)
+                {
+                    Shatter(root.position + Vector3.up * full.y * 0.35f, full.y * 0.7f, 14);
+                    Destroy(gameObject);
+                }
                 return;
             }
             if (flying)

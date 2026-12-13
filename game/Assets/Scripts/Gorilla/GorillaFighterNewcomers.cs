@@ -923,16 +923,8 @@ namespace Bubba.Gorilla
             if (stars != null)
                 foreach (var r in stars.GetComponentsInChildren<Renderer>()) r.material.color = new Color(0.75f, 0.95f, 1f);
             if (iceBlock != null) Destroy(iceBlock);
-            {
-                iceBlock = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                iceBlock.name = "Ice block";
-                Destroy(iceBlock.GetComponent<Collider>());
-                iceBlock.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.6f, 0.88f, 1f, 0.35f) };
-                iceBlock.transform.SetParent(transform, false);
-            }
-            iceBlock.transform.localPosition = Vector3.up * height * 0.5f;
-            iceBlock.transform.localScale = new Vector3(Radius * 2.6f, height * 1.08f, Radius * 2.6f);
-            Destroy(iceBlock, seconds);
+            // A crust of real crystals round them (it shatters when it melts), not a see-through box.
+            iceBlock = GorillaIce.Encase(transform, height, Radius, seconds);
         }
 
         /// A burst out of the floor: lava for the Fire King, ice spikes for the Ice Queen.

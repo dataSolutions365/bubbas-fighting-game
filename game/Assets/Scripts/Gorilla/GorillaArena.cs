@@ -1136,8 +1136,8 @@ namespace Bubba.Gorilla
             float upSlope = 0.07f + Mathf.Tan((half - pitch) * Mathf.Deg2Rad), downSlope = Mathf.Tan((half + pitch) * Mathf.Deg2Rad) - 0.07f;
             bool travel = player.IsTravelling || rival.IsTravelling;
             float top = travel ? 0f : Mathf.Max(TopOf(player), TopOf(rival)) + 0.3f;
-            // A finisher giant (Metal Zinc at 4.5x) counts too, head to toe.
-            if (GorillaFinisher.GiantHeight > 0f) top = Mathf.Max(top, GorillaFinisher.GiantHeight + 0.3f);
+            // A finisher giant (Metal Zinc at 4.5x) counts too, head to toe: 30% over his height for the head spikes and the stomp.
+            if (GorillaFinisher.GiantHeight > 0f) top = Mathf.Max(top, GorillaFinisher.GiantHeight * 1.3f + 0.3f);
             float low = travel ? 0f : Mathf.Max(0f, Mathf.Min(LowOf(player), LowOf(rival))) - 0.15f;
             float wantLift = 0f;
             if (top > 1.75f + upSlope * wantDist)
