@@ -170,11 +170,11 @@ namespace Bubba.Gorilla
             if (autoBack) only.worldMove = Vector3.right * toRing;
             bool atApron = Mathf.Abs(transform.position.x) <= OutsideNear + 0.2f;
             bool wantsIn = only.worldMove.x * toRing > 0.3f || (cmd.slam && cmd.worldMove.x * ringSide <= 0.3f);
-            if (wantsIn && (atApron || cmd.slam)) StartClimb();
+            if (wantsIn && (atApron || cmd.slam)) StartRingClimb();
             return only;
         }
 
-        private void StartClimb()
+        private void StartRingClimb()
         {
             if (Mathf.Abs(transform.position.x) > OutsideNear + 0.2f)
             {
