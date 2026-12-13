@@ -463,8 +463,8 @@ namespace Bubba.Gorilla
             {
                 step = 1;
                 winner?.Announce("NOTHING PERSONAL.");
+                if (gun != null) gun.gameObject.SetActive(false); // back inside the jacket before he celebrates
             }
-            if (step == 1 && t > 2.2f && gun != null) { gun.gameObject.SetActive(false); step = 2; } // back inside the jacket
         }
 
         /// Follows the hand after the fighter is posed this frame.

@@ -105,7 +105,8 @@ namespace Bubba.Gorilla
                     Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.8f));
                     break;
                 case Signature.GlacierSpikes:
-                    Begin(new GorillaMove(Clip("GroundPunch", "PowerPunch", "Uppercut"), 0.9f));
+                    // A downward palm blast (her gown can't kneel for a ground punch).
+                    Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.9f));
                     break;
                 default: // Megaton Drop
                     Begin(new GorillaMove(Clip("JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 0.9f) { passThrough = true, solid = true, airFrom = 0.15f, airTo = 0.6f });

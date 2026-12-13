@@ -766,6 +766,7 @@ namespace Bubba.Gorilla
                 // Too heavy for flips: the gorilla's big kick is a drop kick.
                 m.flipKick.clip = "DropKick"; m.flipKick.speed = 1.3f; m.flipKick.travel = 0.9f; m.flipKick.solid = true; m.flipKick.hitAt = 0.46f; m.flipKick.airFrom = 0.28f; m.flipKick.airTo = 0.5f; m.flipKick.endAt = 0.97f;
             }
+            if (def.fighterId == "icequeen") QueenMoves(m);
             return m;
         }
 
@@ -836,6 +837,24 @@ namespace Bubba.Gorilla
         }
         /// Fire King: the same sword set as the warrior, but heavier and harder. No ninja flips:
         /// his jumping attack is a downward chop.
+        /// The Ice Queen fights in a floor-length gown: no kicks, knees or flips (her legs are hidden and the gown
+        /// would tip over). Every "kick" is an icy palm strike or a two-handed blast instead, and she glides, not sprints.
+        private static void QueenMoves(GorillaMoveSet m)
+        {
+            GorillaMove Palm(string clip, float speed, float damage, float hitAt, bool big = false, string hand = "RightHand") =>
+                new GorillaMove(clip, speed, damage: damage, hitAt: hitAt, bigHit: big) { limb = hand, aimAt = "Spine1", stepIn = 0.9f };
+            m.kick1 = Palm("Jab", 1.2f, 6f, 0.4f, hand: "LeftHand");
+            m.kick2 = Palm("Hook", 1.15f, 7f, 0.4f);
+            m.kick3 = Palm("PowerPunch", 1.05f, 12f, 0.45f, big: true);
+            m.lowKick = Palm("BodyJab", 1.25f, 4f, 0.4f, hand: "LeftHand");
+            m.sweep = Palm("BodyCross", 1.1f, 8f, 0.42f, big: true);
+            m.knee = Palm("Uppercut", 1.1f, 7f, 0.3f);
+            m.flipKick = new GorillaMove("PowerPunch", 1f, travel: 1.4f, damage: 14f, range: 1.9f, hitAt: 0.45f, cooldown: 1.5f, bigHit: true) { limb = "RightHand", aimAt = "Spine2", stepIn = 0.8f };
+            m.slam = new GorillaMove("PowerPunch", 1f, travel: 1.6f, damage: 12f, range: 1.9f, hitAt: 0.45f, cooldown: 1.2f, bigHit: true) { limb = "RightHand", aimAt = "Spine2", stepIn = 0.8f };
+            m.runSpeed = 1.9f; m.runBoost = 1.4f;
+            m.tauntClips = new[] { "Taunt", "Flex" };
+        }
+
         private static void KingMoves(GorillaMoveSet m)
         {
             foreach (var p in new[] { m.jab, m.cross, m.hook, m.power, m.uppercut, m.lunge })
