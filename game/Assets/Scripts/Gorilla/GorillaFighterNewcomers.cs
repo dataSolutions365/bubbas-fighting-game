@@ -15,7 +15,7 @@ namespace Bubba.Gorilla
     ///   V  Chrome Tsunami (super): traps them in a spinning chrome orb, then a wave carries them into the wall.
     /// Megaton (boss, steel arms):
     ///   Q  Piston Punch: winds up a steel arm and fires a shockwave straight ahead.
-    ///   G  Megaton Drop: leaps high and lands with both steel fists; the floor shakes the whole arena.
+    ///   G  Megaton Drop: leaps high and crashes down shoulder-first; the floor shakes the whole arena.
     ///   V  Steel Storm (super): a blur of steel punches, a rocket uppercut, then a double-fist hammer back down.
     /// Ice Queen (ice). Every hit that lands chills (slows them); four in a row freeze them solid:
     ///   Q  Frost Bolt: an ice bolt from her hand that freezes them in a block of ice.
@@ -31,7 +31,7 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes;
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball;
 
         private static bool IsNewcomerSuper(Signature s) =>
             s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero;
@@ -42,6 +42,7 @@ namespace Bubba.Gorilla
         private static string NewcomerName(Signature s) => s switch
         {
             Signature.MagmaLunge => "Magma Lunge",
+            Signature.Fireball => "Fireball",
             Signature.Eruption => "Eruption",
             Signature.VolcanoCrown => "Volcano Crown",
             Signature.TideDash => "Tide Dash",
@@ -57,7 +58,7 @@ namespace Bubba.Gorilla
         };
 
         private static Color NewcomerColor(Signature s) =>
-            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown ? Lava
+            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball ? Lava
             : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
             : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero ? Ice
             : Steel;
@@ -100,6 +101,9 @@ namespace Bubba.Gorilla
                 case Signature.FrostBolt:
                     Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.8f));
                     break;
+                case Signature.Fireball:
+                    Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.8f));
+                    break;
                 case Signature.GlacierSpikes:
                     Begin(new GorillaMove(Clip("GroundPunch", "PowerPunch", "Uppercut"), 0.9f));
                     break;
@@ -109,7 +113,7 @@ namespace Bubba.Gorilla
                     break;
             }
             moveDuration = activeSig == Signature.MegatonDrop || activeSig == Signature.PistonPunch || activeSig == Signature.Eruption
-                || activeSig == Signature.FrostBolt || activeSig == Signature.GlacierSpikes ? moveDuration : 30f; // the moving ones end when the special says so
+                || activeSig == Signature.FrostBolt || activeSig == Signature.GlacierSpikes || activeSig == Signature.Fireball ? moveDuration : 30f; // the moving ones end when the special says so
         }
 
         private void RunNewcomer()
@@ -122,6 +126,7 @@ namespace Bubba.Gorilla
                 case Signature.Riptide: RunRiptide(); break;
                 case Signature.PistonPunch: RunPistonPunch(); break;
                 case Signature.FrostBolt: RunFrostBolt(); break;
+                case Signature.Fireball: RunFireball(); break;
                 case Signature.GlacierSpikes: RunEruption(); break; // the same line of bursts, in ice
                 default: RunMegatonDrop(); break;
             }
@@ -146,6 +151,106 @@ namespace Bubba.Gorilla
         private bool OpponentHittable => opponent != null && !opponent.IsKO && !opponent.Helpless && !(opponent.IsAirborne && !opponent.LowJump);
 
         // ----- Fire King -----
+
+        /// A ball of fire thrown from his free hand. It flies at them; ducking or jumping gets out of the way.
+        private void RunFireball()
+        {
+            float p = Progress;
+            TurnToward(ToOpponent);
+            if (wildPhase == 0 && p >= Current.hitAt)
+            {
+                wildPhase = 1;
+                var hand = Bone("LeftHand") ?? Bone("RightHand");
+                Vector3 from = hand != null ? hand.position : transform.position + Vector3.up * height * 0.6f;
+                from += wildDir * 0.3f * scale;
+                Vector3 chestHigh = opponent.transform.position + Vector3.up * opponent.height * 0.6f;
+                Vector3 dir = chestHigh - from; if (flat) dir.z = 0f;
+                GorillaFireball.Throw(this, from, dir.normalized, scale);
+                Said?.Invoke(this, "FIREBALL!");
+            }
+            if (p >= 1f) EndWild();
+        }
+
+        /// A fireball reached somebody. Called by GorillaFireball. True when it hit (and should go out).
+        public bool FireballReached(GorillaFighter who, Vector3 at)
+        {
+            if (who != opponent || who.IsKO || who.IsDown || who.IsDucking || (who.IsAirborne && !who.LowJump) || (who.jumping && !who.LowJump)) return false;
+            float dealt = who.TakeHit(10f * Strength * power, true, 0f, transform.position, special: true);
+            AddSpecial(dealt * 0.5f);
+            if (!who.lastBlocked && !who.IsKO)
+            {
+                if (who.Burn(3f * power)) Said?.Invoke(this, (who.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");
+                who.burnUntil = Time.time + 2f; // the flames on them keep burning for a couple of seconds
+                Vector3 push = who.transform.position - transform.position; push.y = 0f;
+                who.Knockback(push.sqrMagnitude > 1e-4f ? push.normalized : Forward, 4f);
+            }
+            WildHit?.Invoke(at, 1);
+            Hitstop(0.06f);
+            return true;
+        }
+
+        // ----- Winning -----
+
+        private int celebrateStep = -1;
+        private string celebrateClip;
+
+        /// Each fighter's victory routine: one-shot moves in order, then they stand proud (no looping laugh-and-throw).
+        private string[] VictoryRoutine() => fighterId switch
+        {
+            "megaton" => new[] { "Flex", "Taunt" },
+            "fireking" => new[] { "SwordPowerUp", "Flex" },
+            "icequeen" => new[] { "Taunt", "Flex" },
+            "chromesea" => new[] { "Backflip", "Taunt" },
+            "warrior" => new[] { "Backflip", "SwordPowerUp" },
+            "hedgehog" => new[] { "Backflip", "Taunt" },
+            "dino" => new[] { "Victory", "Flex" },
+            _ => human ? new[] { "Flex", "Taunt" } : new[] { "Victory", "Flex" },
+        };
+
+        private void Celebrate()
+        {
+            var routine = VictoryRoutine();
+            if (celebrateStep < 0) { celebrateStep = 0; celebrateClip = null; }
+            // Turn to the crowd (the camera) to show off.
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                Vector3 toCam = cam.transform.position - transform.position; toCam.y = 0f;
+                if (toCam.sqrMagnitude > 1e-4f) TurnToward(Vector3.Lerp(ToOpponent, toCam.normalized, 0.7f).normalized);
+            }
+            bool done = celebrateClip != null && anim.CurrentClip == celebrateClip && anim.Progress >= 0.97f;
+            if (celebrateClip == null || done || anim.CurrentClip != celebrateClip)
+            {
+                if (celebrateClip != null) celebrateStep++;
+                while (celebrateStep < routine.Length && (!anim.Has(routine[celebrateStep]) || (human && routine[celebrateStep].StartsWith("Roar"))))
+                    celebrateStep++;
+                if (celebrateStep < routine.Length)
+                {
+                    celebrateClip = routine[celebrateStep];
+                    anim.Play(celebrateClip, false, 0.9f);
+                }
+                else if (anim.CurrentClip != moves.idleClip)
+                {
+                    celebrateClip = moves.idleClip;
+                    anim.Play(moves.idleClip, true, 1f, restart: false);
+                    celebrateStep = routine.Length + 1;
+                }
+            }
+        }
+
+        /// For the knockout finishers (GorillaFinisher): the winner swings into the finishing blow.
+        public void FinisherMove(float speed, params string[] clips)
+        {
+            if (IsKO || anim == null) return;
+            string c = Clip(clips);
+            if (string.IsNullOrEmpty(c) || !anim.Has(c)) return;
+            Begin(new GorillaMove(c, speed), aim: false);
+        }
+
+        /// For the knockout finishers (GorillaFinisher).
+        public void Announce(string words) => Said?.Invoke(this, words);
+        /// Holds the pose exactly as it is (frozen solid), or lets it move again.
+        public void HoldPose(bool on) { if (anim != null) anim.enabled = !on; }
 
         /// Run in, then one big burning cut. They catch fire.
         private void RunMagmaLunge()
@@ -333,22 +438,31 @@ namespace Bubba.Gorilla
             if (p >= 1f) EndWild();
         }
 
-        /// A huge jump and both steel fists into the floor. Everyone near is knocked off their feet.
+        /// A huge jump, then he turns side-on and drops shoulder-first onto them, his whole body
+        /// following through to the floor. The arena shakes, then he pushes himself back up.
         private void RunMegatonDrop()
         {
             float p = Progress;
             float up = Current.airFrom, down = Current.airTo;
-            if (p > up && p < down && opponent != null)
+            Vector3 face = ToOpponent; face.y = 0f;
+            if (face.sqrMagnitude < 1e-4f) face = Forward;
+            if (!sigHit)
             {
-                sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 4f);
-                Vector3 goal = sigTarget - ToOpponent * (Gap + 0.2f * scale);
-                Slide((goal - transform.position) * Mathf.Min(1f, Dt * 6f));
-            }
-            if (!sigHit && p >= down)
-            {
+                if (p > up && p < down && opponent != null)
+                {
+                    sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 4f);
+                    Vector3 goal = sigTarget - face.normalized * (Gap + 0.2f * scale);
+                    Slide((goal - transform.position) * Mathf.Min(1f, Dt * 6f));
+                }
+                // In the air: turn side-on (right shoulder toward them) and start to tip over.
+                float k = Mathf.InverseLerp(up, down, p);
+                ShoulderPose(face, Mathf.SmoothStep(0f, 1f, k), Mathf.SmoothStep(0f, 70f, Mathf.InverseLerp(0.45f, 1f, k)));
+                if (p < down) return;
                 sigHit = true;
+                wildAt = moveElapsed;
+                anim.Paused = true; // stays down on his shoulder for a moment
                 Pounded?.Invoke(this);
-                Vector3 at = transform.position + Forward * Radius;
+                Vector3 at = transform.position + face.normalized * Radius;
                 GorillaSuperFx.Crater(at, 1.6f * Mathf.Max(1f, scale * 0.6f));
                 GorillaSuperFx.Ring(at + Vector3.up * 0.05f, Steel, 3.2f, 0.6f);
                 Stomped?.Invoke(this, new Vector3(at.x, 0f, at.z), true);
@@ -357,8 +471,23 @@ namespace Bubba.Gorilla
                     SpecialHit(19f, true, 0.16f);
                     if (!opponent.lastBlocked && !opponent.IsKO) opponent.popSpeed = Mathf.Max(opponent.popSpeed, 3.5f);
                 }
+                return;
             }
-            if (p >= 1f) EndWild();
+            // On the floor: a beat lying on his shoulder, then he pushes back up and turns to face them.
+            float t = moveElapsed - wildAt;
+            const float lie = 0.4f, rise = 0.5f;
+            if (t < lie) { ShoulderPose(face, 1f, 82f); return; }
+            anim.Paused = false;
+            float r = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - lie) / rise));
+            ShoulderPose(face, 1f - r, 82f * (1f - r));
+            if (t >= lie + rise) EndWild();
+        }
+
+        /// Megaton side-on (turn 0 to 1) and tipped toward them over his right shoulder (degrees).
+        private void ShoulderPose(Vector3 face, float turn, float tilt)
+        {
+            if (body == null) return;
+            body.rotation = Quaternion.LookRotation(face.normalized) * Quaternion.Euler(0f, -90f * turn, 0f) * Quaternion.Euler(0f, 0f, -tilt);
         }
 
         // ----- Supers (after the power-up and the rush, the other fighter is held: see GorillaFighterSuper) -----
@@ -582,6 +711,16 @@ namespace Bubba.Gorilla
             {
                 opponent.Burn(1.2f * power);
                 GorillaSuperFx.Flash(at, Lava, 0.45f, 0.18f);
+            }
+            else if (fighterId == "megaton")
+            {
+                // A ton of steel: sparks off the steel fists, a short hold on impact, a puff of steam from the arm.
+                GorillaSlash.At(at, 1.1f * scale, 2, new Color(1f, 0.75f, 0.3f));
+                GorillaSuperFx.Flash(at, new Color(1f, 0.8f, 0.45f), 0.35f, 0.12f);
+                Hitstop(0.07f);
+                opponent.Hitstop(0.09f);
+                var arm = Bone("RightForeArm") ?? Bone("LeftForeArm");
+                if (arm != null) GorillaSuperFx.Flash(arm.position, new Color(0.9f, 0.9f, 0.95f), 0.4f, 0.35f);
             }
             else if (fighterId == "icequeen")
             {

@@ -41,8 +41,41 @@ namespace Bubba.Gorilla
             {
                 hitFlashUntil = Time.time + 0.5f;
                 shakeSize = 0.16f;
-                slowMo = StartCoroutine(KnockoutSlowMotion());
+                var finisher = FightOver ? GorillaFinisher.For(foe) : null;
+                slowMo = StartCoroutine(finisher != null ? FinisherSlowMotion(victim, foe, finisher.Value) : KnockoutSlowMotion());
             }
+        }
+
+        /// The Fire King's and Ice Queen's knockout finishers: a moment of slow motion on the blow,
+        /// then the finisher plays at nearly full speed. The K.O. banner waits for it.
+        private IEnumerator FinisherSlowMotion(GorillaFighter victim, GorillaFighter winner, GorillaFinisher.Kind kind)
+        {
+            slowMoDone = true;
+            if (normalFixedStep < 0f) normalFixedStep = Time.fixedDeltaTime;
+            SetTimeScale(knockoutSlowMotion);
+            var f = GorillaFinisher.Play(victim, winner, kind);
+            yield return new WaitForSecondsRealtime(knockoutSlowSeconds * 0.6f);
+            for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+            {
+                SetTimeScale(Mathf.Lerp(knockoutSlowMotion, 0.85f, Mathf.SmoothStep(0f, 1f, t / 0.3f)));
+                yield return null;
+            }
+            // Big moments get a shake: the pit opening, the ice bursting.
+            float shakeAt = GorillaFinisher.ShakeAt(kind), waited = 0f;
+            bool shook = false;
+            while (f != null && !f.Done && waited < 6f)
+            {
+                waited += Time.unscaledDeltaTime;
+                if (!shook && Time.time - (f.StartedAt) > shakeAt)
+                {
+                    shook = true;
+                    hitFlashUntil = Time.time + 0.45f;
+                    shakeSize = 0.12f;
+                }
+                yield return null;
+            }
+            SetTimeScale(1f);
+            slowMo = null;
         }
 
         /// 0 normally; rises fast to about 1 right after a heavy hit, then eases back.
