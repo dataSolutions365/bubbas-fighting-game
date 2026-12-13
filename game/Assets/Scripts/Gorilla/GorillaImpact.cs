@@ -141,7 +141,15 @@ namespace Bubba.Gorilla
         {
             var list = new System.Collections.Generic.List<AudioClip>();
             foreach (var n in names) { var c = Resources.Load<AudioClip>("Sfx/" + n); if (c != null) list.Add(c); }
+            Ready(list);
             return list.ToArray();
+        }
+
+        /// Loads the sound data now, while nothing is happening, so the first hit doesn't wait for it.
+        /// (On the web a clip that isn't loaded yet plays late, or not at all, the first time.)
+        private static void Ready(System.Collections.Generic.IEnumerable<AudioClip> clips)
+        {
+            foreach (var c in clips) if (c != null && c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();
         }
 
         private void LoadRecorded()
@@ -149,7 +157,7 @@ namespace Bubba.Gorilla
             jabs = Load(JabNames);
             punches = Load(PunchNames);
             swishes = Load("whoosh_simple", "whoosh_effect");
-            bigSwishes = Load("whoosh_epic");
+            bigSwishes = Load("whoosh_big"); // the rush of whoosh_epic without its slow build-up, so it peaks on the hit (tools/audio/tight_whoosh.py)
             slashes = Load("Preston/sword_slash_combined"); // Preston's two sword sounds layered
             clangs = Load("sword_clashhit", "clang_metal", "clang_metallic", "sword_clash");
             slams = Load("Preston/ground_impact", "slam_ground", "impact_hard_heavy");
@@ -179,11 +187,12 @@ namespace Bubba.Gorilla
 
         /// The swish of an arm or leg cutting the air when an attack starts.
         /// weight: about 1 for a jab, 2 or more for a big swing. blade: a sword swing.
-        public void Whoosh(float weight, bool blade = false)
+        /// kick: a leg, which sweeps more air than an arm, so it swishes lower.
+        public void Whoosh(float weight, bool blade = false, bool kick = false)
         {
             float big = Mathf.InverseLerp(1f, 3f, weight);
             if (blade && Play(slashes, Mathf.Lerp(0.35f, 0.55f, big), 1.05f)) return;
-            if (Play(big > 0.6f ? bigSwishes : swishes, Mathf.Lerp(0.18f, 0.38f, big), Mathf.Lerp(1.15f, 0.85f, big))) return;
+            if (Play(big > 0.6f ? bigSwishes : swishes, Mathf.Lerp(0.18f, 0.34f, big), Mathf.Lerp(1.15f, 0.85f, big) * (kick ? 0.85f : 1f))) return;
             source.pitch = Random.Range(1.05f, 1.2f) / Mathf.Lerp(1f, 1.5f, big);
             source.PlayOneShot(whoosh, Mathf.Clamp(0.12f + 0.08f * weight, 0.12f, 0.4f));
         }
@@ -204,8 +213,25 @@ namespace Bubba.Gorilla
         /// kind: 0 fist or foot, 1 sword, 2 hammer or club. steel: the one blocking holds a blade,
         /// so a blocked sword rings blade on blade. Steel only ever rings for blade on blade:
         /// fists, feet, hammers and swords landing on bodies, arms or armour all sound dull.
-        public void Hit(Vector3 at, float damage, bool blocked, int kind = 0, bool steel = false)
+        /// What kind of blow a move is, so each one sounds like what you see.
+        public enum Blow { Jab, Punch, Heavy, Kick, Body, Special }
+
+        public static Blow BlowOf(GorillaMove m, float damage)
         {
+            if (m == null) return damage >= 9f ? Blow.Heavy : damage >= 5f ? Blow.Punch : Blow.Jab;
+            if (m.special) return Blow.Special;
+            string c = m.clip ?? "";
+            bool kick = m.limb.EndsWith("Foot") || m.limb.EndsWith("Leg") || c.Contains("Kick") || c.Contains("Knee") || c.Contains("Sweep") || c.Contains("Stomp");
+            // Jumps, flips, dives and slams: the whole body lands.
+            if (m.limb == "" && (c.Contains("Jump") || c.Contains("Flip") || c.Contains("Slam") || c.Contains("Dive") || c.Contains("Pound") || c.Contains("DropKick"))) return Blow.Body;
+            if (kick) return Blow.Kick;
+            return damage >= 9f || m.bigHit ? Blow.Heavy : damage >= 5f ? Blow.Punch : Blow.Jab;
+        }
+
+        /// move: the attacker's move, so a kick, a jump or a special each sound like what they are.
+        public void Hit(Vector3 at, float damage, bool blocked, int kind = 0, bool steel = false, GorillaMove move = null)
+        {
+            var blow = BlowOf(move, damage);
             float heavyness = Mathf.InverseLerp(4f, 14f, damage);
             bool played;
             lastClips = "";
@@ -228,14 +254,28 @@ namespace Bubba.Gorilla
                 played = Play(jabs, Mathf.Lerp(0.6f, 0.9f, heavyness), 1.1f);
                 Play(bodies, Mathf.Lerp(0.18f, 0.35f, heavyness), 1.05f, 0.06f);
             }
+            else if (blow == Blow.Kick)
+            {
+                // A shin or foot: a deeper, meatier smack than a fist, with a little of the body under it.
+                played = Play(damage >= 6f ? punches : jabs, Mathf.Lerp(0.8f, 1f, heavyness), Mathf.Lerp(0.92f, 0.84f, heavyness), 0.05f);
+                Play(bodies, Mathf.Lerp(0.22f, 0.4f, heavyness), 0.92f, 0.05f);
+            }
+            else if (blow == Blow.Body || blow == Blow.Special)
+            {
+                // The whole fighter (or a special's power) lands: the heavy smack, a real thump, and a low boom on the big ones.
+                played = Play(punches, 1f, blow == Blow.Body ? 0.86f : 0.92f, 0.04f);
+                Play(bodies, 0.5f, 0.85f, 0.05f);
+                if (damage >= 10f) Play(booms, 0.3f, 1.1f, 0.05f);
+            }
             else
             {
-                // A crisp smack and the fighter's grunt carry the hit. No body thump under it any more:
-                // it made punches sound like thuds (Preston). Only the heaviest blows keep a little.
-                played = Play(damage >= 9f ? punches : jabs, Mathf.Lerp(0.7f, 1f, heavyness), Mathf.Lerp(1.08f, 0.95f, heavyness));
-                if (damage >= 12f) Play(bodies, 0.15f, 1f, 0.06f);
+                // Fists: a crisp smack and the fighter's grunt carry the hit. No body thump under jabs and
+                // punches: it made them sound like thuds (Preston). Light jabs snap high, heavy hands land lower.
+                float pitch = blow == Blow.Jab ? 1.12f : blow == Blow.Punch ? 1.02f : 0.95f;
+                played = Play(blow == Blow.Heavy ? punches : jabs, Mathf.Lerp(0.7f, 1f, heavyness), pitch, 0.05f);
+                if (blow == Blow.Heavy) Play(bodies, 0.15f, 1f, 0.06f);
             }
-            HitLog?.AppendLine($"{Time.time,6:0.00}  hit dmg={damage,4:0.0} {(blocked ? "BLOCKED" : "landed ")} kind={(kind == 1 ? "sword " : kind == 2 ? "hammer" : "fist  ")} steel={(steel ? 1 : 0)}  clips:{lastClips}");
+            HitLog?.AppendLine($"{Time.time,6:0.00}  hit dmg={damage,4:0.0} {(blocked ? "BLOCKED" : "landed ")} {blow,-7} move={(move != null ? move.clip : "-"),-12} kind={(kind == 1 ? "sword " : kind == 2 ? "hammer" : "fist  ")} steel={(steel ? 1 : 0)}  clips:{lastClips}");
             if (!played)
             {
                 source.pitch = Random.Range(0.9f, 1.1f);
@@ -281,7 +321,7 @@ namespace Bubba.Gorilla
         // one never cuts into a bigger one, and a pause after each keeps fast combos from piling up.
         public enum Voice { Effort, Light, Heavy, Down, KO, Win }
         private static readonly string[] VoiceNames = { "effort", "light", "heavy", "down", "ko", "win" };
-        private static readonly float[] VoiceLevel = { 0.45f, 0.7f, 0.85f, 0.95f, 1f, 0.9f };
+        private static readonly float[] VoiceLevel = { 0.45f, 0.6f, 0.85f, 0.95f, 1f, 0.9f };
         /// Preston's own voices, added to each fighter's set: KO yells and what the winner says.
         private static string[] PrestonVoices(string fighterId, Voice kind)
         {
@@ -306,6 +346,7 @@ namespace Bubba.Gorilla
                 // Preston's KO yell is the one used most of the time.
                 set[k] = mine.Length > 0 && k == (int)Voice.KO ? Concat(mine, mine, found) : Concat(mine, found);
             }
+            foreach (var takes in set) Ready(takes);
             voices[fighterId ?? ""] = set;
             return set;
         }
@@ -338,6 +379,8 @@ namespace Bubba.Gorilla
             float now = Time.unscaledTime;
             if (now < m.quietUntil && kind <= m.last) return; // only a bigger sound cuts in
             if (kind == Voice.Effort && Random.value > 0.55f) return; // not on every swing
+            // Not an "oof" on every jab either: in a fast combo they pile up and bury the smacks.
+            if (kind == Voice.Light && Random.value > 0.6f) return;
             var clip = takes[Random.Range(0, takes.Length)];
             if (clip == m.lastClip && takes.Length > 1) clip = takes[(System.Array.IndexOf(takes, clip) + 1) % takes.Length];
             m.source.Stop();
@@ -355,7 +398,8 @@ namespace Bubba.Gorilla
         public static System.Text.StringBuilder VoiceLog;
 
         /// Listen for this fighter going down or out, so it yells as it falls.
-        public void Watch(GorillaFighter who) { if (who != null) MouthOf(who); }
+        /// Their voice is loaded now too, so the first grunt isn't late.
+        public void Watch(GorillaFighter who) { if (who != null) { MouthOf(who); VoiceSet(who.fighterId); } }
 
         private void Update()
         {
