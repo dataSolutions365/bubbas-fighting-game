@@ -100,6 +100,7 @@ namespace Bubba.Gorilla
                     winner?.Announce("SYSTEM OVERRIDE!");
                     break;
                 default:
+                    winner?.Holster(); // the hammer goes on his back: both hands for the gun
                     winner?.Announce("TIME TO PAY UP!");
                     MakeGun();
                     break;
@@ -582,20 +583,53 @@ namespace Bubba.Gorilla
         }
 
         /// In his right hand, pointed at them.
-        private void AimGun()
+        private void AimGun(float t)
         {
             if (gun == null || winner == null) return;
-            // Held low at the hip in both hands, gangster style, pointed at them.
+            // Pulled out from inside his jacket (0 to 0.25 s), then held at the hip in both hands, gangster
+            // style, pointed at them. Every shot kicks it back and up a little.
             var chest = winner.Bone("Spine1") ?? winner.Bone("Spine");
             Vector3 at = chest != null ? chest.position : winner.transform.position + Vector3.up * winner.height * 0.55f;
             Vector3 dir = Chest - at; dir.y *= 0.3f;
             var face = dir.sqrMagnitude > 1e-4f ? dir.normalized : winner.Forward;
-            gun.rotation = Quaternion.LookRotation(face);
-            gun.position = at + face * 0.3f * winner.scale + Vector3.down * 0.15f * winner.scale;
+            float s = winner.scale;
+            Vector3 hip = at + face * 0.32f * s + Vector3.down * 0.2f * s;
+            Vector3 jacket = at + face * 0.08f * s + Vector3.up * 0.05f * s;
+            float draw = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f));
+            gun.position = Vector3.Lerp(jacket, hip, draw) - face * 0.035f * s * jolt;
+            gun.rotation = Quaternion.Slerp(Quaternion.LookRotation(Vector3.down, face), Quaternion.LookRotation(face), draw) * Quaternion.Euler(-4f * jolt, 0f, 0f);
+            // Both hands on it: right on the pistol grip, left on the front grip (as the model is built:
+            // rear grip at the origin, barrel along +Z).
+            var p = winner.pose;
+            if (p != null)
+            {
+                float w = gun.gameObject.activeSelf ? Mathf.Clamp01(t / 0.12f) : 0f;
+                p.holding = null;
+                p.swap = 1f;
+                p.rightAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.05f, 0f) };
+                p.leftAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.06f, 0.36f) };
+                p.holdRight = w;
+                p.holdLeft = w * Mathf.Clamp01((t - 0.1f) / 0.15f); // the left hand comes on once it's out
+                p.elbowsOut = new Vector3(0.35f, -0.7f, 0f);
+                handsOnGun = true;
+            }
+        }
+
+        private bool handsOnGun;
+
+        private void HandsOffGun()
+        {
+            if (!handsOnGun || winner == null || winner.pose == null) return;
+            handsOnGun = false;
+            var p = winner.pose;
+            p.holdLeft = p.holdRight = 0f;
+            p.leftAt = p.rightAt = default;
+            p.elbowsOut = Vector3.zero;
         }
 
         private void RunTommyGun(float t)
         {
+            if (gun != null && gun.gameObject.activeSelf) AimGun(t); // before the body is posed, so the hands land on it
             // He holds the gun out: the pose stops partway into the jab.
             jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 6f);
             if (flashLamp != null) flashLamp.intensity = Mathf.MoveTowards(flashLamp.intensity, 0f, Time.deltaTime * 60f);
@@ -623,13 +657,13 @@ namespace Bubba.Gorilla
                 step = 1;
                 winner?.Announce("NOTHING PERSONAL.");
                 if (gun != null) gun.gameObject.SetActive(false); // back inside the jacket before he celebrates
+                HandsOffGun();
             }
         }
 
         /// Follows the hand after the fighter is posed this frame.
         private void LateShow(float t)
         {
-            if (kind == Kind.TommyGun && gun != null && gun.gameObject.activeSelf) AimGun();
             if (kind == Kind.BigDaddy) PlaceGiant(t);
             if (kind == Kind.GiantZinc) PlaceZinc(t);
         }
@@ -640,6 +674,7 @@ namespace Bubba.Gorilla
             winnerHeld = false;
             foreach (var r in winnerHidden) if (r != null) r.enabled = true;
             winnerHidden.Clear();
+            HandsOffGun();
         }
     }
 }

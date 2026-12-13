@@ -404,9 +404,10 @@ namespace Bubba.Gorilla
             else if (which == Signature.SkyPound)
             {
                 // A huge jump: up, over, and down on top of the other gorilla.
-                var jump = new GorillaMove(anim.Has("JumpAttack") ? "JumpAttack" : moves.slam.clip, 1.3f) { passThrough = true };
+                var jump = new GorillaMove(anim.Has("MegaDrop") ? "MegaDrop" : anim.Has("JumpAttack") ? "JumpAttack" : moves.slam.clip, 1.3f) { passThrough = true };
                 Begin(jump);
                 sigTarget = opponent != null ? opponent.transform.position : transform.position + Forward * 3f;
+                if (jump.clip == "MegaDrop") StartMegaDrop(); // the motion-captured leap and slam, as Megaton's
             }
             else
             {
@@ -429,7 +430,8 @@ namespace Bubba.Gorilla
                 RunWild();
                 return;
             }
-            if (activeSig == Signature.SkyPound)
+            if (activeSig == Signature.SkyPound && Current != null && Current.clip == "MegaDrop") RunMegaDrop();
+            else if (activeSig == Signature.SkyPound)
             {
                 const float up = 0.15f, down = 0.62f; // part of the move spent in the air
                 float k = Mathf.InverseLerp(up, down, p);

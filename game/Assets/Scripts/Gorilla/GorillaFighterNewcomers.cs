@@ -118,19 +118,7 @@ namespace Bubba.Gorilla
                     Begin(new GorillaMove(Clip("MegaDrop", "JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 1f) { passThrough = true, solid = true, airFrom = DropCrouch / 6f, airTo = (DropCrouch + DropRise + DropFall) / 6f });
                     moveDuration = 6f; // RunMegatonDrop ends it
                     sigTarget = opponent != null ? opponent.transform.position : transform.position + Forward * 3f;
-                    if (Current.clip == "MegaDrop")
-                    {
-                        // The motion-captured leap and two-fist slam: the recording carries the body (see RunMegaDrop).
-                        anim.Play(Current.clip, false, MegaDropSpeed);
-                        moveDuration = anim.Duration(Current.clip, MegaDropSpeed);
-                        Current.airFrom = 0.22f; Current.airTo = 0.5f;
-                        dropFrom = transform.position;
-                        dropHips = HipsOffset(this);
-                        // The leap travels about 1.7 m by itself; whatever else it takes to reach them happens in the air.
-                        dropShift = opponent != null ? Mathf.Clamp(Distance - (Gap + 0.1f * scale) - 0.7f * scale, -0.6f * scale, 4f * scale) : 0f; // lands with his fists on them
-                        dropK = 0f;
-                        dropDir = DropFacing();
-                    }
+                    if (Current.clip == "MegaDrop") StartMegaDrop();
                     else anim.Play(Current.clip, false, Mathf.Clamp(anim.Length(Current.clip) / (DropCrouch + DropRise + DropFall + 0.1f), 0.8f, 1.4f)); // faster than ~1.4x and the limbs snap
                     Said?.Invoke(this, "MEGATON DROP!");
                     break;
@@ -308,6 +296,9 @@ namespace Bubba.Gorilla
         /// For the knockout finishers (GorillaFinisher).
         public void Announce(string words) => Said?.Invoke(this, words);
         /// Holds the pose exactly as it is (frozen solid), or lets it move again.
+        /// Puts a drawn hammer on his back (Jacke's tommy gun needs both hands).
+        public void Holster() { if (HammerDrawn) SetHammer(true, false); }
+
         public void HoldPose(bool on) { if (anim != null) anim.enabled = !on; }
 
         /// Run in, then one big burning cut. They catch fire.
@@ -526,6 +517,21 @@ namespace Bubba.Gorilla
         /// Megaton Drop on the recorded leap: the body goes where the recording takes it and the root rides along
         /// under it (no foot slide, no jump back at the end). The extra distance to reach them is covered while
         /// he's in the air, and the hit lands on the frame his fists reach the floor.
+        private void StartMegaDrop()
+        {
+            // The motion-captured leap and two-fist slam: the recording carries the body (see RunMegaDrop).
+            anim.Play(Current.clip, false, MegaDropSpeed);
+            moveDuration = anim.Duration(Current.clip, MegaDropSpeed);
+            Current.airFrom = 0.22f; Current.airTo = 0.5f;
+            dropFrom = transform.position;
+            dropHips = HipsOffset(this);
+            // The leap travels about 1.7 m by itself; whatever else it takes to reach them happens in the air.
+            dropShift = opponent != null ? Mathf.Clamp(Distance - (Gap + 0.1f * scale) - 0.7f * scale, -0.6f * scale, 4f * scale) : 0f; // lands with his fists on them
+            dropK = 0f;
+            dropDir = DropFacing();
+            strikeBest = float.NegativeInfinity; strikeFalling = strikeRising = 0;
+        }
+
         private void RunMegaDrop()
         {
             float p = Progress;
@@ -572,7 +578,10 @@ namespace Bubba.Gorilla
             {
                 SpecialHit(19f, true, 0.16f);
                 opponent.Hitstop(0.12f);
+                Vector3 shove = them - at; shove.y = 0f;
+                shove = shove.sqrMagnitude > 1e-4f ? shove.normalized : DropFacing();
                 if (!opponent.lastBlocked && !opponent.IsKO) opponent.popSpeed = Mathf.Max(opponent.popSpeed, 3.5f);
+                if (!opponent.IsKO) opponent.Knockback(shove, opponent.lastBlocked ? 3.5f : 7f); // even a block gets driven back
             }
         }
 
