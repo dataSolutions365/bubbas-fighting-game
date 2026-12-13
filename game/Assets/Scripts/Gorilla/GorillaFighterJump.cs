@@ -150,7 +150,7 @@ namespace Bubba.Gorilla
             if (!OnLine) return;
             var p = transform.position;
             p.z = Mathf.MoveTowards(p.z, 0f, (IsDown ? 1.2f : Time.time < slowLaneUntil ? 0.4f : 3.5f) * Dt);
-            if (opponent != null && !jumping && !opponent.jumping && !opponent.Helpless && !opponent.IsGrappling && !IsKO && !opponent.IsKO)
+            if (opponent != null && !jumping && !opponent.jumping && !opponent.Helpless && !opponent.IsGrappling && !IsKO && !opponent.IsKO && !OtherLevel)
             {
                 float dx = p.x - opponent.transform.position.x, gap = Gap - 0.02f;
                 if (Mathf.Abs(dx) < gap)
@@ -159,7 +159,8 @@ namespace Bubba.Gorilla
                     p.x += side * Mathf.Min(5f * Dt, gap - Mathf.Abs(dx));
                 }
             }
-            p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
+            if (outside && RaisedRing) p = ClampOutside(p); // on the floor beside the raised ring
+            else p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
             transform.position = p;
         }
 

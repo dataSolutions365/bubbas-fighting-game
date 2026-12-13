@@ -43,9 +43,10 @@ namespace Bubba.Gorilla
         private bool FallsOutOfRing(Vector3 p)
         {
             if (!RaisedRing || outside || InRingMove || falling) return false;
-            if (Mathf.Abs(p.x) <= arenaHalfWidth + 0.05f) return false;
+            // Knocked off your feet (or out, or thrown) up against the ropes: through them you go.
+            if (Mathf.Abs(p.x) <= arenaHalfWidth - 0.6f) return false;
             bool knockedOff = flung || IsKO || Current == moves.knockdown;
-            if (!knockedOff || Mathf.Abs(knockVel.x) < 1.2f || Mathf.Sign(knockVel.x) != Mathf.Sign(p.x)) return false;
+            if (!knockedOff || Mathf.Abs(knockVel.x) < 0.5f || Mathf.Sign(knockVel.x) != Mathf.Sign(p.x)) return false;
             ringStep = RingStep.Falling;
             ringAt = Time.time;
             ringSide = Mathf.Sign(p.x);

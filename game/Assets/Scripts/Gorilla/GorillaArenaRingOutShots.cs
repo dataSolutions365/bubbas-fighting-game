@@ -23,9 +23,9 @@ namespace Bubba.Gorilla
         // roster: 0 Jacke Nelson, 1 Speed Zinc, 2 Intaragias, 3 Phantom Warrior, 4 Fire King, 5 Chrome Sea, 6 Megaton
         private static readonly (string name, int who, int foe, string how, float meX, float foeX)[] RingScenes =
         {
-            ("1_power_punch", 0, 4, "heavy", 3.4f, 5.5f),
+            ("1_power_punch", 0, 4, "heavy", 3.9f, 5.8f),
             ("2_throw", 3, 1, "fling", 4.3f, 5.4f),
-            ("3_you_climb_back", 6, 0, "knocked", -5.6f, -3.6f),
+            ("3_you_climb_back", 6, 0, "knocked", -5.9f, -3.6f),
         };
 
         private IEnumerator RingOutShots(string folder)
