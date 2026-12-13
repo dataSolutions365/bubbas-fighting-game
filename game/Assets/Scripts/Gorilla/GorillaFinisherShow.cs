@@ -335,6 +335,11 @@ namespace Bubba.Gorilla
         private readonly System.Collections.Generic.List<Renderer> winnerHidden = new System.Collections.Generic.List<Renderer>();
         private Vector3 zincFrom, zincTo, zincFace;
         private float zincFootTop;
+        private Animator zincAnimator;
+        private AnimatorCullingMode zincCull;
+
+        /// How tall the giant on screen is right now (0 when there is none), so the camera can back off to fit him in.
+        public static float GiantHeight { get; private set; }
         private const float ZincSize = 4.5f, ZincGrow = 0.35f, ZincGrown = 1.25f, ZincShrink = 2.75f, ZincEnd = 3.3f;
 
         private void RunGiantZinc(float t)
@@ -351,6 +356,9 @@ namespace Bubba.Gorilla
                     MakeGiant("Giant Metal Zinc", 1f);
                     foreach (var r in winner.GetComponentsInChildren<Renderer>())
                         if (r.enabled && giant != null && !r.transform.IsChildOf(giant)) { r.enabled = false; winnerHidden.Add(r); }
+                    // With all his renderers off his Animator would stop moving his bones, and the giant copies those bones.
+                    zincAnimator = winner.GetComponentInChildren<Animator>();
+                    if (zincAnimator != null) { zincCull = zincAnimator.cullingMode; zincAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate; }
                 }
                 Burst(zincFrom + Vector3.up, 50, Color.white, new Color(0.75f, 0.75f, 0.8f), 5f, 0.4f, -0.2f, false, 1.2f); // steam
                 Burst(zincFrom + Vector3.up, 30, new Color(1f, 0.9f, 0.5f), new Color(1f, 0.5f, 0.1f), 7f, 0.06f, 1f, true, 0.6f); // sparks
@@ -360,14 +368,16 @@ namespace Bubba.Gorilla
                 step = 2;
                 zincFootTop = 0f;
                 winner?.Announce("MAXIMUM SIZE.");
-                winner?.FinisherMove(0.75f, "Knee", "FrontKick", "KickFront");
+                winner?.FinisherMove(1f, "Knee", "FrontKick", "KickFront"); // full speed: the foot is back down at about 2.4 s, before he shrinks
             }
             if (step == 2)
             {
                 // The stomp lands when a foot that went up high comes back down to the floor.
                 float foot = ZincFootHeight();
                 zincFootTop = Mathf.Max(zincFootTop, foot);
-                if ((zincFootTop > 1.2f && foot < 0.25f) || t > 2.3f)
+                // Measured against his size: at 4.5x a planted foot bone is already about half a metre up.
+                float size = giant != null ? giant.localScale.y / Mathf.Max(0.001f, giantBase.y) : 1f;
+                if ((zincFootTop > 0.28f * size && foot < 0.15f * size) || t > 2.6f)
                 {
                     step = 3;
                     Hide();
@@ -391,11 +401,13 @@ namespace Bubba.Gorilla
 
         private void PlaceZinc(float t)
         {
-            if (giant == null) return;
+            if (giant == null) { GiantHeight = 0f; return; }
             if (t > ZincEnd)
             {
                 Destroy(giant.gameObject);
                 giant = null;
+                GiantHeight = 0f;
+                RestoreZincAnimator();
                 foreach (var r in winnerHidden) if (r != null) r.enabled = true;
                 winnerHidden.Clear();
                 return;
@@ -405,6 +417,7 @@ namespace Bubba.Gorilla
             float shrink = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - ZincShrink) / (ZincEnd - ZincShrink)));
             float size = Mathf.Lerp(1f, ZincSize, grow * (1f - shrink));
             giant.localScale = giantBase * size;
+            GiantHeight = winner != null ? winner.height * size : 0f;
             // As he grows he steps forward over them, and shrinks back where he stood.
             Vector3 at = Vector3.Lerp(zincFrom, zincTo, grow * (1f - shrink));
             if (t < ZincGrown) at += Random.insideUnitSphere * 0.04f * size; // shuddering as he grows
@@ -668,8 +681,16 @@ namespace Bubba.Gorilla
             if (kind == Kind.GiantZinc) PlaceZinc(t);
         }
 
+        private void RestoreZincAnimator()
+        {
+            if (zincAnimator != null) zincAnimator.cullingMode = zincCull;
+            zincAnimator = null;
+        }
+
         private void ReleaseShow()
         {
+            GiantHeight = 0f;
+            RestoreZincAnimator();
             if (winnerHeld && winner != null) winner.HoldPose(false);
             winnerHeld = false;
             foreach (var r in winnerHidden) if (r != null) r.enabled = true;

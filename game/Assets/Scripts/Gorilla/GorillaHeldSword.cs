@@ -19,6 +19,8 @@ namespace Bubba.Gorilla
         /// For the intro, which plays clips straight on the model: 1 = in the hand, 0 = on the back,
         /// -1 = as the fight says (in the hand for sword moves).
         [System.NonSerialized] public int force = -1;
+        /// True while the weapon itself has been thrown (Sir Aurelius's javelin): hidden until the move is over.
+        [System.NonSerialized] public bool thrown;
 
         private Vector3 gripLocal, pointLocal; // in the sword model's own space: the middle of the grip, and the blade tip
         private float length;
@@ -143,7 +145,7 @@ namespace Bubba.Gorilla
         {
             if (fighter == null || sword == null) return;
             // Hidden with the fighter (vanishing into smoke), shown again with him.
-            bool show = body == null || body.enabled;
+            bool show = (body == null || body.enabled) && !thrown;
             foreach (var r in swordRenderers) if (r != null && r.enabled != show) r.enabled = show;
             if (glowLight != null) glowLight.enabled = show;
             if (embers != null) { var em = embers.emission; em.enabled = show; }
