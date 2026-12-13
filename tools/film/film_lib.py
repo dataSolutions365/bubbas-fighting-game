@@ -52,7 +52,7 @@ def reset(engine="eevee", quality="final", res=(1920, 1080)):
         sc.render.engine = "BLENDER_EEVEE"
         e = sc.eevee
         for k, v in (("taa_render_samples", 16 if quality == "draft" else 64), ("use_raytracing", True), ("use_shadows", True),
-                     ("shadow_ray_count", 2), ("shadow_step_count", 8), ("use_volumetric_shadows", True), ("volumetric_tile_size", "4"),
+                     ("shadow_ray_count", 2), ("shadow_step_count", 8), ("use_volumetric_shadows", True), ("volumetric_tile_size", "4" if quality == "draft" else "2"),
                      ("use_fast_gi", True), ("fast_gi_method", "GLOBAL_ILLUMINATION")):
             try: setattr(e, k, v)
             except Exception: pass
@@ -83,21 +83,21 @@ def glare(strength=0.35, threshold=1.0, streaks=False):
         out = nt.nodes.new("CompositorNodeComposite")
     except Exception:
         out = nt.nodes.new("NodeGroupOutput")
-    g = nt.nodes.new("CompositorNodeGlare")
-    for k, v in (("glare_type", "BLOOM"), ("threshold", threshold), ("mix", strength - 1.0), ("size", 7)):
-        try: setattr(g, k, v)
-        except Exception: pass
-    try:
-        g.inputs["Threshold"].default_value = threshold; g.inputs["Strength"].default_value = strength
-    except Exception: pass
+    def glare_node(kind, thr, strength, size=0.6, streaks=2):
+        n = nt.nodes.new("CompositorNodeGlare")
+        try:  # Blender 5: settings are inputs
+            n.inputs["Type"].default_value = kind; n.inputs["Threshold"].default_value = thr
+            n.inputs["Strength"].default_value = strength; n.inputs["Size"].default_value = size
+            n.inputs["Streaks"].default_value = streaks; n.inputs["Quality"].default_value = "High"
+        except Exception:
+            n.glare_type = kind.upper(); n.threshold = thr; n.mix = strength - 1.0
+        return n
+    g = glare_node("Bloom", threshold, strength * 0.6)
     nt.links.new(rl.outputs[0], g.inputs[0])
     last = g
     if streaks:
-        s = nt.nodes.new("CompositorNodeGlare")
-        for k, v in (("glare_type", "STREAKS"), ("streaks", 2), ("threshold", threshold * 2), ("mix", -0.8)):
-            try: setattr(s, k, v)
-            except Exception: pass
-        nt.links.new(last.outputs[0], s.inputs[0]); last = s
+        s2 = glare_node("Streaks", threshold * 3, 0.15, 0.5, 2)
+        nt.links.new(last.outputs[0], s2.inputs[0]); last = s2
     lens = nt.nodes.new("CompositorNodeLensdist")
     try: lens.inputs["Dispersion"].default_value = 0.012; lens.inputs["Distortion"].default_value = 0.0
     except Exception: pass
@@ -320,18 +320,21 @@ def build_set(kind, exposure=1.0, radius=26.0, fog=True):
     for i in range(segs + 1):
         a = -arc / 2 + arc * i / segs
         x, y = math.sin(a) * radius, math.cos(a) * radius
-        for j, z in enumerate((-height * horizon + 0.0, height * (1 - horizon))):
+        # four rows: the picture itself (rows 1-2), and above it a tall band that smears the picture's top edge
+        # into the sky so a low camera never sees past the wall
+        for z in (-height * horizon, height * (1 - horizon), height * (1 - horizon) + height * 2.5):
             bm.verts.new((x, y, z))
     bm.verts.ensure_lookup_table(); bm.verts.index_update()
     uv_list = []
     for i in range(segs):
-        v = [bm.verts[i * 2], bm.verts[i * 2 + 2], bm.verts[i * 2 + 3], bm.verts[i * 2 + 1]]
-        f = bm.faces.new(v); uv_list.append((f, i))
+        for r in range(2):
+            v = [bm.verts[i * 3 + r], bm.verts[i * 3 + 3 + r], bm.verts[i * 3 + 4 + r], bm.verts[i * 3 + 1 + r]]
+            f = bm.faces.new(v); uv_list.append((f, i))
     uvl = bm.loops.layers.uv.new()
     for f, i in uv_list:
         for loop in f.loops:
-            vi = loop.vert.index; col = vi // 2; row = vi % 2
-            loop[uvl].uv = (col / segs, row)
+            vi = loop.vert.index; col = vi // 3; row = vi % 3
+            loop[uvl].uv = (col / segs, min(row, 1) - (0.002 if row == 2 else 0))
     me = bpy.data.meshes.new(kind + "_wall"); bm.to_mesh(me); bm.free()
     wall = bpy.data.objects.new(kind + "_wall", me); bpy.context.scene.collection.objects.link(wall)
     m = bpy.data.materials.new(kind + "_picture"); m.use_nodes = True; nt = m.node_tree
@@ -349,7 +352,7 @@ def build_set(kind, exposure=1.0, radius=26.0, fog=True):
     fm = bpy.data.materials.new(kind + "_floor"); fm.use_nodes = True; fnt = fm.node_tree
     b = fnt.nodes["Principled BSDF"]
     noise = fnt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 1.2; noise.inputs["Detail"].default_value = 8
-    ramp = fnt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (*[c * 0.6 for c in floor_col], 1); ramp.color_ramp.elements[1].color = (*[min(1, c * 1.5) for c in floor_col], 1)
+    ramp = fnt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (*[c * 0.25 for c in floor_col], 1); ramp.color_ramp.elements[1].color = (*[c * 0.7 for c in floor_col], 1)
     fnt.links.new(noise.outputs[0], ramp.inputs[0]); fnt.links.new(ramp.outputs[0], b.inputs["Base Color"])
     bump = fnt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.25
     n2 = fnt.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 40; n2.inputs["Detail"].default_value = 10
@@ -390,7 +393,7 @@ def area_light(name, loc, at, energy, color=(1, 1, 1), size=2.0, shadow=True):
     L = bpy.data.lights.new(name, "AREA"); L.energy = energy; L.color = color; L.size = size
     try: L.use_shadow = shadow
     except Exception: pass
-    L.volume_factor = 0.0; L.specular_factor = 0.0 if size < 2.0 else 0.35
+    L.volume_factor = 0.0; L.specular_factor = 0.0 if size < 2.0 else 0.15
     o = bpy.data.objects.new(name, L); bpy.context.scene.collection.objects.link(o); o.location = loc; _aim(o, at)
     return o
 
@@ -526,11 +529,17 @@ def title_text(text, frame_in, frame_out, cam, color=(1, 1, 1), size=0.05, y=-0.
     cu.extrude = 0.0; cu.offset_x = 0
     o = bpy.data.objects.new("txt_" + text[:10], cu); bpy.context.scene.collection.objects.link(o)
     o.parent = cam.o; o.location = (x, y, -1.0)
-    # at distance lens/sensor the frame is exactly 1 unit wide: x, y and size are in frame widths
-    for i, val in ((0, x), (1, y), (2, None)):
-        d = o.driver_add("location", i).driver; d.type = "SCRIPTED"
+    # The words sit in the focus plane (so depth of field never blurs them), scaled so x, y and size stay in
+    # frame widths: at distance D the frame is D*sensor/lens wide.
+    sw = cam.o.data.sensor_width
+    def drv(path, i, expr):
+        d = o.driver_add(path, i).driver; d.type = "SCRIPTED"
         v = d.variables.new(); v.name = "lens"; v.targets[0].id_type = "CAMERA"; v.targets[0].id = cam.o.data; v.targets[0].data_path = "lens"
-        d.expression = f"-lens/{cam.o.data.sensor_width}" if val is None else f"{val}"
+        v2 = d.variables.new(); v2.name = "dist"; v2.type = "LOC_DIFF"; v2.targets[0].id = cam.o; v2.targets[1].id = cam.target
+        d.expression = expr
+    k = f"(dist*0.97*{sw}/lens)"
+    drv("location", 0, f"{x}*{k}"); drv("location", 1, f"{y}*{k}"); drv("location", 2, "-dist*0.97")
+    for i in range(3): drv("scale", i, k)
     m = bpy.data.materials.new("txt_m"); m.use_nodes = True; nt = m.node_tree
     for n in list(nt.nodes): nt.nodes.remove(n)
     em = nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value = (*color, 1); em.inputs[1].default_value = emit

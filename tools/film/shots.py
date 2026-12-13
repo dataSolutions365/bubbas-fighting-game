@@ -24,6 +24,131 @@ def shot_debug(engine, quality):
     return 1, 1
 
 
+def ice_material(name):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.82, 0.93, 1.0, 1)
+    b.inputs["Roughness"].default_value = 0.06
+    b.inputs["IOR"].default_value = 1.31
+    b.inputs["Transmission Weight"].default_value = 1.0
+    try:
+        b.inputs["Subsurface Weight"].default_value = 0.15; b.inputs["Subsurface Radius"].default_value = (0.2, 0.4, 0.8)
+    except Exception: pass
+    # frosted, uneven surface: cloudy patches in roughness and a crackle bump
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 18; nz.inputs["Detail"].default_value = 10
+    rr = nt.nodes.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.02; rr.inputs["To Max"].default_value = 0.35
+    nt.links.new(nz.outputs[0], rr.inputs[0]); nt.links.new(rr.outputs[0], b.inputs["Roughness"])
+    vo = nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 30
+    bump = nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35
+    nt.links.new(vo.outputs[0], bump.inputs["Height"]); nt.links.new(bump.outputs[0], b.inputs["Normal"])
+    for k, v in (("use_raytrace_refraction", True), ("surface_render_method", "DITHERED"), ("use_screen_refraction", True)):
+        try: setattr(m, k, v)
+        except Exception: pass
+    return m
+
+
+def crystal(name, length, width, mat, seed=0):
+    """An irregular ice crystal: a stretched, faceted, noise-broken gem, pointing along +Z."""
+    import random
+    random.seed(seed)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1)
+    o = bpy.context.object; o.name = name
+    for v in o.data.vertices:
+        v.co.x *= width * random.uniform(0.6, 1.3); v.co.y *= width * random.uniform(0.6, 1.3)
+        v.co.z *= length * (1.0 if v.co.z > 0 else 0.45) * random.uniform(0.8, 1.15)
+    o.data.materials.append(mat)
+    for poly in o.data.polygons: poly.use_smooth = False
+    return o
+
+
+def ice_fx(fk, iq, tipb, cast, hit):
+    import random
+    sc = bpy.context.scene
+    ice = ice_material("ice")
+    handb = iq.find_bone("RightHand").name
+    # where things are: sample the animated hand and blade tip
+    def bone(f, arm_f, b): sc.frame_set(f); return arm_f.arm.matrix_world @ arm_f.arm.pose.bones[b].head
+    start = bone(cast + 4, iq, handb)
+    # cold mist gathering at her palm while she casts
+    hm = smoke(start, (0.12, 0.12, 0.12), 0.0, (0.85, 0.92, 1.0)); hm.name = "palm_mist"
+    hc = hm.constraints.new("COPY_LOCATION"); hc.target = iq.arm; hc.subtarget = handb
+    dens_key(hm, ((cast - 6, 0.0), (cast + 2, 12), (hit + 30, 6), (hit + 80, 0.0)))
+    # the shard in flight, aimed at the blade tip as it moves
+    shard = crystal("frost_shard", 0.34, 0.06, ice, 1)
+    sl = point_light("shard_light", (0, 0, 0), 5, (0.7, 0.88, 1.0), 0.05); sl.parent = shard
+    for f, e in ((1, 0), (cast + 3, 0), (cast + 5, 5), (hit, 5), (hit + 1, 0)):
+        sl.data.energy = e; sl.data.keyframe_insert("energy", frame=f)
+    tr = shard.constraints.new("DAMPED_TRACK"); tr.track_axis = "TRACK_Z"
+    tgt = bpy.data.objects.new("shard_aim", None); sc.collection.objects.link(tgt)
+    tc = tgt.constraints.new("COPY_LOCATION"); tc.target = fk.arm; tc.subtarget = tipb
+    tr.target = tgt
+    path = []
+    for f in range(cast + 4, hit + 1):
+        t = (f - cast - 4) / max(1, hit - cast - 4)
+        p = start.lerp(bone(f, fk, tipb), t ** 0.85)
+        path.append((f, p))
+        shard.location = p; shard.keyframe_insert("location", frame=f)
+    shard.hide_render = True; shard.keyframe_insert("hide_render", frame=1)
+    shard.hide_render = False; shard.keyframe_insert("hide_render", frame=cast + 4)
+    shard.hide_render = True; shard.keyframe_insert("hide_render", frame=hit + 1)
+    # vapour trail: small cold puffs left behind it, thinning and spreading
+    for i, (f, p) in enumerate(path[::2]):
+        puff = smoke(p, (0.05, 0.05, 0.05), 0.0, (0.88, 0.94, 1.0)); puff.name = "trail%d" % i
+        dens_key(puff, ((f - 1, 0.0), (f, 18), (f + 40, 5), (f + 90, 0.0)))
+        for ff, r in ((f, 0.07), (f + 40, 0.2), (f + 90, 0.3)):
+            puff.scale = (r, r, r); puff.keyframe_insert("scale", frame=ff)
+    hitp = bone(hit, fk, tipb)
+    # steam where ice meets the lava blade
+    st = smoke(hitp, (0.1, 0.1, 0.1), 0.0, (0.92, 0.92, 0.95)); st.name = "steam"
+    dens_key(st, ((hit - 1, 0.0), (hit + 2, 16), (hit + 50, 7), (hit + 110, 0.0)))
+    stc = st.constraints.new("COPY_LOCATION"); stc.target = fk.arm; stc.subtarget = tipb; stc.use_offset = True
+    for ff, r, z in ((hit, 0.12, 0), (hit + 50, 0.45, 0.25), (hit + 110, 0.7, 0.6)):
+        st.scale = (r, r, r * 1.5); st.location = (0, 0, z); st.keyframe_insert("scale", frame=ff); st.keyframe_insert("location", frame=ff)
+    # splinters: the shard bursts, pieces tumble away and fall (slow motion: 1/5 speed gravity)
+    random.seed(7)
+    g = 9.8 / (30 * 30) * 0.04
+    for i in range(16):
+        sp = crystal("splinter%d" % i, random.uniform(0.03, 0.07), random.uniform(0.01, 0.02), ice, 20 + i)
+        v = Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-0.2, 1.2))).normalized() * random.uniform(0.004, 0.012)
+        spin = Vector((random.uniform(-0.15, 0.15) for _ in range(3)))
+        sp.hide_render = True; sp.keyframe_insert("hide_render", frame=1)
+        sp.hide_render = False; sp.keyframe_insert("hide_render", frame=hit)
+        for k in range(0, 121, 6):
+            pos = hitp + v * k + Vector((0, 0, -0.5 * g * k * k))
+            if pos.z < 0.01: pos.z = 0.01
+            sp.location = pos; sp.rotation_euler = spin * k
+            sp.keyframe_insert("location", frame=hit + k); sp.keyframe_insert("rotation_euler", frame=hit + k)
+    # frost creeping along the blade from the tip: crystals parented to the sword, growing
+    holder = bpy.data.objects.get("fireking_sword")
+    if holder:
+        L = holder.scale.x
+        for i in range(14):
+            c = crystal("frost%d" % i, random.uniform(0.04, 0.08), random.uniform(0.01, 0.02), ice, 50 + i)
+            c.parent = holder
+            z = (1.0 - i * 0.045) / L
+            c.location = (random.uniform(-0.012, 0.012) / L, random.uniform(-0.012, 0.012) / L, z)
+            c.rotation_euler = (random.uniform(-1.2, 1.2), random.uniform(-1.2, 1.2), random.uniform(0, 6.28))
+            grow = hit + 2 + i * 3
+            for ff, r in ((grow - 1, 0.0), (grow + 8, 1.0 / L)):
+                c.scale = (r, r, r); c.keyframe_insert("scale", frame=ff)
+    # light: a soft cold flash at the hit, and the blade's own glow dims where the frost takes it
+    fl = point_light("hit_flash", hitp, 0, (0.8, 0.9, 1.0), 0.15)
+    for f, e in ((1, 0), (hit - 1, 0), (hit + 1, 120), (hit + 30, 25), (hit + 70, 0)):
+        fl.data.energy = e; fl.data.keyframe_insert("energy", frame=f)
+    bl = bpy.data.objects.get("fireking_blade_light")
+    if bl:
+        for f, e in ((1, 60), (hit, 60), (hit + 40, 22)):
+            bl.data.energy = e; bl.data.keyframe_insert("energy", frame=f)
+
+
+def dens_key(obj, keys):
+    m = obj.data.materials[0]
+    node = next(n for n in m.node_tree.nodes if n.type == "MATH" and n.operation == "MULTIPLY" and not n.inputs[1].is_linked)
+    m = obj.data.materials[0] = m.copy(); node = m.node_tree.nodes[node.name]
+    for f, d in keys:
+        node.inputs[1].default_value = d; node.inputs[1].keyframe_insert("default_value", frame=f)
+
+
 def shot_fire_ice(engine, quality):
     """0:18-0:26 night shrine: Fire King draws the lava sword and cuts; Ice Queen answers with a Frost Bolt;
     slow motion where fire meets frost."""
@@ -34,11 +159,15 @@ def shot_fire_ice(engine, quality):
     iq = Fighter("icequeen", (1.4, 0, 0), yaw=YAW_IQ)
     sword = fk.sword(glow=FIRE)
     # Fire King: guard, draw-up power pose, the cut across with follow-through, back to guard (slowed in the clash).
+    # Fire King: on guard, then one clean diagonal cut that finishes with the blade held out level at the waist
+    # (no chop into the floor, no backbend draw); the slow motion is on the held blade as the frost hits it.
     fk.play("SwordGuard", 1, repeat=3)
-    fk.play("SwordPowerUp", 14, speed=1.0, part=(0.0, 0.8))
-    fk.play("SwordOutward", 50, speed=1.0, part=(0.0, 0.55))
-    fk.play("SwordOutward", 64, speed=0.25, part=(0.55, 1.0), blend=3)      # slow motion: the follow-through
-    fk.play("SwordGuard", 150, blend=10, repeat=3)
+    cut = fk.length("SwordOutward", 1.0, (0.05, 0.75))
+    fk.play("SwordOutward", 40, speed=1.0, part=(0.05, 0.75), blend=5)
+    hold = int(40 + cut)
+    fk.play("SwordOutward", hold, speed=0.2, part=(0.75, 0.97), blend=2)
+    fk.play("SwordGuard", 150, blend=12, repeat=3)
+    print("FILM cut ends", hold)
     # Ice Queen: on guard, then the spell: a Frost Bolt off her palm straight into the cut (slowed in the clash).
     iq.play("FightIdle", 1, repeat=4)
     iq.play("SpellCast", 52, speed=1.0, part=(0.0, 0.45))
@@ -54,27 +183,11 @@ def shot_fire_ice(engine, quality):
         hand_light.data.energy = e; hand_light.data.keyframe_insert("energy", frame=f)
     hand_light.parent = iq.arm; hand_light.parent_type = "BONE"; hb = iq.find_bone("RightHand"); hand_light.parent_bone = hb.name if hb else ""
     hand_light.location = (0, 0, 0)
-    # The clash: a burst of light where fire meets frost, during the slow motion.
-    # Fire meets frost at the blade: the bolt aims at the sword tip, and the burst of light sits there.
+    # Frost Bolt, done as real ice: a jagged glassy shard flies from her palm into the lava blade (in the slow motion),
+    # leaving a cold vapour trail; it bursts into ice splinters with a cloud of steam where it hits the hot blade,
+    # and frost crystals creep along the blade.
     tipb = fk.find_bone("SwordTip").name
-    clash = point_light("clash", (0.05, 0, 1.25), 0, (1, 0.8, 0.7), 0.2)
-    cc = clash.constraints.new("COPY_LOCATION"); cc.target = fk.arm; cc.subtarget = tipb
-    # a hard white-blue knot of light where the bolt hits the lava blade
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1); knot = bpy.context.object; knot.name = "clash_knot"
-    knot.data.materials.append(mat_principled("knot", (0.8, 0.9, 1), 0.5, 0, (0.85, 0.92, 1.0), 12))
-    kc = knot.constraints.new("COPY_LOCATION"); kc.target = fk.arm; kc.subtarget = tipb
-    for f, r in ((1, 0.0), (69, 0.0), (73, 0.07), (100, 0.045), (140, 0.05), (148, 0.0)):
-        knot.scale = (r, r, r); knot.keyframe_insert("scale", frame=f)
-    try: knot.visible_shadow = False
-    except Exception: pass
-    for f, e in ((1, 0), (70, 0), (74, 500), (120, 250), (150, 0)):
-        clash.data.energy = e; clash.data.keyframe_insert("energy", frame=f)
-    # The frost bolt: a thin icy beam from her hand to the middle, there for the clash.
-    beam = beam_between("frost_bolt", iq.arm, iq.find_bone("RightHand").name, (0.05, 0, 1.25), ICE, 0.012, 5)
-    ce = bpy.data.objects["frost_bolt_end"].constraints.new("COPY_LOCATION"); ce.target = fk.arm; ce.subtarget = tipb
-    beam.hide_render = True; beam.keyframe_insert("hide_render", frame=1)
-    beam.hide_render = False; beam.keyframe_insert("hide_render", frame=68)
-    beam.hide_render = True; beam.keyframe_insert("hide_render", frame=146)
+    ice_fx(fk, iq, tipb, cast=58, hit=76)
     # Camera: low, circling in on the Fire King for the draw, round to the side for the cut, slow push into the clash,
     # then up and back to see them squared off.
     cam = Cam(32, 2.0)
@@ -103,10 +216,10 @@ def smoke(loc, size, density=0.6, color=(0.5, 0.48, 0.45)):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1, location=loc); o = bpy.context.object; o.scale = size
     m = bpy.data.materials.new("smoke"); m.use_nodes = True; nt = m.node_tree
     for n in list(nt.nodes): nt.nodes.remove(n)
-    tc = nt.nodes.new("ShaderNodeTexCoord"); nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 2.5; nz.inputs["Detail"].default_value = 6
+    tc = nt.nodes.new("ShaderNodeTexCoord"); nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3.5; nz.inputs["Detail"].default_value = 12; nz.inputs["Roughness"].default_value = 0.65
     grad = nt.nodes.new("ShaderNodeTexGradient"); grad.gradient_type = "SPHERICAL"
     mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
-    ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].position = 0.3; ramp.color_ramp.elements[1].position = 0.7
+    ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].position = 0.22; ramp.color_ramp.elements[1].position = 0.5
     pv = nt.nodes.new("ShaderNodeVolumePrincipled"); pv.inputs["Color"].default_value = (*color, 1)
     dm = nt.nodes.new("ShaderNodeMath"); dm.operation = "MULTIPLY"; dm.inputs[1].default_value = density
     out = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -120,10 +233,10 @@ def smoke(loc, size, density=0.6, color=(0.5, 0.48, 0.45)):
 def rain(count=500, area=(10, 14), top=8):
     import random
     random.seed(3)
-    m = mat_principled("rain", (0.8, 0.85, 1.0), 0.1, 0, (0.7, 0.8, 1.0), 1.5)
+    m = mat_principled("rain", (0.8, 0.85, 1.0), 0.1, 0, (0.7, 0.8, 1.0), 0.5)
     for i in range(count):
         x = random.uniform(-area[0], area[0]); y = random.uniform(-3, area[1]); z = random.uniform(0, top)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=4, radius=0.004, depth=0.35, location=(x, y, z)); r = bpy.context.object
+        bpy.ops.mesh.primitive_cylinder_add(vertices=4, radius=0.0015, depth=0.25, location=(x, y, z)); r = bpy.context.object
         r.data.materials.append(m); r.rotation_euler = (0.08, 0.04, 0)
 
 
@@ -168,7 +281,7 @@ def sb03_factory(e, q):
     for i in range(30):
         import random; random.seed(i)
         a = (random.uniform(-1, 1.6), random.uniform(0.4, 2.2), random.uniform(0.3, 2.2))
-        emissive_streak("spark%d" % i, a, (a[0] + random.uniform(-0.25, 0.25), a[1] - 0.1, a[2] - random.uniform(0.05, 0.3)), (1, 0.45, 0.1), 0.006, 30)
+        emissive_streak("spark%d" % i, a, (a[0] + random.uniform(-0.25, 0.25), a[1] - 0.1, a[2] - random.uniform(0.05, 0.3)), (1, 0.45, 0.1), 0.0018, 12)
     three_point((0.3, 0.5, 1.2), rim_a=(1, 0.5, 0.2), rim_b=(0.6, 0.4, 1.0))
     cam = Cam(35, 2.0); cam.key(1, (1.8, -3.0, 0.8), (0.1, 0.8, 1.3))
     lower_third(cam, "METAL ZINC", (0.75, 0.55, 1.0))
@@ -269,7 +382,7 @@ def sb11_title(e, q):
     cam = Cam(30, 2.0); cam.key(1, (0, -4, 1.4), (0, 3, 2.0))
     title_text("CHAMPIONS", -20, 400, cam, (1.0, 0.75, 0.3), 0.11, 0.03, 0.0, "CENTER", 5)
     title_text("OF THE REALM", -20, 400, cam, (1.0, 0.75, 0.3), 0.05, -0.04, 0.0, "CENTER", 5)
-    glare(0.5, 1.2, streaks=True); return 1
+    glare(0.25, 2.0); return 1
 
 
 BOARD = [("01 cold open, alley", sb01_coldopen), ("02 ten silhouettes, Fight Pit", sb02_lineup), ("03 Metal Zinc, factory", sb03_factory),
