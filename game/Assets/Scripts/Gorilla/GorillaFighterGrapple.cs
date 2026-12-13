@@ -206,7 +206,7 @@ namespace Bubba.Gorilla
             if (opponent.pose != null && pose != null && Distance <= Gap + 0.9f && opponent.CanBeGrabbed)
             {
                 if (pose.holding != opponent.pose) { SetGripSpots(); pose.leftFrom = pose.rightFrom = default; }
-                reachHold = 0.85f * Mathf.SmoothStep(0f, 1f, t / 0.22f);
+                reachHold = 0.9f * Mathf.SmoothStep(0f, 1f, t / 0.1f); // on the way from the first frames: never out over their head
                 pose.holdLeft = pose.holdRight = reachHold;
             }
             if (grabStep == 0 && t < 0.26f) Slide(Forward * Mathf.Min(3.2f * Dt, Mathf.Max(0f, Distance - Gap)));
@@ -669,6 +669,9 @@ namespace Bubba.Gorilla
             // Chest to chest: just far enough apart that the two bodies touch.
             // (the grab clip leans the grabber forward into them, so a little more room than the bodies alone)
             clinch = Mathf.Clamp(pose.Front(f) + v.pose.Front(-f) + 0.15f * PairSize, Gap * 0.95f, Gap * 1.1f);
+            // Hugging a much taller one round the middle: their belly sticks out further than their chest, so a bit
+            // more room, or the hugger sinks into it.
+            if (HeightRatio > 1.2f) clinch = Mathf.Min(clinch + 0.14f * v.scale, Gap * 1.3f);
         }
 
         private float reachHold;
@@ -687,8 +690,9 @@ namespace Bubba.Gorilla
             float hand = 0.035f * scale;
             if (HeightRatio > 1.2f)
             {
-                pose.leftAt = v.pose.Surface(f * 0.6f - right, hand, v.Bone("Spine"), v.Bone("Spine1"), v.Bone("Hips"));
-                pose.rightAt = v.pose.Surface(f * 0.6f + right, hand, v.Bone("Spine"), v.Bone("Spine1"), v.Bone("Hips"));
+                // (the sides of the waist, a little round toward the back: where short arms can reach and be seen)
+                pose.leftAt = v.pose.Surface(f * 0.25f - right, hand, v.Bone("Spine"), v.Bone("Hips"));
+                pose.rightAt = v.pose.Surface(f * 0.25f + right, hand, v.Bone("Spine"), v.Bone("Hips"));
                 pose.elbowsOut = new Vector3(0.9f, -0.2f, 0f);
             }
             else
@@ -700,14 +704,14 @@ namespace Bubba.Gorilla
             pose.holding = v.pose;
         }
 
-        /// A big fighter bends over a much shorter one while reaching for and holding them (up to 40 degrees).
+        /// A big fighter bends over a much shorter one while reaching for and holding them (up to 55 degrees).
         private void StoopTick()
         {
             if (pose == null) return;
             if (pose.spine == null) pose.spine = new[] { Bone("Spine"), Bone("Spine1"), Bone("Spine2") };
             float want = 0f;
             if ((grab == Grab.Reach || grab == Grab.Hold) && opponent != null && HeightRatio < 0.85f)
-                want = Mathf.Clamp((0.95f - HeightRatio) * 110f, 0f, 40f);
+                want = Mathf.Clamp((1f - HeightRatio) * 170f, 0f, 55f);
             pose.stoop = Mathf.MoveTowards(pose.stoop, want, 160f * Dt);
         }
 
