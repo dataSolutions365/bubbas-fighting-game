@@ -163,6 +163,7 @@ namespace Bubba.Gorilla
         {
             if (CanEscape && (cmd.AnyAttack || cmd.grab)) heldBy.presses++;
             if (flung) { FlungTick(); return true; }
+            StoopTick();
             if (grab == Grab.None) return false;
             if (opponent == null || IsKO || (grab > Grab.Reach && grab != Grab.Rise && grab != Grab.Fling && opponent.heldBy != this))
             {
@@ -200,16 +201,26 @@ namespace Bubba.Gorilla
         private void Reaching(float t)
         {
             TurnToward(FaceDir);
+            // The hands go out to where they'll take hold (down to a small fighter, level, or round a big one's
+            // middle) as the reach plays, so the grab follows the other fighter's size.
+            if (opponent.pose != null && pose != null && Distance <= Gap + 0.9f && opponent.CanBeGrabbed)
+            {
+                if (pose.holding != opponent.pose) { SetGripSpots(); pose.leftFrom = pose.rightFrom = default; }
+                reachHold = 0.85f * Mathf.SmoothStep(0f, 1f, t / 0.22f);
+                pose.holdLeft = pose.holdRight = reachHold;
+            }
             if (grabStep == 0 && t < 0.26f) Slide(Forward * Mathf.Min(3.2f * Dt, Mathf.Max(0f, Distance - Gap)));
             if (t >= 0.12f && t < 0.38f && Distance <= Gap + 0.45f && opponent.CanBeGrabbed && Vector3.Dot(Forward, ToOpponent) > 0.5f)
             {
                 opponent.DropWeapon();
                 opponent.grab = Grab.None;
+                float held = reachHold;
                 opponent.GetHeld(this, lifted: false);
                 opponent.anim.Paused = false;
                 opponent.anim.Play(opponent.anim.Has("Dizzy") ? "Dizzy" : "Idle", true, 2.2f);
                 if (opponent.body != null) opponent.body.rotation = Quaternion.LookRotation(-ToOpponent);
                 LockUp();
+                reachHold = held;
                 grab = Grab.Hold;
                 grabAt = Time.time;
                 nextGrab = Grab.None;
@@ -234,7 +245,7 @@ namespace Bubba.Gorilla
         {
             var v = opponent;
             // Both hands on (each on its own spot), and the two step in chest to chest.
-            if (pose != null) pose.holdLeft = pose.holdRight = Mathf.SmoothStep(0f, 1f, t / 0.14f);
+            if (pose != null) pose.holdLeft = pose.holdRight = Mathf.Lerp(reachHold, 1f, Mathf.SmoothStep(0f, 1f, t / 0.14f));
             if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.9f * Mathf.SmoothStep(0f, 1f, (t - 0.04f) / 0.2f);
             CloseIn(clinch, 2.4f);
             // The struggle: both get tugged back and forth.
@@ -648,11 +659,7 @@ namespace Bubba.Gorilla
             Vector3 f = ToOpponent; f.y = 0f; f.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, f);
             float hand = 0.035f * scale;
-            // My left hand wraps their right side of the neck; my right arm goes under their left arm, round the back.
-            pose.leftAt = v.pose.Surface(f + Vector3.up * 0.7f - right * 0.35f, hand, v.Bone("Neck"), v.Bone("Spine2"));
-            pose.rightAt = v.pose.Surface(f + right * 0.45f, hand, v.Bone("Spine1"), v.Bone("Spine"));
-            pose.elbowsOut = new Vector3(0.8f, -0.55f, 0.1f);
-            pose.holding = v.pose;
+            SetGripSpots();
             // Their hands (they face me: their left is on my right) on my shoulders.
             float theirs = 0.03f * v.scale;
             v.pose.leftAt = pose.Surface(-f + Vector3.up * 0.5f + right * 0.6f, theirs, Bone("RightShoulder"), Bone("RightArm"), Bone("Spine2"));
@@ -662,6 +669,46 @@ namespace Bubba.Gorilla
             // Chest to chest: just far enough apart that the two bodies touch.
             // (the grab clip leans the grabber forward into them, so a little more room than the bodies alone)
             clinch = Mathf.Clamp(pose.Front(f) + v.pose.Front(-f) + 0.15f * PairSize, Gap * 0.95f, Gap * 1.1f);
+        }
+
+        private float reachHold;
+
+        /// How the two compare: above 1.2 they're much taller than me, below 0.83 much shorter.
+        private float HeightRatio => opponent != null && height > 0.01f ? opponent.height / height : 1f;
+
+        /// Where my hands take hold, by size. A much taller fighter: both arms round their middle, at my own
+        /// chest height (a bear hug). Otherwise (level, or reaching down to a shorter one, bent over them):
+        /// collar and underhook, one hand on the neck and one arm under theirs round the back.
+        private void SetGripSpots()
+        {
+            var v = opponent;
+            Vector3 f = ToOpponent; f.y = 0f; f.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, f);
+            float hand = 0.035f * scale;
+            if (HeightRatio > 1.2f)
+            {
+                pose.leftAt = v.pose.Surface(f * 0.6f - right, hand, v.Bone("Spine"), v.Bone("Spine1"), v.Bone("Hips"));
+                pose.rightAt = v.pose.Surface(f * 0.6f + right, hand, v.Bone("Spine"), v.Bone("Spine1"), v.Bone("Hips"));
+                pose.elbowsOut = new Vector3(0.9f, -0.2f, 0f);
+            }
+            else
+            {
+                pose.leftAt = v.pose.Surface(f + Vector3.up * 0.7f - right * 0.35f, hand, v.Bone("Neck"), v.Bone("Spine2"));
+                pose.rightAt = v.pose.Surface(f + right * 0.45f, hand, v.Bone("Spine1"), v.Bone("Spine"));
+                pose.elbowsOut = new Vector3(0.8f, -0.55f, 0.1f);
+            }
+            pose.holding = v.pose;
+        }
+
+        /// A big fighter bends over a much shorter one while reaching for and holding them (up to 40 degrees).
+        private void StoopTick()
+        {
+            if (pose == null) return;
+            if (pose.spine == null) pose.spine = new[] { Bone("Spine"), Bone("Spine1"), Bone("Spine2") };
+            float want = 0f;
+            if ((grab == Grab.Reach || grab == Grab.Hold) && opponent != null && HeightRatio < 0.85f)
+                want = Mathf.Clamp((0.95f - HeightRatio) * 110f, 0f, 40f);
+            pose.stoop = Mathf.MoveTowards(pose.stoop, want, 160f * Dt);
         }
 
         /// Moves my hands to new spots (smoothly, as pose.swap goes from 0 to 1).
