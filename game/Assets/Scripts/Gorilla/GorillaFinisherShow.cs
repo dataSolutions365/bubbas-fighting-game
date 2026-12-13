@@ -35,7 +35,6 @@ namespace Bubba.Gorilla
         private Transform giant, giantJaw, gun, gunTip;
         private GorillaAnimator giantAnim;
         private Vector3 behind;          // flat, pointing away from the camera
-        private Vector3 lastMouth;
         private ParticleSystem tornado, tornadoDust, waveSpray;
         private Transform[] debris;
         private float[] debrisAngle, debrisRadius, debrisHeight, debrisSpeed;
