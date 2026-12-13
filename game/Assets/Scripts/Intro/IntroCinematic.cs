@@ -1219,8 +1219,8 @@ namespace Bubba.Intro
         }
 
         // After Steel Storm, Megaton finishes the Fire King off (Preston: "Megaton shouldn't roar, maybe body slam or
-        // do some vicious move to finish off the opponent"): the Megaton Drop. He leaps and comes down with both steel
-        // fists on the fallen fighter: the floor cracks, dust, the camera shakes. Then he stands over him, silent,
+        // do some vicious move to finish off the opponent"): the Megaton Drop. He leaps and drops his whole body on the
+        // fallen fighter, shoulder first: the floor cracks, dust, the camera shakes. Then he stands over him, silent,
         // looking down, fists clenched, filmed from the floor beside the beaten fighter so the 9-foot giant towers.
         private const float DropLeap = 0.15f, DropLand = 0.72f, DropRise = 1.2f, DropStand = 1.7f, DropApex = 1.5f;
         private Vector3 dropFrom, dropTo, dropDir, dropVictim;
@@ -1233,8 +1233,9 @@ namespace Bubba.Intro
             dropDir = dropVictim - dropFrom; dropDir.y = 0f;
             if (dropDir.sqrMagnitude < 0.01f) dropDir = f.body.forward;
             dropDir.Normalize();
-            dropTo = dropVictim - dropDir * 0.75f * f.height / 1.8f; // his fists reach the fallen fighter
-            string punch = ClipOf(f, "PowerPunch", "Victory");
+            // He comes down flat, shoulder first: his feet land this far short, so his shoulder lands on the fallen fighter.
+            dropTo = dropVictim - dropDir * 0.68f * f.height;
+            string punch = ClipOf(f, "Idle", "FightIdle", "BoxIdle"); // arms tucked in his guard as he dives
             string stand = ClipOf(f, "Idle", "FightIdle", "BoxIdle"); // his stance, steel fists up and clenched, held still (his Victory throws his arms up)
             float plen = Mathf.Max(0.1f, f.anim.Duration(punch, 1f));
             bool landed = false;
@@ -1245,6 +1246,9 @@ namespace Bubba.Intro
             var neck = new BoneFix(f.Bone("Neck"));
             var head = new BoneFix(f.Bone("Head"));
             f.anim.Play(punch, false, 1f, true, 0.1f);
+            Quaternion bodyRest = f.body != null ? f.body.localRotation : Quaternion.identity;
+            var lfoot = f.Bone("LeftFoot"); var rfoot = f.Bone("RightFoot");
+            float restFoot = lfoot != null && rfoot != null ? Mathf.Min(lfoot.position.y, rfoot.position.y) - f.transform.position.y : 0f;
             bend = () =>
             {
                 float v = clock - victoryAt;
@@ -1252,31 +1256,52 @@ namespace Bubba.Intro
                 f.transform.rotation = Quaternion.LookRotation(dropDir);
                 // Across and up, then down hard.
                 float a = Mathf.Clamp01((v - DropLeap) / (DropLand - DropLeap));
-                Vector3 p = Vector3.Lerp(dropFrom, dropTo, Mathf.SmoothStep(0f, 1f, a));
+                // (getting up, he steps in over him)
+                Vector3 p = Vector3.Lerp(dropFrom, dropTo, Mathf.SmoothStep(0f, 1f, a)) + dropDir * 0.22f * f.height * Smooth(v, DropRise, DropStand);
                 float up = a > 0.5f ? DropApex * (1f - Mathf.Pow((a - 0.5f) / 0.5f, 2f)) // falls hard
                                     : DropApex * (1f - Mathf.Pow(1f - a / 0.5f, 2f));
                 if (v < DropLeap || v >= DropLand) up = 0f;
                 f.transform.position = p;
                 if (f.body != null) f.body.localPosition = Vector3.up * up;
-                // The punch: wound up on the way up, thrown down as he falls, held low after the hit;
-                // then he straightens into his guard and stands over him.
+                // The shoulder drop: his whole body tips forward as he flies and turns a shoulder down, so he lands
+                // flat on the fallen fighter, shoulder first (Preston: "drop a shoulder to the ground"); he lies
+                // there a moment, then pushes himself back up.
+                float tip = v < DropLeap ? 0f : v < DropLand ? Mathf.Pow(a, 1.6f) : 1f - Smooth(v, DropRise, DropStand);
+                if (f.body != null)
+                {
+                    Quaternion pitch = Quaternion.AngleAxis(82f * tip, side);
+                    if (Vector3.Dot(pitch * Vector3.up, dropDir) < 0f) pitch = Quaternion.AngleAxis(-82f * tip, side);
+                    Quaternion roll = Quaternion.AngleAxis(28f * tip, dropDir);
+                    f.body.rotation = pitch * roll * Quaternion.LookRotation(dropDir) * bodyRest;
+                    if (v > DropStand + 0.05f) f.body.localRotation = bodyRest;
+                    // Getting up, his feet stay on the floor (the game's own foot fitting lifts him after he's lain flat).
+                    if (v > DropRise && lfoot != null && rfoot != null)
+                    {
+                        float footY = Mathf.Min(lfoot.position.y, rfoot.position.y);
+                        float k = Smooth(v, DropRise, DropRise + 0.25f);
+                        f.body.position += Vector3.down * (footY - restFoot) * k;
+                    }
+                }
+                // Arms tucked in his guard through the dive; then he stands over him in it.
                 if (v < DropRise)
                 {
-                    float part = v < DropLeap ? 0.05f : v < DropLand ? Mathf.Lerp(0.05f, 0.62f, a * a) : 0.62f;
+                    float part = 0.1f;
                     if (f.anim.CurrentClip != punch) f.anim.Play(punch, false, 1f, true, 0.05f);
                     f.anim.Driven = true;
                     f.anim.DrivenPart = part;
                 }
                 else
                 {
-                    if (f.anim.CurrentClip != stand || startPart < 0f) { startPart = 0.1f; f.anim.Play(stand, false, 1f, true, DropStand - DropRise); }
+                    // (the same clip he dived in: not restarted, since blending from the pose he had lying flat lifted him off the floor)
+                    if (startPart < 0f) startPart = 0.1f;
+                    if (f.anim.CurrentClip != stand) f.anim.Play(stand, false, 1f, true, 0.2f);
                     f.anim.Driven = true;
                     f.anim.DrivenPart = Mathf.Lerp(startPart, 0.2f, Smooth(v, DropRise, DropStand + 1f)); // barely moving: menacing
                 }
                 if (!landed && v >= DropLand)
                 {
                     landed = true;
-                    Vector3 at = dropTo + dropDir * 0.6f * f.height / 1.8f;
+                    Vector3 at = dropVictim;
                     GorillaSuperFx.Crater(at, 1.5f);
                     GorillaSuperFx.Ring(at + Vector3.up * 0.05f, SteelGlow, 3.2f, 0.5f);
                     shake = 1.6f; Flash(0.35f); punchAt = clock;
@@ -1284,6 +1309,8 @@ namespace Bubba.Intro
                     snd.PlayAt(clock, IntroSound.Sfx.Slam, 1.2f);
                     snd.PlayAt(clock + 0.02f, IntroSound.Sfx.ThumpBig, 1.1f);
                     Slow(0.1f, 0.4f);
+                }
+                {
                 }
                 // He stays down: lying still at the end of his knockdown.
                 if (victim != null && v >= DropLand - 0.1f)
@@ -1301,7 +1328,7 @@ namespace Bubba.Intro
                 if (victim != null && victim.body != null && v >= DropLand && v < DropLand + 0.5f)
                     victim.body.localPosition = Vector3.up * 0.22f * Mathf.Sin(Mathf.Clamp01((v - DropLand) / 0.35f) * Mathf.PI);
                 // Leaning into the dive and the hit; then head down, looking at the beaten fighter.
-                float lean = (v < DropLeap ? 0f : v < DropLand ? Smooth(v, DropLeap + 0.15f, DropLand) : 1f) * (1f - Smooth(v, DropRise, DropStand));
+                float lean = 0f; // (the whole body tips now, see above)
                 float look = Smooth(v, DropRise, DropStand);
                 Vector3 tilt = Vector3.Cross(dropDir, Vector3.down).normalized;
                 hips.Begin(); spine.Begin(); neck.Begin(); head.Begin();

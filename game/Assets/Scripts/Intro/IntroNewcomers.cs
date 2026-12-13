@@ -80,7 +80,8 @@ namespace Bubba.Intro
         private readonly System.Collections.Generic.List<ParticleSystem> temp = new System.Collections.Generic.List<ParticleSystem>();
         private readonly System.Collections.Generic.List<GameObject> tempGo = new System.Collections.Generic.List<GameObject>();
 
-        /// Megaton's super at this size: the power-up glow and the white flash balls cover him. Swap them for small rings.
+        /// Megaton's super at this size: the power-up glow and the white flash balls cover him, so they're removed.
+        /// (They used to be swapped for small rings facing the camera; seen edge-on, a ring's white core read as an egg on the floor.)
         private IEnumerator NoFlashBlobs(float from, float to)
         {
             while (clock < to)
@@ -90,7 +91,6 @@ namespace Bubba.Intro
                     {
                         string n = fx.gameObject.name;
                         if (n != "Super flash" && n != "Super aura") continue;
-                        if (n == "Super flash") GorillaSuperFx.Ring(fx.transform.position, SteelGlow, 0.15f, 0.35f, cam.transform.position - fx.transform.position);
                         Destroy(fx.gameObject);
                     }
                 yield return null;
