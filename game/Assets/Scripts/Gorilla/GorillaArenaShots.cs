@@ -28,7 +28,7 @@ namespace Bubba.Gorilla
             LeaveHomeScene();
             onHome = false;
             cpuVsCpu = true;
-            for (int k = 0; k < GorillaStage.Names.Length; k++)
+            for (int k = 0; k < GorillaStage.Names.Length; k++) if (GorillaStage.Ready((ArenaKind)k))
             {
                 arenaPick = (ArenaKind)k;
                 playerPick = k % roster.Length;

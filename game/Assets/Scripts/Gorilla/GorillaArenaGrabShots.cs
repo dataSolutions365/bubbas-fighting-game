@@ -34,11 +34,13 @@ namespace Bubba.Gorilla
             ("9_warrior_climbs_dino", 3, 2, "heavy"),
             ("10_warrior_climbs_gorilla", 3, 0, "heavy"),
             ("11_gorilla_slams_hedgehog", 0, 1, "grab"),
+            ("12_warrior_ground_pound", 3, 3, "swing"),
+            ("13_warrior_spear", 3, 3, "grab"),
         };
 
         private static readonly float[] StillTimes = { 0.3f, 0.6f, 0.9f, 1.2f, 1.4f, 1.6f, 1.9f, 2.2f, 2.6f, 3.0f, 3.6f };
         /// For the climbs: a still every 0.05 s, from 1.5 s to 3.5 s after the press (to catch the punches).
-        private static bool DenseStill(string scene, float st) => (scene.Contains("climbs") || scene.Contains("slams")) && st >= 1.5f && st <= 3.5f;
+        private static bool DenseStill(string scene, float st) => (scene.Contains("climbs") || scene.Contains("slams")) && st >= 1.5f && st <= (scene.Contains("climbs_gorilla") ? 4.6f : 3.5f);
 
         private IEnumerator GrabShots(string folder)
         {
@@ -68,6 +70,12 @@ namespace Bubba.Gorilla
                 playerCpu.script = cpu.script = me => GorillaCommand.None;
                 StartFight();
                 for (int i = 0; i < fps * 2; i++) yield return null;
+                // The recorded moves travel about 3 m: start them off to one side so the pair stays clear of the ropes.
+                if (sc.name.Contains("ground_pound") || sc.name.Contains("spear"))
+                {
+                    player.transform.position += Vector3.left * 1.5f;
+                    rival.transform.position += Vector3.left * 1.5f;
+                }
                 float grabAt = -1f, heldAt = -1f, followAt = -1f, clock = 0f;
                 playerCpu.script = me =>
                 {
@@ -104,6 +112,9 @@ namespace Bubba.Gorilla
                     if (grabAt < 0f && clock > 5f) break; // never got there
                     if (grabAt >= 0f && clock - grabAt > 6.6f) break;
                     if (grabAt < 0f && i % 3 != 0) continue; // walking in: fewer pictures
+                    // This runs before LateUpdate: do the fighters' late fixes now so the picture is the finished frame.
+                    player.LateFix();
+                    rival.LateFix();
                     Vector3 a = player.transform.position, b = rival.transform.position, mid = (a + b) * 0.5f;
                     float tall = Mathf.Max(player.height, rival.height);
                     // Side: square on to the line between them, from the arena camera's side.
@@ -151,8 +162,8 @@ namespace Bubba.Gorilla
                                     File.WriteAllBytes(Path.Combine(folder, "stills", $"{n + 1}_{(view == 0 ? "side" : "angle")}_{st:0.0}.jpg"), tex.EncodeToJPG(85));
                                 }
                     }
-                    if (grabAt >= 0f && frame % 6 == 0)
-                        log.AppendLine($"{sc.name} t={clock - grabAt:0.00} me={(player.Current != null ? player.Current.clip : player.anim.CurrentClip)} holding={player.IsHolding} grappling={player.IsGrappling} foe={rival.anim.CurrentClip} dist={player.Distance:0.00} hands=({player.pose.holdLeft:0.0},{player.pose.holdRight:0.0}) theirHands=({rival.pose.holdLeft:0.0},{rival.pose.holdRight:0.0}) pin={rival.pose.pin:0.0} aim={player.pose.aimWeight:0.0}");
+                    if (grabAt >= 0f && frame % (sc.name.Contains("climbs_gorilla") ? 2 : 6) == 0)
+                        log.AppendLine($"{sc.name} t={clock - grabAt:0.00} me={(player.Current != null ? player.Current.clip : player.anim.CurrentClip)} holding={player.IsHolding} grappling={player.IsGrappling} foe={rival.anim.CurrentClip} dist={player.Distance:0.00} hands=({player.pose.holdLeft:0.0},{player.pose.holdRight:0.0}) theirHands=({rival.pose.holdLeft:0.0},{rival.pose.holdRight:0.0}) pin={rival.pose.pin:0.0} aim={player.pose.aimWeight:0.0} {player.grabNote}");
                     frame++;
                 }
                 log.AppendLine($"{sc.name}: grabbed={(grabAt >= 0f)} held={(heldAt >= 0f)} frames={frame}");

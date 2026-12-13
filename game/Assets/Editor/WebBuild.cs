@@ -24,7 +24,7 @@ public static class WebBuild
             PlayerSettings.defaultWebScreenHeight = 720;
             PlayerSettings.stripEngineCode = false; // arenas are built from shapes in code
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Minimal);
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = true; // works on any web host
             const string dir = "Builds/Web", zip = "Builds/bubbas-fighting-game-web.zip";
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
