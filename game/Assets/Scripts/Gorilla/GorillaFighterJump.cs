@@ -166,8 +166,14 @@ namespace Bubba.Gorilla
         /// Walking on the line: you stop against the other fighter instead of sliding around them.
         private void SlideOnLine(Vector3 p)
         {
+            if (outside && RaisedRing && !InRingMove)
+            {
+                p.z = transform.position.z;
+                transform.position = ClampOutside(p);
+                return;
+            }
             bool over = jumping || (opponent != null && opponent.jumping);
-            if (opponent != null && !over && !opponent.Helpless)
+            if (opponent != null && !over && !opponent.Helpless && !OtherLevel)
             {
                 float was = transform.position.x - opponent.transform.position.x;
                 float side = Mathf.Abs(was) > 0.02f ? Mathf.Sign(was) : -Mathf.Sign(Forward.x);

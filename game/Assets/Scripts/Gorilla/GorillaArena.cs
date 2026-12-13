@@ -169,7 +169,7 @@ namespace Bubba.Gorilla
         /// Testing (the editor's specials check): drives the player instead of the keys, and the rival just stands there.
         private System.Func<GorillaFighter, GorillaCommand> testDriver = null; // set only by the editor check (CI builds without it)
         private readonly GorillaCpu playerCpu = new GorillaCpu();
-        private float camX, camDist, camLift;
+        private float camX, camDist, camLift, camDrop;
         private GorillaStage stage;
         private GorillaGlobe globe;
         private bool onGlobe;
@@ -350,6 +350,14 @@ namespace Bubba.Gorilla
                     if (text != null) Popup(text);
                 };
                 f.FellOff += who => Popup(who == player ? "YOU FELL OFF THE CLIFF!" : "KNOCKED OFF THE CLIFF!");
+                f.FellOutOfRing += who => Popup(who == player ? "THROUGH THE ROPES!" : "OUT OF THE RING!");
+                f.LandedOnFloor += who =>
+                {
+                    impact.Slam(who.transform.position);
+                    hitFlashUntil = Time.time + 0.15f;
+                    shakeSize = 0.1f;
+                };
+                f.ClimbedBackIn += who => Popup(who == player ? "BACK IN THE RING!" : "RIVAL CLIMBS BACK IN!");
                 f.Said += (who, text) => Popup((who == player ? "" : "RIVAL: ") + text);
                 f.Bit += (who, at) =>
                 {
@@ -389,6 +397,9 @@ namespace Bubba.Gorilla
             {
                 f.arenaHalfWidth = ringHalfWidth;
                 f.ledge = arenaPick == ArenaKind.Cliff;
+                f.ringDrop = flat ? stage.RingDrop : 0f;
+                f.apronHalf = stage.ApronHalf;
+                f.floorHalf = stage.FloorHalf;
                 f.slippery = arenaPick == ArenaKind.Ice || arenaPick == ArenaKind.FrozenPalace;
                 f.propAt = stage.PropAt;
                 f.nearestCar = stage.NearestCar;
@@ -1037,6 +1048,8 @@ namespace Bubba.Gorilla
             bool nearHammer = PickupNear(player) != null;
             CheckPickup(keys.pickUp);
             stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup);
+            player.KeepLevel(); // a fighter knocked out of the raised ring stands on the floor below it
+            rival.KeepLevel();
             TagTick(Key(KeyCode.P, true) || touch.Pressed("Tag") || touch.TagZoneTapped || partnerClicked);
             partnerClicked = false;
 
@@ -1120,7 +1133,8 @@ namespace Bubba.Gorilla
         /// when the fight moves well off centre, and slowly backs up when the two are far apart.
         private void SideCamera()
         {
-            float a = Mathf.Clamp(player.transform.position.x, -ringHalfWidth - 1f, ringHalfWidth + 1f), b = Mathf.Clamp(rival.transform.position.x, -ringHalfWidth - 1f, ringHalfWidth + 1f);
+            float reach = player.ringDrop > 0f ? stage.FloorHalf : ringHalfWidth + 1f; // out of the raised ring, the camera follows them onto the floor
+            float a = Mathf.Clamp(player.transform.position.x, -reach, reach), b = Mathf.Clamp(rival.transform.position.x, -reach, reach);
             if (player.IsWorldRunning) a = b;
             if (rival.IsWorldRunning) b = a;
             if (player.IsTravelling || rival.IsTravelling) a = b = Mathf.Clamp((player.IsTravelling ? rival : player).transform.position.x * 0.5f, -2f, 2f); // they fly out of view
@@ -1153,7 +1167,10 @@ namespace Bubba.Gorilla
             camX = Mathf.Lerp(camX, wantX, 1f - Mathf.Exp(-3.5f * Time.deltaTime));
             camDist = Mathf.Lerp(camDist, wantDist, 1f - Mathf.Exp((wantDist > camDist ? (wantLift > 0f ? -10f : -3f) : -0.8f) * Time.deltaTime));
             float d = camDist * (1f - CameraPunch * 0.06f); // push in a little on big hits
-            cam.transform.position = new Vector3(camX + aside * d, 1.75f + camLift + d * 0.07f, -d) + Shake(Vector3.right, Vector3.up);
+            // Somebody down on the floor beside the raised ring: look a little lower so their feet stay in the picture.
+            float wantDrop = player.IsOutside || rival.IsOutside ? -0.55f * player.ringDrop : 0f;
+            camDrop = Mathf.Lerp(camDrop, wantDrop, 1f - Mathf.Exp(-2.5f * Time.deltaTime));
+            cam.transform.position = new Vector3(camX + aside * d, 1.75f + camLift + camDrop + d * 0.07f, -d) + Shake(Vector3.right, Vector3.up);
             cam.transform.rotation = Quaternion.Euler(4.5f, 0f, 0f);
             onGlobe = false;
             HideNearRopes();

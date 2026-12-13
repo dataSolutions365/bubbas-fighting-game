@@ -46,7 +46,7 @@ namespace Bubba.Gorilla
         private Vector3 flungVel;
 
         /// Can't act: held, falling, on a car or flying through the air.
-        private bool Helpless => heldBy != null || falling || onCar != null || flung;
+        private bool Helpless => heldBy != null || falling || onCar != null || flung || InRingMove;
         private bool CanBeGrabbed => !IsKO && !IsDown && !IsAirborne && !Helpless && Seizable && !IsGrappling && Time.time >= grabSafeUntil;
         /// Nobody can grab or catch you in a special while you are doing one, or for a moment after it ends.
         private bool Seizable => !InSpecial && !Untouchable && Time.time >= specialSafeUntil;
@@ -439,7 +439,7 @@ namespace Bubba.Gorilla
                 knockVel = flungVel;
                 bool wasOut = IsKO;
                 Slide(flungVel * Dt, true);
-                if (falling || onCar != null || (IsKO && !wasOut))
+                if (falling || onCar != null || InRingMove || (IsKO && !wasOut))
                 {
                     flung = false;
                     if (pose != null) pose.airborne = false;
