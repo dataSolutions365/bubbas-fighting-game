@@ -674,7 +674,7 @@ namespace Bubba.Gorilla
             // more room, or the hugger sinks into it.
             if (HeightRatio > 1.2f) clinch = Mathf.Min(clinch + 0.14f * v.scale, Gap * 1.3f);
             // Bent over a much shorter one: a little room so the face stays clear of their head.
-            else if (HeightRatio < 0.85f) clinch = Mathf.Min(clinch + 0.08f * scale, Gap * 1.2f);
+            else if (HeightRatio < 0.85f) clinch = Mathf.Min(clinch + 0.16f * scale, Gap * 1.3f);
         }
 
         private float reachHold;
@@ -707,14 +707,14 @@ namespace Bubba.Gorilla
             pose.holding = v.pose;
         }
 
-        /// A big fighter bends over a much shorter one while reaching for and holding them (up to 55 degrees).
+        /// A big fighter bends over a much shorter one while reaching for and holding them (up to 34 degrees).
         private void StoopTick()
         {
             if (pose == null) return;
             if (pose.spine == null) pose.spine = new[] { Bone("Spine"), Bone("Spine1"), Bone("Spine2") };
             float want = 0f;
             if ((grab == Grab.Reach || grab == Grab.Hold) && opponent != null && HeightRatio < 0.85f)
-                want = Mathf.Clamp((1f - HeightRatio) * 160f, 0f, 48f);
+                want = Mathf.Clamp((1f - HeightRatio) * 120f, 0f, 34f);
             pose.stoop = Mathf.MoveTowards(pose.stoop, want, 160f * Dt);
         }
 

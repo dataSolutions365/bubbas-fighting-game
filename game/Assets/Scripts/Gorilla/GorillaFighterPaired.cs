@@ -42,7 +42,7 @@ namespace Bubba.Gorilla
         /// slam opening spliced straight onto its get-up on the build PC).
         private static readonly PairedMove Spear = new PairedMove
         {
-            name = "Spear", text = "SPEAR!", apart = 0.817f, blows = new[] { 12 }, blowDamage = 4f,
+            name = "Spear", text = "SPEAR!", apart = 0.817f, blows = new[] { 14 }, blowDamage = 4f,
             thuds = new[] { 27 }, thudDamage = 8f,
         };
 
