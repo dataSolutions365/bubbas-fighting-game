@@ -15,7 +15,7 @@ namespace Bubba.Gorilla
     ///   V  Chrome Tsunami (super): traps them in a spinning chrome orb, then a wave carries them into the wall.
     /// Megaton (boss, steel arms):
     ///   Q  Piston Punch: winds up a steel arm and fires a shockwave straight ahead.
-    ///   G  Megaton Drop: leaps high and lands with both steel fists; the floor shakes the whole arena.
+    ///   G  Megaton Drop: leaps high and crashes down shoulder-first; the floor shakes the whole arena.
     ///   V  Steel Storm (super): a blur of steel punches, a rocket uppercut, then a double-fist hammer back down.
     /// Ice Queen (ice). Every hit that lands chills (slows them); four in a row freeze them solid:
     ///   Q  Frost Bolt: an ice bolt from her hand that freezes them in a block of ice.
@@ -333,22 +333,31 @@ namespace Bubba.Gorilla
             if (p >= 1f) EndWild();
         }
 
-        /// A huge jump and both steel fists into the floor. Everyone near is knocked off their feet.
+        /// A huge jump, then he turns side-on and drops shoulder-first onto them, his whole body
+        /// following through to the floor. The arena shakes, then he pushes himself back up.
         private void RunMegatonDrop()
         {
             float p = Progress;
             float up = Current.airFrom, down = Current.airTo;
-            if (p > up && p < down && opponent != null)
+            Vector3 face = ToOpponent; face.y = 0f;
+            if (face.sqrMagnitude < 1e-4f) face = Forward;
+            if (!sigHit)
             {
-                sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 4f);
-                Vector3 goal = sigTarget - ToOpponent * (Gap + 0.2f * scale);
-                Slide((goal - transform.position) * Mathf.Min(1f, Dt * 6f));
-            }
-            if (!sigHit && p >= down)
-            {
+                if (p > up && p < down && opponent != null)
+                {
+                    sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 4f);
+                    Vector3 goal = sigTarget - face.normalized * (Gap + 0.2f * scale);
+                    Slide((goal - transform.position) * Mathf.Min(1f, Dt * 6f));
+                }
+                // In the air: turn side-on (right shoulder toward them) and start to tip over.
+                float k = Mathf.InverseLerp(up, down, p);
+                ShoulderPose(face, Mathf.SmoothStep(0f, 1f, k), Mathf.SmoothStep(0f, 70f, Mathf.InverseLerp(0.45f, 1f, k)));
+                if (p < down) return;
                 sigHit = true;
+                wildAt = moveElapsed;
+                anim.Paused = true; // stays down on his shoulder for a moment
                 Pounded?.Invoke(this);
-                Vector3 at = transform.position + Forward * Radius;
+                Vector3 at = transform.position + face.normalized * Radius;
                 GorillaSuperFx.Crater(at, 1.6f * Mathf.Max(1f, scale * 0.6f));
                 GorillaSuperFx.Ring(at + Vector3.up * 0.05f, Steel, 3.2f, 0.6f);
                 Stomped?.Invoke(this, new Vector3(at.x, 0f, at.z), true);
@@ -357,8 +366,23 @@ namespace Bubba.Gorilla
                     SpecialHit(19f, true, 0.16f);
                     if (!opponent.lastBlocked && !opponent.IsKO) opponent.popSpeed = Mathf.Max(opponent.popSpeed, 3.5f);
                 }
+                return;
             }
-            if (p >= 1f) EndWild();
+            // On the floor: a beat lying on his shoulder, then he pushes back up and turns to face them.
+            float t = moveElapsed - wildAt;
+            const float lie = 0.4f, rise = 0.5f;
+            if (t < lie) { ShoulderPose(face, 1f, 82f); return; }
+            anim.Paused = false;
+            float r = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - lie) / rise));
+            ShoulderPose(face, 1f - r, 82f * (1f - r));
+            if (t >= lie + rise) EndWild();
+        }
+
+        /// Megaton side-on (turn 0 to 1) and tipped toward them over his right shoulder (degrees).
+        private void ShoulderPose(Vector3 face, float turn, float tilt)
+        {
+            if (body == null) return;
+            body.rotation = Quaternion.LookRotation(face.normalized) * Quaternion.Euler(0f, -90f * turn, 0f) * Quaternion.Euler(0f, 0f, -tilt);
         }
 
         // ----- Supers (after the power-up and the rush, the other fighter is held: see GorillaFighterSuper) -----
