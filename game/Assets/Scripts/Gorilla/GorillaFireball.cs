@@ -83,7 +83,7 @@ namespace Bubba.Gorilla
         /// Burst on a hit; fizzle in a puff when it flies too far.
         private void GoOut(bool hit)
         {
-            GorillaSuperFx.Flash(transform.position, new Color(1f, 0.45f, 0.08f), hit ? 0.9f * size : 0.4f * size, hit ? 0.3f : 0.2f);
+            GorillaSuperFx.Flash(transform.position, new Color(1f, 0.45f, 0.08f), hit ? 0.55f * size : 0.35f * size, 0.2f);
             if (fire != null)
             {
                 // Let the flames already in the air burn out instead of vanishing.

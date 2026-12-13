@@ -185,8 +185,6 @@ namespace Bubba.Gorilla
                 Vector3 push = who.transform.position - transform.position; push.y = 0f;
                 who.Knockback(push.sqrMagnitude > 1e-4f ? push.normalized : Forward, 4f);
             }
-            GorillaSuperFx.Flash(at, Lava, 1f, 0.3f);
-            GorillaSuperFx.Ring(at, Lava, 0.4f * scale, 0.3f, (transform.position - who.transform.position).normalized);
             WildHit?.Invoke(at, 1);
             Hitstop(0.06f);
             return true;

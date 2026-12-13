@@ -16,7 +16,7 @@ namespace Bubba.Gorilla
         public enum Kind { Underworld, Shatter }
 
         /// How long the finisher runs (game seconds). The arena waits this long before the K.O. banner.
-        public static float Length(Kind k) => k == Kind.Underworld ? 2.6f : 2.2f;
+        public static float Length(Kind k) => k == Kind.Underworld ? 3f : 2.2f;
 
         private static readonly Color Lava = new Color(1f, 0.4f, 0.05f);
         private static readonly Color Ice = new Color(0.6f, 0.9f, 1f);
@@ -29,7 +29,7 @@ namespace Bubba.Gorilla
         private readonly List<Renderer> turnedOff = new List<Renderer>();
         private readonly List<GameObject> made = new List<GameObject>();
         private readonly List<Material> mats = new List<Material>();
-        private Transform pit, pitGlow, block;
+        private Transform pit, pitGlow, pitCore, block;
         private ParticleSystem flames, pitFire;
         private Light lamp;
 
@@ -156,7 +156,7 @@ namespace Bubba.Gorilla
                     c.rotation = Quaternion.LookRotation(o) * Quaternion.Euler(Random.Range(10f, 25f), 0f, Random.Range(-15f, 15f)) * Quaternion.Euler(0f, 45f, 0f);
                     c.localScale = new Vector3(0.16f * S, h, 0.16f * S);
                 }
-                GorillaSuperFx.Ring(spot + Vector3.up * 0.03f, Ice, 0.5f * S, 0.4f);
+
                 Frost(block.position, 40);
                 winner?.Announce("FROZEN SOLID!");
             }
@@ -183,8 +183,8 @@ namespace Bubba.Gorilla
             if (victim == null || !victim.IsKO || kind != Kind.Underworld) return;
             float t = Time.time - start;
             // Down into the pit: slowly at first, then gone.
-            float k = Mathf.Clamp01((t - 0.7f) / 1.2f);
-            sink = k * k * (victim.height + 0.6f * S) * 1.2f;
+            float k = Mathf.Clamp01((t - 1.05f) / 0.95f);
+            sink = Mathf.SmoothStep(0f, 1f, k) * 1.1f * S;
             if (sink > 0f) victim.transform.position -= Vector3.up * sink;
         }
 
@@ -198,13 +198,27 @@ namespace Bubba.Gorilla
 
         private void Underworld(float t)
         {
+            // The pit opens wherever he ends up lying: under his middle, between hips and chest.
+            if (t < 1.1f)
+            {
+                var hips = victim.Bone("Hips"); var chest = victim.Bone("Spine1") ?? victim.Bone("Spine");
+                if (hips != null)
+                {
+                    Vector3 mid = chest != null ? Vector3.Lerp(hips.position, chest.position, 0.4f) : hips.position;
+                    Vector3 want = new Vector3(mid.x, 0f, mid.z);
+                    spot = t < 0.3f ? want : Vector3.Lerp(spot, want, 1f - Mathf.Exp(-10f * Time.deltaTime));
+                    if (pitFire != null) pitFire.transform.position = spot;
+                    if (lamp != null) lamp.transform.position = spot + Vector3.up * 0.6f;
+                }
+            }
             float r = Mathf.Max(victim.height * 0.75f, 1.1f * S);
             // The pit opens (0.25 to 0.7 s), stays while they sink, closes at the end (2.1 to 2.5 s).
-            float open = Mathf.Clamp01((t - 0.25f) / 0.45f) * (1f - Mathf.Clamp01((t - 2.1f) / 0.4f));
+            float open = Mathf.Clamp01((t - 0.25f) / 0.45f) * (1f - Mathf.Clamp01((t - 2.45f) / 0.45f));
             if (t >= 0.25f && pit == null)
             {
                 pitGlow = SoftDisc("Lava pit glow", new Color(1f, 0.45f, 0.05f, 0.9f));
                 pit = SoftDisc("Lava pit", new Color(0.08f, 0f, 0f, 1f));
+                pitCore = SoftDisc("Lava pit core", new Color(0.02f, 0f, 0f, 1f));
                 // Fire roaring up out of the whole pit.
                 pitFire = GorillaStage.Flames(null, spot, new Vector3(r * 1.2f, 0.05f, r * 1.2f), 0f, 0.8f * S);
                 made.Add(pitFire.gameObject);
@@ -216,13 +230,15 @@ namespace Bubba.Gorilla
                 pitGlow.position = spot + Vector3.up * 0.012f;
                 pitGlow.localScale = new Vector3(r * 3.4f * e, r * 3.4f * e, 1f);
                 pit.position = spot + Vector3.up * 0.02f;
-                pit.localScale = new Vector3(r * 2.2f * e, r * 2.2f * e, 1f);
+                pit.localScale = new Vector3(r * 3f * e, r * 3f * e, 1f);
+                pitCore.position = spot + Vector3.up * 0.025f;
+                pitCore.localScale = new Vector3(r * 2.2f * e, r * 2.2f * e, 1f);
                 // The glow boils brighter and dimmer like lava.
                 pitGlow.GetComponent<Renderer>().sharedMaterial.color = new Color(1f, 0.38f + 0.15f * Mathf.Sin(t * 14f), 0.05f, 0.9f * Mathf.Max(open, 0.01f));
                 var em = pitFire.emission; em.rateOverTime = 260f * open;
             }
             if (lamp != null) lamp.intensity = 3.5f * Mathf.Max(open, t < 0.25f ? t * 4f : 0f);
-            if (!hidden && t > 2f)
+            if (!hidden && t > 2.05f)
             {
                 // All the way under: put them out of sight so nothing pokes through the floor.
                 Hide();
@@ -243,14 +259,26 @@ namespace Bubba.Gorilla
             {
                 cracked = true;
                 // Cracks run across the ice.
-                for (int i = 0; i < 7; i++)
-                {
-                    var c = Shape(PrimitiveType.Cube, "Crack", new Color(1f, 1f, 1f, 0.9f));
-                    c.SetParent(block, false);
-                    c.localPosition = new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(-0.35f, 0.35f), -0.51f * (i % 2 == 0 ? 1f : -1f));
-                    c.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 180f));
-                    c.localScale = new Vector3(Random.Range(0.3f, 0.7f), 0.03f, 0.01f);
-                }
+                // Cracks zig-zag out from where she hit it: short jagged segments, thin and bright.
+                for (int side = -1; side <= 1; side += 2)
+                    for (int line = 0; line < 4; line++)
+                    {
+                        Vector2 at = new Vector2(Random.Range(-0.1f, 0.1f), Random.Range(-0.05f, 0.15f));
+                        float ang = line * 90f + Random.Range(-35f, 35f);
+                        for (int seg = 0; seg < 4; seg++)
+                        {
+                            float len = Random.Range(0.08f, 0.16f);
+                            Vector2 dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
+                            var c = Shape(PrimitiveType.Cube, "Crack", new Color(1f, 1f, 1f, 0.85f));
+                            c.SetParent(block, false);
+                            Vector2 m = at + dir * len * 0.5f;
+                            c.localPosition = new Vector3(m.x, m.y, 0.505f * side);
+                            c.localRotation = Quaternion.Euler(0f, 0f, ang);
+                            c.localScale = new Vector3(len, 0.009f, 0.002f);
+                            at += dir * len;
+                            ang += Random.Range(-40f, 40f);
+                        }
+                    }
                 Frost(block.position, 20);
                 winner?.Announce("CRACK...");
             }
@@ -274,7 +302,9 @@ namespace Bubba.Gorilla
                 }
                 Frost(mid, 90);
                 GorillaSuperFx.Flash(mid, Color.white, 0.5f * S, 0.15f);
-                GorillaSuperFx.Ring(spot + Vector3.up * 0.03f, Ice, 0.6f * S, 0.5f);
+                var frostDisc = SoftDisc("Frost", new Color(0.75f, 0.93f, 1f, 0.7f));
+                frostDisc.position = spot + Vector3.up * 0.015f;
+                frostDisc.localScale = new Vector3(2.6f * S, 2.6f * S, 1f);
                 winner?.Announce("SHATTERED!");
             }
             // The shards fade out as they settle.
