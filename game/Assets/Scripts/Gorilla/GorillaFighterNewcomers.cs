@@ -74,6 +74,7 @@ namespace Bubba.Gorilla
             wildPhase = wildCount = 0;
             wildAt = 0f;
             sigHit = false;
+            strikeBest = float.NegativeInfinity; strikeFalling = 0;
             wildDir = flat ? Vector3.right * (opponent != null && opponent.transform.position.x < transform.position.x ? -1f : 1f) : ToOpponent;
             switch (activeSig)
             {
@@ -99,19 +100,19 @@ namespace Bubba.Gorilla
                     Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.75f));
                     break;
                 case Signature.FrostBolt:
-                    Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.8f));
+                    Begin(new GorillaMove(Clip("SpellCast", "Cross", "Jab", "PowerPunch"), 0.8f));
                     break;
                 case Signature.Fireball:
-                    Begin(new GorillaMove(Clip("Cross", "Jab", "PowerPunch"), 0.8f));
+                    Begin(new GorillaMove(Clip("SpellCast", "Cross", "Jab", "PowerPunch"), 0.8f));
                     break;
                 case Signature.GlacierSpikes:
                     // A downward palm blast (her gown can't kneel for a ground punch).
                     Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.9f));
                     break;
                 default: // Megaton Drop: timed in seconds (see RunMegatonDrop), not by the clip
-                    Begin(new GorillaMove(Clip("JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 1f) { passThrough = true, solid = true, airFrom = DropCrouch / 6f, airTo = (DropCrouch + DropRise + DropFall) / 6f });
+                    Begin(new GorillaMove(Clip("MegaDrop", "JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 1f) { passThrough = true, solid = true, airFrom = DropCrouch / 6f, airTo = (DropCrouch + DropRise + DropFall) / 6f });
                     moveDuration = 6f; // RunMegatonDrop ends it
-                    anim.Play(Current.clip, false, anim.Length(Current.clip) / (DropCrouch + DropRise + DropFall + 0.1f));
+                    anim.Play(Current.clip, false, Mathf.Clamp(anim.Length(Current.clip) / (DropCrouch + DropRise + DropFall + 0.1f), 0.8f, 1.4f)); // faster than ~1.4x and the limbs snap
                     sigTarget = opponent != null ? opponent.transform.position : transform.position + Forward * 3f;
                     Said?.Invoke(this, "MEGATON DROP!");
                     break;
@@ -157,14 +158,31 @@ namespace Bubba.Gorilla
         // ----- Fire King -----
 
         /// A ball of fire thrown from his free hand. It flies at them; ducking or jumping gets out of the way.
+        private float strikeBest;
+        private int strikeFalling;
+
+        /// True on the frame the strike really lands: when the bone has reached as far toward them as it
+        /// goes (or, with down, as low as it goes) and starts to come back. The clip decides, not a fixed time.
+        private bool StrikeLands(string bone, bool down, float notBefore = 0.15f, float latest = 0.85f)
+        {
+            float p = Progress;
+            var b = Bone(bone);
+            if (b == null) return p >= Current.hitAt;
+            Vector3 dir = wildDir; dir.y = 0f; dir.Normalize();
+            float v = down ? -b.position.y : Vector3.Dot(b.position - transform.position, dir);
+            if (v > strikeBest + 0.002f) { strikeBest = v; strikeFalling = 0; }
+            else if (p > notBefore) strikeFalling++;
+            return (p > notBefore && strikeFalling >= 2) || p >= latest;
+        }
+
         private void RunFireball()
         {
             float p = Progress;
             TurnToward(ToOpponent);
-            if (wildPhase == 0 && p >= Current.hitAt)
+            if (wildPhase == 0 && StrikeLands("RightHand", false))
             {
                 wildPhase = 1;
-                var hand = Bone("LeftHand") ?? Bone("RightHand");
+                var hand = Bone("RightHand") ?? Bone("LeftHand"); // Cross throws the right hand
                 Vector3 from = hand != null ? hand.position : transform.position + Vector3.up * height * 0.6f;
                 from += wildDir * 0.3f * scale;
                 Vector3 chestHigh = opponent.transform.position + Vector3.up * opponent.height * 0.6f;
@@ -308,10 +326,12 @@ namespace Bubba.Gorilla
             TurnToward(ToOpponent);
             if (wildPhase == 0)
             {
-                if (p < 0.45f) return;
+                // Fire when the blade (or her fist) actually reaches the floor, and hold it there.
+                if (!StrikeLands(IceSig ? "RightHand" : (Bone("SwordTip") != null ? "SwordTip" : "RightHand"), !IceSig, 0.2f)) return;
                 wildPhase = 1;
                 wildAt = moveElapsed;
-                geyserAt = transform.position + Forward * (Radius + 0.4f * scale);
+                var tip = Bone(IceSig ? "RightHand" : "SwordTip") ?? Bone("RightHand");
+                geyserAt = tip != null ? tip.position + wildDir * 0.3f * scale : transform.position + Forward * (Radius + 0.4f * scale);
                 geyserAt.y = 0f;
                 lastGeyser = -1f;
                 Pounded?.Invoke(this);
@@ -457,7 +477,7 @@ namespace Bubba.Gorilla
         // then gravity pulls him down faster than he went up. He tips over his shoulder from the hips (not
         // from the feet like a plank), lands with a hit-pause, lies there a beat, and gets up with the real
         // get-up motion instead of swinging back upright.
-        private const float DropCrouch = 0.26f, DropRise = 0.42f, DropFall = 0.3f, DropLie = 0.45f;
+        private const float DropCrouch = 0.3f, DropRise = 0.5f, DropFall = 0.34f, DropLie = 0.45f, DropRiseUp = 0.6f;
 
         private void RunMegatonDrop()
         {
@@ -466,14 +486,13 @@ namespace Bubba.Gorilla
             if (face.sqrMagnitude < 1e-4f) face = Forward;
             face.Normalize();
             float peak = 2.4f * Mathf.Max(1f, scale * 0.8f);
-            float hipH = height * 0.52f, lowHip = height * 0.2f;
+            float hipH = height * 0.52f, lowHip = height * 0.3f; // lying, his hips stay above the floor
             if (!sigHit)
             {
                 if (t < DropCrouch)
                 {
                     // Load up: sink into the legs.
-                    float c = Mathf.Sin(Mathf.Clamp01(t / DropCrouch) * Mathf.PI * 0.5f);
-                    DropPose(face, 0f, 0f, -0.12f * height * c, hipH);
+                    DropPose(face, 0f, 0f, 0f, hipH); // the clip bends his knees; the body stays on its feet
                     sigStart = transform.position;
                     return;
                 }
@@ -484,13 +503,14 @@ namespace Bubba.Gorilla
                     float u = air / DropRise;
                     y = peak * (1f - (1f - u) * (1f - u)); // fast off the floor, slowing at the top
                     turn = Mathf.SmoothStep(0f, 1f, u);
+                    tip = 0.25f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, u)); // starts to lean over the shoulder at the top
                 }
                 else
                 {
                     float v = Mathf.Clamp01((air - DropRise) / DropFall);
                     y = peak * (1f - v * v);               // gravity: faster and faster
                     turn = 1f;
-                    tip = v * v;                            // falls over the shoulder as he comes down
+                    tip = 0.25f + 0.75f * Mathf.SmoothStep(0f, 1f, v); // falls over the shoulder as he comes down
                 }
                 if (opponent != null && air < DropRise + DropFall * 0.6f)
                     sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 3f);
@@ -522,24 +542,21 @@ namespace Bubba.Gorilla
             float d = t - wildAt;
             if (d < DropLie)
             {
-                // The impact squashes him a little further into the floor, then he settles.
-                float squash = d < 0.1f ? Mathf.Sin(d / 0.1f * Mathf.PI) * 0.06f * height : 0f;
-                DropPose(face, 1f, 82f, -(hipH - lowHip) - squash, hipH);
+                // The impact bounces him a touch, then he settles (never into the floor).
+                float bounce = d < 0.16f ? Mathf.Sin(d / 0.16f * Mathf.PI) * 0.05f * height : 0f;
+                DropPose(face, 1f, 80f, -(hipH - lowHip) + bounce, hipH);
                 return;
             }
-            anim.Paused = false;
-            string up = moves.getUp != null && anim.Has(moves.getUp.clip) ? moves.getUp.clip : null;
-            if (up != null)
+            // He pushes himself up off the floor and blends back into his guard.
+            if (anim.Paused)
             {
-                if (anim.CurrentClip != up) anim.Play(up, false, 1.3f, true, 0.25f);
-                float r = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - DropLie) / 0.3f)); // hand over to the get-up clip
-                DropPose(face, 1f - r, 82f * (1f - r), -(hipH - lowHip) * (1f - r), hipH);
-                if (anim.Progress >= 0.97f || d > DropLie + 2.2f) EndWild();
-                return;
+                anim.Paused = false;
+                string guard = anim.Has(moves.guardClip) ? moves.guardClip : anim.Has(moves.idleClip) ? moves.idleClip : "Idle";
+                anim.Play(guard, true, 1f, true, DropRiseUp * 0.9f);
             }
-            float rr = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - DropLie) / 0.6f));
-            DropPose(face, 1f - rr, 82f * (1f - rr), -(hipH - lowHip) * (1f - rr), hipH);
-            if (d >= DropLie + 0.6f) EndWild();
+            float r = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - DropLie) / DropRiseUp));
+            DropPose(face, 1f - r, 80f * (1f - r), -(hipH - lowHip) * (1f - r), hipH);
+            if (d >= DropLie + DropRiseUp) EndWild();
         }
 
         /// Turns him side-on (turn 0 to 1) and tips him over his right shoulder by tilt degrees, pivoting
@@ -851,7 +868,7 @@ namespace Bubba.Gorilla
             TurnToward(ToOpponent);
             if (wildPhase == 0)
             {
-                if (p < Current.hitAt) return;
+                if (!StrikeLands("RightHand", false)) return; // when her hand is fully out
                 wildPhase = 1;
                 var hand = Bone("RightHand");
                 Vector3 from = hand != null ? hand.position : transform.position + Vector3.up * height * 0.6f;
