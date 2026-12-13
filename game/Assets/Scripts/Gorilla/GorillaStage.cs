@@ -320,7 +320,7 @@ namespace Bubba.Gorilla
             Sun(30f, 20f, 0.35f, new Color(0.65f, 0.9f, 1f), false);
             Fog(new Color(0.36f, 0.44f, 0.54f), 20f, 75f);
             Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.52f, 0.62f, 0.72f), 0.7f);
-            Box("Ice", new Vector3(0f, -0.05f, 0f), new Vector3(Half * 2f + 0.6f, 0.1f, Half * 2f + 0.6f), new Color(0.42f, 0.55f, 0.66f), Cracks(), 1f, 0.9f);
+            // No ice slab on top: the painted ice floor shows through, as in the other painted arenas.
             Weather(new Color(0.85f, 0.95f, 1f, 0.6f), 30f, 8f, new Vector3(0.1f, -0.2f, 0f), new Vector2(0.02f, 0.05f), true); // ice glitter in the air
         }
 
