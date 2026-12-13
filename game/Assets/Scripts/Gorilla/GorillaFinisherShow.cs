@@ -459,7 +459,7 @@ namespace Bubba.Gorilla
                 Destroy(shell.gameObject, 1f);
                 jolt = 1f;
             }
-            if (step == 0 && t > 1.7f)
+            if (step == 0 && t > 1.62f)
             {
                 step = 1;
                 winner?.Announce("NOTHING PERSONAL.");
