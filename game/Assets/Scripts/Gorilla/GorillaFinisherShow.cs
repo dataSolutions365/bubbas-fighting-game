@@ -1,0 +1,449 @@
+using System.Linq;
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// The big-show finishers (Preston's ideas):
+    ///   Big Daddy   (Intaragias):   he roars for his dad: a gigantic T. rex rises up behind the ring, leans down
+    ///                               and gulps the opponent in one bite, then sinks away. A cartoon gulp: no gore.
+    ///   F5          (Speed Zinc):   a huge dark tornado. Crates, barrels and signs whip round in it and smack
+    ///                               into the opponent again and again, then it flings them far away out of the arena.
+    ///   Mind Tide   (Chrome Sea):   she lifts them into the air with her mind, a towering wave of chrome rises
+    ///                               behind them, and she slams them down into it.
+    ///   Tommy Gun   (Jacke Nelson): he pulls a tommy gun from inside his suit jacket and lets rip: muzzle flashes,
+    ///                               tracers and sparks knock them back across the floor. No blood.
+    public partial class GorillaFinisher
+    {
+        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun;
+
+        private static float ShowLength(Kind k) => k switch
+        {
+            Kind.BigDaddy => 3.3f,
+            Kind.F5 => 3.4f,
+            Kind.MindTide => 2.9f,
+            _ => 2.6f, // Tommy Gun
+        };
+
+        private static float ShowShake(Kind k) => k switch
+        {
+            Kind.BigDaddy => 0.5f,
+            Kind.F5 => 2.75f,
+            Kind.MindTide => 1.9f,
+            _ => 0.3f,
+        };
+
+        private Transform giant, giantJaw, gun, gunTip;
+        private GorillaAnimator giantAnim;
+        private Vector3 behind;          // flat, pointing away from the camera
+        private Vector3 lastMouth;
+        private ParticleSystem tornado, tornadoDust, waveSpray;
+        private Transform[] debris;
+        private float[] debrisAngle, debrisRadius, debrisHeight, debrisSpeed;
+        private float nextShot, jolt;
+        private bool winnerHeld;
+        private Light flashLamp;
+
+        private void BeginShow()
+        {
+            var cam = Camera.main;
+            behind = cam != null ? cam.transform.forward : Vector3.forward;
+            behind.y = 0f;
+            behind = behind.sqrMagnitude > 1e-4f ? behind.normalized : Vector3.forward;
+            switch (kind)
+            {
+                case Kind.BigDaddy:
+                    winner?.FinisherMove(0.9f, "RoarMutant", "Taunt");
+                    winner?.Announce("DAAAD!");
+                    break;
+                case Kind.F5:
+                    winner?.Announce("F5!");
+                    tornado = GorillaStage.Flames(null, spot, new Vector3(2.4f, 0.1f, 2.4f), 0f, 0.9f);
+                    made.Add(tornado.gameObject);
+                    Recolor(tornado, new Color(0.75f, 0.75f, 0.78f), new Color(0.3f, 0.3f, 0.34f), 0.55f);
+                    Spiral(tornado, 3.5f, 6.5f, 6f, 9f);
+                    var m = tornado.main; m.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.6f); m.maxParticles = 1500;
+                    tornadoDust = GorillaStage.Flames(null, spot, new Vector3(3.5f, 0.1f, 3.5f), 0f, 1.1f);
+                    made.Add(tornadoDust.gameObject);
+                    Recolor(tornadoDust, Dust, new Color(0.35f, 0.3f, 0.25f), 0.5f);
+                    Spiral(tornadoDust, 0.6f, 1.6f, 5f, 7f);
+                    MakeDebris();
+                    break;
+                case Kind.MindTide:
+                    winner?.FinisherMove(0.8f, "Taunt", "Flex");
+                    winner?.Announce("MIND OVER MATTER!");
+                    if (winner != null) GorillaSuperFx.Aura(winner.transform, winner.height, ChromeBlue, 2f);
+                    GorillaSuperFx.Aura(victim.transform, victim.height, ChromeBlue, 1.9f);
+                    break;
+                default:
+                    winner?.FinisherMove(1.4f, "Jab", "Cross");
+                    winner?.Announce("SAY HELLO TO MY LITTLE FRIEND!");
+                    MakeGun();
+                    break;
+            }
+        }
+
+        private static void Spiral(ParticleSystem ps, float upMin, float upMax, float spinMin, float spinMax)
+        {
+            var v = ps.velocityOverLifetime;
+            v.x = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
+            v.z = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
+            v.y = new ParticleSystem.MinMaxCurve(upMin, upMax);
+            v.orbitalX = new ParticleSystem.MinMaxCurve(0f, 0f);
+            v.orbitalY = new ParticleSystem.MinMaxCurve(spinMin, spinMax);
+            v.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
+            // Wider at the top, like a funnel.
+            v.radial = new ParticleSystem.MinMaxCurve(0.6f, 1.2f);
+        }
+
+        // ----- each frame -----
+
+        private void RunShow(float t)
+        {
+            switch (kind)
+            {
+                case Kind.BigDaddy: RunBigDaddy(t); break;
+                case Kind.F5: RunF5(t); break;
+                case Kind.MindTide: RunMindTide(t); break;
+                default: RunTommyGun(t); break;
+            }
+        }
+
+        private void MoveShow(float t, out Vector3 move, out float turn)
+        {
+            move = Vector3.zero; turn = 0f;
+            switch (kind)
+            {
+                case Kind.F5:
+                {
+                    float lift = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.3f) / 1f)) * 2.4f;
+                    // Bobbing and jolted about by the flying junk.
+                    move = Vector3.up * (lift + Mathf.Sin(t * 9f) * 0.12f * Mathf.Clamp01(t - 0.5f));
+                    move += Quaternion.Euler(0f, t * 400f, 0f) * Vector3.forward * 0.5f * Mathf.Clamp01(t - 0.3f);
+                    move += away * jolt * 0.25f;
+                    turn = 360f * t * t;
+                    if (t > 2.7f)
+                    {
+                        float k = Mathf.Clamp01((t - 2.7f) / 0.5f);
+                        move += away * 16f * k * k + Vector3.up * 5f * k;
+                    }
+                    break;
+                }
+                case Kind.MindTide:
+                {
+                    // Up into the air (0.1 to 0.9 s), turning slowly, then slammed down into the wave (1.6 to 1.85 s).
+                    float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.1f) / 0.8f)) * 2f;
+                    float slam = Mathf.Clamp01((t - 1.6f) / 0.25f);
+                    move = Vector3.up * (up * (1f - slam * slam) + Mathf.Sin(t * 3f) * 0.08f) + away * 1.2f * slam;
+                    turn = t * 60f;
+                    break;
+                }
+                case Kind.TommyGun:
+                {
+                    // Knocked back a little with every burst.
+                    float k = Mathf.Clamp01((t - 0.25f) / 1.3f);
+                    move = away * (2.4f * k + jolt * 0.06f);
+                    break;
+                }
+                case Kind.BigDaddy:
+                    // Lifted up into the jaws as they close.
+                    if (t > 1.55f && t < 1.75f) move = Vector3.up * (t - 1.55f) * 4f;
+                    break;
+            }
+        }
+
+        // ----- Big Daddy -----
+
+        private void RunBigDaddy(float t)
+        {
+            if (step == 0 && t > 0.45f)
+            {
+                step = 1;
+                MakeGiant();
+                winner?.Announce("THE GROUND SHAKES...");
+            }
+            if (step == 1 && t > 1.55f)
+            {
+                step = 2;
+                // Chomp: the mouth snaps shut (the roar ends) and they're gone.
+                if (giantAnim != null) giantAnim.Play("Idle", true, 1f, true, 0.06f);
+                Hide();
+                Burst(Chest + Vector3.up * 0.5f, 40, Color.white, Dust, 4f, 0.35f, 0.3f, false, 0.8f);
+                winner?.Announce("GULP!");
+            }
+            if (step == 2 && t > 2.3f) { step = 3; winner?.Announce("THANKS, DAD!"); }
+        }
+
+        /// A giant copy of the winner, behind the ring.
+        private void MakeGiant()
+        {
+            var src = winner != null ? winner.GetComponentInChildren<Animator>() : null;
+            if (src == null) return;
+            var go = Instantiate(src.gameObject);
+            go.name = "Big Daddy";
+            made.Add(go);
+            giant = go.transform;
+            giant.localScale = src.transform.lossyScale * 3.6f;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                r.enabled = r is SkinnedMeshRenderer || r is MeshRenderer;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
+            }
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>()) Destroy(ps.gameObject);
+            foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>()) Destroy(mb);
+            var animator = go.GetComponent<Animator>();
+            animator.applyRootMotion = false;
+            giantAnim = go.AddComponent<GorillaAnimator>();
+            giantAnim.Init(animator, Resources.LoadAll<AnimationClip>("Dino").Where(c => !c.name.StartsWith("__preview__")));
+            giantAnim.Play(giantAnim.Has("RoarMutant") ? "RoarMutant" : "Idle", false, 0.55f);
+            giantJaw = go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Jaw")
+                    ?? go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Head");
+            PlaceGiant(0f);
+        }
+
+        /// Where the giant's mouth should be: rising up from behind, a roar high above, a dive onto them, back up, away.
+        private Vector3 MouthTarget(float t)
+        {
+            Vector3 high = spot + behind * 4.5f + Vector3.up * 6.5f;
+            Vector3 low = spot + behind * 9f + Vector3.up * -4f;
+            Vector3 bite = spot + Vector3.up * (victim.height * 0.55f);
+            if (t < 1.05f) return Vector3.Lerp(low, high, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.45f) / 0.55f)));
+            if (t < 1.3f) return high;
+            if (t < 1.55f) { float k = (t - 1.3f) / 0.25f; return Vector3.Lerp(high, bite, k * k); }
+            if (t < 2.4f) return Vector3.Lerp(bite + Vector3.up * 0.4f, high, Mathf.SmoothStep(0f, 1f, (t - 1.6f) / 0.8f));
+            return Vector3.Lerp(high, low, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 2.4f) / 0.8f)));
+        }
+
+        private void PlaceGiant(float t)
+        {
+            if (giant == null) return;
+            // Faces the camera, leaning down for the bite.
+            float lean = t < 1.3f ? 10f : t < 1.6f ? Mathf.Lerp(10f, 45f, (t - 1.3f) / 0.3f) : Mathf.Lerp(45f, 10f, Mathf.Clamp01((t - 1.6f) / 0.8f));
+            giant.rotation = Quaternion.LookRotation(-behind) * Quaternion.Euler(lean, 0f, 0f);
+            if (giantJaw != null)
+            {
+                Vector3 mouth = giantJaw.position;
+                giant.position += MouthTarget(t) - mouth;
+            }
+            else giant.position = MouthTarget(t) + behind * 2f + Vector3.down * 8f;
+        }
+
+        // ----- F5 -----
+
+        private void MakeDebris()
+        {
+            const int n = 16;
+            debris = new Transform[n];
+            debrisAngle = new float[n]; debrisRadius = new float[n]; debrisHeight = new float[n]; debrisSpeed = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                Transform d;
+                if (i % 3 == 0)
+                {
+                    d = Shape(PrimitiveType.Cylinder, "Barrel", new Color(0.45f, 0.25f, 0.12f, 1f));
+                    d.localScale = new Vector3(0.45f, 0.32f, 0.45f);
+                }
+                else if (i % 3 == 1)
+                {
+                    d = Shape(PrimitiveType.Cube, "Crate", new Color(0.7f, 0.52f, 0.3f, 1f));
+                    d.localScale = Vector3.one * Random.Range(0.4f, 0.6f);
+                }
+                else
+                {
+                    d = Shape(PrimitiveType.Cube, "Sign", i % 2 == 0 ? new Color(0.9f, 0.75f, 0.15f, 1f) : new Color(0.75f, 0.15f, 0.12f, 1f));
+                    d.localScale = new Vector3(0.9f, 0.6f, 0.04f);
+                }
+                d.rotation = Random.rotation;
+                debris[i] = d;
+                debrisAngle[i] = i * 360f / n;
+                debrisRadius[i] = Random.Range(1.6f, 3.2f);
+                debrisHeight[i] = Random.Range(0.5f, 5f);
+                debrisSpeed[i] = Random.Range(220f, 360f);
+            }
+        }
+
+        private void RunF5(float t)
+        {
+            float grow = Mathf.Clamp01(t / 0.4f) * (1f - Mathf.Clamp01((t - 2.8f) / 0.5f));
+            if (tornado != null) { var e = tornado.emission; e.rateOverTime = 700f * grow; tornado.transform.position = spot; }
+            if (tornadoDust != null) { var e = tornadoDust.emission; e.rateOverTime = 250f * grow; tornadoDust.transform.position = spot; }
+            jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 8f);
+            if (debris != null)
+            {
+                for (int i = 0; i < debris.Length; i++)
+                {
+                    var d = debris[i];
+                    if (d == null) continue;
+                    debrisAngle[i] += debrisSpeed[i] * Time.deltaTime;
+                    float r = debrisRadius[i] * (0.6f + 0.4f * Mathf.Clamp01(t * 2f)) * Mathf.Lerp(1f, 3f, Mathf.Clamp01((t - 2.8f) / 0.5f));
+                    float y = debrisHeight[i] * Mathf.Clamp01(t * 1.5f) + Mathf.Sin(t * 2f + i) * 0.3f;
+                    d.position = spot + Quaternion.Euler(0f, debrisAngle[i], 0f) * Vector3.forward * r + Vector3.up * y;
+                    d.Rotate(new Vector3(200f, 300f, 120f) * Time.deltaTime, Space.Self);
+                }
+            }
+            // Every so often a piece flies in and smacks them.
+            if (t > 0.7f && t < 2.6f && t > nextShot && debris != null)
+            {
+                nextShot = t + 0.22f;
+                var d = debris[Random.Range(0, debris.Length)];
+                Vector3 at = victim.transform.position + Vector3.up * (victim.height * 0.5f + 2.4f);
+                if (d != null) GorillaSuperFx.Streak(d.position, at, new Color(1f, 1f, 1f), 0.08f, 0.12f);
+                GorillaSlash.At(at, 0.9f * S, 1, Color.white);
+                Burst(at, 10, new Color(1f, 0.95f, 0.7f), Dust, 3f, 0.15f, 0f, true, 0.4f);
+                jolt = 1f;
+            }
+            if (step == 0 && t > 2.7f) { step = 1; winner?.Announce("SEE YOU IN THE NEXT TOWN!"); }
+            if (step == 1 && t > 3.15f) { step = 2; Hide(); }
+        }
+
+        // ----- Mind Tide -----
+
+        private void RunMindTide(float t)
+        {
+            Vector3 waveAt = spot + away * 1.8f;
+            if (step == 0 && t > 0.6f)
+            {
+                step = 1;
+                // A towering wall of chrome water rises behind them.
+                waveSpray = GorillaStage.Flames(null, waveAt, new Vector3(5.5f, 0.1f, 0.8f), 0f, 1f);
+                made.Add(waveSpray.gameObject);
+                waveSpray.transform.rotation = Quaternion.LookRotation(away);
+                Recolor(waveSpray, Color.white, ChromeBlue, 0.55f);
+                var v = waveSpray.velocityOverLifetime;
+                v.y = new ParticleSystem.MinMaxCurve(5f, 8f);
+                v.z = new ParticleSystem.MinMaxCurve(-1.6f, -0.6f); // curling over toward them
+                var m = waveSpray.main; m.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.3f); m.maxParticles = 2000;
+                m.gravityModifier = 0.6f;
+                foam = SoftDisc("Chrome foam", new Color(ChromeBlue.r, ChromeBlue.g, ChromeBlue.b, 0.6f));
+                foam.position = new Vector3(waveAt.x, 0.014f, waveAt.z);
+                foam.rotation = Quaternion.LookRotation(Vector3.down, away);
+                winner?.Announce("RISE!");
+            }
+            if (waveSpray != null)
+            {
+                float h = Mathf.Clamp01((t - 0.6f) / 0.6f) * (1f - Mathf.Clamp01((t - 2.1f) / 0.5f));
+                var e = waveSpray.emission; e.rateOverTime = 900f * h;
+                foam.localScale = new Vector3(6.5f * Mathf.Max(0.02f, h), 2.5f * Mathf.Max(0.02f, h), 1f);
+            }
+            if (step == 1 && t > 1.85f)
+            {
+                step = 2;
+                // Slammed down into it: a huge splash, and the water takes them.
+                Hide();
+                Burst(waveAt + Vector3.up * 0.3f, 120, Color.white, ChromeBlue, 7f, 0.45f, 1.2f, true, 1f);
+                Shockwave(waveAt, 4.5f);
+                winner?.Announce("SPLASHDOWN!");
+            }
+        }
+
+        // ----- Tommy Gun -----
+
+        private void MakeGun()
+        {
+            if (winner == null) return;
+            var hand = winner.Bone("RightHand");
+            if (hand == null) return;
+            gun = new GameObject("Tommy gun").transform;
+            made.Add(gun.gameObject);
+            var prefab = Resources.Load<GameObject>("JackeNelson2/TommyGun");
+            float s = winner.scale;
+            if (prefab != null)
+            {
+                var model = Instantiate(prefab, gun, false);
+                model.name = "Tommy gun model";
+            }
+            else
+            {
+                // A stand-in built from shapes until the real model arrives.
+                var steel = new Color(0.15f, 0.15f, 0.17f, 1f);
+                var wood = new Color(0.42f, 0.24f, 0.12f, 1f);
+                Part(PrimitiveType.Cube, steel, new Vector3(0f, 0f, 0.15f), new Vector3(0.07f, 0.09f, 0.42f), Vector3.zero);
+                Part(PrimitiveType.Cylinder, steel, new Vector3(0f, 0.01f, 0.52f), new Vector3(0.035f, 0.17f, 0.035f), new Vector3(90f, 0f, 0f));
+                Part(PrimitiveType.Cylinder, steel, new Vector3(0f, -0.1f, 0.18f), new Vector3(0.2f, 0.04f, 0.2f), new Vector3(0f, 0f, 90f)); // the drum
+                Part(PrimitiveType.Cube, wood, new Vector3(0f, -0.02f, -0.2f), new Vector3(0.06f, 0.11f, 0.3f), new Vector3(-8f, 0f, 0f)); // stock
+                Part(PrimitiveType.Cube, wood, new Vector3(0f, -0.09f, 0.0f), new Vector3(0.05f, 0.12f, 0.06f), new Vector3(15f, 0f, 0f)); // grip
+                Part(PrimitiveType.Cube, wood, new Vector3(0f, -0.08f, 0.36f), new Vector3(0.05f, 0.1f, 0.06f), new Vector3(15f, 0f, 0f)); // front grip
+            }
+            gunTip = new GameObject("Muzzle").transform;
+            gunTip.SetParent(gun, false);
+            gunTip.localPosition = new Vector3(0f, 0.01f, 0.72f);
+            gun.localScale = Vector3.one * s;
+            var lampGo = new GameObject("Muzzle light");
+            lampGo.transform.SetParent(gunTip, false);
+            flashLamp = lampGo.AddComponent<Light>();
+            flashLamp.type = LightType.Point;
+            flashLamp.color = new Color(1f, 0.8f, 0.4f);
+            flashLamp.range = 4f;
+            flashLamp.intensity = 0f;
+            AimGun();
+        }
+
+        private void Part(PrimitiveType type, Color c, Vector3 at, Vector3 size, Vector3 euler)
+        {
+            var p = Shape(type, "Gun part", c);
+            p.SetParent(gun, false);
+            p.localPosition = at;
+            p.localRotation = Quaternion.Euler(euler);
+            p.localScale = size;
+        }
+
+        /// In his right hand, pointed at them.
+        private void AimGun()
+        {
+            if (gun == null || winner == null) return;
+            var hand = winner.Bone("RightHand");
+            if (hand == null) return;
+            Vector3 target = Chest;
+            Vector3 dir = target - hand.position; dir.y *= 0.3f;
+            gun.rotation = Quaternion.LookRotation(dir.sqrMagnitude > 1e-4f ? dir.normalized : winner.Forward);
+            gun.position = hand.position + gun.rotation * new Vector3(0f, 0.04f, -0.05f) * winner.scale;
+        }
+
+        private void RunTommyGun(float t)
+        {
+            // He holds the gun out: the pose stops partway into the jab.
+            if (!winnerHeld && t > 0.12f && winner != null) { winnerHeld = true; winner.HoldPose(true); }
+            jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 6f);
+            if (flashLamp != null) flashLamp.intensity = Mathf.MoveTowards(flashLamp.intensity, 0f, Time.deltaTime * 60f);
+            if (t > 0.25f && t < 1.6f && t > nextShot && gunTip != null)
+            {
+                nextShot = t + 0.07f;
+                Vector3 tip = gunTip.position;
+                MoveShow(t, out var pushed, out _);
+                Vector3 hit = Chest + pushed + Random.insideUnitSphere * 0.25f * S;
+                GorillaSuperFx.Flash(tip, new Color(1f, 0.8f, 0.3f), 0.22f, 0.06f);
+                GorillaSuperFx.Streak(tip, hit, new Color(1f, 0.85f, 0.4f), 0.025f, 0.06f);
+                Burst(hit, 6, new Color(1f, 0.95f, 0.6f), new Color(1f, 0.5f, 0.1f), 3.5f, 0.08f, 1f, true, 0.3f);
+                if (flashLamp != null) flashLamp.intensity = 3f;
+                // A spent shell kicked out of the side.
+                var shell = Shape(PrimitiveType.Cylinder, "Shell", new Color(0.85f, 0.65f, 0.2f, 1f));
+                shell.position = gunTip.position - gunTip.forward * 0.4f;
+                shell.localScale = new Vector3(0.025f, 0.03f, 0.025f);
+                var fly = shell.gameObject.AddComponent<GorillaSuperRubble>();
+                fly.vel = Vector3.Cross(Vector3.up, gunTip.forward) * Random.Range(1.5f, 2.5f) + Vector3.up * Random.Range(2f, 3f);
+                Destroy(shell.gameObject, 1f);
+                jolt = 1f;
+            }
+            if (step == 0 && t > 1.7f)
+            {
+                step = 1;
+                if (winner != null) { winner.HoldPose(false); winnerHeld = false; }
+                winner?.Announce("NOTHING PERSONAL.");
+            }
+            if (step == 1 && t > 2.2f && gun != null) { gun.gameObject.SetActive(false); step = 2; } // back inside the jacket
+        }
+
+        /// Follows the hand after the fighter is posed this frame.
+        private void LateShow(float t)
+        {
+            if (kind == Kind.TommyGun && gun != null && gun.gameObject.activeSelf) AimGun();
+            if (kind == Kind.BigDaddy) PlaceGiant(t);
+        }
+
+        private void ReleaseShow()
+        {
+            if (winnerHeld && winner != null) winner.HoldPose(false);
+            winnerHeld = false;
+        }
+    }
+}

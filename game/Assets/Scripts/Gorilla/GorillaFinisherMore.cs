@@ -15,38 +15,39 @@ namespace Bubba.Gorilla
         private static readonly Color Dust = new Color(0.62f, 0.55f, 0.45f);
         private static readonly Color Zinc = new Color(0.3f, 0.6f, 1f);
         private static readonly Color ChromeBlue = new Color(0.55f, 0.95f, 1f);
+        private static readonly Color Blade = new Color(1f, 0.08f, 0.05f);
 
-        private static float MoreLength(Kind k) => k switch
+        private static float MoreLength(Kind k) => IsShow(k) ? ShowLength(k) : k switch
         {
             Kind.HammerHome => 2.2f,
-            Kind.SteelCrush => 2.3f,
+            Kind.SteelCrush => 2.4f,
             Kind.Cyclone => 2.5f,
             Kind.TailLaunch => 2f,
-            Kind.ShadowCut => 1.7f,
+            Kind.ShadowCut => 2.1f,
             _ => 2.6f, // Chrome Tide
         };
 
         /// When the arena shakes the camera (game seconds into the finisher).
-        public static float ShakeAt(Kind k) => k switch
+        public static float ShakeAt(Kind k) => IsShow(k) ? ShowShake(k) : k switch
         {
             Kind.Underworld => 0.3f,
             Kind.Shatter => 1.15f,
             Kind.HammerHome => 0.45f,
-            Kind.SteelCrush => 0.95f,
+            Kind.SteelCrush => 1.15f,
             Kind.Cyclone => 1.7f,
             Kind.TailLaunch => 0.35f,
-            Kind.ShadowCut => 0.75f,
+            Kind.ShadowCut => 1.35f,
             _ => 0.6f,
         };
 
         private static Kind? MoreFor(string fighterId) => fighterId switch
         {
-            "gorilla" => Kind.HammerHome,
+            "gorilla" => Kind.TommyGun,
             "megaton" => Kind.SteelCrush,
-            "hedgehog" => Kind.Cyclone,
-            "dino" => Kind.TailLaunch,
+            "hedgehog" => Kind.F5,
+            "dino" => Kind.BigDaddy,
             "warrior" => Kind.ShadowCut,
-            "chromesea" => Kind.ChromeTide,
+            "chromesea" => Kind.MindTide,
             _ => (Kind?)null,
         };
 
@@ -62,19 +63,21 @@ namespace Bubba.Gorilla
             away.y = 0f;
             away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.right;
             step = 0;
+            if (IsShow(kind)) { BeginShow(); return; }
             winner?.Announce(kind switch
             {
                 Kind.HammerHome => "HAMMER HOME!",
                 Kind.SteelCrush => "STEEL CRUSH!",
                 Kind.Cyclone => "CYCLONE!",
                 Kind.TailLaunch => "TAIL LAUNCH!",
-                Kind.ShadowCut => "SHADOW CUT...",
+                Kind.ShadowCut => "LIGHTS OUT.",
                 _ => "CHROME TIDE!",
             });
             // The winner swings into the finishing blow.
             if (kind == Kind.HammerHome) winner?.FinisherMove(1.2f, "HammerSmash", "PowerPunch");
             if (kind == Kind.TailLaunch) winner?.FinisherMove(1.3f, "TailSmack", "Sweep", "SpinKick");
-            if (kind == Kind.SteelCrush) winner?.FinisherMove(1.1f, "Uppercut", "PowerPunch");
+            if (kind == Kind.SteelCrush) winner?.FinisherMove(0.7f, "Flex", "Taunt", "Victory");
+            if (kind == Kind.ShadowCut) victim.HoldPose(true); // stands frozen while the blade works
             if (kind == Kind.Cyclone)
             {
                 // A swirling column of wind: streaks of air spiralling up round them.
@@ -165,13 +168,9 @@ namespace Bubba.Gorilla
 
         private void RunMore(float t)
         {
+            if (IsShow(kind)) { if (step == 0) FollowHips(); RunShow(t); return; }
             // Until the big moment, everything happens where they actually are (the knockout blow slides them).
-            if (step == 0 && kind != Kind.ChromeTide && kind != Kind.TailLaunch)
-            {
-                var hips = victim.Bone("Hips");
-                if (hips != null) spot = new Vector3(hips.position.x, 0f, hips.position.z);
-                if (wind != null) wind.transform.position = spot;
-            }
+            if (step == 0 && kind != Kind.ChromeTide && kind != Kind.TailLaunch && kind != Kind.SteelCrush) FollowHips();
             switch (kind)
             {
                 case Kind.HammerHome:
@@ -186,14 +185,23 @@ namespace Bubba.Gorilla
                     break;
 
                 case Kind.SteelCrush:
-                    if (step == 0 && t > 0.95f)
+                    if (step == 0 && t > 0.75f && winner != null) { step = 10; winner.FinisherMove(1.3f, "PowerPunch", "Uppercut"); }
+                    if (step == 10 && t > 1.15f)
                     {
                         step = 1;
-                        Dent(spot, 1.3f * S);
+                        spot = SlamSpot;
+                        Dent(spot, 1.6f * S);
                         Shockwave(spot, 4f * S);
                         Burst(spot + Vector3.up * 0.1f, 70, Dust, new Color(0.4f, 0.36f, 0.3f), 4f, 0.65f, 0.2f, false, 1.3f);
                         Burst(spot + Vector3.up * 0.2f, 40, new Color(1f, 0.85f, 0.4f), new Color(1f, 0.4f, 0.1f), 6f, 0.12f, 1.2f, true, 0.6f);
                         winner?.Announce("CRUSHED!");
+                    }
+                    if (step == 1 && t > 1.45f && winner != null) { step = 2; winner.FinisherMove(1.1f, "FootStomp", "JumpSlam", "Stomp"); }
+                    if (step == 2 && t > 1.85f)
+                    {
+                        step = 3;
+                        Shockwave(spot, 3f * S);
+                        Burst(spot + Vector3.up * 0.1f, 40, Dust, new Color(0.4f, 0.36f, 0.3f), 3f, 0.5f, 0.2f, false, 1f);
                     }
                     break;
 
@@ -225,30 +233,39 @@ namespace Bubba.Gorilla
                     break;
 
                 case Kind.ShadowCut:
-                    // Dark from 0.1 to 0.95 s, then the lights come back.
-                    float dk = Mathf.Clamp01((t - 0.05f) / 0.2f) * (1f - Mathf.Clamp01((t - 0.95f) / 0.3f));
-                    if (darkMat != null) darkMat.color = new Color(0f, 0f, 0.02f, 0.82f * dk);
-                    if (step < 4 && t > 0.35f + step * 0.11f)
+                {
+                    // Lights out completely (0.05 to 0.25 s) until 1.0 s; only the red blade shows in the dark.
+                    float dk = Mathf.Clamp01((t - 0.05f) / 0.2f) * (1f - Mathf.Clamp01((t - 1f) / 0.15f));
+                    if (darkMat != null) darkMat.color = new Color(0f, 0f, 0f, dk);
+                    // Slash after slash, faster and faster.
+                    const int cuts = 9;
+                    if (step < cuts && t > 0.3f + 0.7f * Mathf.Sqrt(step / (float)cuts))
                     {
-                        // Slash after slash flashing in the dark.
                         step++;
-                        GorillaSlash.At(Chest + Random.insideUnitSphere * 0.25f * S, 1.5f * S, 1, step % 2 == 0 ? new Color(0.75f, 0.85f, 1f) : Color.white);
+                        GorillaSlash.At(Chest + Random.insideUnitSphere * 0.3f * S, (step == cuts ? 2.6f : 1.6f) * S, step == cuts ? 3 : 1, Blade);
                     }
-                    if (step == 4 && t > 0.8f)
+                    if (step == cuts && t > 1.35f)
                     {
-                        step = 5;
-                        GorillaSlash.At(Chest, 2.4f * S, 3, Color.white);
-                    }
-                    if (step == 5 && t > 1.15f)
-                    {
-                        step = 6;
-                        // Gone in a cloud of smoke.
+                        step = cuts + 1;
+                        // A beat standing still, then they break apart into shadow shards that crumble to smoke.
+                        Vector3 mid = Chest;
                         Hide();
-                        Burst(Chest, 60, new Color(0.55f, 0.55f, 0.6f), new Color(0.25f, 0.25f, 0.3f), 2f, 0.9f, -0.15f, false, 1.4f);
-                        Burst(spot + Vector3.up * 0.2f, 30, new Color(0.5f, 0.5f, 0.55f), new Color(0.3f, 0.3f, 0.35f), 1.5f, 0.7f, -0.1f, false, 1.2f);
-                        winner?.Announce("VANISHED.");
+                        for (int i = 0; i < 22; i++)
+                        {
+                            var shard = Shape(PrimitiveType.Cube, "Shadow shard", i % 4 == 0 ? new Color(0.45f, 0.02f, 0.02f, 0.95f) : new Color(0.06f, 0.05f, 0.07f, 0.95f));
+                            shard.position = mid + new Vector3(Random.Range(-0.3f, 0.3f) * S, Random.Range(-0.5f, 0.5f) * victim.height, Random.Range(-0.3f, 0.3f) * S);
+                            shard.rotation = Random.rotation;
+                            shard.localScale = new Vector3(Random.Range(0.08f, 0.2f), Random.Range(0.15f, 0.4f), Random.Range(0.03f, 0.08f)) * S;
+                            var fly = shard.gameObject.AddComponent<GorillaSuperRubble>();
+                            Vector3 o = shard.position - mid; o.y = 0f;
+                            fly.vel = o.normalized * Random.Range(0.8f, 2.2f) + Vector3.up * Random.Range(0.5f, 2f);
+                            Destroy(shard.gameObject, Random.Range(0.35f, 0.6f));
+                        }
+                        Burst(mid, 70, new Color(0.35f, 0.05f, 0.05f), new Color(0.08f, 0.06f, 0.08f), 1.8f, 0.8f, -0.15f, false, 1.3f);
+                        winner?.Announce("CUT.");
                     }
                     break;
+                }
 
                 default: // Chrome Tide
                     if (spray != null)
@@ -274,8 +291,16 @@ namespace Bubba.Gorilla
         }
 
         /// Where the fighter is moved this frame (on top of where their own code put them).
+        private void FollowHips()
+        {
+            var hips = victim.Bone("Hips");
+            if (hips != null) spot = new Vector3(hips.position.x, 0f, hips.position.z);
+            if (wind != null) wind.transform.position = spot;
+        }
+
         private void MoveMore(float t, out Vector3 move, out float turn)
         {
+            if (IsShow(kind)) { MoveShow(t, out move, out turn); return; }
             move = Vector3.zero; turn = 0f;
             switch (kind)
             {
@@ -285,13 +310,15 @@ namespace Bubba.Gorilla
                     break;
                 case Kind.SteelCrush:
                 {
-                    // Up (0 to 0.55 s, slowing), a moment at the top, then slammed down (0.75 to 0.95 s).
-                    float up = 1.9f; // high, but still on screen
-                    float y = t < 0.55f ? up * (1f - (1f - t / 0.55f) * (1f - t / 0.55f))
-                            : t < 0.75f ? up
-                            : up * (1f - Mathf.Pow(Mathf.Clamp01((t - 0.75f) / 0.2f), 2f));
-                    move = Vector3.up * y - (t > 0.95f ? Vector3.up * 0.15f * S : Vector3.zero);
-                    turn = t < 0.95f ? t * 200f : 190f;
+                    // Hoisted up over his head (0.1 to 0.6 s), held there, then slammed down in front of him (0.95 to 1.15 s).
+                    Vector3 root = victim.transform.position;
+                    Vector3 overhead = winner != null ? winner.transform.position + Vector3.up * (winner.height * 0.95f) - Vector3.up * victim.height * 0.3f : root + Vector3.up * 2f;
+                    float lift = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.1f) / 0.5f));
+                    float slam = Mathf.Clamp01((t - 0.95f) / 0.2f);
+                    Vector3 held = Vector3.Lerp(root, overhead, lift) + Vector3.up * Mathf.Sin(Mathf.Clamp01((t - 0.6f) / 0.35f) * Mathf.PI) * 0.25f;
+                    Vector3 ground = SlamSpot - Vector3.up * 0.12f * S;
+                    move = Vector3.Lerp(held, ground, slam * slam) - root;
+                    turn = 0f;
                     break;
                 }
                 case Kind.Cyclone:
@@ -312,6 +339,18 @@ namespace Bubba.Gorilla
                     turn = c * 25f;
                     break;
                 }
+            }
+        }
+
+        /// Where Megaton slams them: right in front of him.
+        private Vector3 SlamSpot
+        {
+            get
+            {
+                if (winner == null) return spot;
+                Vector3 p = winner.transform.position + away * (winner.Radius + victim.height * 0.45f);
+                p.y = 0f;
+                return p;
             }
         }
 

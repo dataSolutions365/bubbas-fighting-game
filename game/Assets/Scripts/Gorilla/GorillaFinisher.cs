@@ -13,7 +13,7 @@ namespace Bubba.Gorilla
     [DefaultExecutionOrder(200)] // after GorillaBody has put the body on the floor
     public partial class GorillaFinisher : MonoBehaviour
     {
-        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush }
+        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush, BigDaddy, F5, MindTide, TommyGun }
 
         /// How long the finisher runs (game seconds). The arena waits this long before the K.O. banner.
         public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? 2.2f : MoreLength(k);
@@ -197,6 +197,7 @@ namespace Bubba.Gorilla
                 MoveMore(t, out shift, out spin);
                 if (spin != 0f) victim.transform.rotation *= Quaternion.Euler(0f, spin, 0f);
                 victim.transform.position += shift;
+                if (IsShow(kind)) LateShow(t);
             }
         }
 
@@ -349,6 +350,7 @@ namespace Bubba.Gorilla
         {
             Unsink();
             if (victim != null) victim.HoldPose(false);
+            ReleaseShow();
             foreach (var r in turnedOff) if (r != null) r.enabled = true;
             turnedOff.Clear();
             hidden = false;
