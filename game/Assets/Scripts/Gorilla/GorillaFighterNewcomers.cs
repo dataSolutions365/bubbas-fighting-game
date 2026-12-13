@@ -108,9 +108,12 @@ namespace Bubba.Gorilla
                     // A downward palm blast (her gown can't kneel for a ground punch).
                     Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.9f));
                     break;
-                default: // Megaton Drop
-                    Begin(new GorillaMove(Clip("JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 0.9f) { passThrough = true, solid = true, airFrom = 0.15f, airTo = 0.6f });
+                default: // Megaton Drop: timed in seconds (see RunMegatonDrop), not by the clip
+                    Begin(new GorillaMove(Clip("JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 1f) { passThrough = true, solid = true, airFrom = DropCrouch / 6f, airTo = (DropCrouch + DropRise + DropFall) / 6f });
+                    moveDuration = 6f; // RunMegatonDrop ends it
+                    anim.Play(Current.clip, false, anim.Length(Current.clip) / (DropCrouch + DropRise + DropFall + 0.1f));
                     sigTarget = opponent != null ? opponent.transform.position : transform.position + Forward * 3f;
+                    Said?.Invoke(this, "MEGATON DROP!");
                     break;
             }
             moveDuration = activeSig == Signature.MegatonDrop || activeSig == Signature.PistonPunch || activeSig == Signature.Eruption
@@ -450,56 +453,104 @@ namespace Bubba.Gorilla
             if (p >= 1f) EndWild();
         }
 
-        /// A huge jump, then he turns side-on and drops shoulder-first onto them, his whole body
-        /// following through to the floor. The arena shakes, then he pushes himself back up.
+        // Megaton Drop timing in seconds. A real body: a deep crouch to load, a fast launch, a short hang,
+        // then gravity pulls him down faster than he went up. He tips over his shoulder from the hips (not
+        // from the feet like a plank), lands with a hit-pause, lies there a beat, and gets up with the real
+        // get-up motion instead of swinging back upright.
+        private const float DropCrouch = 0.26f, DropRise = 0.42f, DropFall = 0.3f, DropLie = 0.45f;
+
         private void RunMegatonDrop()
         {
-            float p = Progress;
-            float up = Current.airFrom, down = Current.airTo;
+            float t = moveElapsed;
             Vector3 face = ToOpponent; face.y = 0f;
             if (face.sqrMagnitude < 1e-4f) face = Forward;
+            face.Normalize();
+            float peak = 2.4f * Mathf.Max(1f, scale * 0.8f);
+            float hipH = height * 0.52f, lowHip = height * 0.2f;
             if (!sigHit)
             {
-                if (p > up && p < down && opponent != null)
+                if (t < DropCrouch)
                 {
-                    sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 4f);
-                    Vector3 goal = sigTarget - face.normalized * (Gap + 0.2f * scale);
-                    Slide((goal - transform.position) * Mathf.Min(1f, Dt * 6f));
+                    // Load up: sink into the legs.
+                    float c = Mathf.Sin(Mathf.Clamp01(t / DropCrouch) * Mathf.PI * 0.5f);
+                    DropPose(face, 0f, 0f, -0.12f * height * c, hipH);
+                    sigStart = transform.position;
+                    return;
                 }
-                // In the air: turn side-on (right shoulder toward them) and start to tip over.
-                float k = Mathf.InverseLerp(up, down, p);
-                ShoulderPose(face, Mathf.SmoothStep(0f, 1f, k), Mathf.SmoothStep(0f, 70f, Mathf.InverseLerp(0.45f, 1f, k)));
-                if (p < down) return;
+                float air = t - DropCrouch;
+                float y, tip = 0f, turn;
+                if (air < DropRise)
+                {
+                    float u = air / DropRise;
+                    y = peak * (1f - (1f - u) * (1f - u)); // fast off the floor, slowing at the top
+                    turn = Mathf.SmoothStep(0f, 1f, u);
+                }
+                else
+                {
+                    float v = Mathf.Clamp01((air - DropRise) / DropFall);
+                    y = peak * (1f - v * v);               // gravity: faster and faster
+                    turn = 1f;
+                    tip = v * v;                            // falls over the shoulder as he comes down
+                }
+                if (opponent != null && air < DropRise + DropFall * 0.6f)
+                    sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 3f);
+                float k = Mathf.Clamp01(air / (DropRise + DropFall));
+                Vector3 goal = sigTarget - face * (Gap + 0.35f * scale);
+                Vector3 flat = Vector3.Lerp(sigStart, goal, Mathf.SmoothStep(0f, 1f, k));
+                transform.position = new Vector3(Mathf.Clamp(flat.x, -arenaHalfWidth, arenaHalfWidth), 0f, Mathf.Clamp(flat.z, -arenaHalfWidth, arenaHalfWidth));
+                DropPose(face, turn, 80f * tip, y - (hipH - lowHip) * tip, hipH);
+                if (air < DropRise + DropFall) return;
+
                 sigHit = true;
-                wildAt = moveElapsed;
-                anim.Paused = true; // stays down on his shoulder for a moment
+                wildAt = t;
+                anim.Paused = true;
+                Hitstop(0.12f);
                 Pounded?.Invoke(this);
-                Vector3 at = transform.position + face.normalized * Radius;
-                GorillaSuperFx.Crater(at, 1.6f * Mathf.Max(1f, scale * 0.6f));
-                GorillaSuperFx.Ring(at + Vector3.up * 0.05f, Steel, 3.2f, 0.6f);
+                Vector3 at = transform.position + face * Radius;
                 Stomped?.Invoke(this, new Vector3(at.x, 0f, at.z), true);
-                if (!opponent.IsKO && Distance <= 3.4f * Mathf.Max(1f, scale * 0.7f) && !(opponent.IsAirborne && !opponent.LowJump) && !opponent.IsDown)
+                for (int i = 0; i < 9; i++)
+                    GorillaSuperRubble.Throw(at + UnityEngine.Random.insideUnitSphere * 0.4f + Vector3.up * 0.15f, UnityEngine.Random.Range(0.05f, 0.12f),
+                        new Vector3(UnityEngine.Random.Range(-2.5f, 2.5f), UnityEngine.Random.Range(3f, 6f), UnityEngine.Random.Range(-2.5f, 2.5f)));
+                if (opponent != null && !opponent.IsKO && Distance <= 3.4f * Mathf.Max(1f, scale * 0.7f) && !(opponent.IsAirborne && !opponent.LowJump) && !opponent.IsDown)
                 {
                     SpecialHit(19f, true, 0.16f);
+                    opponent.Hitstop(0.12f);
                     if (!opponent.lastBlocked && !opponent.IsKO) opponent.popSpeed = Mathf.Max(opponent.popSpeed, 3.5f);
                 }
                 return;
             }
-            // On the floor: a beat lying on his shoulder, then he pushes back up and turns to face them.
-            float t = moveElapsed - wildAt;
-            const float lie = 0.4f, rise = 0.5f;
-            if (t < lie) { ShoulderPose(face, 1f, 82f); return; }
+            float d = t - wildAt;
+            if (d < DropLie)
+            {
+                // The impact squashes him a little further into the floor, then he settles.
+                float squash = d < 0.1f ? Mathf.Sin(d / 0.1f * Mathf.PI) * 0.06f * height : 0f;
+                DropPose(face, 1f, 82f, -(hipH - lowHip) - squash, hipH);
+                return;
+            }
             anim.Paused = false;
-            float r = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - lie) / rise));
-            ShoulderPose(face, 1f - r, 82f * (1f - r));
-            if (t >= lie + rise) EndWild();
+            string up = moves.getUp != null && anim.Has(moves.getUp.clip) ? moves.getUp.clip : null;
+            if (up != null)
+            {
+                if (anim.CurrentClip != up) anim.Play(up, false, 1.3f, true, 0.25f);
+                float r = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - DropLie) / 0.3f)); // hand over to the get-up clip
+                DropPose(face, 1f - r, 82f * (1f - r), -(hipH - lowHip) * (1f - r), hipH);
+                if (anim.Progress >= 0.97f || d > DropLie + 2.2f) EndWild();
+                return;
+            }
+            float rr = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - DropLie) / 0.6f));
+            DropPose(face, 1f - rr, 82f * (1f - rr), -(hipH - lowHip) * (1f - rr), hipH);
+            if (d >= DropLie + 0.6f) EndWild();
         }
 
-        /// Megaton side-on (turn 0 to 1) and tipped toward them over his right shoulder (degrees).
-        private void ShoulderPose(Vector3 face, float turn, float tilt)
+        /// Turns him side-on (turn 0 to 1) and tips him over his right shoulder by tilt degrees, pivoting
+        /// round his hips, with his hips raised by y (metres; below zero sinks them).
+        private void DropPose(Vector3 face, float turn, float tilt, float y, float hipH)
         {
             if (body == null) return;
-            body.rotation = Quaternion.LookRotation(face.normalized) * Quaternion.Euler(0f, -90f * turn, 0f) * Quaternion.Euler(0f, 0f, -tilt);
+            Quaternion r = Quaternion.LookRotation(face) * Quaternion.Euler(0f, -90f * turn, 0f) * Quaternion.Euler(0f, 0f, -tilt);
+            body.rotation = r;
+            Vector3 pivot = Vector3.up * hipH;
+            body.position = transform.position + Vector3.up * y + pivot - r * Quaternion.Inverse(Quaternion.LookRotation(face) * Quaternion.Euler(0f, -90f * turn, 0f)) * pivot;
         }
 
         // ----- Supers (after the power-up and the rush, the other fighter is held: see GorillaFighterSuper) -----
