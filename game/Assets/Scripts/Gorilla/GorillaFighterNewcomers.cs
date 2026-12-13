@@ -74,7 +74,7 @@ namespace Bubba.Gorilla
             wildPhase = wildCount = 0;
             wildAt = 0f;
             sigHit = false;
-            strikeBest = float.NegativeInfinity; strikeFalling = strikeRising = 0;
+            strikeBest = float.NegativeInfinity; strikeFalling = strikeRising = 0; eruptHitAt = -1f;
             wildDir = flat ? Vector3.right * (opponent != null && opponent.transform.position.x < transform.position.x ? -1f : 1f) : ToOpponent;
             switch (activeSig)
             {
@@ -122,7 +122,8 @@ namespace Bubba.Gorilla
                         dropFrom = transform.position;
                         dropHips = HipsOffset(this);
                         // The leap travels about 1.7 m by itself; whatever else it takes to reach them happens in the air.
-                        dropShift = opponent != null ? Mathf.Clamp(Distance - (Gap + 0.25f * scale) - 1.69f * scale, -0.6f * scale, 3.5f * scale) : 0f;
+                        dropShift = opponent != null ? Mathf.Clamp(Distance - (Gap + 0.1f * scale) - 0.7f * scale, -0.6f * scale, 4f * scale) : 0f; // lands with his fists on them
+                        dropK = 0f;
                         dropDir = DropFacing();
                     }
                     else anim.Play(Current.clip, false, Mathf.Clamp(anim.Length(Current.clip) / (DropCrouch + DropRise + DropFall + 0.1f), 0.8f, 1.4f)); // faster than ~1.4x and the limbs snap
@@ -170,7 +171,7 @@ namespace Bubba.Gorilla
         // ----- Fire King -----
 
         /// A ball of fire thrown from his free hand. It flies at them; ducking or jumping gets out of the way.
-        private float strikeBest;
+        private float strikeBest, eruptHitAt = -1f;
         private int strikeFalling, strikeRising;
 
         /// True on the frame the strike really lands: when the bone has reached as far toward them as it
@@ -178,6 +179,7 @@ namespace Bubba.Gorilla
         private bool StrikeLands(string bone, bool down, float notBefore = 0.15f, float latest = 0.85f)
         {
             float p = Progress;
+            if (Current.clip == "SpellCast") return p >= 0.45f; // the two-handed push is fully out here
             var b = Bone(bone);
             if (b == null) return p >= Current.hitAt;
             Vector3 dir = wildDir; dir.y = 0f; dir.Normalize();
@@ -377,11 +379,19 @@ namespace Bubba.Gorilla
                     WildHit?.Invoke(them + Vector3.up, 1);
                 }
             }
-            if (sigHit || t > 1.3f || Vector3.Distance(transform.position, geyserAt) > 9f * scale)
+            if (sigHit && eruptHitAt < 0f) eruptHitAt = t;
+            if (sigHit)
+            {
+                // Hold the slam a beat, then let the recording carry him back up out of it (no spring to guard).
+                if (t - eruptHitAt < 0.3f) return;
+                anim.Paused = false;
+                if (anim.Progress >= 0.97f || t - eruptHitAt > 2.5f) EndWild();
+                return;
+            }
+            if (t > 1.3f || Vector3.Distance(transform.position, geyserAt) > 9f * scale)
             {
                 anim.Paused = false;
-                if (!sigHit) { Missed(); return; }
-                EndWild();
+                Missed();
             }
         }
 
@@ -495,7 +505,7 @@ namespace Bubba.Gorilla
 
         private const float MegaDropSpeed = 1.15f;
         private Vector3 dropFrom, dropHips, dropDir;
-        private float dropShift;
+        private float dropShift, dropK;
 
         private Vector3 DropFacing()
         {
@@ -509,8 +519,11 @@ namespace Bubba.Gorilla
         private void RunMegaDrop()
         {
             float p = Progress;
-            float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Current.airFrom, Current.airTo, p));
-            RideAlong(this, dropFrom + dropDir * dropShift * k, dropHips);
+            // The extra distance only moves while both feet are off the floor, so planted feet never slide.
+            var lf = Bone("LeftFoot"); var rf = Bone("RightFoot");
+            bool off = lf != null && rf != null && Mathf.Min(lf.position.y, rf.position.y) - transform.position.y > 0.14f * scale;
+            if (off && !sigHit) dropK = Mathf.Min(1f, dropK + Dt / Mathf.Max(0.2f, moveDuration * 0.16f));
+            RideAlong(this, dropFrom + dropDir * dropShift * Mathf.SmoothStep(0f, 1f, dropK), dropHips);
             if (!sigHit)
             {
                 if (!StrikeLands("RightHand", true, 0.35f, 0.75f)) return;

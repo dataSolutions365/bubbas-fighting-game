@@ -61,6 +61,7 @@ namespace Bubba.Gorilla
             sigActive = false;
             wildPhase = 0;
             Current = null;
+            if (HammerDrawn) SetHammer(true, false); // hammer on his back: both hands for the lift
             v.DropWeapon();
             v.GetHeld(this, lifted: false);
             grabFrom = transform.position;
