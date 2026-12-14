@@ -21,6 +21,7 @@ namespace Bubba.Gorilla
         private void OpenSelect(bool ladder)
         {
             LeaveHomeScene();
+            LeaveShowroom();
             ladderMode = ladder;
             onHome = false;
             shopOpen = false;
@@ -33,10 +34,12 @@ namespace Bubba.Gorilla
             loadoutTried = null;
             onHome = false;
             shopOpen = true;
+            showroomOpen = false; // the cards first; tap one to see that fighter up close
         }
 
         private void GoHome()
         {
+            LeaveShowroom();
             onHome = true;
             shopOpen = false;
         }
@@ -52,7 +55,9 @@ namespace Bubba.Gorilla
             }
             if (Key(KeyCode.Escape, true))
             {
-                GoHome();
+                // In the showroom, Esc goes back to all the fighters first.
+                if (shopOpen && showroomOpen) CloseShowroom();
+                else GoHome();
                 return true;
             }
             return shopOpen;
@@ -207,54 +212,6 @@ namespace Bubba.Gorilla
             GUI.backgroundColor = new Color(0.35f, 0.35f, 0.4f);
             if (GUI.Button(new Rect(10 * s, 10 * s, (touch.Active ? 110 : 150) * s, 34 * s), touch.Active ? "HOME" : "HOME  (Esc)", style)) GoHome();
             GUI.backgroundColor = Color.white;
-        }
-
-        /// The shop from the home screen: pick a fighter, then buy and equip its specials and weapons.
-        private void HomeShop(float s)
-        {
-            float w = Screen.width, h = Screen.height;
-            Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, 0.7f));
-            var title = new GUIStyle(GUI.skin.label) { fontSize = (int)(40 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            title.normal.textColor = new Color(1f, 0.85f, 0.2f);
-            GUI.Label(new Rect(0, h * 0.03f, w, 56 * s), "SHOP", title);
-            HomeButton(s);
-
-            float cardsW = Mathf.Min(520 * s, w * 0.6f);
-            var cardsArea = new Rect((w - cardsW) / 2f, h * 0.03f + 58 * s, cardsW, 0);
-            int clicked = FighterCards(cardsArea, shopPick, s, out float cardsH, true);
-            if (clicked >= 0 && clicked != shopPick)
-            {
-                shopPick = clicked;
-                loadoutTried = null;
-            }
-            float top = cardsArea.y + cardsH + 10 * s;
-
-            var session = Session;
-            var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(18 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            if (session == null || !session.Ready)
-            {
-                GUI.Label(new Rect(0, top, w, 40 * s), session?.Status ?? "Connecting...", label);
-                return;
-            }
-            var def = roster[shopPick];
-            if (!session.Unlocked(def.fighterId))
-            {
-                // Locked fighters: unlock them here first.
-                var item = UnlockItem(def);
-                GUI.Label(new Rect(0, top + 10 * s, w, 30 * s), $"{def.displayName} is locked.   You have {session.Profile.fightPoints} points.", label);
-                GUI.enabled = !session.Busy && item != null;
-                var r = new Rect(w / 2f - 170 * s, top + 50 * s, 340 * s, 64 * s);
-                if (BigButton(r, $"UNLOCK FOR {item?.cost ?? 0} PTS", "Then shop for its specials", Gold, Gold, new Color(0.1f, 0.07f, 0f), 26, 15, 0f, s))
-                    _ = session.Buy(item.id);
-                GUI.enabled = true;
-                GUI.Label(new Rect(0, r.yMax + 8 * s, w, 26 * s), session.Status, new GUIStyle(label) { fontSize = (int)(15 * s) });
-                return;
-            }
-            // Equipping changes the picked fighter's loadout, so bring that fighter's loadout out first.
-            // The shop shows straight away from what we already know; only its buttons wait for the save.
-            bool waiting = session.Profile.selectedFighter != def.fighterId;
-            if (waiting && !switchingLoadout && !session.Busy && loadoutTried != def.fighterId) ShopSwitch(session, def);
-            Shop(session, s, def, top, waiting);
         }
 
         private async void ShopSwitch(GameSession session, FighterDef def)

@@ -811,7 +811,7 @@ namespace Bubba.Gorilla
                 if (portraits == null) MakePortraits();
                 if (HomeKeys())
                 {
-                    if (onHome) HomeScene(); else OrbitIdleCamera();
+                    if (onHome) HomeScene(); else if (shopOpen) ShowroomScene(); else OrbitIdleCamera();
                     return;
                 }
                 // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
@@ -1194,15 +1194,18 @@ namespace Bubba.Gorilla
         /// and which weapon to bring.
         private void Shop(GameSession session, float s) => Shop(session, s, PlayerDef, -1f);
 
-        /// The shop for one fighter. A top below 0 puts it where it sits after a fight.
-        /// While waiting (this fighter's loadout is still being brought out) it shows what that
-        /// loadout will be, with the buttons off until the save is done.
-        private void Shop(GameSession session, float s, FighterDef def, float top, bool waiting = false)
+        /// The specials this fighter has equipped. While its loadout is still being brought out
+        /// (waiting), what that loadout is about to be, so nothing flickers when the save lands.
+        private System.Collections.Generic.List<string> ShopEquipped(GameSession session, FighterDef def, bool waiting) =>
+            !waiting ? session.Profile.equippedAbilities
+            : loadouts.TryGetValue(def.fighterId, out var saved) ? saved
+            : session.Profile.equippedAbilities.Where(id => session.FindAbility(id)?.UsableBy(def.fighterId) == true).Take(2).ToList();
+
+        /// The shop for one fighter, as it sits after a fight.
+        private void Shop(GameSession session, float s, FighterDef def, float top)
         {
-            var equippedNow = !waiting ? session.Profile.equippedAbilities
-                : loadouts.TryGetValue(def.fighterId, out var saved) ? saved
-                : session.Profile.equippedAbilities.Where(id => session.FindAbility(id)?.UsableBy(def.fighterId) == true).Take(2).ToList();
-            bool canTap = !session.Busy && !waiting;
+            var equippedNow = session.Profile.equippedAbilities;
+            bool canTap = !session.Busy;
             var list = session.Catalog.Where(a => a.UsableBy(def.fighterId) && def.abilities.Contains(a.id)).ToList();
             var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == def.fighterId).ToList();
             if (touch.Active) s *= 1.25f; // rows big enough for a finger
@@ -1236,8 +1239,7 @@ namespace Bubba.Gorilla
                 }
             }
             GUI.enabled = true;
-            string status = waiting && (switchingLoadout || session.Busy) ? $"Getting {def.displayName}'s specials ready..." : session.Status;
-            if (!status.StartsWith("Signed in (")) GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), status, label);
+            if (!session.Status.StartsWith("Signed in (")) GUI.Label(new Rect(box.x + 10 * s, box.yMax - rowH, width, rowH), session.Status, label);
         }
 
         private static void ShopRow(GameSession session, Bubba.Backend.CatalogAbility a, string title, Rect box, int row, float rowH, float width, float s,
