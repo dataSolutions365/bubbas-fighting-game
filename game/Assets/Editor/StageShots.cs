@@ -83,6 +83,7 @@ public static class StageShots
         Directory.CreateDirectory(folder);
         EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
         Environment.SetEnvironmentVariable("BUBBA_METER_CLIP", folder);
+        EditorUtility.audioMasterMute = true; // silent from the first frame: the recording runs on Preston's PC
         EditorApplication.isPlaying = true;
     }
 
