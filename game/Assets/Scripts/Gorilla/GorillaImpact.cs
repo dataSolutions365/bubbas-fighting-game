@@ -526,7 +526,21 @@ namespace Bubba.Gorilla
         {
             if (robotLaugh == null)
             {
-                const int rate = 44100;
+                var data = RobotLaughSamples();
+                robotLaugh = AudioClip.Create("robot laugh", data.Length, 1, LaughRate, false);
+                robotLaugh.SetData(data, 0);
+            }
+            source.pitch = 1f;
+            source.PlayOneShot(robotLaugh, 0.9f);
+        }
+
+        public const int LaughRate = 44100;
+
+        /// The laugh's samples (mono, LaughRate a second): the review clip writes them into its sound track too.
+        public static float[] RobotLaughSamples()
+        {
+            {
+                const int rate = LaughRate;
                 const int has = 5;
                 const float on = 0.13f, gap = 0.06f;
                 var data = new float[(int)(rate * (has * (on + gap) + 0.1f))];
@@ -550,11 +564,8 @@ namespace Bubba.Gorilla
                         data[start + i] += v * 0.7f;
                     }
                 }
-                robotLaugh = AudioClip.Create("robot laugh", data.Length, 1, rate, false);
-                robotLaugh.SetData(data, 0);
+                return data;
             }
-            source.pitch = 1f;
-            source.PlayOneShot(robotLaugh, 0.9f);
         }
 
         private AudioClip crash;

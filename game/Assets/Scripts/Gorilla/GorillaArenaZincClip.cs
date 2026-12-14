@@ -102,6 +102,8 @@ namespace Bubba.Gorilla
             }
 
             // ----- 2: Metal Zinc's robot specials -----
+            var laughFrames = new List<int>();
+            System.Action<GorillaFighter> heard = who => laughFrames.Add(frameNo);
             string[] ids = { "saw-frenzy", "frisbee-saws", "gatling-arms", "magnet-pull", "rocket-stomp" };
             for (int s = 0; s < ids.Length; s++)
             {
@@ -135,6 +137,8 @@ namespace Bubba.Gorilla
                     return c;
                 };
                 StartFight();
+                player.Laughed -= heard;
+                player.Laughed += heard;
                 for (int i = 0; i < 360 && step < 3; i++)
                 {
                     yield return null;
@@ -152,6 +156,25 @@ namespace Bubba.Gorilla
             foreach (var e in errors.Distinct().Take(20)) log.AppendLine(e);
             File.WriteAllText(Path.Combine(folder, "zinc.txt"), log.ToString());
             File.WriteAllText(Path.Combine(folder, "captions.txt"), captions.ToString());
+            // A sound track for the clip: silent but for Metal Zinc's laugh where he laughed.
+            {
+                int rate = GorillaImpact.LaughRate;
+                var laugh = GorillaImpact.RobotLaughSamples();
+                var track = new float[(int)((frameNo / 30f + 1f) * rate)];
+                foreach (int f in laughFrames)
+                {
+                    int at = (int)(f / 30f * rate);
+                    for (int i = 0; i < laugh.Length && at + i < track.Length; i++) track[at + i] += laugh[i] * 0.9f;
+                }
+                using (var w = new BinaryWriter(File.Create(Path.Combine(folder, "sound.wav"))))
+                {
+                    w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + track.Length * 2); w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+                    w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+                    w.Write(Encoding.ASCII.GetBytes("data")); w.Write(track.Length * 2);
+                    foreach (float v in track) w.Write((short)(Mathf.Clamp(v, -1f, 1f) * 32000f));
+                }
+                log.AppendLine($"laughs at frames: {string.Join(", ", laughFrames)}");
+            }
             Time.captureFramerate = 0;
             File.WriteAllText(Path.Combine(folder, "done.txt"), "ok");
             Debug.Log("ZINC CLIP done\n" + log);
