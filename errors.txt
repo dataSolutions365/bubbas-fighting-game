@@ -1,0 +1,11 @@
+Unity log errors (zinc v6, code 943ca79). None from game code.
+ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
+Parameter name: index
+  at System.Collections.Generic.List`1[T].get_Item (System.Int32 index) [0x00009] in <a8858c8db8794c73aac95c6a07c9f981>:0 
+  at UnityEditor.Search.SearchDatabase+<EnumerateAll>d__78.MoveNext () [0x00089] in <e9ee74dcf85c46469a303ada77c6fec0>:0 
+  at System.Linq.Enumerable.TryGetFirst[TSource] (System.Collections.Generic.IEnumerable`1[T] source, System.Boolean& found) [0x00045] in <a20f1d2e02704095a3695abe8dca1148>:0 
+  at System.Linq.Enumerable.First[TSource] (System.Collections.Generic.IEnumerable`1[T] source) [0x00000] in <a20f1d2e02704095a3695abe8dca1148>:0 
+  at UnityEditor.Search.SearchDatabase.GetDefaultSearchDatabase () [0x00005] in <e9ee74dcf85c46469a303ada77c6fec0>:0 
+  at UnityEditor.Search.SearchInit.IndexationOnStartup () [0x0000a] in <e9ee74dcf85c46469a303ada77c6fec0>:0 
+  at UnityEditor.EditorApplication.Internal_CallDelayFunctions () [0x00029] in <10f329ca493444f3928e8ce715a27e16>:0 
+UnityEngine.StackTraceUtility:ExtractStringFromExceptionInternal(Object, String&, String&)
