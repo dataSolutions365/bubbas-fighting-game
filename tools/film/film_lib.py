@@ -15,11 +15,11 @@ FPS = 30
 # Who's who: model folder and height in metres (the game's heights; the intro's for the newest fighters).
 FIGHTERS = {
     "jacke":     ("JackeNelson2", 2.74),
-    "speedzinc": ("Hedgehog", 1.55),
+    "speedzinc": ("Hedgehog", 1.85),
     "dino":      ("Dino", 2.74),
     "phantom":   ("PhantomMask", 1.73),
-    "fireking":  ("FireKing", 1.85),
-    "chromesea": ("ChromeSea", 1.68),
+    "fireking":  ("FireKing", 1.95),
+    "chromesea": ("ChromeSea", 1.65),
     "megaton":   ("Megaton", 2.74),
     "icequeen":  ("IceQueen", 1.8),
     "metalzinc": ("MetalZinc", 1.89),
@@ -237,12 +237,23 @@ class Fighter:
     def key_loc(self, frame, loc, interp="BEZIER"):
         self.arm.location = loc
         self.arm.keyframe_insert("location", frame=frame)
-        for fc in self.arm.animation_data.action.fcurves if self.arm.animation_data.action else []:
-            for kp in fc.keyframe_points: kp.interpolation = interp
+        for fc in _fcurves(self.arm.animation_data.action) if self.arm.animation_data.action else []:
+            if fc.data_path == "location":
+                for kp in fc.keyframe_points:
+                    if abs(kp.co.x - frame) < 0.01: kp.interpolation = interp
 
     def key_yaw(self, frame, yaw):
         self.arm.rotation_euler = (self.base_rot.x, self.base_rot.y, math.radians(yaw))
         self.arm.keyframe_insert("rotation_euler", frame=frame)
+
+    def walk(self, clip, f0, f1, p0, p1, speed=1.0, blend=6):
+        """Walk/run in place (the clips have no root motion) while moving from p0 to p1 between f0 and f1."""
+        n = self.length(clip, speed)
+        self.play(clip, f0, speed, blend, repeat=max(1.0, (f1 - f0) / max(1, n)))
+        self.key_loc(f0, p0, "LINEAR"); self.key_loc(f1, p1, "LINEAR")
+
+    def turn(self, f0, f1, yaw0, yaw1):
+        self.key_yaw(f0, yaw0); self.key_yaw(f1, yaw1)
 
     def bone_world(self, name, frame=None):
         if frame is not None: bpy.context.scene.frame_set(frame)
@@ -330,22 +341,93 @@ class Fighter:
 SETS = {
     # picture, horizon (0-1 from the bottom), floor colour, floor roughness, wet, world/fog colour, fog density
     "alley":   ("alley.jpg", 0.52, (0.05, 0.05, 0.06), 0.12, True, (0.03, 0.025, 0.05), 0.02),
-    "pit":     ("fight_pit.jpg", 0.38, (0.16, 0.15, 0.13), 0.55, False, (0.05, 0.045, 0.04), 0.02),
+    "pit":     ("fight_pit.jpg", 0.38, (0.075, 0.065, 0.055), 0.55, False, (0.05, 0.045, 0.04), 0.02),
     "factory": ("robot_factory.jpg", 0.38, (0.08, 0.085, 0.095), 0.2, True, (0.03, 0.03, 0.045), 0.015),
     "shrine":  ("shrine.jpg", 0.34, (0.035, 0.04, 0.05), 0.3, True, (0.04, 0.05, 0.09), 0.015),
-    "castle":  ("castle_tournament.jpg", 0.45, (0.3, 0.23, 0.14), 0.8, False, (0.25, 0.22, 0.18), 0.006),
+    "castle":  ("castle_tournament.jpg", 0.45, (0.17, 0.13, 0.085), 0.8, False, (0.25, 0.22, 0.18), 0.006),
     "volcano": ("volcano.jpg", 0.6, (0.1, 0.08, 0.07), 0.7, False, (0.2, 0.07, 0.03), 0.015),
-    "temple":  ("jungle_temple.jpg", 0.4, (0.25, 0.23, 0.17), 0.7, False, (0.2, 0.18, 0.12), 0.008),
+    "temple":  ("jungle_temple.jpg", 0.4, (0.085, 0.08, 0.06), 0.7, False, (0.2, 0.18, 0.12), 0.008),
 }
 
 
-def build_set(kind, exposure=1.0, radius=26.0, fog=True):
+# How each set's ground is worn: stains, scorch marks, cracks, wet patches (0-1), grain size.
+FLOORS = {
+    "alley":   dict(stains=0.5, scorch=0.0, cracks=0.5, wet=0.8, dirt=(0.07, 0.065, 0.06)),
+    "pit":     dict(stains=0.8, scorch=0.35, cracks=0.45, wet=0.25, dirt=(0.11, 0.085, 0.06)),
+    "factory": dict(stains=0.7, scorch=0.25, cracks=0.3, wet=0.5, dirt=(0.05, 0.045, 0.04)),
+    "shrine":  dict(stains=0.3, scorch=0.0, cracks=0.6, wet=0.85, dirt=(0.04, 0.045, 0.05)),
+    "castle":  dict(stains=0.5, scorch=0.0, cracks=0.2, wet=0.1, dirt=(0.2, 0.15, 0.09)),
+    "volcano": dict(stains=0.5, scorch=0.9, cracks=0.7, wet=0.0, dirt=(0.05, 0.035, 0.03)),
+    "temple":  dict(stains=0.7, scorch=0.0, cracks=0.6, wet=0.35, dirt=(0.09, 0.09, 0.06)),
+}
+
+
+def floor_material(kind, base, rough, wet_set, stains=0.5, scorch=0.0, cracks=0.4, wet=0.3, dirt=(0.1, 0.08, 0.06)):
+    """Worn ground: concrete/stone/earth with blotchy stains, scorch marks, a crack network, grain, and wet
+    patches that go dark and glossy. Everything in world metres, so it reads at any distance."""
+    m = bpy.data.materials.new(kind + "_floor"); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links.new
+    b = N["Principled BSDF"]
+    tc = N.new("ShaderNodeTexCoord")
+    def noise(scale, detail=6, rough_=0.55, dist=0.0):
+        n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = detail
+        n.inputs["Roughness"].default_value = rough_; n.inputs["Distortion"].default_value = dist; L(tc.outputs["Object"], n.inputs["Vector"]); return n
+    def ramp(src, p0, c0, p1, c1):
+        r = N.new("ShaderNodeValToRGB"); e = r.color_ramp.elements
+        e[0].position, e[0].color, e[1].position, e[1].color = p0, (*c0, 1) if len(c0) == 3 else c0, p1, (*c1, 1) if len(c1) == 3 else c1
+        L(src, r.inputs[0]); return r
+    def mix(a, b_, fac, blend="MIX"):
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = blend; mx.clamp_result = True
+        L(fac, mx.inputs["Factor"]) if not isinstance(fac, float) else None
+        if isinstance(fac, float): mx.inputs["Factor"].default_value = fac
+        L(a, mx.inputs[6]) if not isinstance(a, tuple) else None
+        if isinstance(a, tuple): mx.inputs[6].default_value = (*a, 1)
+        L(b_, mx.inputs[7]) if not isinstance(b_, tuple) else None
+        if isinstance(b_, tuple): mx.inputs[7].default_value = (*b_, 1)
+        return mx.outputs[2]
+    # base: two tones of the ground, broken up at metre scale, plus fine grain
+    lo = tuple(c * 0.4 for c in base); hi = tuple(min(1, c * 1.2 + d * 0.4) for c, d in zip(base, dirt))
+    col = ramp(noise(0.35, 8, 0.6, 0.4).outputs[0], 0.3, lo, 0.7, hi).outputs[0]
+    grain = ramp(noise(55, 4).outputs[0], 0.35, (0.82, 0.82, 0.82), 0.65, (1.08, 1.08, 1.08)).outputs[0]
+    col = mix(col, grain, 1.0, "MULTIPLY")
+    # dirt drifts: earthy colour in the low spots
+    col = mix(col, dirt, ramp(noise(0.9, 10, 0.7, 1.2).outputs[0], 0.5, (0, 0, 0), 0.75, (0.65 * stains, 0, 0)).outputs[0])
+    # stains: dark blotches (oil, blood, old spills)
+    st = N.new("ShaderNodeTexVoronoi"); st.inputs["Scale"].default_value = 0.8; st.inputs["Randomness"].default_value = 1
+    warp = noise(1.5, 4, 0.5); vm = N.new("ShaderNodeVectorMath"); vm.operation = "ADD"; L(tc.outputs["Object"], vm.inputs[0]); L(warp.outputs[1], vm.inputs[1])
+    L(vm.outputs[0], st.inputs["Vector"])
+    stain = ramp(st.outputs["Distance"], 0.1, (0.75 * stains, 0, 0), 0.3, (0, 0, 0)).outputs[0]
+    col = mix(col, (0.025, 0.02, 0.018), stain)
+    # scorch: black soot rings
+    if scorch > 0:
+        sc_ = ramp(noise(0.45, 6, 0.6, 2.0).outputs[0], 0.62, (0, 0, 0), 0.72, (0.85 * scorch, 0, 0)).outputs[0]
+        col = mix(col, (0.008, 0.007, 0.006), sc_)
+    # cracks: a thin dark network
+    cr = N.new("ShaderNodeTexVoronoi"); cr.feature = "DISTANCE_TO_EDGE"; cr.inputs["Scale"].default_value = 1.6
+    vm2 = N.new("ShaderNodeVectorMath"); vm2.operation = "ADD"; L(tc.outputs["Object"], vm2.inputs[0]); L(noise(3, 5).outputs[1], vm2.inputs[1])
+    L(vm2.outputs[0], cr.inputs["Vector"])
+    crack = ramp(cr.outputs["Distance"], 0.0, (cracks, 0, 0), 0.02, (0, 0, 0)).outputs[0]
+    col = mix(col, (0.01, 0.01, 0.01), crack)
+    # wet patches: darker and glossy
+    wv = wet if wet_set or wet > 0 else 0
+    wmask = ramp(noise(0.25, 5, 0.5, 0.6).outputs[0], 0.62 - 0.3 * wv, (0, 0, 0), 0.68 - 0.3 * wv, (1, 1, 1)).outputs[0]
+    col = mix(col, mix(col, (0.45, 0.45, 0.45), 1.0, "MULTIPLY"), wmask)
+    L(col, b.inputs["Base Color"])
+    rmap = N.new("ShaderNodeMapRange"); rmap.inputs["To Min"].default_value = max(rough, 0.45); rmap.inputs["To Max"].default_value = 0.04
+    sep = N.new("ShaderNodeSeparateColor"); L(wmask, sep.inputs[0]); L(sep.outputs[0], rmap.inputs["Value"]); L(rmap.outputs[0], b.inputs["Roughness"])
+    # relief: grain plus cracks cut in (flattened where wet)
+    hb = N.new("ShaderNodeMath"); hb.operation = "SUBTRACT"; L(noise(30, 8).outputs[0], hb.inputs[0]); sep2 = N.new("ShaderNodeSeparateColor"); L(crack, sep2.inputs[0]); L(sep2.outputs[0], hb.inputs[1])
+    bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35; bump.inputs["Distance"].default_value = 0.02
+    L(hb.outputs[0], bump.inputs["Height"]); L(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def build_set(kind, exposure=1.0, radius=26.0, fog=True, tall=1.0):
     pic, horizon, floor_col, rough, wet, fogc, dens = SETS[kind]
     # The picture on a big curved wall behind the action (the far view), lit by itself.
     img = bpy.data.images.load(os.path.join(RES, "Backdrops", pic))
     aspect = img.size[0] / max(1, img.size[1])
     arc = math.radians(150)
-    width = radius * arc; height = width / aspect * 0.55 * 1.8
+    width = radius * arc; height = width / aspect * 0.55 * 1.8 * tall
     bm = bmesh.new()
     segs = 64
     for i in range(segs + 1):
@@ -365,7 +447,7 @@ def build_set(kind, exposure=1.0, radius=26.0, fog=True):
     for f, i in uv_list:
         for loop in f.loops:
             vi = loop.vert.index; col = vi // 3; row = vi % 3
-            loop[uvl].uv = (col / segs, min(row, 1) - (0.002 if row == 2 else 0))
+            loop[uvl].uv = (col / segs, 1.0 + 1.0 if row == 2 else row)
     me = bpy.data.meshes.new(kind + "_wall"); bm.to_mesh(me); bm.free()
     wall = bpy.data.objects.new(kind + "_wall", me); bpy.context.scene.collection.objects.link(wall)
     m = bpy.data.materials.new(kind + "_picture"); m.use_nodes = True; nt = m.node_tree
@@ -373,30 +455,23 @@ def build_set(kind, exposure=1.0, radius=26.0, fog=True):
     tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = img; tex.extension = "EXTEND"
     em = nt.nodes.new("ShaderNodeEmission"); em.inputs[1].default_value = exposure
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(tex.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], out.inputs[0])
+    # above the picture: its top rows' average colour, blended in over a short height (no smeared streaks)
+    import numpy as np
+    px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32); img.pixels.foreach_get(px)
+    px = px.reshape(img.size[1], img.size[0], 4); top = px[-max(2, img.size[1] // 30):, :, :3].reshape(-1, 3).mean(0) * 0.6
+    uv = nt.nodes.new("ShaderNodeUVMap"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(uv.outputs[0], sp.inputs[0])
+    fac = nt.nodes.new("ShaderNodeMapRange"); fac.inputs["From Min"].default_value = 1.0; fac.inputs["From Max"].default_value = 1.12
+    fac.interpolation_type = "SMOOTHSTEP"; nt.links.new(sp.outputs[1], fac.inputs["Value"])
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = (*top, 1)
+    nt.links.new(fac.outputs[0], mx.inputs["Factor"]); nt.links.new(tex.outputs[0], mx.inputs[6])
+    nt.links.new(mx.outputs[2], em.inputs[0]); nt.links.new(em.outputs[0], out.inputs[0])
     wall.data.materials.append(m)
     try: wall.visible_shadow = False
     except Exception: pass
-    # The floor: a wide disc that fades into the picture's own ground at the wall.
+    # The floor: a wide disc of worn ground (see floor_material) that runs out to the picture's own ground.
     bpy.ops.mesh.primitive_circle_add(vertices=96, radius=radius * 0.98, fill_type="TRIFAN", location=(0, 0, 0))
     fl = bpy.context.object; fl.name = kind + "_floor"
-    fm = bpy.data.materials.new(kind + "_floor"); fm.use_nodes = True; fnt = fm.node_tree
-    b = fnt.nodes["Principled BSDF"]
-    noise = fnt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 1.2; noise.inputs["Detail"].default_value = 8
-    ramp = fnt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (*[c * 0.25 for c in floor_col], 1); ramp.color_ramp.elements[1].color = (*[c * 0.7 for c in floor_col], 1)
-    fnt.links.new(noise.outputs[0], ramp.inputs[0]); fnt.links.new(ramp.outputs[0], b.inputs["Base Color"])
-    bump = fnt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.25
-    n2 = fnt.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 40; n2.inputs["Detail"].default_value = 10
-    fnt.links.new(n2.outputs[0], bump.inputs["Height"]); fnt.links.new(bump.outputs[0], b.inputs["Normal"])
-    if wet:
-        # puddles: glossy where a large noise is low
-        n3 = fnt.nodes.new("ShaderNodeTexNoise"); n3.inputs["Scale"].default_value = 0.35
-        r2 = fnt.nodes.new("ShaderNodeValToRGB"); r2.color_ramp.elements[0].position = 0.45; r2.color_ramp.elements[1].position = 0.55
-        r2.color_ramp.elements[0].color = (0.04, 0.04, 0.04, 1); r2.color_ramp.elements[1].color = (rough + 0.1, rough + 0.1, rough + 0.1, 1)
-        fnt.links.new(n3.outputs[0], r2.inputs[0]); fnt.links.new(r2.outputs[0], b.inputs["Roughness"])
-    else:
-        b.inputs["Roughness"].default_value = rough
-    fl.data.materials.append(fm)
+    fl.data.materials.append(floor_material(kind, floor_col, rough, wet, **FLOORS.get(kind, {})))
     w = bpy.context.scene.world.node_tree.nodes["Background"]; w.inputs[0].default_value = (*fogc, 1); w.inputs[1].default_value = 1.0
     if fog and dens > 0:
         # Volumetric haze in the air: light shafts from the lamps.
@@ -420,11 +495,11 @@ def _aim(o, at):
     o.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
 
-def area_light(name, loc, at, energy, color=(1, 1, 1), size=2.0, shadow=True):
+def area_light(name, loc, at, energy, color=(1, 1, 1), size=2.0, shadow=True, spec=0.0):
     L = bpy.data.lights.new(name, "AREA"); L.energy = energy; L.color = color; L.size = size
     try: L.use_shadow = shadow
     except Exception: pass
-    L.volume_factor = 0.0; L.specular_factor = 0.0 if size < 2.0 else 0.15
+    L.volume_factor = 0.0; L.specular_factor = spec
     o = bpy.data.objects.new(name, L); bpy.context.scene.collection.objects.link(o); o.location = loc; _aim(o, at)
     return o
 
@@ -512,6 +587,66 @@ def _fcurves(action):
 
 # ------------------------------------------------------------------ effects
 
+def _emitter(name, loc, size, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); e = bpy.context.object; e.name = name
+    e.scale = (size[0], size[1], 1); e.show_instancer_for_render = False
+    return e
+
+
+def rain_anim(f0=-40, f1=400, area=(22, 18), center=(0, 6), rate=900, top=9):
+    """Falling rain: thin bright streaks from a plane above the set, aligned to their fall (motion-blurred in the final)."""
+    e = _emitter("rain_src", (center[0], center[1], top), area, (math.pi, 0, 0))
+    ps = e.modifiers.new("rain", "PARTICLE_SYSTEM").particle_system.settings
+    ps.count = int(rate * (f1 - f0) / 30); ps.frame_start = f0; ps.frame_end = f1; ps.lifetime = 34; ps.emit_from = "FACE"
+    ps.normal_factor = 9.0; ps.factor_random = 1.0; ps.effector_weights.gravity = 0.4
+    ps.render_type = "OBJECT"; ps.use_rotations = True; ps.rotation_mode = "VEL"; ps.particle_size = 1; ps.size_random = 0.4
+    bpy.ops.mesh.primitive_cylinder_add(vertices=4, radius=0.0012, depth=0.22, location=(0, 0, -60), rotation=(0, math.pi / 2, 0))
+    d = bpy.context.object; d.name = "raindrop"; bpy.ops.object.transform_apply(rotation=True)
+    d.data.materials.append(mat_principled("rain", (0.8, 0.85, 1.0), 0.1, 0, (0.75, 0.82, 1.0), 0.6))
+    ps.instance_object = d
+    return e
+
+
+def dust_motes(center=(0, 1, 1.5), size=(8, 6, 3), count=1500, color=(1, 0.85, 0.65)):
+    """Dust hanging in the light: tiny specks drifting slowly (they catch the lamps)."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=center); e = bpy.context.object; e.name = "dust_src"; e.scale = size
+    e.show_instancer_for_render = False; e.display_type = "WIRE"
+    ps = e.modifiers.new("dust", "PARTICLE_SYSTEM").particle_system.settings
+    ps.count = count; ps.frame_start = -200; ps.frame_end = -199; ps.lifetime = 2000; ps.emit_from = "VOLUME"
+    ps.normal_factor = 0; ps.effector_weights.gravity = 0; ps.brownian_factor = 0.04
+    ps.render_type = "OBJECT"; ps.particle_size = 1; ps.size_random = 0.7
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.003, location=(0, 0, -60)); d = bpy.context.object; d.name = "mote"
+    d.data.materials.append(mat_principled("mote", color, 0.6, 0, color, 1.5)); ps.instance_object = d
+    return e
+
+
+def burst(loc, f, size=1.5, color=(0.5, 0.45, 0.4), density=0.8, life=45):
+    """A dust/smoke burst on impact: grows and thins out."""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1, location=loc); o = bpy.context.object; o.name = "burst"
+    m = bpy.data.materials.new("burst"); m.use_nodes = True; nt = m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    tc = nt.nodes.new("ShaderNodeTexCoord"); nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 3; nz.inputs["Detail"].default_value = 10
+    gr = nt.nodes.new("ShaderNodeTexGradient"); gr.gradient_type = "SPHERICAL"
+    mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
+    rp = nt.nodes.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].position = 0.25; rp.color_ramp.elements[1].position = 0.55
+    dm = nt.nodes.new("ShaderNodeMath"); dm.operation = "MULTIPLY"
+    pv = nt.nodes.new("ShaderNodeVolumePrincipled"); pv.inputs["Color"].default_value = (*color, 1)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    L = nt.links.new
+    L(tc.outputs["Object"], nz.inputs["Vector"]); L(tc.outputs["Object"], gr.inputs["Vector"]); L(nz.outputs[0], mul.inputs[0]); L(gr.outputs[0], mul.inputs[1])
+    L(mul.outputs[0], rp.inputs[0]); L(rp.outputs[0], dm.inputs[0]); L(dm.outputs[0], pv.inputs["Density"]); L(pv.outputs[0], out.inputs["Volume"])
+    o.data.materials.append(m)
+    for fr, d, sc in ((f - 1, 0, 0.1), (f, density, 0.25), (f + 8, density * 0.7, 0.75), (f + life, 0, 1.0)):
+        dm.inputs[1].default_value = d; dm.inputs[1].keyframe_insert("default_value", frame=fr)
+        o.scale = (size * sc, size * sc, size * sc * 0.45); o.keyframe_insert("scale", frame=fr)
+    return o
+
+
+def light_key(obj, keys):
+    for f, e in keys:
+        obj.data.energy = e; obj.data.keyframe_insert("energy", frame=f)
+
+
 def emissive_streak(name, a, b, color, thick=0.05, strength=20):
     a, b = Vector(a), Vector(b)
     d = b - a
@@ -552,39 +687,84 @@ def particles_sparks(name, emitter_obj, frame0, frame1, count, color, size=0.012
     return p
 
 
-def title_text(text, frame_in, frame_out, cam, color=(1, 1, 1), size=0.05, y=-0.3, x=0.0, align="CENTER", emit=6.0, font=None):
-    """Words fixed in front of the camera (titles, lower-thirds), fading in and out."""
-    cu = bpy.data.curves.new("txt", "FONT"); cu.body = text; cu.align_x = align; cu.size = size
-    for fp in (r"C:\Windows\Fonts\impact.ttf", r"C:\Windows\Fonts\arialbi.ttf", r"C:\Windows\Fonts\arialbd.ttf"):
-        if os.path.exists(fp): cu.font = bpy.data.fonts.load(fp); break
-    cu.extrude = 0.0; cu.offset_x = 0
-    o = bpy.data.objects.new("txt_" + text[:10], cu); o["title"] = True; bpy.context.scene.collection.objects.link(o)
-    o.parent = cam.o; o.location = (x, y, -1.0)
-    # The words sit in the focus plane (so depth of field never blurs them), scaled so x, y and size stay in
-    # frame widths: at distance D the frame is D*sensor/lens wide.
-    sw = cam.o.data.sensor_width
-    def drv(path, i, expr):
-        d = o.driver_add(path, i).driver; d.type = "SCRIPTED"
-        v = d.variables.new(); v.name = "lens"; v.targets[0].id_type = "CAMERA"; v.targets[0].id = cam.o.data; v.targets[0].data_path = "lens"
-        v2 = d.variables.new(); v2.name = "dist"; v2.type = "LOC_DIFF"; v2.targets[0].id = cam.o; v2.targets[1].id = cam.target
-        d.expression = expr
-    k = f"(dist*0.97*{sw}/lens)"
-    drv("location", 0, f"{x}*{k}"); drv("location", 1, f"{y}*{k}"); drv("location", 2, "-dist*0.97")
-    for i in range(3): drv("scale", i, k)
-    m = bpy.data.materials.new("txt_m"); m.use_nodes = True; nt = m.node_tree
-    for n in list(nt.nodes): nt.nodes.remove(n)
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value = (*color, 1); em.inputs[1].default_value = emit
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent"); mix = nt.nodes.new("ShaderNodeMixShader"); out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs[0])
+GOLD = (1.0, 0.604, 0.107)   # the home screen's gold, #FFCC5C, in linear light
+TITLE_FONTS = (r"C:\Windows\Fonts\ariblk.ttf", r"C:\Windows\Fonts\arialbd.ttf", r"C:\Windows\Fonts\impact.ttf")
+
+
+def _title_material(name, style, color, emit, frame_in, frame_out):
+    """Flat, unlit title colour (drawn over the picture). gold: the game's gold with a metallic sheen, a bright
+    band across the letters and a highlight that sweeps over them; outline: near-black; else the given colour."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; Ln = nt.links.new
+    for n in list(N): N.remove(n)
+    em = N.new("ShaderNodeEmission"); em.inputs[1].default_value = emit
+    if style == "gold":
+        tc = N.new("ShaderNodeTexCoord"); sp = N.new("ShaderNodeSeparateXYZ"); Ln(tc.outputs["Generated"], sp.inputs[0])
+        r = N.new("ShaderNodeValToRGB"); e = r.color_ramp.elements
+        e[0].position, e[0].color = 0.0, (0.30, 0.13, 0.015, 1); e[1].position, e[1].color = 1.0, (0.85, 0.48, 0.07, 1)
+        for pos, c in ((0.38, GOLD), (0.56, (1.0, 0.86, 0.55)), (0.62, (1.0, 0.95, 0.8)), (0.7, GOLD)):
+            el = e.new(pos); el.color = (*c, 1)
+        Ln(sp.outputs[1], r.inputs[0])
+        # the sweep: a narrow diagonal shine moving left to right once after the title lands
+        mp = N.new("ShaderNodeMapping"); Ln(tc.outputs["Generated"], mp.inputs[0])
+        dg = N.new("ShaderNodeMath"); dg.operation = "ADD"; sx = N.new("ShaderNodeSeparateXYZ"); Ln(mp.outputs[0], sx.inputs[0])
+        sy = N.new("ShaderNodeMath"); sy.operation = "MULTIPLY"; sy.inputs[1].default_value = 0.25; Ln(sx.outputs[1], sy.inputs[0])
+        Ln(sx.outputs[0], dg.inputs[0]); Ln(sy.outputs[0], dg.inputs[1])
+        band = N.new("ShaderNodeMapRange"); band.interpolation_type = "SMOOTHSTEP"
+        band.inputs["From Min"].default_value = 0.0; band.inputs["From Max"].default_value = 0.06
+        ab = N.new("ShaderNodeMath"); ab.operation = "ABSOLUTE"; Ln(dg.outputs[0], ab.inputs[0]); Ln(ab.outputs[0], band.inputs["Value"])
+        band.inputs["To Min"].default_value = 0.85; band.inputs["To Max"].default_value = 0.0
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "SCREEN"; mx.inputs[7].default_value = (1, 0.97, 0.88, 1)
+        Ln(band.outputs[0], mx.inputs["Factor"]); Ln(r.outputs[0], mx.inputs[6]); Ln(mx.outputs[2], em.inputs[0])
+        loc = mp.inputs["Location"]
+        for f, v in ((frame_in + 8, -0.3), (frame_in + 32, 1.4)):
+            loc.default_value = (-v, 0, 0); loc.keyframe_insert("default_value", frame=f)
+    else:
+        em.inputs[0].default_value = (*color, 1)
+    tr = N.new("ShaderNodeBsdfTransparent"); mix = N.new("ShaderNodeMixShader"); out = N.new("ShaderNodeOutputMaterial")
+    Ln(tr.outputs[0], mix.inputs[1]); Ln(em.outputs[0], mix.inputs[2]); Ln(mix.outputs[0], out.inputs[0])
     try: m.blend_method = "BLEND"; m.surface_render_method = "BLENDED"
     except Exception: pass
     fac = mix.inputs[0]
     for f, v in ((frame_in - 1, 0), (frame_in + 6, 1), (frame_out - 6, 1), (frame_out, 0)):
         fac.default_value = v; fac.keyframe_insert("default_value", frame=f)
-    o.data.materials.append(m)
-    try: o.visible_shadow = False
-    except Exception: pass
-    return o
+    return m
+
+
+def title_text(text, frame_in, frame_out, cam, color=(1, 1, 1), size=0.05, y=-0.3, x=0.0, align="CENTER", emit=1.0, font=None,
+               style="name", outline=None):
+    """Words fixed in front of the camera, fading in and out, in the game's bold type with a dark outline.
+    x, y and size are fractions of the frame width. style: name (the given colour), gold (the game's title gold
+    with sheen), boss (red with a gold edge), plain (no outline)."""
+    fp = font or next((f for f in TITLE_FONTS if os.path.exists(f)), None)
+    fnt = bpy.data.fonts.load(fp, check_existing=True) if fp else None
+    sw = cam.o.data.sensor_width
+    if style == "boss": color, edge, ow = (0.9, 0.05, 0.02), GOLD, 0.05
+    elif style == "gold": edge, ow = (0.006, 0.004, 0.002), 0.07
+    else: edge, ow = (0.004, 0.004, 0.005), 0.06
+    if outline is not None: ow = outline
+    made = []
+    layers = [("fill", 0.97, 0.0)] + ([] if style == "plain" else [("edge", 0.975, ow * size)])
+    for part, depth, off in layers:
+        cu = bpy.data.curves.new("txt", "FONT"); cu.body = text; cu.align_x = align; cu.size = size
+        if fnt: cu.font = fnt
+        cu.extrude = 0.0; cu.offset = off; cu.space_character = 1.04
+        o = bpy.data.objects.new(f"txt_{part}_" + text[:10], cu); o["title"] = True; bpy.context.scene.collection.objects.link(o)
+        o.parent = cam.o; o.location = (x, y, -1.0)
+        # in the focus plane (depth of field never blurs it), scaled so x, y and size stay in frame widths
+        def drv(path, i, expr):
+            d = o.driver_add(path, i).driver; d.type = "SCRIPTED"
+            v = d.variables.new(); v.name = "lens"; v.targets[0].id_type = "CAMERA"; v.targets[0].id = cam.o.data; v.targets[0].data_path = "lens"
+            v2 = d.variables.new(); v2.name = "dist"; v2.type = "LOC_DIFF"; v2.targets[0].id = cam.o; v2.targets[1].id = cam.target
+            d.expression = expr
+        k = f"(dist*{depth}*{sw}/lens)"
+        drv("location", 0, f"{x}*{k}"); drv("location", 1, f"{y}*{k}"); drv("location", 2, f"-dist*{depth}")
+        for i in range(3): drv("scale", i, k)
+        st = style if part == "fill" else "edge"
+        o.data.materials.append(_title_material("txt_" + part, st, color if part == "fill" else edge, emit, frame_in, frame_out))
+        try: o.visible_shadow = False
+        except Exception: pass
+        made.append(o)
+    return made[0]
 
 
 def layer_titles():
