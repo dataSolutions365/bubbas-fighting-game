@@ -18,10 +18,16 @@ namespace Bubba.Gorilla
         private static readonly Color HomeBack = new Color(0.043f, 0.043f, 0.055f, 1f);
         private static readonly Color Gold = new Color(1f, 0.82f, 0.23f);
 
-        private void OpenSelect(bool ladder)
+        private void OpenSelect(bool ladder, bool tag = false)
         {
             LeaveHomeScene();
             ladderMode = ladder;
+            tagMode = tag && roster.Length >= 2;
+            if (tagMode)
+            {
+                playerPartner = FixPartner(playerPick, playerPartner);
+                rivalPartner = FixPartner(rivalPick, rivalPartner);
+            }
             onHome = false;
             shopOpen = false;
         }
@@ -48,6 +54,7 @@ namespace Bubba.Gorilla
             {
                 if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) OpenSelect(false);
                 else if (Key(KeyCode.L, true)) OpenSelect(true);
+                else if (Key(KeyCode.T, true)) OpenSelect(false, true);
                 return true;
             }
             if (Key(KeyCode.Escape, true))
@@ -80,7 +87,7 @@ namespace Bubba.Gorilla
             bool guest = !ready || string.IsNullOrEmpty(session.Profile.account);
             bool accounts = ready && session.Backend.SupportsAccounts;
             float accountH = !accounts ? 0f : guest ? 118 * s : 60 * s;
-            float total = 30 * s + gap + (accountH > 0 ? accountH + gap : 0f) + 104 * s + gap + 84 * s + 8 * s + 26 * s;
+            float total = 30 * s + gap + (accountH > 0 ? accountH + gap : 0f) + 104 * s + gap + 84 * s + gap + 84 * s + 8 * s + 26 * s;
             float y = Mathf.Max(8 * s, (h - total) / 2f + 55 * s);
 
             var who = new GUIStyle(GUI.skin.label) { fontSize = (int)(24 * s), fontStyle = FontStyle.Bold, richText = true, wordWrap = false };
@@ -121,6 +128,10 @@ namespace Bubba.Gorilla
             if (BigButton(new Rect(px, y, iw, 104 * s), "QUICK FIGHT", "Pick fighters and go", new Color(0.85f, 0.2f, 0.12f), new Color(0.85f, 0.2f, 0.12f), Color.white, 42, 18, 0f, s))
                 OpenSelect(false);
             y += 104 * s + gap;
+            // Tag team: two fighters a side, tag in and out, with its own ladder.
+            if (BigButton(new Rect(px, y, iw, 84 * s), "TAG TEAM", "Pick two fighters, tag in and out, climb the tag ladder", new Color(0.12f, 0.36f, 0.7f), new Color(0.3f, 0.6f, 1f), Color.white, 32, 16, 2f, s))
+                OpenSelect(false, true);
+            y += 84 * s + gap;
             float half = (iw - gap) / 2f;
             var grey = new Color(0.23f, 0.23f, 0.27f);
             var edge = new Color(0.33f, 0.33f, 0.37f);
@@ -134,7 +145,7 @@ namespace Bubba.Gorilla
             note.normal.textColor = new Color(0.75f, 0.75f, 0.75f);
             // "Signed in (Firebase)" is the guest's hidden sign-in, which reads oddly next to "Playing as Guest".
             string status = ready && !session.Status.StartsWith("Signed in (") ? session.Status : "";
-            if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "     ") + "Enter: Quick Fight   L: Ladder";
+            if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "     ") + "Enter: Quick Fight   T: Tag Team   L: Ladder";
             GUI.Label(new Rect(px, y, iw, 26 * s), status, note);
         }
 

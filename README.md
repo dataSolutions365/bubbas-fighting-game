@@ -51,6 +51,18 @@ is kept hashed by Firebase Authentication, never in the database. Usernames are
 **Ladder:** pick **LADDER** on the select screen to fight every other fighter in
 a row, with the boss last. Win to move up; lose and you can try again.
 
+**Tag team:** pick **TAG TEAM** on the home screen (or press **T**). Tap two
+fighters for your team: the one marked 1 starts and the one marked 2 waits
+outside the ring. Press **P** (or the blue **TAG** button on a phone) to swap
+them, at most once every 3 seconds and not in the middle of a move, a grab or a
+special. A resting partner slowly wins back up to 30% of its health. When a
+fighter is knocked out the partner jumps in, and a team loses when both are
+out. The CPU team tags out too when it's hurt. **TAG LADDER** on the select
+screen climbs through rival teams from the weakest to the strongest, with teams
+that have the boss last. Every pair of fighters can be a team, so the ladder
+grows with the roster; with a big roster it keeps 6 teams (`tagLadderRungs`)
+spread from easy to hard. The code is in `GorillaArenaTag.cs`.
+
 The web build talks to Firebase through `game/Web/bubba-firebase.js` (the
 Firebase Unity SDK doesn't run in browsers). In the editor, or on the web before
 Firebase is set up, points are saved on the device instead.
@@ -94,6 +106,7 @@ gorilla on the left; the CPU gorilla is tinted red.
 | G | Wildest special when the meter is full: gorilla **Rag Doll Slam**, hedgehog **Around the World** |
 | Q | Signature special when the meter is full (Sky Pound / Dizzy Dash) |
 | 1 / 2 | Equipped specials when the meter is full |
+| P | Tag team: tag your partner in |
 | T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
 | Mouse wheel | Zoom |
 

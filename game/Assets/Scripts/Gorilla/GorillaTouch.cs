@@ -22,6 +22,9 @@ namespace Bubba.Gorilla
         private readonly List<Pointer> pointers = new List<Pointer>();
         /// What the big button after a knockout says (ladder: NEXT FIGHT).
         public string rematchLabel = "REMATCH";
+        /// Tag team: what the TAG button says (null hides it), and whether a tag can happen right now.
+        public string tagLabel;
+        public bool tagReady;
         private int stickId = -99;
         private Vector2 stickHome, stickAt;
         private bool showStick;
@@ -75,6 +78,8 @@ namespace Bubba.Gorilla
                 // ITEM only shows when there is something within reach to pick up (or held to throw).
                 if (itemInReach) Place("Item", "ITEM", 0, 1, new Color(0.5f, 0.42f, 0.3f));
                 if (me.HasWeapon && me.weapon != null) Place("Hammer", "HAMMER", 1, 1, new Color(0.4f, 0.4f, 0.45f));
+                // Tag team: TAG above GRAB, bright when the partner can come in, dim while it waits.
+                if (tagLabel != null) Place("Tag", tagLabel, 3, 1, tagReady ? new Color(0.15f, 0.55f, 0.95f) : new Color(0.2f, 0.3f, 0.45f));
                 if (me.SpecialReady)
                 {
                     // Each special shows once the meter has enough bars for it.
