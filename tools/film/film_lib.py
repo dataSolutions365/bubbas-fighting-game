@@ -145,7 +145,8 @@ def mat_principled(name, color=(0.5, 0.5, 0.5), rough=0.5, metal=0.0, emit=None,
 
 
 # Weapon parts that come in as flat colours: (colour, metallic, roughness, wood grain)
-PROP_LOOKS = {"Steel": ((0.42, 0.43, 0.45), 1.0, 0.38, False), "LightSteel": ((0.68, 0.68, 0.7), 1.0, 0.26, False),
+# forged steel: dark, scuffed metal (the edges catch the light by reflection)
+PROP_LOOKS = {"Steel": ((0.1, 0.1, 0.105), 1.0, 0.48, False), "LightSteel": ((0.22, 0.22, 0.23), 1.0, 0.34, False),
               "DarkWood": ((0.09, 0.045, 0.022), 0.0, 0.55, True), "LightWood": ((0.28, 0.16, 0.08), 0.0, 0.5, True)}
 
 
