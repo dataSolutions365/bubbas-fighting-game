@@ -68,7 +68,11 @@ namespace Bubba.Gorilla
         private void Dim(GorillaFighter winner, GorillaFighter victim)
         {
             Undim();
-            dimmedLights = Object.FindObjectsByType<Light>();
+#if UNITY_6000_0_OR_NEWER
+            dimmedLights = Object.FindObjectsByType<Light>(); // the sort-mode overload is obsolete in Unity 6
+#else
+            dimmedLights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None); // the CI compile check (older Unity references)
+#endif
             dimmedFrom = new float[dimmedLights.Length];
             for (int i = 0; i < dimmedLights.Length; i++) { dimmedFrom[i] = dimmedLights[i].intensity; dimmedLights[i].intensity *= 0.2f; }
             ambSky = RenderSettings.ambientSkyColor; ambEquator = RenderSettings.ambientEquatorColor; ambGround = RenderSettings.ambientGroundColor;
