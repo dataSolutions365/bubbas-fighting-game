@@ -48,19 +48,7 @@ namespace Bubba.Gorilla
             var sprite = Shader.Find("Sprites/Default");
             if (kind == Kind.Saw)
             {
-                // A steel disc with a darker hub, spinning flat, throwing sparks.
-                p.look = new GameObject("Spin").transform;
-                p.look.SetParent(go.transform, false);
-                Part(p.look, PrimitiveType.Cylinder, new Color(0.78f, 0.8f, 0.86f), Vector3.zero, new Vector3(0.55f, 0.012f, 0.55f), Vector3.zero, 0.85f);
-                Part(p.look, PrimitiveType.Cylinder, new Color(0.25f, 0.22f, 0.3f), Vector3.zero, new Vector3(0.16f, 0.02f, 0.16f), Vector3.zero, 0.6f);
-                for (int i = 0; i < 12; i++)
-                {
-                    float a = i * 30f;
-                    var tooth = Part(p.look, PrimitiveType.Cube, new Color(0.85f, 0.87f, 0.92f), Quaternion.Euler(0f, a, 0f) * new Vector3(0f, 0f, 0.29f),
-                        new Vector3(0.05f, 0.012f, 0.07f), new Vector3(0f, a + 30f, 0f), 0.85f);
-                    tooth.name = "Tooth";
-                }
-                p.look.localScale = Vector3.one * size;
+                p.look = MakeSaw(go.transform, size);
                 var trail = go.AddComponent<TrailRenderer>();
                 trail.time = 0.12f;
                 trail.widthMultiplier = 0.22f * size;
@@ -81,6 +69,28 @@ namespace Bubba.Gorilla
                 trail.endColor = new Color(1f, 0.85f, 0.35f, 0f);
             }
         }
+
+        /// A steel saw disc with a darker hub and twelve teeth, lying flat (spin it about its local up).
+        public static Transform MakeSaw(Transform parent, float size)
+        {
+            var look = new GameObject("Spin").transform;
+            look.SetParent(parent, false);
+            Part(look, PrimitiveType.Cylinder, new Color(0.78f, 0.8f, 0.86f), Vector3.zero, new Vector3(0.55f, 0.012f, 0.55f), Vector3.zero, 0.85f);
+            Part(look, PrimitiveType.Cylinder, new Color(0.25f, 0.22f, 0.3f), Vector3.zero, new Vector3(0.16f, 0.02f, 0.16f), Vector3.zero, 0.6f);
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * 30f;
+                var tooth = Part(look, PrimitiveType.Cube, new Color(0.85f, 0.87f, 0.92f), Quaternion.Euler(0f, a, 0f) * new Vector3(0f, 0f, 0.29f),
+                    new Vector3(0.05f, 0.012f, 0.07f), new Vector3(0f, a + 30f, 0f), 0.85f);
+                tooth.name = "Tooth";
+            }
+            look.localScale = Vector3.one * size;
+            return look;
+        }
+
+        /// A coloured shape with no collider, for props built from primitives.
+        public static Transform MakePart(Transform parent, PrimitiveType type, Color c, Vector3 at, Vector3 scale, Vector3 euler, float shine = 0.3f) =>
+            Part(parent, type, c, at, scale, euler, shine);
 
         private static Transform Part(Transform parent, PrimitiveType type, Color c, Vector3 at, Vector3 scale, Vector3 euler, float shine = 0.3f)
         {

@@ -43,6 +43,12 @@ namespace Bubba.Abilities
             lib.abilities.Add(AbilityDefinition.Create("quake-slam", "Quake Slam", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("tail-whirl", "Tail Whirl", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("fire-tornado", "Fire Tornado", AbilityEffect.Signature, 15f, bars: 2));
+            // Metal Zinc's robot specials.
+            lib.abilities.Add(AbilityDefinition.Create("saw-frenzy", "Saw Frenzy", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("frisbee-saws", "Frisbee Saws", AbilityEffect.Signature, 14f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("gatling-arms", "Gatling Arms", AbilityEffect.Signature, 15f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("magnet-pull", "Magnet Pull", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("rocket-stomp", "Rocket Stomp", AbilityEffect.Signature, 12f));
             return lib;
         }
     }

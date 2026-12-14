@@ -26,7 +26,7 @@ namespace Bubba.Gorilla
             Signature.JavelinThrow => "Javelin Throw",
             Signature.GoldenLance => "Golden Lance",
             Signature.RoyalJoust => "Royal Joust",
-            _ => "",
+            _ => ZincName(s),
         };
 
         private Transform heldJavelin;
@@ -77,6 +77,7 @@ namespace Bubba.Gorilla
             heldJavelin = null;
             if (horse != null) Destroy(horse.gameObject);
             horse = null;
+            ZincCleanup();
         }
 
         /// Buzz Saw and Javelin Throw: let go when the throwing hand is all the way out.
@@ -110,10 +111,10 @@ namespace Bubba.Gorilla
         }
 
         /// A saw blade or javelin reached somebody. Called by GorillaThrownProp. True when it hit.
-        public bool ThrownPropReached(GorillaFighter who, Vector3 at, bool saw)
+        public bool ThrownPropReached(GorillaFighter who, Vector3 at, bool saw, float damage = -1f)
         {
             if (who != opponent || who.IsKO || who.IsDown || who.IsDucking || (who.IsAirborne && !who.LowJump) || (who.jumping && !who.LowJump)) return false;
-            float dealt = who.TakeHit((saw ? 14f : 11f) * Strength * power, true, 0f, transform.position, special: true);
+            float dealt = who.TakeHit((damage > 0f ? damage : saw ? 14f : 11f) * Strength * power, true, 0f, transform.position, special: true);
             GainForHit(who, dealt, 0.5f);
             if (!who.lastBlocked && !who.IsKO)
             {
