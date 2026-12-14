@@ -493,13 +493,17 @@ namespace Bubba.Gorilla
             // A small fighter taking down a big one tips them over backward from the legs (their own knockdown
             // clips are big flying falls), kneels by their hips and hits the body.
             bool tipOver = v.height > height * 1.2f && v.fighterId != "dino";
-            float apart = Mathf.Lerp(grabApart, tipOver ? grabApart * 0.6f : 0.12f * size, Mathf.SmoothStep(0f, 1f, (frame - 18f) / 40f));
+            // The dino goes down on his side with his own knockdown: there's no climbing on top of all that body and
+            // tail (it put the attacker inside him, the dino twisted round them). Kneel beside his belly and hit that.
+            bool besideDino = v.fighterId == "dino";
+            float apart = Mathf.Lerp(grabApart, tipOver ? grabApart * 0.6f : besideDino ? Mathf.Max(grabApart * 0.85f, Gap * 0.9f) : 0.12f * size,
+                Mathf.SmoothStep(0f, 1f, (frame - 18f) / 40f));
             PlacePair(PoundEase(me, frame), me + grabDir * apart);
             if (body != null)
             {
                 body.rotation = Quaternion.LookRotation(grabDir);
                 // A small fighter sits on top of a big one, not inside it.
-                body.localPosition = Vector3.up * Mathf.Max(0f, v.Radius - Radius) * 1.2f * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 25f);
+                if (!besideDino) body.localPosition = Vector3.up * Mathf.Max(0f, v.Radius - Radius) * 1.2f * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 25f);
             }
             if (v.body != null) v.body.rotation = Quaternion.LookRotation(-grabDir);
             if (tipOver)
@@ -540,7 +544,7 @@ namespace Bubba.Gorilla
                 pose.swap = Mathf.Clamp01(frame / 7f);
                 pose.holdLeft = pose.holdRight = Mathf.Clamp01(1f - (frame - 22f) / 8f);
                 if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.9f * Mathf.Clamp01(1f - (frame - 6f) / 8f);
-                var head = tipOver ? v.Bone("Spine1") : v.Bone("Head");
+                var head = tipOver || besideDino ? v.Bone("Spine1") : v.Bone("Head");
                 for (int n = 0; n < PunchFrames.Length && head != null; n++)
                 {
                     float near = 1f - Mathf.Abs(frame - PunchFrames[n]) / 3.5f;

@@ -149,12 +149,42 @@ namespace Bubba.Gorilla
                 for (int i = 0; i < 30; i++) { yield return null; Shoot(); }
             }
 
+            // ----- 3: a grab takedown on the dino (he used to twist sideways with Metal Zinc inside him) -----
+            int dino = System.Array.FindIndex(roster, d => d.fighterId == "dino");
+            for (int round = 0; round < 2; round++)
+            {
+                arenaPick = ArenaKind.DinoValley; playerPick = round == 0 ? metal : speedZinc; rivalPick = dino; testNextArena = -1;
+                int step = 0; float at = 0f;
+                testRivalDriver = null;
+                testDriver = f =>
+                {
+                    var c = GorillaCommand.None;
+                    if (step == 0) { at = Time.time; step = 1; return c; }
+                    if (step == 1)
+                    {
+                        if (f.Distance / Mathf.Max(0.01f, f.scale) > 1.6f) { c.worldMove = To(f); return c; }
+                        if (Time.time - at < 0.5f || f.Busy) return c;
+                        c.grab = true; step = 2; at = Time.time; return c;
+                    }
+                    if (step == 2) { c.swing = Mathf.Repeat(Time.time, 0.2f) < 0.05f; if (Time.time - at > 1.2f) step = 3; return c; }
+                    if (step == 3 && !f.Busy && Time.time - at > 4f) step = 4;
+                    return c;
+                };
+                StartFight();
+                for (int i = 0; i < 300 && step < 4; i++)
+                {
+                    yield return null;
+                    Caption($"TAKEDOWN ON INTARAGIAS ({(round == 0 ? "Metal Zinc" : "Speed Zinc")}): GRAB, then PUNCH");
+                    Shoot();
+                }
+                for (int i = 0; i < 20; i++) { yield return null; Shoot(); }
+            }
+
             testDriver = testRivalDriver = null;
             testNextArena = -1;
             Application.logMessageReceived -= grab;
             log.AppendLine($"\n{frameNo} frames, {errors.Count} errors");
             foreach (var e in errors.Distinct().Take(20)) log.AppendLine(e);
-            File.WriteAllText(Path.Combine(folder, "zinc.txt"), log.ToString());
             File.WriteAllText(Path.Combine(folder, "captions.txt"), captions.ToString());
             // A sound track for the clip: silent but for Metal Zinc's laugh where he laughed.
             {
@@ -175,6 +205,7 @@ namespace Bubba.Gorilla
                 }
                 log.AppendLine($"laughs at frames: {string.Join(", ", laughFrames)}");
             }
+            File.WriteAllText(Path.Combine(folder, "zinc.txt"), log.ToString());
             Time.captureFramerate = 0;
             File.WriteAllText(Path.Combine(folder, "done.txt"), "ok");
             Debug.Log("ZINC CLIP done\n" + log);
