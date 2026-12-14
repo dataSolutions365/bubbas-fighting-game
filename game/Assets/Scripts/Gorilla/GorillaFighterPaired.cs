@@ -192,6 +192,7 @@ namespace Bubba.Gorilla
         private void LateUpdate()
         {
             if (settling) SettleLate();
+            MountFix();
         }
 
         private void SettleLate()
@@ -221,6 +222,7 @@ namespace Bubba.Gorilla
         {
             if (settling) SettleLate();
             else if (pose != null) pose.Settle();
+            MountFix();
         }
 
         /// How high the hips stand above the root.
