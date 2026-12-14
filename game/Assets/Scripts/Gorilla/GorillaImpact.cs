@@ -11,8 +11,12 @@ namespace Bubba.Gorilla
         private ParticleSystem puff;
         private ParticleSystem sparks;
 
+        /// The one in the arena (for the finishers, which have no arena to ask).
+        public static GorillaImpact Current;
+
         private void Awake()
         {
+            Current = this;
             source = gameObject.AddComponent<AudioSource>();
             source.spatialBlend = 0f;
 
