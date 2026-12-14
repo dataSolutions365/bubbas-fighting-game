@@ -20,10 +20,11 @@ Set-Location $repo
 foreach ($s in $shots) {
   $dir = Join-Path $Out $s[0]; New-Item -ItemType Directory -Force $dir | Out-Null
   $have = @(Get-ChildItem $dir -Filter "f*.png" -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 }).Count
-  if ($have -lt $s[2]) {
+  # Blender occasionally crashes mid-shot (seen once in Embree); rendering again resumes at the missing frames
+  for ($try = 1; $have -lt $s[2] -and $try -le 6; $try++) {
     # clear empty placeholders left by an interrupted run, so those frames are rendered again
     Get-ChildItem $dir -Filter "f*.png" | Where-Object { $_.Length -eq 0 } | Remove-Item -Force
-    Write-Host ("{0:HH:mm} {1}: {2}/{3} frames on disk, rendering" -f (Get-Date), $s[0], $have, $s[2])
+    Write-Host ("{0:HH:mm} {1}: {2}/{3} frames on disk, rendering (try {4})" -f (Get-Date), $s[0], $have, $s[2], $try)
     $args_ = @("-b", "-P", "tools/film/shots.py", "--", $s[1], $dir, "cycles", "frames", "film", "$Percent")
     $p = Start-Process -FilePath $blender -ArgumentList $args_ -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $Out ($s[0] + ".log")) -RedirectStandardError (Join-Path $Out ($s[0] + ".err"))
     Start-Sleep -Seconds 2
