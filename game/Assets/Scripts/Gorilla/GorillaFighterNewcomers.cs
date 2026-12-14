@@ -31,13 +31,13 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || IsRound2Sig(s);
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s);
 
         private static bool IsNewcomerSuper(Signature s) =>
             s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || IsRound2Super(s);
 
         /// Fire King's blade is out for these (it moves from his back to his hand).
-        private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown
+        private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.FireTornado
             || s == Signature.GoldenLance || s == Signature.RoyalJoust;
 
         private static string NewcomerName(Signature s) => s switch
@@ -45,6 +45,7 @@ namespace Bubba.Gorilla
             Signature.MagmaLunge => "Magma Lunge",
             Signature.Fireball => "Fireball",
             Signature.Eruption => "Eruption",
+            Signature.FireTornado => "Fire Tornado",
             Signature.VolcanoCrown => "Volcano Crown",
             Signature.TideDash => "Tide Dash",
             Signature.Riptide => "Riptide",
@@ -60,7 +61,7 @@ namespace Bubba.Gorilla
 
         private static Color NewcomerColor(Signature s) =>
             IsGoldSig(s) ? Gold :
-            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball ? Lava
+            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball || s == Signature.FireTornado ? Lava
             : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
             : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero ? Ice
             : Steel;
@@ -97,6 +98,9 @@ namespace Bubba.Gorilla
                     anim.Play(Current.clip, true, 1.6f);
                     whirl = GorillaSuperFx.Twister(transform.position, height * 1.3f, 2.2f);
                     Said?.Invoke(this, "RIPTIDE!");
+                    break;
+                case Signature.FireTornado:
+                    StartFireTornado();
                     break;
                 case Signature.PistonPunch:
                     Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.75f));
@@ -136,6 +140,7 @@ namespace Bubba.Gorilla
                 case Signature.Eruption: RunEruption(); break;
                 case Signature.TideDash: RunTideDash(); break;
                 case Signature.Riptide: RunRiptide(); break;
+                case Signature.FireTornado: RunFireTornado(); break;
                 case Signature.PistonPunch: RunPistonPunch(); break;
                 case Signature.FrostBolt: RunFrostBolt(); break;
                 case Signature.Fireball: RunFireball(); break;
@@ -149,6 +154,7 @@ namespace Bubba.Gorilla
         {
             if (whirl != null) Destroy(whirl);
             whirl = null;
+            DropTornado();
             Round2Cleanup();
         }
 

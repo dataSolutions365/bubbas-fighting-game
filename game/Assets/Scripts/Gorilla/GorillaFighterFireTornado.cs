@@ -1,0 +1,130 @@
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// Fire King's Fire Tornado: he spins with his burning sword and a column of fire twists up in front of him,
+    /// then it travels across the floor, drags the opponent into it, burns them round and round, and throws them out on fire.
+    public partial class GorillaFighter
+    {
+        private const float TornadoForm = 0.55f, TornadoLife = 2.6f, TornadoHold = 1.3f;
+        private GameObject tornado;
+        private Vector3 tornadoAt;
+        private float tornadoCaught = -1f;
+
+        private void StartFireTornado()
+        {
+            Begin(new GorillaMove(Clip("Whirlwind", "Spin", "SwordHeavy", "SpellCast2", "Taunt"), 1f) { passThrough = true, airFrom = -1f, airTo = 2f });
+            anim.Play(Current.clip, true, 1.3f);
+            tornadoAt = transform.position + wildDir * (0.9f * Mathf.Max(1f, scale));
+            tornadoAt.y = 0f;
+            tornadoCaught = -1f;
+            tornado = MakeTornado(tornadoAt, height * 1.6f);
+            Said?.Invoke(this, "FIRE TORNADO!");
+        }
+
+        /// A twisting column of fire with smoke round the top. It moves as one piece (local space) so it can travel.
+        private static GameObject MakeTornado(Vector3 at, float tall)
+        {
+            var root = new GameObject("Fire tornado");
+            root.transform.position = at;
+            ParticleSystem Funnel(Color hot, Color cool, float alpha, float rate, float size, float upMin, float upMax, float lifeMin, float lifeMax)
+            {
+                var ps = GorillaStage.Flames(root.transform, Vector3.zero, new Vector3(0.45f, 0.1f, 0.45f), rate, size);
+                var m = ps.main;
+                m.simulationSpace = ParticleSystemSimulationSpace.Local;
+                m.startLifetime = new ParticleSystem.MinMaxCurve(lifeMin, lifeMax);
+                m.maxParticles = 1500;
+                var v = ps.velocityOverLifetime;
+                v.x = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+                v.z = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+                v.y = new ParticleSystem.MinMaxCurve(upMin, upMax);
+                v.orbitalX = new ParticleSystem.MinMaxCurve(0f, 0f);
+                v.orbitalY = new ParticleSystem.MinMaxCurve(7f, 10f);
+                v.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
+                v.radial = new ParticleSystem.MinMaxCurve(0.25f, 0.6f); // wider at the top, like a funnel
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(hot, 0f), new GradientColorKey(cool, 1f) },
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(alpha, 0.15f), new GradientAlphaKey(0f, 1f) });
+                var c = ps.colorOverLifetime; c.color = g;
+                return ps;
+            }
+            float k = tall / 3f;
+            Funnel(new Color(1f, 0.85f, 0.45f), new Color(1f, 0.3f, 0.04f), 0.6f, 320f, 0.55f, 2.6f * k, 4.2f * k, 0.6f, 1f);   // the fire
+            Funnel(new Color(1f, 0.95f, 0.75f), new Color(1f, 0.55f, 0.1f), 0.5f, 120f, 0.3f, 3f * k, 4.5f * k, 0.4f, 0.7f);    // the white-hot core
+            var smoke = Funnel(new Color(0.3f, 0.22f, 0.18f), new Color(0.08f, 0.07f, 0.07f), 0.35f, 60f, 0.9f, 3.2f * k, 4.6f * k, 0.9f, 1.3f);
+            smoke.GetComponent<ParticleSystemRenderer>().material = new Material(Shader.Find("Sprites/Default")) { mainTexture = GorillaStage.Soft() }; // smoke darkens, it doesn't glow
+            return root;
+        }
+
+        private void RunFireTornado()
+        {
+            float t = moveElapsed;
+            if (body != null && t < TornadoForm + 0.3f) body.Rotate(0f, 720f * Dt, 0f, Space.World); // the sword spin that whips it up
+            else TurnToward(ToOpponent);
+            if (t < TornadoForm)
+            {
+                if (tornado != null) tornado.transform.localScale = Vector3.one * Mathf.SmoothStep(0.2f, 1f, t / TornadoForm);
+                if (Time.frameCount % 6 == 0) GorillaSuperFx.Patch(tornadoAt, new Color(1f, 0.45f, 0.08f, 0.4f), 0.7f, 0.5f);
+                return;
+            }
+            if (tornado != null) tornado.transform.localScale = Vector3.one;
+            bool caught = tornadoCaught >= 0f;
+            // It wanders toward them across the floor, faster until it has them.
+            Vector3 to = opponent.transform.position - tornadoAt; to.y = 0f;
+            if (flat) to.z = 0f;
+            float speed = caught ? 0.6f : 3.6f;
+            if (to.magnitude > 0.05f) tornadoAt += to.normalized * Mathf.Min(to.magnitude, speed * Dt);
+            if (tornado != null) tornado.transform.position = tornadoAt + Random.insideUnitSphere * 0.03f;
+            if (Time.frameCount % 5 == 0) GorillaSuperFx.Puff(tornadoAt + Vector3.up * 0.15f, new Color(0.55f, 0.48f, 0.4f, 0.35f), 0.7f, 0.6f); // dust kicked up at its foot
+
+            Vector3 pull = tornadoAt - opponent.transform.position; pull.y = 0f;
+            if (!caught && OpponentHittable && pull.magnitude < 0.9f * Mathf.Max(1f, opponent.scale))
+            {
+                tornadoCaught = t;
+                caught = true;
+                wildAt = t;
+            }
+            if (caught && OpponentHittable)
+            {
+                // Dragged into the middle and burned round and round.
+                if (pull.magnitude > 0.05f) opponent.Slide(pull.normalized * Mathf.Min(pull.magnitude, 3f * Dt), true);
+                if (t - wildAt >= 0.22f)
+                {
+                    wildAt = t;
+                    wildCount++;
+                    sigHit = true;
+                    float dealt = SpecialHit(2.2f, false, 0.03f);
+                    if (dealt > 0f) GorillaSuperFx.Flash(ChestOf(opponent), new Color(1f, 0.55f, 0.1f), 0.5f, 0.18f);
+                    WildHit?.Invoke(ChestOf(opponent), wildCount);
+                }
+            }
+            bool done = caught ? t - tornadoCaught >= TornadoHold : t >= TornadoLife;
+            if (!done) return;
+            if (sigHit && OpponentHittable)
+            {
+                // Thrown out of it, on fire.
+                SpecialHit(7f, true, 0.12f);
+                if (!opponent.lastBlocked)
+                {
+                    if (opponent.Burn(4f * power)) Said?.Invoke(this, (opponent.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");
+                    opponent.burnUntil = Time.time + 2.5f;
+                    Vector3 away = opponent.transform.position - transform.position; away.y = 0f;
+                    opponent.Knockback(away.sqrMagnitude > 1e-4f ? away.normalized : Forward, 10f);
+                }
+                GorillaSuperFx.Flash(tornadoAt + Vector3.up * 1.2f, new Color(1f, 0.6f, 0.15f), 1.4f, 0.35f);
+            }
+            DropTornado();
+            if (!sigHit) { Missed(); return; }
+            EndWild();
+        }
+
+        /// The fire stops feeding and what's left burns out over a second instead of vanishing.
+        private void DropTornado()
+        {
+            if (tornado == null) return;
+            foreach (var ps in tornado.GetComponentsInChildren<ParticleSystem>()) ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            Destroy(tornado, 1.4f);
+            tornado = null;
+        }
+    }
+}
