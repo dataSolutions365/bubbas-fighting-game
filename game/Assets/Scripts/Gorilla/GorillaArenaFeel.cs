@@ -42,7 +42,8 @@ namespace Bubba.Gorilla
                 hitFlashUntil = Time.time + 0.5f;
                 shakeSize = 0.16f;
                 var finisher = FightOver ? GorillaFinisher.For(foe) : null;
-                slowMo = StartCoroutine(finisher != null ? FinisherSlowMotion(victim, foe, finisher.Value) : KnockoutSlowMotion());
+                // Every finisher opens with LIGHTS OUT (the blackout, spotlight and movie bars), the computer's too.
+                slowMo = StartCoroutine(finisher != null ? LightsOut(victim, foe, finisher.Value) : KnockoutSlowMotion());
             }
         }
 
