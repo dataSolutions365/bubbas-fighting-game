@@ -121,7 +121,8 @@ namespace Bubba.Gorilla
                 if (Time.frameCount % 6 == 0) GorillaSuperFx.Patch(tornadoAt, new Color(1f, 0.45f, 0.08f, 0.4f), 0.7f, 0.5f);
                 return;
             }
-            if (tornado != null) tornado.transform.localScale = Vector3.one;
+            // Once it has them it towers up, so they are carried up inside the fire, not above it.
+            if (tornado != null) tornado.transform.localScale = Vector3.one * (tornadoCaught >= 0f ? Mathf.SmoothStep(1f, 1.7f, Mathf.Clamp01((t - tornadoCaught) / 0.5f)) : 1f);
             bool caught = tornadoCaught >= 0f;
             // It wanders toward them across the floor, faster until it has them.
             Vector3 to = opponent.transform.position - tornadoAt; to.y = 0f;
@@ -161,7 +162,7 @@ namespace Bubba.Gorilla
                 Missed();
                 return;
             }
-            float up = 1.9f * Mathf.Max(1f, opponent.scale * 0.8f); // how high it carries them
+            float up = 1.4f * Mathf.Max(1f, opponent.scale * 0.8f); // how high it carries them: well off the floor, still inside the flames
             float held = t - tornadoCaught;
             if (tornadoDropAt < 0f)
             {
