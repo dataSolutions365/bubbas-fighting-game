@@ -326,6 +326,7 @@ namespace Bubba.Gorilla
                     if (who.tough) { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.25f; shakeSize = 0.08f; }
                 };
                 f.Travelled += OnTravelled;
+                f.Laughed += who => impact.RobotLaugh();
                 HookSuper(f);
                 f.WildHit += (at, n) =>
                 {

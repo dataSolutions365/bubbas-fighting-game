@@ -518,6 +518,45 @@ namespace Bubba.Gorilla
             return c;
         }
 
+        private AudioClip robotLaugh;
+
+        /// Metal Zinc's laugh: a metallic, bit-crushed "HA-HA-HA-HA-HA", each HA a little lower, made here
+        /// (no recording): a buzzing voice at about 150 Hz shaped into an "ah", ring-modulated so it rings like a machine.
+        public void RobotLaugh()
+        {
+            if (robotLaugh == null)
+            {
+                const int rate = 44100;
+                const int has = 5;
+                const float on = 0.13f, gap = 0.06f;
+                var data = new float[(int)(rate * (has * (on + gap) + 0.1f))];
+                for (int h = 0; h < has; h++)
+                {
+                    float f0 = 165f - h * 9f;
+                    int start = (int)(rate * h * (on + gap));
+                    float phase = 0f;
+                    for (int i = 0; i < (int)(rate * on); i++)
+                    {
+                        float t = i / (float)rate;
+                        phase += f0 / rate;
+                        float inPeriod = phase - Mathf.Floor(phase);
+                        // Each buzz of the voice rings the "ah" (formants about 750 and 1200 Hz) and dies away.
+                        float pulse = Mathf.Exp(-inPeriod * 9f);
+                        float vowel = Mathf.Sin(2f * Mathf.PI * 750f * inPeriod / f0) * 1f + Mathf.Sin(2f * Mathf.PI * 1200f * inPeriod / f0) * 0.55f;
+                        float v = pulse * vowel;
+                        v *= 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 55f * t); // ring modulation: metal
+                        float env = Mathf.Clamp01(t / 0.012f) * Mathf.Clamp01((on - t) / 0.04f);
+                        v = Mathf.Round(v * env * 12f) / 12f; // bit-crushed
+                        data[start + i] += v * 0.7f;
+                    }
+                }
+                robotLaugh = AudioClip.Create("robot laugh", data.Length, 1, rate, false);
+                robotLaugh.SetData(data, 0);
+            }
+            source.pitch = 1f;
+            source.PlayOneShot(robotLaugh, 0.9f);
+        }
+
         private AudioClip crash;
 
         /// Crunching metal.

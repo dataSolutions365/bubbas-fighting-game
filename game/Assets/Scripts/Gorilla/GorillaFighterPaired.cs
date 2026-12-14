@@ -193,6 +193,7 @@ namespace Bubba.Gorilla
         {
             if (settling) SettleLate();
             MountFix();
+            ZincLate();
         }
 
         private void SettleLate()

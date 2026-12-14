@@ -158,7 +158,13 @@ namespace Bubba.Gorilla
 
         // ----- Gatling Arms: guns fold out of the forearms and spray -----
 
-        private const float GunsOut = 0.3f, Firing = 1.3f, ShotGap = 0.065f;
+        private const float GunsOut = 0.3f, Firing = 1.9f, ShotGap = 0.065f;
+        // Partway through the burst he turns his head to the player (the camera) and laughs, then back to them.
+        private const float LaughFrom = 0.6f, LaughFor = 0.95f;
+        /// Metal Zinc laughs while he shoots (the arena plays his robot laugh).
+        public event System.Action<GorillaFighter> Laughed;
+        private bool laughed;
+        private float headTurn; // 0 = looking at them, 1 = at the camera
 
         /// A three-barrel gun that folds out of a forearm. It lives in the world and follows the arm (see AimGun).
         private static Transform MakeGun()
@@ -202,6 +208,7 @@ namespace Bubba.Gorilla
                 GorillaSuperFx.Flash(ChestOf(this), ZincPurple, 0.5f * scale, 0.2f);
                 wildPhase = 1;
                 nextShot = GunsOut;
+                laughed = false;
             }
             float grow = Mathf.Clamp01(t / GunsOut) * Mathf.Clamp01((GunsOut + Firing + 0.3f - t) / 0.25f);
             AimGun(gunLeft, leftArm, grow);
@@ -213,7 +220,48 @@ namespace Bubba.Gorilla
                 shotsFired++;
                 Fire(gun);
             }
+            float laughAt = GunsOut + LaughFrom;
+            if (!laughed && t >= laughAt)
+            {
+                laughed = true;
+                Laughed?.Invoke(this);
+                Said?.Invoke(this, "HA-HA-HA-HA!");
+            }
             if (t > GunsOut + Firing + 0.3f) EndWild();
+        }
+
+        /// After the animation: during Gatling Arms his head stays on them, swings round to the camera to laugh
+        /// (tipping back on each HA), and back to them. Called from LateUpdate.
+        private void ZincLate()
+        {
+            bool firing = sigActive && activeSig == Signature.GatlingArms && wildPhase == 1 && opponent != null;
+            float t = moveElapsed - GunsOut - LaughFrom;
+            bool laughing = firing && t >= 0f && t < LaughFor;
+            headTurn = Mathf.MoveTowards(headTurn, laughing ? 1f : 0f, Time.deltaTime * 5f);
+            if (!firing && headTurn <= 0f) return;
+            var head = Bone("Head");
+            if (head == null) return;
+            if (pose != null) pose.Settle(); // the body's own touches first (once a frame), then the head on top
+            Vector3 face = Forward; face.y = 0f;
+            Vector3 atThem = ChestOf(opponent) + Vector3.up * 0.3f * opponent.scale - head.position;
+            var c = Camera.main;
+            Vector3 atCam = c != null ? c.transform.position - head.position : atThem;
+            Vector3 look = Vector3.Slerp(atThem.normalized, atCam.normalized, headTurn);
+            // Turn the head from where the body faces to where it looks, no more than a neck can.
+            var turn = Quaternion.FromToRotation(face.sqrMagnitude > 1e-4f ? face.normalized : look, look);
+            turn.ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle > 180f) angle -= 360f;
+            float weight = firing ? 1f : headTurn;
+            head.rotation = Quaternion.AngleAxis(Mathf.Clamp(angle, -75f, 75f) * weight, axis) * head.rotation;
+            if (laughing)
+            {
+                // HA-HA-HA: the head tips back and shakes with each one (about five a second, like the sound).
+                float ha = Mathf.Abs(Mathf.Sin(t * Mathf.PI * 5.3f));
+                Vector3 side = Vector3.Cross(Vector3.up, look);
+                head.rotation = Quaternion.AngleAxis(-14f * ha * headTurn, side.sqrMagnitude > 1e-4f ? side.normalized : Vector3.right) * head.rotation;
+                var chest = Bone("Spine2");
+                if (chest != null) chest.rotation = Quaternion.AngleAxis(-4f * ha * headTurn, side.sqrMagnitude > 1e-4f ? side.normalized : Vector3.right) * chest.rotation;
+            }
         }
 
         /// One bullet: a muzzle flash, a tracer and, if it's in line with them, a hit.
@@ -228,7 +276,7 @@ namespace Bubba.Gorilla
             GorillaSuperFx.Flash(muzzle, new Color(1f, 0.85f, 0.4f), 0.18f * scale, 0.05f);
             GorillaSuperFx.Streak(muzzle, end, new Color(1f, 0.9f, 0.55f, 0.85f), 0.018f * scale, 0.06f);
             if (dodged) return;
-            float dealt = opponent.TakeHit(1.1f * Strength * power, false, 0f, transform.position, special: true, force: 2f);
+            float dealt = opponent.TakeHit(0.8f * Strength * power, false, 0f, transform.position, special: true, force: 2f);
             GainForHit(opponent, dealt, 0.3f);
             if (shotsFired % 3 == 0) GorillaSlash.At(aim, 0.5f * scale, 1, Sparks);
             if (!opponent.lastBlocked && !opponent.IsKO && shotsFired % 4 == 0) opponent.Knockback(ToOpponent, 1.5f);
