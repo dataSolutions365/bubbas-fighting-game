@@ -11,10 +11,10 @@ namespace Bubba.Gorilla
     {
         private const float DragonRise = 0.3f, DragonUp = 1.2f, DragonBreath = 1.35f, DragonBlast = 2.3f,
                             DragonDive = 2.45f, DragonHome = 2.95f, DragonLength = 3.2f;
-        private const int DragonBones = 18;
+        private const int DragonBones = 26;
         private static readonly Color DragonFire = new Color(1f, 0.45f, 0.06f);
         private Vector3 dragonFrom, dragonHead, dragonFace;
-        private readonly List<Transform> dragonBody = new List<Transform>();
+        private readonly List<Transform> dragonBody = new List<Transform>(), dragonCore = new List<Transform>(), dragonHeadParts = new List<Transform>(), dragonWings = new List<Transform>();
         private Transform dragonModel, dragonEyes;
         private Vector3 dragonModelBase = Vector3.one;
         private ParticleSystem dragonFlames, victimFlames;
@@ -50,18 +50,38 @@ namespace Bubba.Gorilla
             }
             else
             {
-                // The stand-in: a serpent of soft flame, hot white-yellow at the head, deep red at the tail.
+                // The stand-in, built from soft flame so it reads as a dragon from the side: a long body (a dark
+                // red outer flame round a hot orange core, thinning to the tail), a head with a snout, a jaw that
+                // opens to breathe, two swept-back horns, glowing eyes, and two great wings of flame that beat.
                 for (int i = 0; i < DragonBones; i++)
                 {
                     float k = i / (float)(DragonBones - 1);
-                    Color c = Color.Lerp(new Color(1f, 0.85f, 0.45f, 0.95f), new Color(0.85f, 0.15f, 0.03f, 0.7f), k);
-                    var q = Shape(PrimitiveType.Quad, "Dragon flame", c);
-                    q.GetComponent<Renderer>().sharedMaterial.mainTexture = GorillaStage.Soft();
-                    q.localScale = Vector3.zero;
-                    dragonBody.Add(q);
+                    var outer = Shape(PrimitiveType.Quad, "Dragon flame", Color.Lerp(new Color(0.95f, 0.3f, 0.04f, 0.75f), new Color(0.55f, 0.06f, 0.02f, 0.55f), k));
+                    Flame(outer, 0);
+                    dragonBody.Add(outer);
+                    var core = Shape(PrimitiveType.Quad, "Dragon flame", Color.Lerp(new Color(1f, 0.92f, 0.55f, 0.95f), new Color(1f, 0.45f, 0.08f, 0.8f), k));
+                    Flame(core, 1);
+                    dragonCore.Add(core);
                 }
+                string[] parts = { "Dragon snout", "Dragon jaw", "Dragon horn", "Dragon horn", "Dragon crest" };
+                foreach (var n in parts)
+                {
+                    var p = Shape(PrimitiveType.Quad, n, n == "Dragon horn" ? new Color(1f, 0.75f, 0.3f, 0.95f) : new Color(1f, 0.6f, 0.15f, 0.95f));
+                    Flame(p, 2);
+                    dragonHeadParts.Add(p);
+                }
+                for (int w = 0; w < 2; w++)
+                    for (int i = 0; i < 5; i++)
+                    {
+                        // Three long finger bones and the web between them; the far wing a little darker.
+                        bool web = i >= 3;
+                        Color c = web ? new Color(0.9f, 0.25f, 0.04f, w == 0 ? 0.7f : 0.5f) : new Color(1f, 0.6f, 0.15f, w == 0 ? 0.95f : 0.7f);
+                        var p = Shape(PrimitiveType.Quad, "Dragon wing", c);
+                        Flame(p, w == 0 ? -1 : -2);
+                        dragonWings.Add(p);
+                    }
                 dragonEyes = Shape(PrimitiveType.Quad, "Dragon eyes", new Color(1f, 1f, 0.75f, 1f)).transform;
-                dragonEyes.GetComponent<Renderer>().sharedMaterial.mainTexture = GorillaStage.Soft();
+                Flame(dragonEyes, 3);
             }
             // Flames pouring off it the whole time.
             dragonFlames = GorillaStage.Flames(null, dragonFrom, new Vector3(0.6f, 0.4f, 0.6f), 0f, 0.7f);
@@ -137,40 +157,99 @@ namespace Bubba.Gorilla
             }
             else if (dragonBody.Count > 0)
             {
-                // The body trails back from the head: hanging down while it rises, then streaming out behind,
-                // with a wave running down it.
+                // The body trails back from the head in a long S: hanging down while it rises, then streaming out
+                // behind and below, with a slow wave running down it.
                 float up = Mathf.Clamp01((t - DragonRise) / (DragonUp - DragonRise));
-                Vector3 back = Vector3.Slerp(Vector3.down, (-face + Vector3.down * 0.5f).normalized, up);
+                Vector3 back = Vector3.Slerp(Vector3.down, (-face * 1.2f + Vector3.down * 0.6f).normalized, up);
                 Vector3 side = Vector3.Cross(Vector3.up, face);
-                float spacing = 0.28f * big * Mathf.Max(0.2f, size);
+                float sz = Mathf.Max(0.05f, size);
+                float spacing = 0.24f * big * Mathf.Max(0.2f, size);
+                Vector3 Bone(int i)
+                {
+                    float k = i / (float)(DragonBones - 1);
+                    return dragonHead + back * i * spacing
+                         + Vector3.up * Mathf.Sin(t * 3.2f - i * 0.38f) * 0.45f * big * k * sz
+                         + side * Mathf.Sin(t * 2.4f - i * 0.3f) * 0.25f * big * k * sz;
+                }
                 for (int i = 0; i < dragonBody.Count; i++)
                 {
-                    float k = i / (float)(dragonBody.Count - 1);
-                    var q = dragonBody[i];
-                    q.position = dragonHead + back * i * spacing
-                               + side * Mathf.Sin(t * 7f - i * 0.55f) * 0.35f * big * k
-                               + Vector3.up * Mathf.Sin(t * 5f - i * 0.45f) * 0.25f * big * k;
-                    q.rotation = billboard;
-                    float w = Mathf.Lerp(1.05f, 0.25f, k) * big * size * (1f + 0.08f * Mathf.Sin(t * 20f + i));
-                    q.localScale = new Vector3(w, w, 1f);
+                    float k = i / (float)(DragonBones - 1);
+                    Vector3 a = Bone(Mathf.Max(0, i - 1)), b = Bone(Mathf.Min(DragonBones - 1, i + 1));
+                    float w = Mathf.Lerp(1.05f, 0.12f, k * k) * big * sz * (1f + 0.06f * Mathf.Sin(t * 20f + i));
+                    Lay(dragonBody[i], a, b, w * 1.55f, spacing * 1.6f);
+                    Lay(dragonCore[i], a, b, w * 0.75f, spacing * 1.4f);
+                }
+                // The head: a snout pointing at them, a jaw that drops open while it breathes, horns swept back.
+                float open = step == 1 ? 0.35f + 0.08f * Mathf.Sin(t * 30f) : 0.08f;
+                Vector3 h = dragonHead, fwd = (face + Vector3.down * 0.25f).normalized;
+                Lay(dragonHeadParts[0], h - fwd * 0.25f * big, h + fwd * 1.05f * big, 0.62f * big * sz);
+                Lay(dragonHeadParts[1], h - Vector3.up * 0.12f * big, h + (fwd + Vector3.down * open * 2f).normalized * 0.7f * big - Vector3.up * 0.1f * big, 0.28f * big * sz);
+                Lay(dragonHeadParts[2], h + Vector3.up * 0.15f * big, h - face * 0.75f * big + Vector3.up * 0.6f * big, 0.12f * big * sz);
+                Lay(dragonHeadParts[3], h + Vector3.up * 0.1f * big - face * 0.1f * big, h - face * 0.85f * big + Vector3.up * 0.35f * big, 0.1f * big * sz);
+                Lay(dragonHeadParts[4], h - face * 0.2f * big, h - face * 0.9f * big + Vector3.down * 0.2f * big, 0.4f * big * sz);
+                // The wings, from the shoulders a little way down the body, beating slowly.
+                Vector3 shoulder = Bone(5);
+                for (int wi = 0; wi < 2; wi++)
+                {
+                    float beat = Mathf.Sin(t * 4.2f + wi * 0.6f) * 22f;
+                    Vector3[] tips = new Vector3[3];
+                    for (int f2 = 0; f2 < 3; f2++)
+                    {
+                        float ang = 15f + f2 * 28f + beat + wi * 12f; // from straight up, swept back
+                        Vector3 dir = Quaternion.AngleAxis(-ang, side) * Vector3.up;
+                        if (Vector3.Dot(dir, -face) < 0f) dir = Quaternion.AngleAxis(ang, side) * Vector3.up;
+                        float len = (2.4f - f2 * 0.35f) * big * sz;
+                        tips[f2] = shoulder + dir * len;
+                        Lay(dragonWings[wi * 5 + f2], shoulder, tips[f2], 0.1f * big * sz);
+                    }
+                    // The web: a broad soft sheet across the fingers.
+                    for (int m = 0; m < 2; m++)
+                    {
+                        Vector3 pair = (tips[m] + tips[m + 1]) * 0.5f;
+                        float span = (tips[m] - tips[m + 1]).magnitude;
+                        Lay(dragonWings[wi * 5 + 3 + m], shoulder + (pair - shoulder) * 0.08f, pair, span * 0.95f);
+                    }
                 }
                 if (dragonEyes != null)
                 {
-                    dragonEyes.position = dragonHead + face * 0.25f * big + Vector3.up * 0.15f * big;
+                    dragonEyes.position = h + fwd * 0.3f * big + Vector3.up * 0.12f * big;
                     dragonEyes.rotation = billboard;
-                    dragonEyes.localScale = new Vector3(0.45f, 0.14f, 1f) * big * size;
+                    dragonEyes.localScale = new Vector3(0.35f, 0.12f, 1f) * big * sz;
                 }
             }
             if (dragonFlames != null)
             {
-                dragonFlames.transform.position = dragonHead;
-                var em = dragonFlames.emission; em.rateOverTime = 180f * size;
+                dragonFlames.transform.position = dragonHead - dragonFace * 1.2f * (winner != null ? winner.scale : 1f) + Vector3.down * 0.6f; // off the body behind the head, so the head shape shows
+                var em = dragonFlames.emission; em.rateOverTime = (dragonBody.Count > 0 ? 70f : 180f) * size;
             }
             if (dragonLamp != null)
             {
                 dragonLamp.transform.position = dragonHead;
                 dragonLamp.intensity = 5f * size;
             }
+        }
+
+        /// A soft flame quad of the stand-in dragon, drawn in a set order (wings behind, then body, head, eyes).
+        private static void Flame(Transform q, int order)
+        {
+            var r = q.GetComponent<Renderer>();
+            r.sharedMaterial.mainTexture = GorillaStage.Soft();
+            r.sortingOrder = order;
+            q.localScale = Vector3.zero;
+        }
+
+        /// Lays a soft quad from a to b, facing the camera: a long oval of flame (at least minLength long).
+        private static void Lay(Transform q, Vector3 a, Vector3 b, float width, float minLength = 0f)
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            var ct = cam.transform;
+            Vector3 d = b - a;
+            float x = Vector3.Dot(d, ct.right), y = Vector3.Dot(d, ct.up);
+            float len = Mathf.Max(minLength, new Vector2(x, y).magnitude + width * 0.6f);
+            q.position = (a + b) * 0.5f;
+            q.rotation = ct.rotation * Quaternion.Euler(0f, 0f, Mathf.Atan2(y, x) * Mathf.Rad2Deg);
+            q.localScale = new Vector3(len, Mathf.Max(0.001f, width), 1f);
         }
 
         private Vector3 DragonMouth() => dragonHead + ToVictim() * 0.45f * (winner != null ? winner.scale : 1f);

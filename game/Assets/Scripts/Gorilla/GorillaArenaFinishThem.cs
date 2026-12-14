@@ -68,7 +68,7 @@ namespace Bubba.Gorilla
         private void Dim(GorillaFighter winner, GorillaFighter victim)
         {
             Undim();
-            dimmedLights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            dimmedLights = Object.FindObjectsByType<Light>();
             dimmedFrom = new float[dimmedLights.Length];
             for (int i = 0; i < dimmedLights.Length; i++) { dimmedFrom[i] = dimmedLights[i].intensity; dimmedLights[i].intensity *= 0.2f; }
             ambSky = RenderSettings.ambientSkyColor; ambEquator = RenderSettings.ambientEquatorColor; ambGround = RenderSettings.ambientGroundColor;

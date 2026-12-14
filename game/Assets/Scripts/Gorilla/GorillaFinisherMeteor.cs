@@ -143,7 +143,7 @@ namespace Bubba.Gorilla
                 if (Time.time > meteorTrail)
                 {
                     meteorTrail = Time.time + 0.025f;
-                    float size = (Flying(t) ? 1.6f : 0.9f) * big;
+                    float size = (Flying(t) ? 1.6f : 2.6f) * big; // a big red star while he hangs up there
                     GorillaSuperFx.Flash(core, MeteorRed, size, 0.18f);
                     if (Flying(t))
                     {
@@ -179,12 +179,14 @@ namespace Bubba.Gorilla
             }
             else if (t < MeteorHit)
             {
-                // Low on the mat in front of them, looking back up past them into the sky he's falling from.
-                ShotPos = floor + away * 4f * narrow + side * 1.5f + Vector3.up * 0.6f;
-                Vector3 up = floor - away * 6f + Vector3.up * 2.7f;
-                Vector3 down = floor + Vector3.up * 0.6f;
+                // Low on the mat in front of them and off to one side, so the one standing dazed is at the edge of
+                // the picture, not in front of the sky; looking up at the red glow where he hangs, then following
+                // him down onto them.
+                ShotPos = floor + away * 3.5f * narrow * big + side * 2.6f * big + Vector3.up * 0.35f;
+                Vector3 up = giant.position + Vector3.up * winner.height * 0.5f;
+                Vector3 down = floor + Vector3.up * 0.8f;
                 float k = Mathf.Clamp01((t - MeteorDive) / (MeteorHit - MeteorDive));
-                ShotLook = Vector3.Lerp(up, down, k * k * 0.7f);
+                ShotLook = Vector3.Lerp(up, down, k * k * 0.8f);
             }
             else
             {
