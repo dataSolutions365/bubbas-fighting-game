@@ -25,7 +25,7 @@ namespace Bubba.Gorilla
         {
             ("1_power_punch", 0, 4, "heavy", 3.9f, 5.8f),
             ("2_throw", 3, 1, "fling", 4.3f, 5.4f),
-            ("3_you_climb_back", 6, 0, "knocked", -5.9f, -3.6f),
+            ("3_throw_from_the_middle", 0, 5, "fling", 0.6f, 1.7f),
         };
 
         private IEnumerator RingOutShots(string folder)
@@ -120,7 +120,7 @@ namespace Bubba.Gorilla
                     RenderTexture.active = prev;
                     File.WriteAllBytes(Path.Combine(dir, $"f{frame:00000}.jpg"), tex.EncodeToJPG(90));
                     if (frame % 3 == 0)
-                        log.AppendLine($"{sc.name} t={clock:0.00} victim x={victim.transform.position.x:0.00} y={victim.transform.position.y:0.00} out={victim.IsOutside} clip={victim.anim.CurrentClip} hp={victim.Health:0} | attacker x={attacker.transform.position.x:0.00} y={attacker.transform.position.y:0.00}");
+                        log.AppendLine($"{sc.name} t={clock:0.00} victim power={victim.Special:0} x={victim.transform.position.x:0.00} y={victim.transform.position.y:0.00} out={victim.IsOutside} clip={victim.anim.CurrentClip} hp={victim.Health:0} | attacker x={attacker.transform.position.x:0.00} y={attacker.transform.position.y:0.00}");
                     frame++;
                 }
                 log.AppendLine($"{sc.name}: went out={wasOut} back in={!victim.IsOutside} frames={frame}");

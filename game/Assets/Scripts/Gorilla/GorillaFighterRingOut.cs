@@ -75,6 +75,24 @@ namespace Bubba.Gorilla
             return true;
         }
 
+        /// A throw toward the ropes from anywhere near them carries the fighter all the way out of the
+        /// raised ring: fast enough to reach the ropes before landing.
+        private void ThrowOutOfRing(Vector3 dir)
+        {
+            if (!RaisedRing || outside || Mathf.Abs(dir.x) < 0.5f) return;
+            float toRopes = arenaHalfWidth - transform.position.x * Mathf.Sign(dir.x);
+            if (toRopes > ThrowOutReach) return;
+            // The flight lasts about 0.82 s and the slide after it about 1/9 s per metre per second.
+            flungVel = dir.normalized * Mathf.Max(flungVel.magnitude, (toRopes + 0.4f) / 0.93f);
+        }
+
+        /// How far from the ropes a throw toward them still carries the fighter out of the ring, in metres.
+        public float ThrowOutReach = 5f;
+        /// How much of the full power meter a fighter loses when they hit the floor outside the ring.
+        public float RingOutPowerLoss = 0.25f;
+        /// The power lost by the last fall out of the ring (for the popup).
+        public float LastPowerLost { get; private set; }
+
         /// Through the ropes, lying on the floor, or climbing back in. True while it has the body.
         private bool RingTick(GorillaCommand cmd)
         {
@@ -107,6 +125,9 @@ namespace Bubba.Gorilla
                             if (ringThrowDamage > 0f && opponent != null) opponent.GrabLanded(this, ringThrowDamage);
                             ringThrowDamage = 0f;
                         }
+                        // The fall knocks the power out of them too.
+                        LastPowerLost = Mathf.Min(Special, moves.specialMax * RingOutPowerLoss);
+                        Special -= LastPowerLost;
                         LandedOnFloor?.Invoke(this);
                     }
                     transform.position = new Vector3(p.x, ringY, p.z);

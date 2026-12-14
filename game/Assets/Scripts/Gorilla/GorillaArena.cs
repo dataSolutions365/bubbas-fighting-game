@@ -353,6 +353,7 @@ namespace Bubba.Gorilla
                 f.FellOutOfRing += who => Popup(who == player ? "THROUGH THE ROPES!" : "OUT OF THE RING!");
                 f.LandedOnFloor += who =>
                 {
+                    if (who.LastPowerLost > 0.5f) Popup(who == player ? "YOU HIT THE FLOOR! POWER LOST!" : "RIVAL HITS THE FLOOR! POWER LOST!");
                     impact.Slam(who.transform.position);
                     hitFlashUntil = Time.time + 0.15f;
                     shakeSize = 0.1f;

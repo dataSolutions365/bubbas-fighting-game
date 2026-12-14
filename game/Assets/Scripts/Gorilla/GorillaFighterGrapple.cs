@@ -421,6 +421,7 @@ namespace Bubba.Gorilla
             flungAt = Time.time;
             flungDamage = damage;
             flungVel = dir * 5f;
+            ThrowOutOfRing(dir);
             flingDirNow = dir;
             anim.Speed = 1f;
             if (body != null) { body.localPosition = Vector3.zero; body.rotation = Quaternion.LookRotation(dir); }
