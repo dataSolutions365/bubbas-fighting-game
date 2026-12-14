@@ -315,13 +315,13 @@ namespace Bubba.Gorilla
             set
             {
 #if UNITY_EDITOR
-                // Checks: who cut a dizzy spell short.
-                if (value < stunUntilRaw - 0.05f && Time.time < stunUntilRaw)
+                // Checks: every change, with who made it.
+                if (StunLog != null && Mathf.Abs(value - stunUntilRaw) > 0.001f)
                 {
                     var frames = new System.Diagnostics.StackTrace(1, false).GetFrames();
                     var who = new System.Text.StringBuilder();
                     for (int i = 0; frames != null && i < frames.Length && i < 5; i++) who.Append(i > 0 ? " < " : "").Append(frames[i].GetMethod()?.Name ?? "?");
-                    StunCutBy = $"{stunUntilRaw - Time.time:0.0}s early by {who}";
+                    StunLog.Add($"t={Time.time:0.00} {name}: until {stunUntilRaw:0.00} -> {value:0.00} by {who}");
                 }
 #endif
                 stunUntilRaw = value;
@@ -329,6 +329,7 @@ namespace Bubba.Gorilla
         }
 #if UNITY_EDITOR
         public string StunCutBy { get; set; } = "";
+        public static System.Collections.Generic.List<string> StunLog;
 #endif
         private readonly System.Collections.Generic.Dictionary<GorillaMove, float> readyAt = new System.Collections.Generic.Dictionary<GorillaMove, float>();
         // Combos: pressing the same button again during or just after a combo move does the next one.

@@ -53,14 +53,18 @@ namespace Bubba.Gorilla
                     if (step == 1 && !f.Busy) { c.signature = true; step = 2; at = Time.time; atPress = StateOf(f.opponent); hpAtDash = f.Health; }
                     return c;
                 };
+                GorillaFighter.StunLog = new System.Collections.Generic.List<string>();
                 StartFight();
+                float t0 = Time.time;
                 var frames = new System.Collections.Generic.List<Texture2D>();
                 for (int i = 0; i < 300; i++)
                 {
                     yield return null;
                     if (player == null || rival == null) break;
                     if (step == 2 && player.IsDashing && atSpin == "" && player.DizzyNote != "") atSpin = player.DizzyNote + " | " + StateOf(rival);
-                    if (step >= 2 && rival.IsDizzy) { if (dizzyFrom < 0f) { dizzyFrom = Time.time - at; rival.StunCutBy = ""; } dizzyTo = Time.time - at; }
+                    bool wasDizzy = dizzyTo >= 0f && dizzyTo >= Time.time - at - 0.05f;
+                    if (step >= 2 && rival.IsDizzy) { if (dizzyFrom < 0f) dizzyFrom = Time.time - at; dizzyTo = Time.time - at; }
+                    else if (step >= 2 && wasDizzy) GorillaFighter.StunLog.Add($"t={Time.time:0.00} dizzy ENDED (press was t={at:0.00}); rival {StateOf(rival)}");
                     if (step == 2 && Time.time - at > 0.2f && !player.IsDashing) step = 3;
                     if (i % 6 == 0 && frames.Count < 48)
                     {
@@ -76,7 +80,8 @@ namespace Bubba.Gorilla
                 log.AppendLine($"try {trial} ({arenaPick}): at press [{atPress}]");
                 log.AppendLine($"   spin: [{(atSpin == "" ? "never reached the spin / no note: " + player.DizzyNote : atSpin)}]");
                 log.AppendLine($"   dizzy {(dizzyFrom < 0f ? "NEVER" : $"from {dizzyFrom:0.0}s to {dizzyTo:0.0}s after the press")}; Speed Zinc lost {hpLost:0} health in the 6 s after the press");
-                if (rival.StunCutBy != "") log.AppendLine($"   dizzy cut short: {rival.StunCutBy}");
+                foreach (var line in GorillaFighter.StunLog) log.AppendLine("     " + line);
+                GorillaFighter.StunLog = null;
                 WriteStrip(frames, W, H, 8, Path.Combine(folder, $"try_{trial:00}.jpg"));
                 foreach (var t in frames) Destroy(t);
                 File.WriteAllText(Path.Combine(folder, "dizzy.txt"), log.ToString());
