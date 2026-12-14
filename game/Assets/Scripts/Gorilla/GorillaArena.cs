@@ -784,6 +784,8 @@ namespace Bubba.Gorilla
                 m.flipKick.clip = "DropKick"; m.flipKick.speed = 1.3f; m.flipKick.travel = 0.9f; m.flipKick.solid = true; m.flipKick.hitAt = 0.46f; m.flipKick.airFrom = 0.28f; m.flipKick.airTo = 0.5f; m.flipKick.endAt = 0.97f;
             }
             if (def.fighterId == "icequeen") QueenMoves(m);
+            // Metal Zinc holds his saws out at his sides, chest high, not up over his face (clips from tools/blender/9d_metalzinc_saw_stance.py).
+            if (def.fighterId == "metalzinc") { m.guardClip = "SawGuard"; m.idleClip = "SawIdle"; }
             return m;
         }
 
