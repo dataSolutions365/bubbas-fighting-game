@@ -23,7 +23,7 @@ namespace Bubba.Gorilla
             Kind.MindTide => 2.9f,
             Kind.GiantZinc => 3.5f,
             Kind.RoyalDecree => 2.9f,
-            _ => 2.6f, // Tommy Gun
+            _ => 2.6f + GunDraw - 0.25f, // Tommy Gun (the draw used to take 0.25 s)
         };
 
         private static float ShowShake(Kind k) => k switch
@@ -33,7 +33,7 @@ namespace Bubba.Gorilla
             Kind.MindTide => 1.9f,
             Kind.GiantZinc => 1.95f,
             Kind.RoyalDecree => 2.05f,
-            _ => 0.3f,
+            _ => GunDraw + 0.05f,
         };
 
         private Transform giant, giantJaw, gun, gunTip;
@@ -167,7 +167,7 @@ namespace Bubba.Gorilla
                 case Kind.TommyGun:
                 {
                     // Knocked back a little with every burst.
-                    float k = Mathf.Clamp01((t - 0.25f) / 1.3f);
+                    float k = Mathf.Clamp01((t - GunDraw) / 1.3f);
                     move = away * (2.4f * k + jolt * 0.06f);
                     break;
                 }
@@ -639,36 +639,59 @@ namespace Bubba.Gorilla
         /// In his right hand, pointed at them.
         private const float GunSize = 0.75f;
 
+        /// How long the draw takes before the first shot.
+        private const float GunDraw = 0.9f;
+        private Renderer[] gunLooks;
+
         private void AimGun(float t)
         {
             if (gun == null || winner == null) return;
-            // Pulled out from inside his jacket (0 to 0.25 s), then held at the hip in both hands, gangster
-            // style, pointed at them. Every shot kicks it back and up a little.
+            // The draw, like a film: his right hand reaches across into the left side of his coat (0 to 0.3 s), the
+            // gun comes out pointing down and swings out and up in one sweep to his hip (0.3 to 0.75 s), the left hand
+            // takes the front grip, a beat, and then it fires. Every shot kicks it back and up a little.
             var chest = winner.Bone("Spine1") ?? winner.Bone("Spine");
             Vector3 at = chest != null ? chest.position : winner.transform.position + Vector3.up * winner.height * 0.55f;
             Vector3 dir = Chest - at; dir.y *= 0.3f;
             var face = dir.sqrMagnitude > 1e-4f ? dir.normalized : winner.Forward;
+            Vector3 right = Vector3.Cross(Vector3.up, face).normalized;
             float s = winner.scale;
             Vector3 hip = at + face * 0.2f * s + Vector3.down * 0.12f * s;
-            Vector3 jacket = at + face * 0.08f * s + Vector3.up * 0.05f * s;
-            float draw = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f));
-            gun.position = Vector3.Lerp(jacket, hip, draw) - face * 0.035f * s * jolt;
-            gun.rotation = Quaternion.Slerp(Quaternion.LookRotation(Vector3.down, face), Quaternion.LookRotation(face), draw) * Quaternion.Euler(-4f * jolt, 0f, 0f);
+            Vector3 inCoat = at + face * 0.1f * s + Vector3.up * 0.06f * s - right * 0.1f * s;
+            Vector3 sweep = at + face * 0.45f * s + right * 0.12f * s;
+            float pull = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.3f) / 0.45f));
+            Vector3 along = Vector3.Lerp(Vector3.Lerp(inCoat, sweep, pull), Vector3.Lerp(sweep, hip, pull), pull); // a curve, not a straight slide
+            // A short settle as it comes level (0.75 to 0.9 s), like racking it.
+            float settle = Mathf.Sin(Mathf.Clamp01((t - 0.75f) / 0.15f) * Mathf.PI) * 0.6f;
+            gun.position = along - face * 0.035f * s * jolt;
+            gun.rotation = Quaternion.Slerp(Quaternion.LookRotation(Vector3.down, face), Quaternion.LookRotation(face), pull)
+                * Quaternion.Euler(-4f * jolt - 6f * settle, 0f, (1f - pull) * 30f);
+            // Out of sight until his hand is in the coat: it comes out, it doesn't appear in the air.
+            if (gunLooks == null) gunLooks = gun.GetComponentsInChildren<Renderer>(true);
+            bool shown = t >= 0.28f;
+            foreach (var r in gunLooks) if (r != null) r.enabled = shown;
             // Both hands on it: right on the pistol grip, left on the front grip (as the model is built:
             // rear grip at the origin, barrel along +Z).
             var p = winner.pose;
             if (p != null)
             {
-                float w = gun.gameObject.activeSelf ? Mathf.Clamp01(t / 0.12f) : 0f;
+                float w = gun.gameObject.activeSelf ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f)) : 0f;
                 p.holding = null;
                 p.swap = 1f;
                 p.rightAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.04f, -0.03f) }; // the pistol grip
                 p.leftAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.01f, 0.34f) }; // the front grip
                 p.holdRight = w;
-                p.holdLeft = w * Mathf.Clamp01((t - 0.1f) / 0.15f); // the left hand comes on once it's out
+                p.holdLeft = w * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.6f) / 0.2f)); // the left hand comes on once it's out
                 p.elbowsOut = new Vector3(0.35f, -0.7f, 0f);
                 handsOnGun = true;
             }
+            // In close on him for the draw, from in front and to his side; then back to the fight to see them hit.
+            if (t < GunDraw + 0.15f)
+            {
+                ShotLook = at + face * 0.15f * s + Vector3.down * 0.05f * s;
+                ShotPos = ShotLook + right * 1.5f * s + face * 0.7f * s + Vector3.up * 0.1f * s;
+                HasShot = true;
+            }
+            else HasShot = false;
         }
 
         private bool handsOnGun;
@@ -689,7 +712,7 @@ namespace Bubba.Gorilla
             // He holds the gun out: the pose stops partway into the jab.
             jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 6f);
             if (flashLamp != null) flashLamp.intensity = Mathf.MoveTowards(flashLamp.intensity, 0f, Time.deltaTime * 60f);
-            if (t > 0.25f && t < 1.6f && t > nextShot && gunTip != null)
+            if (t > GunDraw && t < GunDraw + 1.35f && t > nextShot && gunTip != null)
             {
                 nextShot = t + 0.07f;
                 Vector3 tip = gunTip.position;
@@ -708,7 +731,7 @@ namespace Bubba.Gorilla
                 Destroy(shell.gameObject, 1f);
                 jolt = 1f;
             }
-            if (step == 0 && t > 1.62f)
+            if (step == 0 && t > GunDraw + 1.37f)
             {
                 step = 1;
                 winner?.Announce("NOTHING PERSONAL.");
