@@ -452,6 +452,7 @@ namespace Bubba.Gorilla
             cardRewards.Clear();
             banner = FightBanner;
             bannerUntil = Time.time + 1.5f;
+            BeginReady();
             matchReported = false;
             matchId = null;
             int round = ++roundSerial;
@@ -1039,8 +1040,10 @@ namespace Bubba.Gorilla
 
             var keys = testDriver != null ? testDriver(player) : cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
             FinishThemTick(ref keys);
+            if (Readying) keys = GorillaCommand.None; // READY...: nobody moves until FIGHT!
             player.Tick(keys);
-            if (!player.IsKO) rival.Tick(testDriver != null ? (testRivalDriver != null ? testRivalDriver(rival) : GorillaCommand.None) : cpu.Decide(rival, pickupAt));
+            if (Readying) rival.Tick(GorillaCommand.None);
+            else if (!player.IsKO) rival.Tick(testDriver != null ? (testRivalDriver != null ? testRivalDriver(rival) : GorillaCommand.None) : cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);
             bool nearHammer = PickupNear(player) != null;
             CheckPickup(keys.pickUp);
@@ -1445,7 +1448,7 @@ namespace Bubba.Gorilla
             if (Time.time < bannerUntil)
             {
                 // One line, shrunk to fit the screen (ladder team names can be long).
-                string text = banner == "K.O.!" ? KnockoutText() : banner;
+                string text = Readying ? "READY..." : banner == "K.O.!" ? KnockoutText() : banner;
                 var style = new GUIStyle(big) { fontSize = (int)(54 * s), wordWrap = false, clipping = TextClipping.Overflow };
                 float wide = style.CalcSize(new GUIContent(text)).x;
                 if (wide > w - 40 * s) style.fontSize = Mathf.Max(10, (int)(style.fontSize * (w - 40 * s) / wide));
