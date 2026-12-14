@@ -139,6 +139,12 @@
       "cost": 70, "tier": 1, "fighterId": "warrior", "premiumOnly": false,
       "cooldownSec": 14, "damage": 80, "version": 1, "enabled": true
     },
+    "fire-tornado": {
+      "name": "Fire Tornado",
+      "description": "Fire King only. A twisting column of fire drags them in, burns them round and round and throws them out on fire.",
+      "cost": 120, "tier": 2, "fighterId": "fireking", "premiumOnly": false,
+      "cooldownSec": 15, "damage": 90, "version": 1, "enabled": true
+    },
     "frenzy": {
       "name": "Frenzy",
       "description": "Premium. Attacks are 40% faster for 5 seconds.",
