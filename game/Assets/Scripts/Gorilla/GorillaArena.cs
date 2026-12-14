@@ -846,7 +846,9 @@ namespace Bubba.Gorilla
             touch.rematchLabel = RematchLabel;
             if (Key(KeyCode.R, true) || touch.Pressed("Rematch")) Rematch();
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
-            if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing: F9 knocks out the rival
+#if UNITY_EDITOR
+            if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing, in the Unity editor only: F9 knocks out the rival
+#endif
 
             Vector3? pickupAt = null;
             foreach (var p in pickups)
