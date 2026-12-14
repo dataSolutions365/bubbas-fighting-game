@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
                 if (wrapped) ribbonUp[i] -= 1f;
                 float u = ribbonUp[i];
                 float a = (u * 2.5f + i / (float)ribbons.Length) * Mathf.PI * 2f; // two and a half turns on the way up
-                float r = Mathf.Lerp(0.2f, 0.85f, u * u) * tall / 3f;
+                float r = Mathf.Lerp(0.35f, 1.1f, u * u) * tall / 3f; // just outside the fire, so they read against the background
                 ribbons[i].transform.localPosition = new Vector3(Mathf.Cos(a) * r, u * tall, Mathf.Sin(a) * r);
                 if (wrapped) ribbons[i].Clear(); // no streak drawn from the top back down to the floor
             }
@@ -86,19 +86,20 @@ namespace Bubba.Gorilla
             var sv = streaks.velocityOverLifetime; sv.orbitalY = new ParticleSystem.MinMaxCurve(11f, 14f); sv.radial = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
             var sr = streaks.GetComponent<ParticleSystemRenderer>(); sr.velocityScale = 0.35f; sr.lengthScale = 1.2f;
             // Ribbons of flame climbing round the outside in a spiral, wider as they rise: the twister shape.
-            var add = Shader.Find("Legacy Shaders/Particles/Additive");
+            var add = Shader.Find("Sprites/Default"); // drawn over the fire, not added to it: additive yellow on a yellow column vanished
             if (add == null) add = Shader.Find("Sprites/Default");
             for (int i = 0; i < RibbonCount; i++)
             {
                 var r = new GameObject("Flame ribbon").AddComponent<TrailRenderer>();
                 r.transform.SetParent(root.transform, false);
-                r.material = new Material(add) { mainTexture = GorillaStage.Soft() };
-                r.time = 0.32f;
+                r.material = new Material(add) { mainTexture = RibbonTex() }; // soft across its width, solid along it (the round dot texture left only a faint wisp)
+                r.textureMode = LineTextureMode.Stretch;
+                r.time = 0.6f;
                 r.minVertexDistance = 0.03f;
-                r.widthCurve = new AnimationCurve(new Keyframe(0f, 0.16f * k), new Keyframe(1f, 0f));
+                r.widthCurve = new AnimationCurve(new Keyframe(0f, 0.34f * k), new Keyframe(0.5f, 0.26f * k), new Keyframe(1f, 0f));
                 var rg = new Gradient();
-                rg.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.9f, 0.55f), 0f), new GradientColorKey(new Color(1f, 0.35f, 0.03f), 1f) },
-                           new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+                rg.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.92f, 0.6f), 0f), new GradientColorKey(new Color(1f, 0.5f, 0.08f), 0.35f), new GradientColorKey(new Color(0.85f, 0.15f, 0.02f), 1f) },
+                           new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.5f), new GradientAlphaKey(0f, 1f) });
                 r.colorGradient = rg;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
@@ -167,6 +168,21 @@ namespace Bubba.Gorilla
             DropTornado();
             if (!sigHit) { Missed(); return; }
             EndWild();
+        }
+
+        private static Texture2D ribbonTex;
+        /// White, bright down the middle of the ribbon and fading to clear at both edges.
+        private static Texture2D RibbonTex()
+        {
+            if (ribbonTex != null) return ribbonTex;
+            ribbonTex = new Texture2D(4, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++)
+            {
+                float d = Mathf.Abs(y / 31f - 0.5f) * 2f, a = Mathf.Clamp01(1f - d); a *= a;
+                for (int x = 0; x < 4; x++) ribbonTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+            ribbonTex.Apply();
+            return ribbonTex;
         }
 
         /// The fire stops feeding and what's left burns out over a second instead of vanishing.
