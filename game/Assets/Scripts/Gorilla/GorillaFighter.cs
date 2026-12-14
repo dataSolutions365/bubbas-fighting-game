@@ -503,19 +503,25 @@ namespace Bubba.Gorilla
                 if (body != null) body.rotation = Quaternion.LookRotation(tangent) * Quaternion.Euler(0f, 0f, 28f * ease); // lean in
                 float metres = lapSpeed * r, loop = Mathf.Max(0.1f, moves.runLoopDistance * scale);
                 anim.Speed = Mathf.Clamp(metres / loop * anim.Length(Current.clip), 1f, 3.5f); // faster and the run cycle strobes
-                // After the first lap the spin takes hold. A guard can't stop it (he's running round them, not
-                // at them): a guarded one takes a little chip as well and is dizzy for a bit less. If they
-                // can't be spun this very frame (in the middle of a throw, say), it keeps trying every frame.
+                // After the first lap the spin takes hold, unless the other fighter has its guard up by then.
+                // If they can't be spun this very frame (finishing a throw, say), it keeps trying every frame.
                 if (!dizzyTried && p >= 0.35f && !opponent.IsKO)
                 {
-                    bool guarded = opponent.IsBlocking && opponent.Current == null;
-                    if (guarded)
+                    if (opponent.IsBlocking && opponent.Current == null)
                     {
-                        opponent.TakeHit(6f * Strength * power, false, 0f, transform.position, special: true);
+                        // Guarded: no spin, just a bit of chip. The run still carries on to the end, so they can't
+                        // stop it dead next to them and grab.
+                        dizzyTried = true;
+                        DizzyNote = "blocked";
+                        opponent.TakeHit(10f * Strength * power, false, 0f, transform.position, special: true);
                         sigHit = true;
                     }
-                    opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds * (guarded ? 0.7f : 1f), 720f);
-                    dizzyTried = opponent.IsDizzy;
+                    else
+                    {
+                        opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds, 720f);
+                        dizzyTried = opponent.IsDizzy;
+                        DizzyNote = dizzyTried ? "dizzy" : "refused: " + opponent.DizzyBlocker;
+                    }
                 }
                 // A few quick hits while running past.
                 else if (!sigHit && p > 0.5f && !opponent.IsKO)
@@ -537,6 +543,12 @@ namespace Bubba.Gorilla
         }
 
         /// Spins this fighter around (dizzy) and leaves it dazed with stars over its head.
+        /// What happened to the last Dizzy Dash (for checks): dizzy, blocked, or why it couldn't spin them.
+        public string DizzyNote { get; private set; } = "";
+        /// Why this fighter can't be made dizzy right now ("" = it can).
+        public string DizzyBlocker => IsKO ? "knocked out" : IsGrappling ? "grappling" : Untouchable ? "in its own special" : heldBy != null ? "held"
+            : falling ? "falling" : onCar != null ? "on a car" : flung ? "flung" : "";
+
         public void MakeDizzy(float seconds, float degreesPerSecond)
         {
             if (IsKO || Untouchable || Helpless) return;

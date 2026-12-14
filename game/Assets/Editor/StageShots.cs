@@ -87,6 +87,21 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// Why a Dizzy Dash sometimes doesn't make them dizzy (see GorillaArenaDizzyProbe.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.DizzyProbeFromCommandLine -dizzyOut <folder>
+    public static void DizzyProbeFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/dizzy");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-dizzyOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_DIZZY_PROBE", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     [InitializeOnLoadMethod]
     private static void Hook()
     {
@@ -97,6 +112,7 @@ public static class StageShots
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_SPECIALS", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_JAWSHOTS", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_METER_CLIP", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_DIZZY_PROBE", null);
         };
     }
 }
