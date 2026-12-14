@@ -34,7 +34,7 @@ namespace Bubba.Gorilla
         /// Clean hits in a row. A small hit back takes two off, a big one takes them all.
         public int Streak { get; private set; }
         public float Rage { get; private set; }
-        public bool IsRaging => Time.time < rageUntil;
+        public bool IsRaging => Time.time < rageUntil && !IsKO && !Spared; // no red glow on someone beaten
         public bool IsSpeedy => Time.time < speedyUntil;
         public bool IsSlowed => Time.time < slowUntil;
         /// 0 to 1: how full the boost bar on screen is.
