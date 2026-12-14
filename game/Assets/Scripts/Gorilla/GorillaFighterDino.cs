@@ -184,7 +184,7 @@ namespace Bubba.Gorilla
             victim.transform.position = p;
             if (!fling) return;
             float dealt = victim.TakeHit(7f * Strength * power, true, 0.3f, transform.position, special: true);
-            AddSpecial(dealt * moves.specialPerDamageDealt * 0.5f);
+            GainForHit(victim, dealt, 0.5f);
             victim.Knockback(clampDir, 7f);
             Hitstop(0.12f);
             victim.Hitstop(0.12f);
@@ -275,7 +275,7 @@ namespace Bubba.Gorilla
             sigHit = true;
             var chest = opponent.Bone("Spine2");
             float dealt = opponent.TakeHit(11f * Strength * power, false, 0.3f, transform.position, special: true);
-            AddSpecial(dealt * 0.5f);
+            GainForHit(opponent, dealt, 0.5f);
             Hitstop(0.14f);
             opponent.Hitstop(0.14f);
             if (!opponent.IsKO)
@@ -438,7 +438,7 @@ namespace Bubba.Gorilla
                 if (!opponent.IsKO && Distance <= 2.6f * scale && !(opponent.IsAirborne && !opponent.LowJump) && !opponent.IsDown)
                 {
                     float dealt = opponent.TakeHit(16f * Strength * power, true, 0.4f, transform.position, special: true);
-                    AddSpecial(dealt * 0.5f);
+                    GainForHit(opponent, dealt, 0.5f);
                     Hitstop(0.15f);
                     opponent.Hitstop(0.15f);
                 }
@@ -456,7 +456,7 @@ namespace Bubba.Gorilla
                 if (!opponent.IsKO && Distance <= 2.4f * scale && !(opponent.IsAirborne && !opponent.LowJump))
                 {
                     float dealt = opponent.TakeHit(14f * Strength * power, true, 0.4f, transform.position, special: true);
-                    AddSpecial(dealt * 0.5f);
+                    GainForHit(opponent, dealt, 0.5f);
                     if (!opponent.lastBlocked) opponent.Knockback(ToOpponent, 9f);
                     Hitstop(0.12f);
                     opponent.Hitstop(0.12f);

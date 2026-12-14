@@ -426,7 +426,7 @@ namespace Bubba.Gorilla
         private void UseSignature(Signature which)
         {
             turnLockUntil = 0f;
-            Spend();
+            Spend(BarsFor(which));
             activeSig = which;
             UsedSpecial?.Invoke(this, SignatureName(which));
             sigActive = true;
@@ -481,7 +481,7 @@ namespace Bubba.Gorilla
                     if (opponent != null && !opponent.IsKO && Distance <= 2.6f * scale)
                     {
                         float dealt = opponent.TakeHit(20f * Strength * power, true, 1f, transform.position, special: true);
-                        AddSpecial(dealt * 1f);
+                        GainForHit(opponent, dealt, 0.5f);
                         Hitstop(0.18f);
                         opponent.Hitstop(0.18f);
                     }
@@ -503,18 +503,19 @@ namespace Bubba.Gorilla
                 if (body != null) body.rotation = Quaternion.LookRotation(tangent) * Quaternion.Euler(0f, 0f, 28f * ease); // lean in
                 float metres = lapSpeed * r, loop = Mathf.Max(0.1f, moves.runLoopDistance * scale);
                 anim.Speed = Mathf.Clamp(metres / loop * anim.Length(Current.clip), 1f, 3.5f); // faster and the run cycle strobes
-                // After the first lap the spin takes hold, unless the other fighter has its guard up by then.
-                if (!dizzyTried && p >= 0.35f)
+                // After the first lap the spin takes hold. A guard can't stop it (he's running round them, not
+                // at them): a guarded one takes a little chip as well and is dizzy for a bit less. If they
+                // can't be spun this very frame (in the middle of a throw, say), it keeps trying every frame.
+                if (!dizzyTried && p >= 0.35f && !opponent.IsKO)
                 {
-                    dizzyTried = true;
-                    if (opponent.IsBlocking && opponent.Current == null)
+                    bool guarded = opponent.IsBlocking && opponent.Current == null;
+                    if (guarded)
                     {
-                        // Guarded: no spin, just a bit of chip. The run still carries on to the end, so they can't
-                        // stop it dead next to them and grab.
-                        opponent.TakeHit(10f * Strength * power, false, 0f, transform.position, special: true);
+                        opponent.TakeHit(6f * Strength * power, false, 0f, transform.position, special: true);
                         sigHit = true;
                     }
-                    else if (!opponent.IsKO) opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds, 720f);
+                    opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds * (guarded ? 0.7f : 1f), 720f);
+                    dizzyTried = opponent.IsDizzy;
                 }
                 // A few quick hits while running past.
                 else if (!sigHit && p > 0.5f && !opponent.IsKO)
@@ -1005,7 +1006,7 @@ namespace Bubba.Gorilla
                     if (opponent != null && !opponent.IsKO && opponent.IsDown && opponent.heldBy == null && reach)
                     {
                         float dealt = GroundHit(opponent, Current.damage * Strength * power);
-                        AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt);
+                        GainForHit(opponent, dealt);
                         Hitstop(0.08f);
                         opponent.Hitstop(0.08f);
                     }
@@ -1017,7 +1018,7 @@ namespace Bubba.Gorilla
                     // A power punch knocks down at the end of a combo, or when the other fighter is worn out.
                     bool big = Current.bigHit || (Current == moves.power && (impact > 1.5f || chain >= 2 || opponent.Health < opponent.moves.maxHealth * 0.3f));
                     float dealt = opponent.TakeHit(Current.damage * Strength * power * GearBoost(Current), big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
-                    AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt); // strength doesn't fill the meter faster
+                    GainForHit(opponent, dealt);
                     if (dealt > 0f && !opponent.lastBlocked && !Current.special) LandedHit();
                     if (IsClampMove(Current) && dealt > 0f && !opponent.lastBlocked && !opponent.IsKO) StartClamp();
                     float stop = HitstopFor(Current, big);
@@ -1074,7 +1075,7 @@ namespace Bubba.Gorilla
                     // It still shows: the body rocks back, but the move goes on.
                     if (feel != null) feel.Recoil(transform.position - from, big ? 0.6f : 0.35f, toHead);
                     Health -= through;
-                    AddSpecial(through * moves.specialPerDamageTaken);
+                    GainForHurt(through);
                     AddRage(through * ragePerDamageTaken);
                     GotHit?.Invoke(this, through, false);
                     return through;
@@ -1094,7 +1095,7 @@ namespace Bubba.Gorilla
             lastBlocked = blocked;
             float taken = damage * damageTakenMul * (blocked ? (special ? moves.blockedSpecialDamage : moves.blockedDamage) : 1f) * (fromBehind ? backHitMultiplier * (opponent != null ? opponent.backstab : 1f) : 1f);
             Health = Mathf.Max(0f, Health - taken);
-            AddSpecial(taken * moves.specialPerDamageTaken);
+            GainForHurt(taken);
             AddRage(taken * ragePerDamageTaken);
             if (!blocked) Streak = big || special ? 0 : Mathf.Max(0, Streak - 2);
             if (!blocked && InSpecial && !SpecialLanded) Refund(); // stopped before it did anything: half of what it cost comes back
@@ -1174,7 +1175,7 @@ namespace Bubba.Gorilla
                 if (sig != Signature.None) UseSignature(sig);
                 return;
             }
-            Spend();
+            Spend(BarsFor(a));
             UsedSpecial?.Invoke(this, a.displayName);
             switch (a.effect)
             {

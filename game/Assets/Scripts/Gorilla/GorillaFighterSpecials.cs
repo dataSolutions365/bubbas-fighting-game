@@ -247,7 +247,9 @@ namespace Bubba.Gorilla
                 wildPhase = 3;
                 wildAt = t;
                 wildSpot = wildDir * 1.6f;
-                transform.position = -wildDir * 30f; // out of sight until it runs in
+                // Out of sight for a moment, then a big leap in from outside, high over the edge of the
+                // arena (over the flames in the volcano), landing well inside it.
+                transform.position = -wildDir * 30f;
                 Travelled?.Invoke(this, 1);
                 FaceAlong(wildDir);
                 opponent.FaceAlong(-wildDir);
@@ -261,20 +263,46 @@ namespace Bubba.Gorilla
                 opponent.transform.position = Vector3.Lerp(wildSpot - wildDir * 6f + Vector3.up * 2.2f, wildSpot, k) + Vector3.up * 0.7f * 4f * Mathf.Clamp01(k) * Mathf.Clamp01(1f - k);
                 // A backward somersault. The animation is already lying down, so it ends level with the floor.
                 if (opponent.body != null) opponent.body.rotation = Quaternion.LookRotation(-wildDir) * Quaternion.Euler(Mathf.Lerp(330f, 0f, k * 1.15f), 0f, 0f);
+                // The one who did it leaps in after them: from outside the arena, high over the edge, down
+                // onto their feet inside (never on the edge or in the fire round it).
+                float jk = Mathf.Clamp01((k - 0.35f) / 0.65f);
+                if (jk > 0f)
+                {
+                    if (!leaping)
+                    {
+                        leaping = true;
+                        if (anim.Has("JumpAttack")) anim.Play("JumpAttack", false, anim.Length("JumpAttack") / (fall * 0.65f * 1.2f));
+                    }
+                    Vector3 from = -wildDir * (arenaHalfWidth + 1.5f), to = ArrivalSpot();
+                    transform.position = Vector3.Lerp(from, to, jk);
+                    if (body != null) body.localPosition = Vector3.up * (2.6f * scale * (1f - jk) + 1.4f * scale * 4f * jk * (1f - jk));
+                    FaceAlong(wildDir);
+                }
                 if (k < 1f) return;
+                leaping = false;
                 opponent.transform.position = wildSpot;
                 opponent.LetGo();
                 wildPhase = 4;
                 wildAt = t;
-                transform.position = ClampToArena(-wildDir * 9f);
+                transform.position = ArrivalSpot();
+                if (body != null) body.localPosition = Vector3.zero;
                 Travelled?.Invoke(this, 2);
                 opponent.TakeHit(6f * Strength * power, true, 0f, transform.position, special: true);
                 return;
             }
-            // The one who did it runs in after them.
-            Vector3 stand = wildSpot - wildDir * 3.4f;
-            transform.position = Vector3.MoveTowards(transform.position, stand, 9f * Dt);
-            if (t > wildAt + runIn || (transform.position - stand).sqrMagnitude < 0.01f) EndWild();
+            // Landed: a moment to stand up straight, then back to the fight.
+            transform.position = ArrivalSpot();
+            if (t > wildAt + runIn * 0.5f) EndWild();
+        }
+
+        private bool leaping;
+
+        /// Where the one who did it lands after leaping in: a few steps from them, always well inside the arena.
+        private Vector3 ArrivalSpot()
+        {
+            Vector3 p = wildSpot - wildDir * 3.4f;
+            float m = Mathf.Max(0.5f, arenaHalfWidth - 1.2f);
+            return new Vector3(Mathf.Clamp(p.x, -m, m), 0f, Mathf.Clamp(p.z, -m, m));
         }
 
         private void FaceAlong(Vector3 dir)
