@@ -47,8 +47,8 @@ def reset(engine="eevee", quality="final", res=(1920, 1080)):
         sc.render.use_overwrite = False; sc.render.use_placeholder = True
         sc.cycles.device = "CPU"
         cy = sc.cycles
-        cy.samples = 16 if quality == "draft" else 96
-        cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.04 if quality != "draft" else 0.1; cy.adaptive_min_samples = 12
+        cy.samples = 16 if quality == "draft" else 64
+        cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.05 if quality != "draft" else 0.1; cy.adaptive_min_samples = 12
         cy.use_denoising = True
         for k, v in (("denoiser", "OPENIMAGEDENOISE"), ("denoising_input_passes", "RGB_ALBEDO_NORMAL"), ("denoising_prefilter", "ACCURATE"),
                      ("use_light_tree", True), ("max_bounces", 8), ("diffuse_bounces", 2), ("glossy_bounces", 3), ("transmission_bounces", 6),
@@ -102,7 +102,24 @@ def glare(strength=0.35, threshold=1.0, streaks=False):
             n.glare_type = kind.upper(); n.threshold = thr; n.mix = strength - 1.0
         return n
     g = glare_node("Bloom", threshold, strength * 0.6)
-    nt.links.new(rl.outputs[0], g.inputs[0])
+    src = rl.outputs[0]
+    fog = sc.get("fog")
+    if fog:
+        # depth haze from the mist pass: picture -> fog colour with distance
+        vl = sc.view_layers[0]; vl.use_pass_mist = True
+        ms = sc.world.mist_settings; ms.start = 2.5; ms.depth = 40; ms.falloff = "QUADRATIC"
+        col, amt = tuple(fog[:3]), fog[3]
+        try: mul = nt.nodes.new("CompositorNodeMath")
+        except Exception: mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"; mul.inputs[1].default_value = amt
+        nt.links.new(rl.outputs["Mist"], mul.inputs[0])
+        try:
+            mx = nt.nodes.new("CompositorNodeMixRGB"); mx.inputs[2].default_value = (*col, 1)
+            nt.links.new(mul.outputs[0], mx.inputs[0]); nt.links.new(src, mx.inputs[1]); src = mx.outputs[0]
+        except Exception:
+            mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = (*col, 1)
+            nt.links.new(mul.outputs[0], mx.inputs["Factor"]); nt.links.new(src, mx.inputs[6]); src = mx.outputs[2]
+    nt.links.new(src, g.inputs[0])
     last = g
     if streaks:
         s2 = glare_node("Streaks", threshold * 3, 0.15, 0.5, 2)
@@ -508,7 +525,11 @@ def build_set(kind, exposure=1.0, radius=26.0, fog=True, tall=1.0):
     fl = bpy.context.object; fl.name = kind + "_floor"
     fl.data.materials.append(floor_material(kind, floor_col, rough, wet, **FLOORS.get(kind, {})))
     w = bpy.context.scene.world.node_tree.nodes["Background"]; w.inputs[0].default_value = (*fogc, 1); w.inputs[1].default_value = 1.0
-    if fog and dens > 0:
+    if fog and dens > 0 and bpy.context.scene.render.engine == "CYCLES":
+        # Cycles: a set-wide volume costs minutes a frame here, so the air's depth haze is laid on in the
+        # compositor from the mist pass instead (glare() reads this); local smoke and vapour stay real volumes.
+        bpy.context.scene["fog"] = (*[min(1, c * 3 + 0.04) for c in fogc], min(0.55, dens * 14))
+    elif fog and dens > 0:
         # Volumetric haze in the air: light shafts from the lamps.
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 6)); vol = bpy.context.object; vol.name = kind + "_haze"
         vol.scale = (radius * 1.6, radius * 1.6, 12)

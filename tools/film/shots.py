@@ -148,7 +148,7 @@ def hand_vapour(f, f0, f1, strength=1.0, every=7, hands=("RightHand", "LeftHand"
     down and out (cold air sinks), growing and thinning away."""
     import random
     random.seed(len(f.key) * 7 + f0)
-    sc = bpy.context.scene; k = (0.35 if sc.render.engine == "CYCLES" else 1.0) * strength
+    sc = bpy.context.scene; k = (0.8 if sc.render.engine == "CYCLES" else 1.0) * strength
     for hb in hands:
         pb = f.find_bone(hb)
         if not pb: continue
@@ -157,7 +157,7 @@ def hand_vapour(f, f0, f1, strength=1.0, every=7, hands=("RightHand", "LeftHand"
             w = smoke(p, (0.05, 0.05, 0.05), 0.0, (0.88, 0.94, 1.0)); w.name = "vapour"
             dens_key(w, ((t - 1, 0.0), (t + 2, 14 * k), (t + 25, 5 * k), (t + 50, 0.0)))
             d = Vector((random.uniform(-0.08, 0.08), random.uniform(-0.08, 0.08), -random.uniform(0.15, 0.3)))
-            for ff, r, dd in ((t, 0.05, 0), (t + 25, 0.13, 0.6), (t + 50, 0.22, 1.0)):
+            for ff, r, dd in ((t, 0.07, 0), (t + 25, 0.17, 0.6), (t + 50, 0.28, 1.0)):
                 w.location = p + d * dd; w.keyframe_insert("location", frame=ff)
                 w.scale = (r, r, r * 1.3); w.keyframe_insert("scale", frame=ff)
 
@@ -550,7 +550,7 @@ def film05_castle(e, q):
 
 def film06_bosses(e, q):
     """0:33 the volcano: Intaragias stomps in and roars; Jacke Nelson drops from above, slams the ground and roars."""
-    reset(e, q); build_set("volcano", exposure=0.8, tall=1.5)
+    reset(e, q); build_set("volcano", exposure=0.8, tall=2.6)
     dn = Fighter("dino", (5.0, 2.2, 0), -90)
     dn.walk("Walk", 1, 60, (5.0, 2.2, 0), (1.6, 1.8, 0)); dn.turn(50, 70, -90, -30)
     dn.play("FootStomp", 60); dn.play("RoarMutant", 92); dn.play("Idle", 146, repeat=3)
@@ -562,13 +562,15 @@ def film06_bosses(e, q):
     burst((2.0, 1.6, 0.1), 72, 2.5, (0.3, 0.25, 0.22), 0.6)
     burst((-1.4, 0.6, 0.1), 140, 3.0, (0.3, 0.25, 0.22), 0.7)
     burst((-1.2, 0.4, 0.1), 162, 2.0, (0.3, 0.25, 0.22), 0.5)
-    area_light("lava_under", (0, 0.5, 0.2), (0, 1, 1.5), 1500, (1, 0.3, 0.05), 6)
+    area_light("lava_under", (0.5, 3.5, 0.3), (1, 1.5, 1.8), 700, (1, 0.3, 0.05), 5)
     area_light("rim_a", (-3, 5, 4), (0, 1, 2), 3000, (1, 0.45, 0.15), 3)
-    area_light("rim_b", (3, 5, 3), (0, 1, 2), 2000, (1, 0.6, 0.3), 3)
-    area_light("key", (2, -5, 4), (0, 1, 2), 500, (0.8, 0.8, 1.0), 4)
+    area_light("rim_b", (4, 5, 3), (1.5, 1.6, 2), 2600, (1, 0.5, 0.2), 3)
+    area_light("key", (2, -5, 4), (0, 1, 2), 180, (0.8, 0.8, 1.0), 4)
     smoke((0, 4, 1.5), (5, 1.5, 2), 0.25, (0.3, 0.25, 0.22))
-    cam = Cam(22, 4.0)
-    cam.key(1, (1.0, -3.6, 0.5), (2.6, 1.8, 1.5)); cam.key(90, (0.4, -4.0, 0.5), (1.4, 1.6, 2.0)); cam.key(210, (0, -4.4, 0.6), (0, 1.2, 1.7), 20)
+    cam = Cam(20, 4.0)
+    # low and close as he stomps and roars, so he towers; then back and wide as Jacke drops in beside him
+    cam.key(1, (2.2, -1.6, 0.3), (3.6, 1.8, 1.6), 22); cam.key(60, (1.9, -1.5, 0.35), (1.7, 1.8, 1.95), 18)
+    cam.key(110, (1.6, -1.3, 0.32), (1.6, 1.8, 2.05), 16); cam.key(122, (0.6, -3.6, 0.5), (-0.2, 1.4, 2.2), 20); cam.key(210, (0.2, -4.2, 0.45), (0.0, 1.2, 1.7), 20)
     cam.shake(70, 80, 0.06, 0.15); cam.shake(138, 150, 0.09, 0.15); cam.shake(160, 168, 0.05, 0.15)
     title_text("INTARAGIAS", 76, 145, cam, (0.6, 1.0, 0.5), 0.042, -0.19, 0.40, "RIGHT")
     title_text("BOSS", 76, 145, cam, None, 0.034, -0.24, 0.40, "RIGHT", style="boss")
@@ -641,24 +643,23 @@ def film08_brawl(e, q):
 
 
 def film09_megaton(e, q):
-    """0:56 the final boss. The lights flicker, the ground shakes; Megaton walks out of the smoke at a low camera,
-    and even Jacke and Intaragias turn to watch him."""
-    reset(e, q); build_set("pit", exposure=0.45, tall=1.7)
-    m = Fighter("megaton", (0, 6.0, 0), 0)
-    m.walk("GorillaWalk", 1, 170, (0, 6.0, 0), (0, 1.0, 0), 0.75); m.play("Flex", 172, part=(0.0, 0.6))
-    jk = Fighter("jacke", (-1.9, 4.4, 0), 160); jk.play("FightIdle", 1, repeat=6); jk.turn(70, 100, 160, -25)
-    dn = Fighter("dino", (2.2, 5.0, 0), 200); dn.play("Idle", 1, repeat=4); dn.turn(84, 112, 200, 30)
-    sm = smoke((0, 5.5, 1.0), (4.5, 1.5, 1.8), 0.6, (0.45, 0.42, 0.4))
-    behind = area_light("behind", (0, 9, 2.5), (0, 4, 1.8), 9000, (1, 0.55, 0.25), 4)
-    top = area_light("top", (0.5, 0.2, 5.5), (0, 1.0, 1.5), 900, (0.8, 0.85, 1.0), 1.5)
+    """0:56 the final boss. The lights flicker, the ground shakes; Megaton walks out of the smoke towards a camera
+    down at floor level between Jacke and Intaragias, who turn round to look up at him. He fills the frame."""
+    reset(e, q); build_set("pit", exposure=0.45, tall=1.8)
+    m = Fighter("megaton", (0, 5.0, 0), 0)
+    m.walk("GorillaWalk", 1, 170, (0, 5.0, 0), (0, 0.9, 0), 0.75); m.play("Flex", 172, part=(0.0, 0.6))
+    jk = Fighter("jacke", (-1.45, -0.5, 0), 20); jk.play("FightIdle", 1, repeat=6); jk.turn(60, 95, 20, 165)
+    dn = Fighter("dino", (1.65, -0.2, 0), -25); dn.play("Idle", 1, repeat=4); dn.turn(75, 110, -25, -160)
+    sm = smoke((0, 5.0, 1.0), (4.5, 1.5, 1.8), 0.6, (0.45, 0.42, 0.4))
+    area_light("behind", (0, 9, 2.5), (0, 4, 1.8), 9000, (1, 0.55, 0.25), 4)
+    top = area_light("top", (0.4, 0.6, 5.5), (0, 1.0, 1.5), 900, (0.8, 0.85, 1.0), 1.5)
     light_key(top, ((1, 0), (20, 0), (22, 600), (24, 0), (40, 0), (42, 900), (45, 200), (48, 900)))
-    area_light("under", (0, -1.2, 0.3), (0, 1.0, 2.0), 120, (1, 0.6, 0.35), 1)
+    area_light("under", (0, -1.0, 0.3), (0, 1.0, 2.0), 140, (1, 0.6, 0.35), 1)
     for i, x in enumerate((-4, 4)):
         L = spot_light("pit%d" % i, (x, 2, 8), (x * 0.4, 3, 0), 1500, (1, 0.85, 0.65), 45, 0.5, 0.2)
         light_key(L, ((1, 1500), (30, 1500), (31, 100), (34, 1500), (52, 1500), (53, 0), (56, 1500)))
-    cam = Cam(16, 4.0)
-    cam.key(1, (0.15, -1.6, 0.25), (0, 5.0, 1.6)); cam.key(170, (0.15, -1.4, 0.22), (0, 1.0, 1.95)); cam.key(270, (0.25, -1.2, 0.2), (0, 1.0, 2.0), 15)
-    # every footfall shakes the camera
+    cam = Cam(18, 4.0)
+    cam.key(1, (0.1, -2.4, 0.22), (0, 4.0, 1.6)); cam.key(170, (0.1, -2.2, 0.2), (0, 0.9, 1.75)); cam.key(270, (0.15, -2.0, 0.18), (0, 0.9, 1.85), 17)
     steps = int(m.length("GorillaWalk", 0.75) / 2)
     for f in range(12, 170, max(8, steps)): cam.shake(f, f + 6, 0.03, 0.2)
     title_text("MEGATON", 175, 268, cam, (1.0, 0.75, 0.45), 0.06, -0.19, -0.40, "LEFT")
@@ -696,7 +697,10 @@ def film11_title(e, q):
     """1:12 the title over Megaton's silhouette: CHAMPIONS ~ OF THE ~ REALM in the game's gold."""
     reset(e, q); build_set("pit", exposure=0.3)
     m = Fighter("megaton", (0, 3, 0), 0); m.play("Victory", 1, part=(0.3, 0.9), speed=0.6)
-    area_light("behind", (0, 8, 3), (0, 3, 1.8), 6000, (1, 0.6, 0.3), 6)
+    area_light("behind", (0, 8, 3), (0, 3, 1.8), 3500, (1, 0.6, 0.3), 6)
+    area_light("rim_l", (-2.2, 4.6, 2.6), (0, 3, 1.6), 2600, (1, 0.8, 0.55), 0.8)
+    area_light("rim_r", (2.2, 4.6, 2.6), (0, 3, 1.6), 2600, (1, 0.8, 0.55), 0.8)
+    area_light("top_rim", (0, 4.2, 5.0), (0, 3, 2.2), 900, (1, 0.85, 0.7), 0.8)
     dust_motes((0, 2.5, 2), (6, 3, 3), 800)
     cam = Cam(30, 2.0); cam.key(1, (0, -3.4, 1.3), (0, 3, 2.0)); cam.key(150, (0, -4.4, 1.5), (0, 3, 2.1))
     title_text("CHAMPIONS", 12, 160, cam, None, 0.105, 0.075, 0.0, "CENTER", style="gold")
