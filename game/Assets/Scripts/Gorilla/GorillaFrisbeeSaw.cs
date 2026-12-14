@@ -8,7 +8,7 @@ namespace Bubba.Gorilla
     /// on the way out and again on the way back. Ducking under it or jumping over it gets out of the way.
     public class GorillaFrisbeeSaw : MonoBehaviour
     {
-        private const float Out = 0.5f, Back = 0.55f, Damage = 7f;
+        private const float Out = 0.5f, Back = 0.55f, Damage = 6f;
 
         private GorillaFighter thrower;
         private Transform hand, look;
@@ -43,6 +43,14 @@ namespace Bubba.Gorilla
             look.Rotate(0f, 1600f * Time.deltaTime, 0f, Space.Self);
             Vector3 home = hand != null ? hand.position : from;
             bool back = t > Out;
+            // Going out it homes in on their chest, wherever they've moved; coming back it starts from there.
+            if (!back && thrower != null && thrower.opponent != null && !thrower.opponent.IsKO)
+            {
+                var o = thrower.opponent;
+                float lift = o.body != null ? o.body.localPosition.y : 0f;
+                Vector3 chest = o.transform.position + Vector3.up * (lift + o.height * 0.6f);
+                target = Vector3.MoveTowards(target, chest, 8f * Time.deltaTime);
+            }
             float k = back ? Mathf.Clamp01((t - Out) / Back) : Mathf.Clamp01(t / Out);
             Vector3 a = back ? target : from, b = back ? home : target;
             // A curve: out to one side going, back round the same side coming home.

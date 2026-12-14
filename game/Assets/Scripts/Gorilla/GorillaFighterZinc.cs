@@ -228,7 +228,7 @@ namespace Bubba.Gorilla
             GorillaSuperFx.Flash(muzzle, new Color(1f, 0.85f, 0.4f), 0.18f * scale, 0.05f);
             GorillaSuperFx.Streak(muzzle, end, new Color(1f, 0.9f, 0.55f, 0.85f), 0.018f * scale, 0.06f);
             if (dodged) return;
-            float dealt = opponent.TakeHit(1.4f * Strength * power, false, 0f, transform.position, special: true, force: 2f);
+            float dealt = opponent.TakeHit(1.1f * Strength * power, false, 0f, transform.position, special: true, force: 2f);
             GainForHit(opponent, dealt, 0.3f);
             if (shotsFired % 3 == 0) GorillaSlash.At(aim, 0.5f * scale, 1, Sparks);
             if (!opponent.lastBlocked && !opponent.IsKO && shotsFired % 4 == 0) opponent.Knockback(ToOpponent, 1.5f);
