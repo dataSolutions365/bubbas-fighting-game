@@ -101,3 +101,15 @@ fingers from Dying (open hands).
 `8_rigid_hands.py <game FBX> <out FBX> [radius=0.2] [back=0.35] [reach=0.09] [hub=0]` makes what a fighter holds (Metal
 Zinc's saw blades) move wholly with the hand bone, and strips the forearm and hand weights that heat weighting leaks onto
 nearby body parts. Run it last, on the finished FBX. Metal Zinc used the defaults.
+
+## Fire King's dragon (Preston's Hyper3D fire dragon, for the Dragon Form finisher)
+
+`10_fire_dragon.py <base_basic_pbr.fbx> <texture folder> <out folder> [triangles=30000] [px=1024] [preview=folder]`
+takes `base_basic_pbr.fbx` and the `texture_*.png` files from the Hyper3D zip (GitHub release `Dragon`). It slims the
+model from 1M to 30k triangles, gives it a skeleton (`Root`, `Hips`, `Spine1-2`, `Neck1-3`, `Head`, `Jaw`, `Tail1-6`,
+each wing `Wing{L,R}Shoulder/Arm/Forearm/Finger1a/1b/2a/2b/3`, and four legs `Arm/Hand/Leg/Foot{L,R}`), weights it by
+hand (nearest bones; the wings only to their own bones, the lower jaw only to `Jaw`) and writes `FireDragon.fbx`,
+`FireDragon_Color.png`, `_Normal.png` and `_Emission.png` (the orange-red parts glow, as if lit by fire from inside).
+Copy the FBX and the three textures to `game/Assets/Resources/Finishers/`; `FireDragon.mat` there uses them. The FBX has
+no animation: `GorillaFinisherDragonRig.cs` moves its bones (wingbeat, tail, neck, jaw). With `preview=` it also
+saves pictures of the rest pose and a test pose to check the skinning.

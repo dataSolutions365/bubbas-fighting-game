@@ -64,6 +64,9 @@ namespace Bubba.Gorilla
 
         public bool Has(string clipName) => clips.ContainsKey(clipName);
 
+        /// The clip itself (to pose a copy of this fighter by hand), or null.
+        public AnimationClip Clip(string clipName) => clipName != null && clips.TryGetValue(clipName, out var c) ? c : null;
+
         public float Length(string clipName) =>
             clipName != null && clips.TryGetValue(clipName, out var c) ? c.length : 0f;
 

@@ -37,13 +37,22 @@ namespace Bubba.Gorilla
                 go.name = "Fire dragon";
                 made.Add(go);
                 dragonModel = go.transform;
-                // About three and a half metres tall, whatever size it was made at.
+                var mat = Resources.Load<Material>("Finishers/FireDragon");
                 var rs = go.GetComponentsInChildren<Renderer>();
+                foreach (var r in rs)
+                {
+                    if (mat != null) r.sharedMaterial = mat;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    if (r is SkinnedMeshRenderer sk) sk.updateWhenOffscreen = true; // its bones swing far out of the rest bounds
+                }
+                RigDragon(go.transform);
+                // About six and a half metres nose to tail (about three and a half tall hovering, wings up), whatever
+                // size it was made at.
                 if (rs.Length > 0)
                 {
                     var b = rs[0].bounds;
-                    foreach (var r in rs) { b.Encapsulate(r.bounds); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
-                    float k = 3.5f / Mathf.Max(0.1f, b.size.y);
+                    foreach (var r in rs) b.Encapsulate(r.bounds);
+                    float k = 6.5f / Mathf.Max(0.1f, Mathf.Max(b.size.x, b.size.z));
                     dragonModelBase = go.transform.localScale * k;
                 }
                 go.transform.localScale = Vector3.zero;
@@ -152,8 +161,7 @@ namespace Bubba.Gorilla
             if (dragonModel != null)
             {
                 dragonModel.localScale = dragonModelBase * size;
-                dragonModel.position = dragonHead - Vector3.up * 2.2f * size * big;
-                dragonModel.rotation = Quaternion.LookRotation(face);
+                PoseDragon(t, face);
             }
             else if (dragonBody.Count > 0)
             {
@@ -220,9 +228,9 @@ namespace Bubba.Gorilla
             if (dragonFlames != null)
             {
                 dragonFlames.transform.position = dragonHead - dragonFace * 1.2f * (winner != null ? winner.scale : 1f) + Vector3.down * 0.6f; // off the body behind the head, so the head shape shows
-                var em = dragonFlames.emission; em.rateOverTime = (dragonBody.Count > 0 ? 70f : 180f) * size;
+                var em = dragonFlames.emission; em.rateOverTime = (dragonModel != null ? 45f : dragonBody.Count > 0 ? 70f : 180f) * size; // only a few licks off the model
             }
-            if (dragonLamp != null)
+            if (dragonLamp != null && dragonModel == null) // (the model lights itself: PoseDragon)
             {
                 dragonLamp.transform.position = dragonHead;
                 dragonLamp.intensity = 5f * size;
@@ -252,7 +260,7 @@ namespace Bubba.Gorilla
             q.localScale = new Vector3(len, Mathf.Max(0.001f, width), 1f);
         }
 
-        private Vector3 DragonMouth() => dragonHead + ToVictim() * 0.45f * (winner != null ? winner.scale : 1f);
+        private Vector3 DragonMouth() => dragonModel != null && dragonHeadBone != null ? dragonMouth : dragonHead + ToVictim() * 0.45f * (winner != null ? winner.scale : 1f);
 
         private void RunDragon(float t)
         {
@@ -309,6 +317,17 @@ namespace Bubba.Gorilla
             float tall = Mathf.Lerp(1.2f, 2f, DragonSize(t));
             ShotPos = mid + side * 8.5f * narrow * big + Vector3.up * 1.6f;
             ShotLook = mid + Vector3.up * tall * big;
+            if (dragonModel != null && t > DragonBreath - 0.25f && t < DragonBlast + 0.15f)
+            {
+                // While it breathes: low on the mat behind and beside them, looking up past them at the dragon
+                // over the ring and the fire pouring down.
+                Vector3 toDragon = new Vector3(dragonHead.x, 0f, dragonHead.z) - floor;
+                toDragon = toDragon.sqrMagnitude > 1e-4f ? toDragon.normalized : -away;
+                Vector3 across = Vector3.Cross(Vector3.up, toDragon);
+                if (Vector3.Dot(across, side) < 0f) across = -across;
+                ShotPos = floor - toDragon * 3.2f * big + across * 2.6f * narrow * big + Vector3.up * 0.45f;
+                ShotLook = Vector3.Lerp(floor + Vector3.up * 0.6f * S, dragonHead, 0.62f);
+            }
             HasShot = true;
         }
     }

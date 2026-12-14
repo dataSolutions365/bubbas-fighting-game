@@ -18,7 +18,7 @@ namespace Bubba.Gorilla
 
         private static float ShowLength(Kind k) => k switch
         {
-            Kind.BigDaddy => 2.7f,
+            Kind.BigDaddy => BDEnd,
             Kind.F5 => 3.4f,
             Kind.MindTide => 2.9f,
             Kind.GiantZinc => 3.5f,
@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
 
         private static float ShowShake(Kind k) => k switch
         {
-            Kind.BigDaddy => 0.5f,
+            Kind.BigDaddy => BDBite,
             Kind.F5 => 2.75f,
             Kind.MindTide => 1.9f,
             Kind.GiantZinc => 1.95f,
@@ -40,7 +40,7 @@ namespace Bubba.Gorilla
             _ => GunDraw + 0.05f,
         };
 
-        private Transform giant, giantJaw, gun, gunTip;
+        private Transform giant, gun, gunTip;
         private Transform[] giantFrom, giantTo;
         private Vector3 giantBase = Vector3.one;
         private Vector3 behind;          // flat, pointing away from the camera
@@ -206,35 +206,14 @@ namespace Bubba.Gorilla
                     move = MeteorPush(t);
                     break;
                 case Kind.BigDaddy:
-                    // Lifted up into the jaws as they close.
-                    if (t > 1.55f && t < 1.75f) move = Vector3.up * (t - 1.55f) * 4f;
+                    move = BigDaddyLift(t);
                     break;
             }
         }
 
         // ----- Big Daddy -----
 
-        private void RunBigDaddy(float t)
-        {
-            if (step == 0 && t > 0.45f)
-            {
-                step = 1;
-                MakeGiant();
-                winner?.Announce("THE GROUND SHAKES...");
-            }
-            if (step == 1 && t > 1.55f)
-            {
-                step = 2;
-                // Chomp: the mouth snaps shut (the roar ends) and they're gone.
-                Hide();
-                Burst(Chest + Vector3.up * 0.5f, 40, Color.white, Dust, 4f, 0.35f, 0.3f, false, 0.8f);
-                winner?.Announce("GULP!");
-            }
-
-        }
-
-        /// A giant copy of the winner, behind the ring.
-        private void MakeGiant() => MakeGiant("Big Daddy", 3.6f);
+        /// A giant copy of the winner (Giant Zinc, the meteor; Big Daddy is posed on his own: GorillaFinisherBigDaddy.cs).
 
         private void MakeGiant(string name, float size)
         {
@@ -260,10 +239,7 @@ namespace Bubba.Gorilla
             var animator = go.GetComponent<Animator>();
             if (animator != null) animator.enabled = false; // posed by copying below
             Pose(0.45f);
-            if (kind == Kind.GiantZinc || kind == Kind.MeteorDrop) return;
-            giantJaw = go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Jaw")
-                    ?? go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Head");
-            PlaceGiant(0f);
+            if (kind == Kind.BigDaddy) { giantFrom = null; giantTo = null; BeginBigDaddy(go); } // he walks on his own (BigDaddy)
         }
 
         /// The giant's pose this frame: roaring (mouth wide) on the way in, snapping shut on the bite.
@@ -276,35 +252,6 @@ namespace Bubba.Gorilla
                 giantTo[i].localRotation = giantFrom[i].localRotation;
                 giantTo[i].localPosition = giantFrom[i].localPosition;
             }
-        }
-
-        /// Where the giant's mouth should be: rising up from behind, a roar high above, a dive onto them, back up, away.
-        private Vector3 MouthTarget(float t)
-        {
-            Vector3 high = spot + behind * 7f + Vector3.up * 7f;
-            Vector3 low = spot + behind * 11f + Vector3.up * -6f;
-            Vector3 gone = spot + behind * 18f + Vector3.up * -9f; // back down behind the crowd, out of sight
-            Vector3 bite = spot + Vector3.up * (victim.height * 0.55f);
-            if (t < 1.05f) return Vector3.Lerp(low, high, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.45f) / 0.55f)));
-            if (t < 1.3f) return high;
-            if (t < 1.55f) { float k = (t - 1.3f) / 0.25f; return Vector3.Lerp(high, bite, k * k); }
-            if (t < 2.1f) return Vector3.Lerp(bite + Vector3.up * 0.4f, high, Mathf.SmoothStep(0f, 1f, (t - 1.6f) / 0.5f));
-            return Vector3.Lerp(high, gone, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 2.05f) / 0.6f)));
-        }
-
-        private void PlaceGiant(float t)
-        {
-            if (giant == null) return;
-            // Faces the camera, leaning down for the bite.
-            Pose(t);
-            float lean = t < 1.3f ? 10f : t < 1.6f ? Mathf.Lerp(10f, 60f, (t - 1.3f) / 0.3f) : Mathf.Lerp(60f, 10f, Mathf.Clamp01((t - 1.6f) / 0.5f));
-            giant.rotation = Quaternion.LookRotation(-behind) * Quaternion.Euler(lean, 0f, 0f);
-            if (giantJaw != null)
-            {
-                Vector3 mouth = giantJaw.position;
-                giant.position += MouthTarget(t) - mouth;
-            }
-            else giant.position = MouthTarget(t) + behind * 2f + Vector3.down * 8f;
         }
 
         // ----- Royal Decree (Sir Aurelius) -----
@@ -955,7 +902,7 @@ namespace Bubba.Gorilla
         /// Follows the hand after the fighter is posed this frame.
         private void LateShow(float t)
         {
-            if (kind == Kind.BigDaddy) PlaceGiant(t);
+            if (kind == Kind.BigDaddy) { PlaceBigDaddy(t); BigDaddyShot(t); }
             if (kind == Kind.GiantZinc) { PlaceZinc(t); ZincShot(t); }
             if (kind == Kind.MeteorDrop) { PlaceMeteor(t); MeteorShot(t); }
             if (kind == Kind.DragonForm) { PlaceDragon(t); DragonShot(t); }
