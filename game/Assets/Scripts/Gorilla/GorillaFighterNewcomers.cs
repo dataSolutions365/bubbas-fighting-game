@@ -162,7 +162,7 @@ namespace Bubba.Gorilla
         private float SpecialHit(float damage, bool big, float freeze)
         {
             float dealt = opponent.TakeHit(damage * Strength * power, big, 0.3f, transform.position, special: true);
-            AddSpecial(dealt * 0.5f);
+            GainForHit(opponent, dealt, 0.5f);
             Hitstop(freeze);
             opponent.Hitstop(freeze);
             return dealt;
@@ -215,7 +215,7 @@ namespace Bubba.Gorilla
         {
             if (who != opponent || who.IsKO || who.IsDown || who.IsDucking || (who.IsAirborne && !who.LowJump) || (who.jumping && !who.LowJump)) return false;
             float dealt = who.TakeHit(10f * Strength * power, true, 0f, transform.position, special: true);
-            AddSpecial(dealt * 0.5f);
+            GainForHit(opponent, dealt, 0.5f);
             if (!who.lastBlocked && !who.IsKO)
             {
                 if (who.Burn(3f * power)) Said?.Invoke(this, (who.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");

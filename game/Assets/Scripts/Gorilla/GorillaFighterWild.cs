@@ -181,6 +181,7 @@ namespace Bubba.Gorilla
             if (opponent != null && opponent.heldBy == this) opponent.LetGo();
             if (OnGlobe && opponent != null) transform.position = opponent.transform.position - opponent.ToOpponent;
             OnGlobe = false;
+            leaping = false;
             sigActive = false;
             wildPhase = 0;
             Uncurl();

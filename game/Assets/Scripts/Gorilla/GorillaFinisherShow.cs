@@ -63,12 +63,15 @@ namespace Bubba.Gorilla
                     winner?.Announce("F5!");
                     tornado = GorillaStage.Flames(null, spot, new Vector3(1.8f, 0.1f, 1.8f), 0f, 0.8f);
                     made.Add(tornado.gameObject);
-                    Recolor(tornado, new Color(0.6f, 0.6f, 0.64f), new Color(0.22f, 0.22f, 0.26f), 0.4f);
+                    // Solid smoky grey, not glowing: a glow on top of a bright arena (the volcano) all but vanished.
+                    Solid(tornado);
+                    Recolor(tornado, new Color(0.78f, 0.78f, 0.82f), new Color(0.3f, 0.3f, 0.34f), 0.75f);
                     Spiral(tornado, 3.5f, 6.5f, 6f, 9f);
                     var m = tornado.main; m.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.6f); m.maxParticles = 1500;
                     tornadoDust = GorillaStage.Flames(null, spot, new Vector3(3.5f, 0.1f, 3.5f), 0f, 1.1f);
                     made.Add(tornadoDust.gameObject);
-                    Recolor(tornadoDust, Dust, new Color(0.35f, 0.3f, 0.25f), 0.5f);
+                    Solid(tornadoDust);
+                    Recolor(tornadoDust, Dust, new Color(0.35f, 0.3f, 0.25f), 0.6f);
                     Spiral(tornadoDust, 0.6f, 1.6f, 5f, 7f);
                     MakeDebris();
                     break;
@@ -105,6 +108,14 @@ namespace Bubba.Gorilla
                     MakeGun();
                     break;
             }
+        }
+
+        /// Drawn like smoke (it covers what's behind) instead of glowing light (which adds to it).
+        private static void Solid(ParticleSystem ps)
+        {
+            var r = ps.GetComponent<ParticleSystemRenderer>();
+            var sh = Shader.Find("Sprites/Default");
+            if (r != null && sh != null) r.material = new Material(sh) { mainTexture = r.material.mainTexture };
         }
 
         private static void Spiral(ParticleSystem ps, float upMin, float upMax, float spinMin, float spinMax)

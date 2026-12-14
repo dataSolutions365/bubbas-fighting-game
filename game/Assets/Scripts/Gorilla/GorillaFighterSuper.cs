@@ -44,7 +44,7 @@ namespace Bubba.Gorilla
         /// how slow (0.3 = under a third of normal speed), for how long in real seconds
         public event Action<float, float> SuperSlowMo;
 
-        private int spendBars = MaxBars, spentBars;
+        private int spendBars = -1, spentBars; // -1: nobody said what it costs, so it costs what the move itself costs
         /// What the special asked for costs (99 = this fighter doesn't have it).
         private int WishBars => wish.super ? (superMove != Signature.None ? MaxBars : 99)
             : wish.ultimate ? (ultimate != Signature.None ? BarsFor(ultimate) : 99)
@@ -61,12 +61,43 @@ namespace Bubba.Gorilla
         private bool Fresh2() { if (freshPhase == wildPhase) return false; freshPhase = wildPhase; return true; }
 
         /// Takes the bars for the special being started.
-        private void Spend()
+        /// Takes only the bars the special costs: 2 bars and a 1-bar special leaves 1, 3 bars and a
+        /// 2-bar special leaves 1, 2 bars and a 2-bar special leaves none (and you start filling again).
+        private void Spend(int ownCost)
         {
-            spentBars = Mathf.Clamp(spendBars, 1, MaxBars);
+            spentBars = Mathf.Clamp(spendBars > 0 ? spendBars : ownCost, 1, MaxBars);
             Special = Mathf.Max(0f, Special - spentBars * BarSize);
-            spendBars = MaxBars;
+            spendBars = -1;
         }
+
+        // Everybody fills the meter at the same rate, whoever they are and however hard they hit:
+        // the meter goes up by how big a share of the other fighter's health a hit takes (and of your
+        // own health a hit costs you). Taking a whole health bar off someone is worth 1.3 full meters
+        // (about one super and one heavy special in a fight); losing your own whole health bar, 0.6.
+        // Hits that come from a special count half.
+        private const float MeterPerHealthDealt = 1.32f, MeterPerHealthTaken = 0.6f;
+
+        private void GainForHit(GorillaFighter victim, float dealt, float share = 1f)
+        {
+            if (dealt <= 0f || victim == null) return;
+            AddSpecial(dealt / Mathf.Max(1f, victim.moves.maxHealth) * moves.specialMax * MeterPerHealthDealt * share);
+        }
+
+        private void GainForHurt(float taken)
+        {
+            if (taken <= 0f) return;
+            AddSpecial(taken / Mathf.Max(1f, moves.maxHealth) * moves.specialMax * MeterPerHealthTaken);
+        }
+
+#if UNITY_EDITOR
+        /// Editor checks only: set the meter (in bars) and health.
+        public void SetForTest(float bars, float health = -1f)
+        {
+            Special = Mathf.Clamp(bars, 0f, MaxBars) * BarSize;
+            if (health > 0f) Health = health;
+        }
+        public float BarsExact => Special / BarSize;
+#endif
 
         /// A special that never reached anybody gives back half of what it cost.
         private void Refund() => Special = Mathf.Min(moves.specialMax, Special + spentBars * BarSize * 0.5f);
