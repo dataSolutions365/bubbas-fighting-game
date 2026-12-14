@@ -1341,6 +1341,7 @@ namespace Bubba.Gorilla
         {
             DrawGui();
             SuperGui();
+            DrawLightsOut();
             if (Time.time >= whiteUntil || selecting) return;
             // A white flash while one arena is swapped for another.
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((whiteUntil - Time.time) / 0.35f));

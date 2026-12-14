@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    /// FINISH THEM: when the player lands the last knockout of the fight, the loser is left standing, dazed, for a
+    /// LIGHTS OUT: when the player lands the last knockout of the fight, the loser is left standing, dazed, for a
     /// few seconds. Press any attack and the winner's finisher plays (Jacke's tommy gun, Metal Zinc's giant stomp...).
     /// Do nothing and they just fall. The computer, when it wins, always finishes (as before).
     public partial class GorillaArena
@@ -24,7 +24,7 @@ namespace Bubba.Gorilla
                 finishState = 1;
                 finishUntil = Time.time + FinishWindow;
                 rival.Daze(FinishWindow + 1f);
-                banner = touch.Active ? "FINISH THEM! TAP PUNCH" : "FINISH THEM! PRESS J";
+                banner = touch.Active ? "LIGHTS OUT! TAP PUNCH" : "LIGHTS OUT! PRESS J";
                 bannerUntil = finishUntil;
                 hitFlashUntil = Time.time + 0.3f;
                 shakeSize = 0.1f;
@@ -41,13 +41,96 @@ namespace Bubba.Gorilla
             hitFlashUntil = Time.time + 0.5f;
             shakeSize = 0.16f;
             if (slowMo != null) StopCoroutine(slowMo);
-            slowMo = StartCoroutine(go && kind != null ? FinisherSlowMotion(rival, player, kind.Value) : KnockoutSlowMotion());
+            slowMo = StartCoroutine(go && kind != null ? LightsOut(rival, player, kind.Value) : KnockoutSlowMotion());
+        }
+
+        // ----- LIGHTS OUT: the arena goes black, then opens on the finisher like a film -----
+
+        private float lightsOutAt = -1f;
+        private Light[] dimmedLights;
+        private float[] dimmedFrom;
+        private Color ambSky, ambEquator, ambGround;
+        private Light finisherSpot;
+        private const float BlackIn = 0.12f, BlackHold = 0.4f, BlackOut = 0.55f;
+
+        private System.Collections.IEnumerator LightsOut(GorillaFighter victim, GorillaFighter winner, GorillaFinisher.Kind kind)
+        {
+            slowMoDone = true;
+            lightsOutAt = Time.unscaledTime;
+            yield return new WaitForSecondsRealtime(BlackIn);
+            // In the dark: the house lights drop and one hard spotlight comes on over the two of them.
+            Dim(winner, victim);
+            yield return new WaitForSecondsRealtime(BlackHold);
+            yield return FinisherSlowMotion(victim, winner, kind);
+            Undim();
+        }
+
+        private void Dim(GorillaFighter winner, GorillaFighter victim)
+        {
+            Undim();
+            dimmedLights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            dimmedFrom = new float[dimmedLights.Length];
+            for (int i = 0; i < dimmedLights.Length; i++) { dimmedFrom[i] = dimmedLights[i].intensity; dimmedLights[i].intensity *= 0.2f; }
+            ambSky = RenderSettings.ambientSkyColor; ambEquator = RenderSettings.ambientEquatorColor; ambGround = RenderSettings.ambientGroundColor;
+            RenderSettings.ambientSkyColor = ambSky * 0.3f;
+            RenderSettings.ambientEquatorColor = ambEquator * 0.3f;
+            RenderSettings.ambientGroundColor = ambGround * 0.3f;
+            Vector3 mid = (winner.transform.position + victim.transform.position) * 0.5f;
+            var go = new GameObject("Finisher spotlight");
+            go.transform.position = mid + Vector3.up * 6f * Mathf.Max(1f, winner.scale);
+            go.transform.rotation = Quaternion.LookRotation(mid - go.transform.position);
+            finisherSpot = go.AddComponent<Light>();
+            finisherSpot.type = LightType.Spot;
+            finisherSpot.spotAngle = 48f;
+            finisherSpot.range = 14f;
+            finisherSpot.intensity = 3.2f;
+            finisherSpot.color = new Color(1f, 0.93f, 0.82f);
+            finisherSpot.shadows = LightShadows.Soft;
+        }
+
+        private void Undim()
+        {
+            if (dimmedLights != null)
+            {
+                for (int i = 0; i < dimmedLights.Length; i++) if (dimmedLights[i] != null) dimmedLights[i].intensity = dimmedFrom[i];
+                RenderSettings.ambientSkyColor = ambSky;
+                RenderSettings.ambientEquatorColor = ambEquator;
+                RenderSettings.ambientGroundColor = ambGround;
+            }
+            dimmedLights = null;
+            if (finisherSpot != null) Destroy(finisherSpot.gameObject);
+            finisherSpot = null;
+        }
+
+        /// The blackout, then film bars top and bottom while the finisher plays.
+        private void DrawLightsOut()
+        {
+            if (lightsOutAt < 0f) return;
+            float t = Time.unscaledTime - lightsOutAt;
+            float black = t < BlackIn ? t / BlackIn : t < BlackIn + BlackHold ? 1f : 1f - (t - BlackIn - BlackHold) / BlackOut;
+            float bars = dimmedLights != null ? Mathf.Clamp01((t - BlackIn) / 0.3f) : 0f;
+            float h = Screen.height * 0.11f * bars;
+            GUI.color = Color.black;
+            if (h > 0f)
+            {
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, h), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0, Screen.height - h, Screen.width, h), Texture2D.whiteTexture);
+            }
+            if (black > 0f)
+            {
+                GUI.color = new Color(0f, 0f, 0f, Mathf.Clamp01(black));
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            }
+            GUI.color = Color.white;
+            if (dimmedLights == null && t > BlackIn + BlackHold) lightsOutAt = -1f; // all over
         }
 
         /// A new round or fight: nobody is waiting to be finished.
         private void ResetFinishThem()
         {
             finishState = 0;
+            Undim();
+            lightsOutAt = -1f;
             if (rival != null) rival.spareAtZero = false;
         }
     }
