@@ -31,7 +31,7 @@ namespace Bubba.Gorilla
         public static float ShakeAt(Kind k) => IsShow(k) ? ShowShake(k) : k switch
         {
             Kind.Underworld => 0.3f,
-            Kind.Shatter => 1.15f,
+            Kind.Shatter => StatueBurst,
             Kind.HammerHome => 0.45f,
             Kind.SteelCrush => 1.15f,
             Kind.Cyclone => 1.7f,
