@@ -91,10 +91,10 @@ namespace Bubba.Gorilla
 
         private void RunSawFrenzy()
         {
-            if (ShowingOff()) return;
             float t = moveElapsed - wildAt;
             if (wildPhase == 0)
             {
+                frenzyLaid = false;
                 // The charge: flat out at them, saws spinning, and from a couple of steps away he jumps.
                 if (Time.frameCount % 3 == 0) GorillaSlash.At(Bone("RightHand") != null ? Bone("RightHand").position : ChestOf(this), 0.4f * scale, 1, Sparks);
                 if (!RushIn(12f, 1.3f * scale, 1.5f)) return;
@@ -109,21 +109,22 @@ namespace Bubba.Gorilla
                 return;
             }
             Vector3 under = superBase;
+            Quaternion facingHim = Quaternion.LookRotation(-wildDir);
             if (wildPhase == 1)
             {
                 // The leap: up and onto them, and they go over backwards under him.
                 float k = Mathf.Clamp01(t / FrenzyLeap);
-                // They go over backwards, feet at 'under' and head away from him: he lands astride their hips.
-                Vector3 onTop = under + wildDir * opponent.height * 0.3f;
-                transform.position = ClampToArena(Vector3.Lerp(sigStart, onTop, k));
-                Lift(Mathf.Sin(k * Mathf.PI) * 0.9f * scale + k * 0.3f * scale);
+                transform.position = ClampToArena(Vector3.Lerp(sigStart, Seat(under), k));
+                Lift(Mathf.Sin(k * Mathf.PI) * 0.9f * scale);
                 TurnToward(wildDir);
-                // They fall back as he comes down on them.
-                float fall = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1f, k));
-                HoldAt(under, 0f, Quaternion.Slerp(Quaternion.LookRotation(-wildDir), OnBack, fall));
+                HoldAt(under, 0f, facingHim);
+                if (k >= 0.55f && !frenzyLaid)
+                {
+                    frenzyLaid = true;
+                    if (opponent.pose != null) opponent.pose.free = true;
+                    opponent.LieOnBack(0.2f); // the same lying-on-the-back pose the takedown and throws end in
+                }
                 if (k < 1f) return;
-                if (opponent.pose != null) opponent.pose.free = true;
-                opponent.anim.Play(opponent.anim.Has("KnockDown") ? "KnockDown" : "HitHead", false, 0.5f);
                 GorillaSuperFx.Ring(under + Vector3.up * 0.04f, new Color(0.7f, 0.64f, 0.56f), 1.3f * scale, 0.5f);
                 WildDamage(2f, ChestOf(opponent));
                 Hitstop(0.08f);
@@ -132,20 +133,19 @@ namespace Bubba.Gorilla
                 wildCount = 1;
                 return;
             }
+            HoldAt(under, 0f, facingHim);
             if (wildPhase == 2)
             {
-                // On top of them, leaning down, the saws going left, right, left, right into them.
-                HoldAt(under, 0f, OnBack);
-                transform.position = ClampToArena(under + wildDir * opponent.height * 0.3f);
-                Lift(0.3f * scale);
-                if (body != null) body.rotation = Quaternion.LookRotation(wildDir) * Quaternion.Euler(28f, 0f, 0f);
+                // Sitting on them, leaning down, the saws going left, right, left, right into them.
+                transform.position = ClampToArena(Seat(under));
+                Lift(0.08f * scale);
+                if (body != null) body.rotation = Quaternion.LookRotation(wildDir) * Quaternion.Euler(18f, 0f, 0f);
                 int cut = Mathf.FloorToInt(t / FrenzyCut);
                 if (cut >= wildCount && wildCount <= FrenzyCuts)
                 {
                     bool right = wildCount % 2 == 0;
                     anim.Play(right ? Clip("HammerSmash", "Cross", "Hook") : Clip("Hook", "Cross", "Jab"), false, 3.2f);
                     anim.Skip(0.2f, keepBlend: true);
-                    opponent.anim.Play(wildCount % 2 == 0 ? "HitStomach" : "HitHead", false, 2.2f);
                     Vector3 at = ChestOf(opponent) + Vector3.up * 0.05f;
                     GorillaSlash.At(at, 0.9f * scale, 3, Sparks);
                     if (wildCount % 3 == 0) GorillaSuperFx.Flash(at, ZincPurple, 0.5f * scale, 0.1f);
@@ -153,21 +153,57 @@ namespace Bubba.Gorilla
                 }
                 if (wildCount <= FrenzyCuts) return;
                 // Both saws up over his head...
-                anim.Play(Clip("HammerSmash", "PowerPunch", "Cross"), false, 1.5f, true, 0.08f);
+                anim.Play(Clip("HammerSmash", "PowerPunch", "Cross"), false, 1.1f, true, 0.08f);
                 wildPhase = 3;
                 wildAt = moveElapsed;
                 return;
             }
-            // ...and down into them together.
-            HoldAt(under, 0f, OnBack);
-            Lift(Mathf.Lerp(0.3f * scale, 0.45f * scale, Mathf.Sin(Mathf.Clamp01(t / 0.3f) * Mathf.PI)));
-            if (t < 0.3f) return;
-            Vector3 slam = ChestOf(opponent);
-            GorillaSlash.At(slam, 1.6f * scale, 5, Sparks);
-            GorillaSuperFx.Flash(slam, ZincPurple, 0.9f * scale, 0.2f);
-            GorillaSuperFx.Ring(under + Vector3.up * 0.04f, new Color(0.7f, 0.64f, 0.56f), 1.6f * scale, 0.5f);
-            sigHit = true;
-            Finish(8f);
+            if (wildPhase == 3)
+            {
+                // ...he rises up on them, saws high...
+                transform.position = ClampToArena(Seat(under));
+                float up = Mathf.Clamp01(t / 0.3f);
+                Lift(Mathf.Lerp(0.08f, 0.35f, Mathf.Sin(up * Mathf.PI * 0.5f)) * scale);
+                if (body != null) body.rotation = Quaternion.LookRotation(wildDir) * Quaternion.Euler(Mathf.Lerp(18f, -8f, up), 0f, 0f);
+                if (t < 0.3f) return;
+                // ...and drives both down into them: a big shower of sparks and a shake, and he stays down on them a beat.
+                Vector3 slam = ChestOf(opponent);
+                GorillaSlash.At(slam, 1.8f * scale, 6, Sparks);
+                GorillaSuperFx.Flash(slam, ZincPurple, 1.1f * scale, 0.25f);
+                GorillaSuperFx.Ring(under + Vector3.up * 0.04f, new Color(0.7f, 0.64f, 0.56f), 1.8f * scale, 0.5f);
+                WildHit?.Invoke(slam, wildCount);
+                Hitstop(0.14f);
+                opponent.Hitstop(0.14f);
+                Lift(0.05f * scale);
+                if (body != null) body.rotation = Quaternion.LookRotation(wildDir) * Quaternion.Euler(30f, 0f, 0f);
+                wildPhase = 4;
+                wildAt = moveElapsed;
+                return;
+            }
+            if (wildPhase == 4)
+            {
+                if (t < 0.3f) return;
+                // Off them with a hop, and they're left lying there.
+                sigHit = true;
+                Finish(8f);
+                wildPhase = 5;
+                wildAt = moveElapsed;
+                anim.Play(Clip("SawIdle", "Idle"), true, 1f, true, 0.2f);
+                return;
+            }
+            if (t > 0.25f) EndWild();
+        }
+
+        private bool frenzyLaid;
+
+        /// Where he sits on someone lying on their back: over their hips (their feet at 'under', head away from him).
+        private Vector3 Seat(Vector3 under)
+        {
+            var hips = opponent.Bone("Hips");
+            Vector3 p = hips != null ? hips.position : under + wildDir * opponent.height * 0.35f;
+            p.y = 0f;
+            if (flat) p.z = 0f;
+            return p - wildDir * 0.05f * scale;
         }
 
         // ----- Frisbee Saws: both saws fly off, curve round them and come back -----

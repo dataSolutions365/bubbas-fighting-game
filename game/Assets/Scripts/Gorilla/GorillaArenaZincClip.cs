@@ -112,7 +112,7 @@ namespace Bubba.Gorilla
                 arenaPick = ArenaKind.RobotFactory; playerPick = metal; rivalPick = jacke; testNextArena = -1;
                 int step = 0; float at = 0f, hp0 = 0f, bars0 = 0f;
                 // Magnet Pull and the guns start from across the ring; the rest from close in.
-                float want = s == 2 || s == 3 ? 5f : s == 4 ? 3.5f : 2.6f;
+                float want = s == 2 || s == 3 ? 5f : s == 4 ? 3.5f : s == 0 ? 4.5f : 2.6f;
                 testRivalDriver = null;
                 testDriver = f =>
                 {
