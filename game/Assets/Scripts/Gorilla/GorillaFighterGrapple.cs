@@ -801,6 +801,8 @@ namespace Bubba.Gorilla
                 climbGap = (v.pose != null ? v.pose.Front(climbFace) : v.Radius * 0.55f) + (pose != null ? pose.Front(-climbFace) : Radius * 0.35f) + 0.12f * v.scale;
             else
                 climbGap = (v.pose != null ? v.pose.Front(-climbFace) : v.Radius * 0.55f) + (pose != null ? pose.Front(climbFace) * 0.9f : Radius * 0.35f);
+            // The dino's back spikes stand out past his back: sit on them, not sunk into them.
+            if (v.fighterId == "dino") climbGap += 0.22f * v.scale;
             // Up at their shoulders: my chest level with their neck (on the chest, just under it, so my head clears
             // their chin), and my fists are at their face.
             var neck = v.Bone("Neck") != null ? v.Bone("Neck") : v.Bone("Spine2");
@@ -808,6 +810,7 @@ namespace Bubba.Gorilla
             float neckY = neck != null ? neck.position.y - v.transform.position.y : v.height * 0.8f;
             float chestY = chest != null ? chest.position.y - transform.position.y - (body != null ? body.localPosition.y : 0f) : height * 0.7f;
             climbLift = Mathf.Max(0f, neckY - chestY - (climbFront ? 0.12f * v.scale : 0f));
+            if (v.fighterId == "dino") climbLift += 0.1f * v.scale;
             climbNeckY = neckY;
             var hips = Bone("Hips");
             climbHipsY = hips != null ? hips.position.y - transform.position.y - (body != null ? body.localPosition.y : 0f) : height * 0.5f;

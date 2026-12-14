@@ -133,7 +133,7 @@ namespace Bubba.Gorilla
                 wildCount = 1;
                 return;
             }
-            HoldAt(under, 0f, facingHim);
+            if (wildPhase < 5) HoldAt(under, 0f, facingHim);
             if (wildPhase == 2)
             {
                 // Sitting on them, leaning down, the saws going left, right, left, right into them.
@@ -183,15 +183,27 @@ namespace Bubba.Gorilla
             if (wildPhase == 4)
             {
                 if (t < 0.3f) return;
-                // Off them with a hop, and they're left lying there.
+                // Off them with a hop back, and they're left to get up from where they lie (no jump up into a new
+                // knockdown, which popped them half up for a moment).
                 sigHit = true;
-                Finish(8f);
+                float dmg = 8f * Strength * power * opponent.damageTakenMul;
+                if (opponent.Health - dmg <= 0f) { Finish(8f); wildSpot = Vector3.zero; wildPhase = 5; wildAt = moveElapsed; return; }
+                opponent.Health -= dmg;
+                GainForHit(opponent, dmg, 0.5f);
+                LeaveLying(opponent);
+                wildSpot = transform.position;
                 wildPhase = 5;
                 wildAt = moveElapsed;
-                anim.Play(Clip("SawIdle", "Idle"), true, 1f, true, 0.2f);
+                anim.Play(Clip("SawIdle", "Idle"), true, 1f, true, 0.15f);
                 return;
             }
-            if (t > 0.25f) EndWild();
+            // The hop off: up a little and back to arm's length.
+            float off = Mathf.Clamp01(t / 0.25f);
+            Vector3 back = under - wildDir * (Gap + 0.15f * scale);
+            if (wildSpot != Vector3.zero) transform.position = ClampToArena(Vector3.Lerp(wildSpot, back, off));
+            Lift(Mathf.Sin(off * Mathf.PI) * 0.35f * scale);
+            if (body != null) body.rotation = Quaternion.LookRotation(wildDir);
+            if (t > 0.3f) { Lift(0f); EndWild(); }
         }
 
         private bool frenzyLaid;
