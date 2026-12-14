@@ -87,6 +87,21 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// A review clip for jump attacks and Metal Zinc's robot specials (see GorillaArenaZincClip.cs): frames and captions.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.ZincClipFromCommandLine -zincOut <folder>
+    public static void ZincClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/zinc");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-zincOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_ZINC_CLIP", folder);
+        EditorUtility.audioMasterMute = true; // silent from the first frame: the recording runs on Preston's PC
+        EditorApplication.isPlaying = true;
+    }
+
     /// Why a Dizzy Dash sometimes doesn't make them dizzy (see GorillaArenaDizzyProbe.cs).
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.DizzyProbeFromCommandLine -dizzyOut <folder>
     public static void DizzyProbeFromCommandLine()
