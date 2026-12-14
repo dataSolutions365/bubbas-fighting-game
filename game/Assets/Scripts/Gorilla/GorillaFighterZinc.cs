@@ -159,12 +159,12 @@ namespace Bubba.Gorilla
         // ----- Gatling Arms: guns fold out of the forearms and spray -----
 
         private const float GunsOut = 0.3f, Firing = 1.9f, ShotGap = 0.065f;
-        // Partway through the burst he turns his head to the player (the camera) and laughs, then back to them.
+        // Partway through the burst he laughs at them, eyes on them the whole time.
         private const float LaughFrom = 0.6f, LaughFor = 0.95f;
         /// Metal Zinc laughs while he shoots (the arena plays his robot laugh).
         public event System.Action<GorillaFighter> Laughed;
         private bool laughed;
-        private float headTurn; // 0 = looking at them, 1 = at the camera
+        private float headTurn; // 0 = not laughing, 1 = laughing
 
         /// A three-barrel gun that folds out of a forearm. It lives in the world and follows the arm (see AimGun).
         private static Transform MakeGun()
@@ -230,8 +230,8 @@ namespace Bubba.Gorilla
             if (t > GunsOut + Firing + 0.3f) EndWild();
         }
 
-        /// After the animation: during Gatling Arms his head stays on them, swings round to the camera to laugh
-        /// (tipping back on each HA), and back to them. Called from LateUpdate.
+        /// After the animation: during Gatling Arms his head stays on the one he's shooting, and while he laughs
+        /// it tips back on each HA. Called from LateUpdate.
         private void ZincLate()
         {
             bool firing = sigActive && activeSig == Signature.GatlingArms && wildPhase == 1 && opponent != null;
@@ -244,9 +244,8 @@ namespace Bubba.Gorilla
             if (pose != null) pose.Settle(); // the body's own touches first (once a frame), then the head on top
             Vector3 face = Forward; face.y = 0f;
             Vector3 atThem = ChestOf(opponent) + Vector3.up * 0.3f * opponent.scale - head.position;
-            var c = Camera.main;
-            Vector3 atCam = c != null ? c.transform.position - head.position : atThem;
-            Vector3 look = Vector3.Slerp(atThem.normalized, atCam.normalized, headTurn);
+            // He keeps his eyes on the one he's shooting, and tips his head up a little to laugh at them.
+            Vector3 look = (atThem.normalized + Vector3.up * 0.25f * headTurn).normalized;
             // Turn the head from where the body faces to where it looks, no more than a neck can.
             var turn = Quaternion.FromToRotation(face.sqrMagnitude > 1e-4f ? face.normalized : look, look);
             turn.ToAngleAxis(out float angle, out Vector3 axis);
