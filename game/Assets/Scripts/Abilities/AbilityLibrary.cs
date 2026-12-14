@@ -42,6 +42,7 @@ namespace Bubba.Abilities
             lib.abilities.Add(AbilityDefinition.Create("quill-burst", "Quill Burst", AbilityEffect.Stagger, 14f, damage: 60f, range: 2.5f, duration: 0.6f, bars: 2));
             lib.abilities.Add(AbilityDefinition.Create("quake-slam", "Quake Slam", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("tail-whirl", "Tail Whirl", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("fire-tornado", "Fire Tornado", AbilityEffect.Signature, 15f, bars: 2));
             return lib;
         }
     }

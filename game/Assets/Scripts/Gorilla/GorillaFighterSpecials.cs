@@ -34,6 +34,7 @@ namespace Bubba.Gorilla
             "sky-cutter" => Signature.SkyCutter,
             "shuriken" => Signature.Shuriken,
             "hurricane-kick" => Signature.HurricaneKick,
+            "fire-tornado" => Signature.FireTornado,
             _ => Signature.None,
         };
 
