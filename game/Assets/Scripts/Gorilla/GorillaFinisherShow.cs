@@ -740,6 +740,7 @@ namespace Bubba.Gorilla
             // He holds the gun out: the pose stops partway into the jab.
             jolt = Mathf.MoveTowards(jolt, 0f, Time.deltaTime * 6f);
             if (flashLamp != null) flashLamp.intensity = Mathf.MoveTowards(flashLamp.intensity, 0f, Time.deltaTime * 60f);
+            if (t > GunDraw) victim.FallNow(); // still standing dazed through the draw (FINISH THEM): the first shots put them down
             if (t > GunDraw && t < GunDraw + 1.35f && t > nextShot && gunTip != null)
             {
                 nextShot = t + 0.07f;

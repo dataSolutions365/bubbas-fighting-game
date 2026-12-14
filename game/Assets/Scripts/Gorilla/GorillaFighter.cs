@@ -230,12 +230,18 @@ namespace Bubba.Gorilla
         }
 
         /// The real knockout after FINISH THEM (or when nobody finishes them).
-        public void KnockOut()
+        public void KnockOut(bool fall = true)
         {
             spareAtZero = false;
             Spared = false;
             Health = 0f;
-            Collapse();
+            if (fall) Collapse();
+        }
+
+        /// Down now, if they're still on their feet (a finisher that lets them stand until it hits them).
+        public void FallNow()
+        {
+            if (Current != moves.dying) Collapse();
         }
         public float Special { get; private set; }
         /// At least one bar of the meter is full, so some special can be used.
