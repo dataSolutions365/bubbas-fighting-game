@@ -308,7 +308,28 @@ namespace Bubba.Gorilla
         private float moveElapsed;
         private bool hitDone;
         private Vector3 moveDir = Vector3.forward;
-        private float stunnedUntil;
+        private float stunUntilRaw;
+        private float stunnedUntil
+        {
+            get => stunUntilRaw;
+            set
+            {
+#if UNITY_EDITOR
+                // Checks: who cut a dizzy spell short.
+                if (value < stunUntilRaw - 0.05f && Time.time < stunUntilRaw)
+                {
+                    var frames = new System.Diagnostics.StackTrace(1, false).GetFrames();
+                    var who = new System.Text.StringBuilder();
+                    for (int i = 0; frames != null && i < frames.Length && i < 5; i++) who.Append(i > 0 ? " < " : "").Append(frames[i].GetMethod()?.Name ?? "?");
+                    StunCutBy = $"{stunUntilRaw - Time.time:0.0}s early by {who}";
+                }
+#endif
+                stunUntilRaw = value;
+            }
+        }
+#if UNITY_EDITOR
+        public string StunCutBy { get; set; } = "";
+#endif
         private readonly System.Collections.Generic.Dictionary<GorillaMove, float> readyAt = new System.Collections.Generic.Dictionary<GorillaMove, float>();
         // Combos: pressing the same button again during or just after a combo move does the next one.
         private GorillaMove lastMove;
@@ -518,9 +539,10 @@ namespace Bubba.Gorilla
                     }
                     else
                     {
-                        opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds, 720f);
+                        float spell = moveDuration * (1f - p) + dizzySeconds;
+                        opponent.MakeDizzy(spell, 720f);
                         dizzyTried = opponent.IsDizzy;
-                        DizzyNote = dizzyTried ? "dizzy" : "refused: " + opponent.DizzyBlocker;
+                        DizzyNote = dizzyTried ? $"dizzy for {spell:0.0}s (dash {moveDuration:0.0}s at {p:0.00}, dizzySeconds {dizzySeconds:0.0})" : "refused: " + opponent.DizzyBlocker;
                     }
                 }
                 // A few quick hits while running past.

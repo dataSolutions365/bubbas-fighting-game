@@ -60,7 +60,7 @@ namespace Bubba.Gorilla
                     yield return null;
                     if (player == null || rival == null) break;
                     if (step == 2 && player.IsDashing && atSpin == "" && player.DizzyNote != "") atSpin = player.DizzyNote + " | " + StateOf(rival);
-                    if (step >= 2 && rival.IsDizzy) { if (dizzyFrom < 0f) dizzyFrom = Time.time - at; dizzyTo = Time.time - at; }
+                    if (step >= 2 && rival.IsDizzy) { if (dizzyFrom < 0f) { dizzyFrom = Time.time - at; rival.StunCutBy = ""; } dizzyTo = Time.time - at; }
                     if (step == 2 && Time.time - at > 0.2f && !player.IsDashing) step = 3;
                     if (i % 6 == 0 && frames.Count < 48)
                     {
@@ -76,6 +76,7 @@ namespace Bubba.Gorilla
                 log.AppendLine($"try {trial} ({arenaPick}): at press [{atPress}]");
                 log.AppendLine($"   spin: [{(atSpin == "" ? "never reached the spin / no note: " + player.DizzyNote : atSpin)}]");
                 log.AppendLine($"   dizzy {(dizzyFrom < 0f ? "NEVER" : $"from {dizzyFrom:0.0}s to {dizzyTo:0.0}s after the press")}; Speed Zinc lost {hpLost:0} health in the 6 s after the press");
+                if (rival.StunCutBy != "") log.AppendLine($"   dizzy cut short: {rival.StunCutBy}");
                 WriteStrip(frames, W, H, 8, Path.Combine(folder, $"try_{trial:00}.jpg"));
                 foreach (var t in frames) Destroy(t);
                 File.WriteAllText(Path.Combine(folder, "dizzy.txt"), log.ToString());
