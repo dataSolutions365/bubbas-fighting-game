@@ -29,7 +29,7 @@ namespace Bubba.Gorilla
             root.transform.position = at;
             ParticleSystem Funnel(Color hot, Color cool, float alpha, float rate, float size, float upMin, float upMax, float lifeMin, float lifeMax)
             {
-                var ps = GorillaStage.Flames(root.transform, Vector3.zero, new Vector3(0.45f, 0.1f, 0.45f), rate, size);
+                var ps = GorillaStage.Flames(root.transform, Vector3.zero, new Vector3(0.35f, 0.1f, 0.35f), rate * 1.6f, size);
                 var m = ps.main;
                 m.simulationSpace = ParticleSystemSimulationSpace.Local;
                 m.startLifetime = new ParticleSystem.MinMaxCurve(lifeMin, lifeMax);
@@ -41,15 +41,16 @@ namespace Bubba.Gorilla
                 v.orbitalX = new ParticleSystem.MinMaxCurve(0f, 0f);
                 v.orbitalY = new ParticleSystem.MinMaxCurve(7f, 10f);
                 v.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
-                v.radial = new ParticleSystem.MinMaxCurve(0.25f, 0.6f); // wider at the top, like a funnel
+                v.radial = new ParticleSystem.MinMaxCurve(0.35f, 0.85f); // wider at the top, like a funnel
+                var sz = ps.sizeOverLifetime; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 1.3f)); // puffs grow as they rise, so the top reads
                 var g = new Gradient();
                 g.SetKeys(new[] { new GradientColorKey(hot, 0f), new GradientColorKey(cool, 1f) },
-                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(alpha, 0.15f), new GradientAlphaKey(0f, 1f) });
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(alpha, 0.1f), new GradientAlphaKey(alpha * 0.85f, 0.7f), new GradientAlphaKey(0f, 1f) }); // stays bright all the way up
                 var c = ps.colorOverLifetime; c.color = g;
                 return ps;
             }
             float k = tall / 3f;
-            Funnel(new Color(1f, 0.85f, 0.45f), new Color(1f, 0.3f, 0.04f), 0.6f, 320f, 0.55f, 2.6f * k, 4.2f * k, 0.6f, 1f);   // the fire
+            Funnel(new Color(1f, 0.85f, 0.45f), new Color(1f, 0.3f, 0.04f), 0.75f, 320f, 0.6f, 2.6f * k, 4.2f * k, 0.8f, 1.15f);   // the fire
             Funnel(new Color(1f, 0.95f, 0.75f), new Color(1f, 0.55f, 0.1f), 0.5f, 120f, 0.3f, 3f * k, 4.5f * k, 0.4f, 0.7f);    // the white-hot core
             var smoke = Funnel(new Color(0.3f, 0.22f, 0.18f), new Color(0.08f, 0.07f, 0.07f), 0.35f, 60f, 0.9f, 3.2f * k, 4.6f * k, 0.9f, 1.3f);
             smoke.GetComponent<ParticleSystemRenderer>().material = new Material(Shader.Find("Sprites/Default")) { mainTexture = GorillaStage.Soft() }; // smoke darkens, it doesn't glow
