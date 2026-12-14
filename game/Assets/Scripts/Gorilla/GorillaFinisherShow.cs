@@ -14,7 +14,7 @@ namespace Bubba.Gorilla
     ///                               tracers and sparks knock them back across the floor. No blood.
     public partial class GorillaFinisher
     {
-        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc || k == Kind.RoyalDecree || k == Kind.MeteorDrop;
+        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc || k == Kind.RoyalDecree || k == Kind.MeteorDrop || k == Kind.DragonForm;
 
         private static float ShowLength(Kind k) => k switch
         {
@@ -24,6 +24,7 @@ namespace Bubba.Gorilla
             Kind.GiantZinc => 3.5f,
             Kind.RoyalDecree => 2.9f,
             Kind.MeteorDrop => MeteorLength,
+            Kind.DragonForm => DragonLength,
             _ => 2.6f + GunDraw - 0.25f, // Tommy Gun (the draw used to take 0.25 s)
         };
 
@@ -35,6 +36,7 @@ namespace Bubba.Gorilla
             Kind.GiantZinc => 1.95f,
             Kind.RoyalDecree => 2.05f,
             Kind.MeteorDrop => MeteorHit,
+            Kind.DragonForm => DragonBlast,
             _ => GunDraw + 0.05f,
         };
 
@@ -103,6 +105,9 @@ namespace Bubba.Gorilla
                 case Kind.MeteorDrop:
                     BeginMeteor();
                     break;
+                case Kind.DragonForm:
+                    BeginDragon();
+                    break;
                 case Kind.GiantZinc:
                     winner?.FinisherMove(1f, "Flex", "Taunt");
                     winner?.Announce("SYSTEM OVERRIDE!");
@@ -148,6 +153,7 @@ namespace Bubba.Gorilla
                 case Kind.GiantZinc: RunGiantZinc(t); break;
                 case Kind.RoyalDecree: RunRoyalDecree(t); break;
                 case Kind.MeteorDrop: RunMeteor(t); break;
+                case Kind.DragonForm: RunDragon(t); break;
                 default: RunTommyGun(t); break;
             }
         }
@@ -795,6 +801,7 @@ namespace Bubba.Gorilla
             if (kind == Kind.BigDaddy) PlaceGiant(t);
             if (kind == Kind.GiantZinc) { PlaceZinc(t); ZincShot(t); }
             if (kind == Kind.MeteorDrop) { PlaceMeteor(t); MeteorShot(t); }
+            if (kind == Kind.DragonForm) { PlaceDragon(t); DragonShot(t); }
         }
 
         private void RestoreZincAnimator()
