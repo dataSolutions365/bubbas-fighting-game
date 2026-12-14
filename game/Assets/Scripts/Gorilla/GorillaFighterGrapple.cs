@@ -785,7 +785,7 @@ namespace Bubba.Gorilla
         private GorillaBody.Anchor climbHit;
         private static readonly float[] ChestPunches = { 0.7f, 0.98f, 1.26f, 1.54f, 1.82f, 2.1f, 2.38f };
         private static readonly float[] BackPunches = { 0.8f, 1.25f, 1.7f, 2.15f };
-        private const float ClimbShake = 2.7f;
+        private const float ClimbShake = 2.7f, ClimbHop = 0.45f;
 
         private void StartClimb()
         {
@@ -867,6 +867,7 @@ namespace Bubba.Gorilla
         {
             if (climbFront) { ChestClimb(t); return; }
             var v = opponent;
+            float tNow = t;
             const float jump = 0.32f;
             float up = Mathf.SmoothStep(0f, 1f, t / jump);
             // They twist side to side trying to throw me, harder near the end.
@@ -950,8 +951,42 @@ namespace Bubba.Gorilla
                 Hitstop(0.05f);
                 if (v.IsKO) t = 99f;
             }
-            // Shaken off: when they've mashed enough, after the punches, or if they're out.
-            if (t < ClimbShake && presses < pressesToEscape) return;
+            // After the punches (or once they're out) I hop down off their back and land on my feet. Only when they
+            // mash free do they throw me to the floor.
+            bool escaped = presses >= pressesToEscape;
+            if (!escaped && (tNow >= ClimbShake || v.IsKO))
+            {
+                if (climbExitAt < 0f) { climbExitAt = tNow; climbTop = transform.position; climbKneel = body != null ? body.localPosition.y : climbLift; }
+                float h = Mathf.Clamp01((tNow - climbExitAt) / ClimbHop);
+                float hk = Mathf.SmoothStep(0f, 1f, h);
+                Vector3 land = v.transform.position - face * (v.Radius + Radius + 0.3f * scale);
+                Vector3 hopAt = Vector3.Lerp(climbTop, land, hk);
+                transform.position = ClampToArena(new Vector3(hopAt.x, grabFrom.y, hopAt.z));
+                if (body != null)
+                {
+                    body.rotation = Quaternion.LookRotation(face);
+                    body.localPosition = Vector3.up * (climbKneel * (1f - hk) + Mathf.Sin(h * Mathf.PI) * 0.45f * scale);
+                }
+                if (pose != null)
+                {
+                    float let = Mathf.Clamp01(1f - h * 3f);
+                    pose.holdLeft = pose.holdRight = pose.holdLegs = let;
+                    pose.weight = 0f;
+                }
+                if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0f;
+                if (h < 1f) return;
+                if (pose != null) { pose.free = false; pose.weight = 0f; }
+                if (body != null) body.localPosition = Vector3.zero;
+                bool wasOut = v.IsKO;
+                v.LetGo();
+                EndGrab();
+                v.grabSafeUntil = Time.time + 1.2f;
+                if (wasOut) v.Collapse(); else v.PlayIdle();
+                PlayIdle();
+                return;
+            }
+            // Shaken off: when they've mashed enough.
+            if (!escaped) return;
             Vector3 away = climbFront ? face : -face;
             if (pose != null) { pose.free = false; pose.weight = 0f; }
             if (body != null) body.localPosition = Vector3.zero;
