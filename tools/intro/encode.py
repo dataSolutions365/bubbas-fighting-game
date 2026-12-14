@@ -10,7 +10,7 @@ frames, out = argv[0], argv[1]
 kbps = int(argv[2]) if len(argv) > 2 else 6000
 width = int(argv[3]) if len(argv) > 3 else 1920  # 1280 for the web page version
 audio_kbps = int(argv[4]) if len(argv) > 4 else 192
-files = sorted(f for f in os.listdir(frames) if f.startswith("f") and f.endswith(".jpg"))
+files = sorted(f for f in os.listdir(frames) if f.startswith("f") and f.endswith((".jpg", ".png")) and os.path.getsize(os.path.join(frames, f)) > 0)
 wav = os.path.join(frames, "intro.wav")
 
 sc = bpy.context.scene

@@ -95,8 +95,9 @@ def ice_fx(fk, iq, tipb, cast, hit):
     # vapour trail: small cold puffs left behind it, thinning and spreading
     for i, (f, p) in enumerate(path[::2]):
         puff = smoke(p, (0.05, 0.05, 0.05), 0.0, (0.88, 0.94, 1.0)); puff.name = "trail%d" % i
-        dens_key(puff, ((f - 1, 0.0), (f, 18), (f + 40, 5), (f + 90, 0.0)))
-        for ff, r in ((f, 0.07), (f + 40, 0.2), (f + 90, 0.3)):
+        k = 0.3 if sc.render.engine == "CYCLES" else 1.0
+        dens_key(puff, ((f - 1, 0.0), (f, 18 * k), (f + 40, 5 * k), (f + 90, 0.0)))
+        for ff, r in ((f, 0.05), (f + 40, 0.18), (f + 90, 0.3)):
             puff.scale = (r, r, r); puff.keyframe_insert("scale", frame=ff)
     hitp = bone(hit, fk, tipb)
     # steam where ice meets the lava blade
@@ -140,6 +141,25 @@ def ice_fx(fk, iq, tipb, cast, hit):
     if bl:
         for f, e in ((1, 60), (hit, 60), (hit + 40, 22)):
             bl.data.energy = e; bl.data.keyframe_insert("energy", frame=f)
+
+
+def hand_vapour(f, f0, f1, strength=1.0, every=7, hands=("RightHand", "LeftHand")):
+    """Cold vapour curling off a fighter's hands: little wisps shed every few frames at the hand, drifting
+    down and out (cold air sinks), growing and thinning away."""
+    import random
+    random.seed(len(f.key) * 7 + f0)
+    sc = bpy.context.scene; k = (0.35 if sc.render.engine == "CYCLES" else 1.0) * strength
+    for hb in hands:
+        pb = f.find_bone(hb)
+        if not pb: continue
+        for t in range(f0, f1, every):
+            sc.frame_set(t); p = f.arm.matrix_world @ pb.head
+            w = smoke(p, (0.05, 0.05, 0.05), 0.0, (0.88, 0.94, 1.0)); w.name = "vapour"
+            dens_key(w, ((t - 1, 0.0), (t + 2, 14 * k), (t + 25, 5 * k), (t + 50, 0.0)))
+            d = Vector((random.uniform(-0.08, 0.08), random.uniform(-0.08, 0.08), -random.uniform(0.15, 0.3)))
+            for ff, r, dd in ((t, 0.05, 0), (t + 25, 0.13, 0.6), (t + 50, 0.22, 1.0)):
+                w.location = p + d * dd; w.keyframe_insert("location", frame=ff)
+                w.scale = (r, r, r * 1.3); w.keyframe_insert("scale", frame=ff)
 
 
 def dens_key(obj, keys):
@@ -200,6 +220,7 @@ def shot_fire_ice(engine, quality):
     cam.shake(1, 180, 0.012, 0.4)
     cam.shake(70, 82, 0.05, 0.12)
     glare(0.25, 2.0)
+    hand_vapour(iq, 1, 175, 1.0)
     title_text("FIRE KING", 20, 62, cam, (1, 0.62, 0.32), 0.07, -0.19, -0.40, "LEFT")
     title_text("ICE QUEEN", 146, 181, cam, (0.75, 0.9, 1.0), 0.07, -0.19, 0.40, "RIGHT")
     return 1, 180
@@ -247,6 +268,7 @@ def water_material():
     m = bpy.data.materials.new("water"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (0.9, 0.95, 1.0, 1); b.inputs["Transmission Weight"].default_value = 0.45
     b.inputs["IOR"].default_value = 1.33; b.inputs["Roughness"].default_value = 0.08
+    b.inputs["Emission Color"].default_value = (0.85, 0.92, 1.0, 1); b.inputs["Emission Strength"].default_value = 0.25
     try: m.use_raytrace_refraction = True
     except Exception: pass
     return m
@@ -540,7 +562,6 @@ def film06_bosses(e, q):
     burst((2.0, 1.6, 0.1), 72, 2.5, (0.3, 0.25, 0.22), 0.6)
     burst((-1.4, 0.6, 0.1), 140, 3.0, (0.3, 0.25, 0.22), 0.7)
     burst((-1.2, 0.4, 0.1), 162, 2.0, (0.3, 0.25, 0.22), 0.5)
-    pose("speedzinc", (0.2, -0.4, 0), 200, "KnockDown", 0.35)
     area_light("lava_under", (0, 0.5, 0.2), (0, 1, 1.5), 1500, (1, 0.3, 0.05), 6)
     area_light("rim_a", (-3, 5, 4), (0, 1, 2), 3000, (1, 0.45, 0.15), 3)
     area_light("rim_b", (3, 5, 3), (0, 1, 2), 2000, (1, 0.6, 0.3), 3)
@@ -603,7 +624,8 @@ def film08_brawl(e, q):
     bout("jacke", (-2.4, 1.0, 0), 80, "metalzinc", (-1.1, 1.2, 0), -100, "PowerPunch", "HitHead", 70, 10)
     bout("dino", (2.6, 2.6, 0), -110, "speedzinc", (1.2, 2.2, 0), 70, "TailSmack", "HitBody", 80, 30)
     bout("aurelius", (-1.0, 4.0, 0), 100, "chromesea", (0.3, 4.2, 0), -80, "SwordOutward", "GuardBlock", 60, 5, sword_a=False)
-    bout("icequeen", (2.6, 0.0, 0), -120, "fireking", (1.5, -0.6, 0), 60, "SpellCast", "HitBody", 90, 50, sword_b=FIRE)
+    iqb, _ = bout("icequeen", (2.6, 0.0, 0), -120, "fireking", (1.5, -0.6, 0), 60, "SpellCast", "HitBody", 90, 50, sword_b=FIRE)
+    hand_vapour(iqb, 1, 355, 0.8, 10)
     ph = Fighter("phantom", (-3.4, 3.4, 0), 70); ph.sword(); ph.play("SwordGuard", 1, repeat=4); ph.play("Whirlwind", 120); ph.play("SwordGuard", 212, repeat=4)
     mg = Fighter("megaton", (0.2, 7.5, 0), 180); mg.play("FightIdle", 1, repeat=8)   # not yet: far behind, in the smoke
     for i, x in enumerate((-4, 0, 4)):
@@ -613,7 +635,7 @@ def film08_brawl(e, q):
     dust_motes((0, 2, 2.5), (10, 8, 3))
     cam = Cam(20, 4.0)
     cam.key(1, (-4.2, -3.6, 1.2), (-1.7, 1.2, 1.3), 24); cam.key(90, (-0.6, -3.4, 1.6), (0, 2.0, 1.2), 20)
-    cam.key(180, (3.4, -2.6, 1.0), (1.8, 1.4, 1.2), 24); cam.key(270, (6.2, 0.4, 1.5), (1.5, 2.4, 1.2), 22); cam.key(360, (5.0, 6.8, 1.7), (0, 2.4, 1.3), 20)
+    cam.key(180, (3.4, -2.6, 1.0), (1.8, 1.4, 1.2), 24); cam.key(270, (5.0, -2.2, 1.4), (1.5, 2.0, 1.2), 22); cam.key(360, (2.2, -4.6, 1.7), (0, 2.2, 1.3), 20)
     cam.shake(1, 360, 0.02, 0.12)
     glare(0.3, 1.5); return 1, 360
 
@@ -727,6 +749,8 @@ if __name__ == "__main__":
         render(os.path.join(out, f"{name}_{engine}_{fr:04d}.jpg"), fr, still=True)
     else:
         if len(a) > 5: bpy.context.scene.render.resolution_percentage = int(a[5])
+        if quality == "film":
+            bpy.context.scene["png"] = True
         if len(a) > 7: f0, f1 = int(a[6]), int(a[7])
         render(os.path.join(out, "f"), f0, f1)
     print("FILM done", name)

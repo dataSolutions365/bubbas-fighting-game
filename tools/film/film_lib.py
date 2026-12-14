@@ -44,10 +44,19 @@ def reset(engine="eevee", quality="final", res=(1920, 1080)):
     sc.render.motion_blur_shutter = 0.5
     if engine == "cycles":
         sc.render.engine = "CYCLES"
+        sc.render.use_overwrite = False; sc.render.use_placeholder = True
         sc.cycles.device = "CPU"
-        sc.cycles.samples = 16 if quality == "draft" else 32
-        sc.cycles.use_denoising = True
-        sc.cycles.max_bounces = 6
+        cy = sc.cycles
+        cy.samples = 16 if quality == "draft" else 96
+        cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.04 if quality != "draft" else 0.1; cy.adaptive_min_samples = 12
+        cy.use_denoising = True
+        for k, v in (("denoiser", "OPENIMAGEDENOISE"), ("denoising_input_passes", "RGB_ALBEDO_NORMAL"), ("denoising_prefilter", "ACCURATE"),
+                     ("use_light_tree", True), ("max_bounces", 8), ("diffuse_bounces", 2), ("glossy_bounces", 3), ("transmission_bounces", 6),
+                     ("volume_bounces", 0), ("transparent_max_bounces", 8), ("caustics_reflective", False), ("caustics_refractive", False),
+                     ("sample_clamp_indirect", 8.0), ("blur_glossy", 1.0), ("volume_step_rate", 2.0), ("volume_max_steps", 256)):
+            try: setattr(cy, k, v)
+            except Exception: pass
+        sc.render.use_persistent_data = True
     else:
         sc.render.engine = "BLENDER_EEVEE"
         e = sc.eevee
@@ -118,6 +127,30 @@ def mat_principled(name, color=(0.5, 0.5, 0.5), rough=0.5, metal=0.0, emit=None,
     return m
 
 
+# Weapon parts that come in as flat colours: (colour, metallic, roughness, wood grain)
+PROP_LOOKS = {"Steel": ((0.42, 0.43, 0.45), 1.0, 0.38, False), "LightSteel": ((0.68, 0.68, 0.7), 1.0, 0.26, False),
+              "DarkWood": ((0.09, 0.045, 0.022), 0.0, 0.55, True), "LightWood": ((0.28, 0.16, 0.08), 0.0, 0.5, True)}
+
+
+def prop_look(m, b, look):
+    col, met, rough, wood = look; nt = m.node_tree; N = nt.nodes; L = nt.links.new
+    for i in ("Base Color", "Roughness", "Metallic"):
+        for l in list(b.inputs[i].links): nt.links.remove(l)
+    tc = N.new("ShaderNodeTexCoord")
+    nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 60 if not wood else 8; nz.inputs["Detail"].default_value = 8
+    L(tc.outputs["Object"], nz.inputs["Vector"])
+    if wood:
+        wv = N.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value = 6; wv.inputs["Distortion"].default_value = 6; wv.inputs["Detail"].default_value = 4
+        L(tc.outputs["Object"], wv.inputs["Vector"])
+        r = N.new("ShaderNodeValToRGB"); e = r.color_ramp.elements
+        e[0].color = (*[c * 0.55 for c in col], 1); e[1].color = (*col, 1); L(wv.outputs[1], r.inputs[0]); L(r.outputs[0], b.inputs["Base Color"])
+    else:
+        b.inputs["Base Color"].default_value = (*col, 1)
+    rr = N.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = rough * 0.7; rr.inputs["To Max"].default_value = min(1, rough * 1.5)
+    L(nz.outputs[0], rr.inputs["Value"]); L(rr.outputs[0], b.inputs["Roughness"])
+    b.inputs["Metallic"].default_value = met
+
+
 def fix_fighter_materials(objs, folder):
     """The FBX brings colour and normal maps. Make the skin/cloth read as real: sensible roughness, a touch of
     sheen, and metal for the chrome/steel/gold fighters."""
@@ -132,6 +165,8 @@ def fix_fighter_materials(objs, folder):
                 if n.type == "TEX_IMAGE" and n.image and not os.path.exists(bpy.path.abspath(n.image.filepath)):
                     cand = os.path.join(RES, folder, os.path.basename(n.image.filepath))
                     if os.path.exists(cand): n.image.filepath = cand
+            if m.name.split(".")[0] in PROP_LOOKS:
+                prop_look(m, b, PROP_LOOKS[m.name.split(".")[0]]); continue
             if not b.inputs["Roughness"].is_linked: b.inputs["Roughness"].default_value = 0.55 if folder not in metallic else 0.32
             if not b.inputs["Metallic"].is_linked: b.inputs["Metallic"].default_value = metallic.get(folder, 0.0)
             try: b.inputs["Specular IOR Level"].default_value = 0.5
@@ -341,7 +376,7 @@ class Fighter:
 SETS = {
     # picture, horizon (0-1 from the bottom), floor colour, floor roughness, wet, world/fog colour, fog density
     "alley":   ("alley.jpg", 0.52, (0.05, 0.05, 0.06), 0.12, True, (0.03, 0.025, 0.05), 0.02),
-    "pit":     ("fight_pit.jpg", 0.38, (0.075, 0.065, 0.055), 0.55, False, (0.05, 0.045, 0.04), 0.02),
+    "pit":     ("fight_pit.jpg", 0.38, (0.05, 0.045, 0.04), 0.55, False, (0.05, 0.045, 0.04), 0.02),
     "factory": ("robot_factory.jpg", 0.38, (0.08, 0.085, 0.095), 0.2, True, (0.03, 0.03, 0.045), 0.015),
     "shrine":  ("shrine.jpg", 0.34, (0.035, 0.04, 0.05), 0.3, True, (0.04, 0.05, 0.09), 0.015),
     "castle":  ("castle_tournament.jpg", 0.45, (0.17, 0.13, 0.085), 0.8, False, (0.25, 0.22, 0.18), 0.006),
@@ -353,7 +388,7 @@ SETS = {
 # How each set's ground is worn: stains, scorch marks, cracks, wet patches (0-1), grain size.
 FLOORS = {
     "alley":   dict(stains=0.5, scorch=0.0, cracks=0.5, wet=0.8, dirt=(0.07, 0.065, 0.06)),
-    "pit":     dict(stains=0.8, scorch=0.35, cracks=0.45, wet=0.25, dirt=(0.11, 0.085, 0.06)),
+    "pit":     dict(stains=0.9, scorch=0.5, cracks=0.6, wet=0.45, dirt=(0.06, 0.05, 0.04)),
     "factory": dict(stains=0.7, scorch=0.25, cracks=0.3, wet=0.5, dirt=(0.05, 0.045, 0.04)),
     "shrine":  dict(stains=0.3, scorch=0.0, cracks=0.6, wet=0.85, dirt=(0.04, 0.045, 0.05)),
     "castle":  dict(stains=0.5, scorch=0.0, cracks=0.2, wet=0.1, dirt=(0.2, 0.15, 0.09)),
@@ -460,7 +495,7 @@ def build_set(kind, exposure=1.0, radius=26.0, fog=True, tall=1.0):
     px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32); img.pixels.foreach_get(px)
     px = px.reshape(img.size[1], img.size[0], 4); top = px[-max(2, img.size[1] // 30):, :, :3].reshape(-1, 3).mean(0) * 0.6
     uv = nt.nodes.new("ShaderNodeUVMap"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(uv.outputs[0], sp.inputs[0])
-    fac = nt.nodes.new("ShaderNodeMapRange"); fac.inputs["From Min"].default_value = 1.0; fac.inputs["From Max"].default_value = 1.12
+    fac = nt.nodes.new("ShaderNodeMapRange"); fac.inputs["From Min"].default_value = 1.0; fac.inputs["From Max"].default_value = 1.03
     fac.interpolation_type = "SMOOTHSTEP"; nt.links.new(sp.outputs[1], fac.inputs["Value"])
     mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = (*top, 1)
     nt.links.new(fac.outputs[0], mx.inputs["Factor"]); nt.links.new(tex.outputs[0], mx.inputs[6])
@@ -804,6 +839,9 @@ def render(out_path, frame0, frame1=None, still=False):
         bpy.ops.render.render(write_still=True)
     else:
         sc.frame_start, sc.frame_end = frame0, frame1
-        sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 94
+        if sc.get("png"):
+            sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_depth = "8"; sc.render.image_settings.compression = 40
+        else:
+            sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 94
         sc.render.filepath = out_path
         bpy.ops.render.render(animation=True)
