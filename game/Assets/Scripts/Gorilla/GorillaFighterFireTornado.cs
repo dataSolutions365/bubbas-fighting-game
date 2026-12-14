@@ -10,6 +10,31 @@ namespace Bubba.Gorilla
         private GameObject tornado;
         private Vector3 tornadoAt;
         private float tornadoCaught = -1f;
+        private const int RibbonCount = 4;
+        private float[] ribbonUp;
+
+        /// Moves the flame ribbons up and round the column: each climbs in a widening spiral and starts again at the floor.
+        private void SpinRibbons(float tall)
+        {
+            if (tornado == null) return;
+            var ribbons = tornado.GetComponentsInChildren<TrailRenderer>();
+            if (ribbonUp == null || ribbonUp.Length != ribbons.Length)
+            {
+                ribbonUp = new float[ribbons.Length];
+                for (int i = 0; i < ribbonUp.Length; i++) ribbonUp[i] = i / (float)Mathf.Max(1, ribbonUp.Length);
+            }
+            for (int i = 0; i < ribbons.Length; i++)
+            {
+                ribbonUp[i] += Dt / 0.75f; // bottom to top in three quarters of a second
+                bool wrapped = ribbonUp[i] >= 1f;
+                if (wrapped) ribbonUp[i] -= 1f;
+                float u = ribbonUp[i];
+                float a = (u * 2.5f + i / (float)ribbons.Length) * Mathf.PI * 2f; // two and a half turns on the way up
+                float r = Mathf.Lerp(0.2f, 0.85f, u * u) * tall / 3f;
+                ribbons[i].transform.localPosition = new Vector3(Mathf.Cos(a) * r, u * tall, Mathf.Sin(a) * r);
+                if (wrapped) ribbons[i].Clear(); // no streak drawn from the top back down to the floor
+            }
+        }
 
         private void StartFireTornado()
         {
@@ -60,6 +85,23 @@ namespace Bubba.Gorilla
             ring.rotation = new Vector3(90f, 0f, 0f); // flat on the floor
             var sv = streaks.velocityOverLifetime; sv.orbitalY = new ParticleSystem.MinMaxCurve(11f, 14f); sv.radial = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
             var sr = streaks.GetComponent<ParticleSystemRenderer>(); sr.velocityScale = 0.35f; sr.lengthScale = 1.2f;
+            // Ribbons of flame climbing round the outside in a spiral, wider as they rise: the twister shape.
+            var add = Shader.Find("Legacy Shaders/Particles/Additive");
+            if (add == null) add = Shader.Find("Sprites/Default");
+            for (int i = 0; i < RibbonCount; i++)
+            {
+                var r = new GameObject("Flame ribbon").AddComponent<TrailRenderer>();
+                r.transform.SetParent(root.transform, false);
+                r.material = new Material(add) { mainTexture = GorillaStage.Soft() };
+                r.time = 0.32f;
+                r.minVertexDistance = 0.03f;
+                r.widthCurve = new AnimationCurve(new Keyframe(0f, 0.16f * k), new Keyframe(1f, 0f));
+                var rg = new Gradient();
+                rg.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.9f, 0.55f), 0f), new GradientColorKey(new Color(1f, 0.35f, 0.03f), 1f) },
+                           new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+                r.colorGradient = rg;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             smoke.GetComponent<ParticleSystemRenderer>().material = new Material(Shader.Find("Sprites/Default")) { mainTexture = GorillaStage.Soft() }; // smoke darkens, it doesn't glow
             return root;
         }
@@ -69,6 +111,7 @@ namespace Bubba.Gorilla
             float t = moveElapsed;
             TurnToward(ToOpponent);
             if (tornado != null) tornado.transform.Rotate(0f, 420f * Dt, 0f, Space.World); // the whole column turns, so the flames visibly twist
+            SpinRibbons(height * 1.6f);
             if (t < TornadoForm)
             {
                 if (tornado != null) tornado.transform.localScale = Vector3.one * Mathf.SmoothStep(0.2f, 1f, t / TornadoForm);
