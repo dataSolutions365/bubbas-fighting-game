@@ -1072,6 +1072,15 @@ namespace Bubba.Gorilla
                 return;
             }
 
+            // A finisher that has its own shot (Giant Zinc's low-angle stomp): cut to it.
+            if (GorillaFinisher.HasShot)
+            {
+                cam.transform.position = GorillaFinisher.ShotPos + Shake(cam.transform.right, Vector3.up);
+                cam.transform.rotation = Quaternion.LookRotation(GorillaFinisher.ShotLook - GorillaFinisher.ShotPos);
+                HideNearRopes();
+                return;
+            }
+
             if (flat) { SideCamera(); return; }
 
             Vector3 a = player.transform.position, b = rival.transform.position;

@@ -224,7 +224,9 @@ namespace Bubba.Gorilla
         public GameObject backHammer;
         public GorillaBody pose;
         /// How thick the body is, front to centre.
-        public float Radius => 0.42f * scale;
+        // How much room the body takes up. People are slimmer than a gorilla, so two of them can stand
+        // closer together when they trade blows (0.42 kept them nearly a metre apart, which looked like a gap).
+        public float Radius => (human ? 0.34f : 0.42f) * scale;
         public GorillaMove Current { get; private set; }
         public bool IsAttacking => Current != null && Current.damage > 0f && !hitDone;
         /// In the air over the other gorilla (jump attack, flip kick, lunge).

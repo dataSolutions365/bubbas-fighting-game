@@ -180,7 +180,7 @@ namespace Bubba.Gorilla
                 }
 
                 int choice = Pick(dist <= reach
-                    ? new[] { 0, 1, 1, 1, 1, 10, 11, 12, 6, 7, 7, 8, 4, 4, 9, 13, 14, 14 }   // close: jab, punch combos, power, body, hammer, kicks, flip kick, back off, circle, grab, size them up
+                    ? new[] { 0, 1, 1, 1, 1, 10, 11, 12, 6, 7, 7, 8, 4, 9, 13, 13, 13, 14 }   // close: jab, punch combos, power, body, hammer, kicks, flip kick, back off, circle, lock up (often), size them up
                     : new[] { 3, 5, 5, 5, 9, 2 });             // far: lunge, walk in, circle, jump attack
                 lastChoice = choice;
                 switch (choice)
@@ -217,8 +217,10 @@ namespace Bubba.Gorilla
                 }
             }
 
-            // Walk in until just inside swinging range.
-            if (dist > reach * 0.8f && cmd.worldMove == Vector3.zero) cmd.worldMove = to;
+            // Walk in until they're right up in each other's face (about an arm's length between the bodies),
+            // not standing off at the edge of swinging range.
+            float closeIn = foe != null ? (me.Radius + foe.Radius) / Mathf.Max(0.01f, me.scale) + 0.4f : reach * 0.8f;
+            if (dist > Mathf.Min(reach * 0.8f, closeIn) && cmd.worldMove == Vector3.zero) cmd.worldMove = to;
             return cmd;
         }
 
