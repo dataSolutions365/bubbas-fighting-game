@@ -96,37 +96,52 @@ namespace Bubba.Gorilla
             Caption($"3 bars - 2 = {Bars(player)} bar left");
             for (int i = 0; i < 40; i++) { yield return null; Shoot(); }
 
-            // ----- 2: Dizzy Dash on somebody holding their guard -----
-            arenaPick = ArenaKind.BoxingRing; step = 0;
-            bool everDizzy = false; float hp0 = 0f;
-            testRivalDriver = f => { var c = GorillaCommand.None; c.block = !f.IsDizzy; return c; };
-            testDriver = f =>
+            // ----- 2: Dizzy Dash. Jacke isn't guarding when it starts: he throws his guard up once he
+            // sees it coming, too late, and is dizzy for 3 seconds after. Then a guard that was already up: blocked.
+            for (int round = 0; round < 2; round++)
             {
-                var c = GorillaCommand.None;
-                f.specials = new[] { flurry, kick };
-                if (step == 0) { f.SetForTest(1f); step = 1; at = Time.time; return c; }
-                if (step == 1 && f.Distance > 2.4f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
-                if (step == 1 && Time.time - at > 0.8f && !f.Busy) { c.signature = true; step = 2; at = Time.time; return c; }
-                if (step == 2 && !f.InSpecial && Time.time - at > 0.5f) { step = 3; at = Time.time; }
-                if (step == 3 && f.opponent.IsDizzy)
+                bool guardFirst = round == 1;
+                arenaPick = ArenaKind.BoxingRing; step = 0;
+                bool everDizzy = false; float hp0 = 0f, dizzyFor = 0f;
+                testRivalDriver = f =>
                 {
-                    if (f.Distance > 1.6f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
-                    c.swing = Mathf.Repeat(Time.time, 0.5f) < 0.1f;
+                    var c = GorillaCommand.None;
+                    if (f.IsDizzy) return c;
+                    if (guardFirst) { c.block = step < 3; return c; }
+                    if (f.opponent.IsDashing) { c.block = true; return c; } // reacts to the blur, too late
+                    if (step >= 3) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; c.swing = f.Distance < 1.8f && Mathf.Repeat(Time.time, 0.6f) < 0.1f; }
+                    return c;
+                };
+                testDriver = f =>
+                {
+                    var c = GorillaCommand.None;
+                    f.specials = new[] { flurry, kick };
+                    if (step == 0) { f.SetForTest(1f); step = 1; at = Time.time; return c; }
+                    if (step == 1 && f.Distance > 2.4f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
+                    if (step == 1 && Time.time - at > 0.8f && !f.Busy) { c.signature = true; step = 2; at = Time.time; return c; }
+                    if (step == 2 && !f.InSpecial && Time.time - at > 0.5f) { step = 3; at = Time.time; }
+                    if (step == 3 && f.opponent.IsDizzy)
+                    {
+                        if (f.Distance > 1.6f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
+                        c.swing = Mathf.Repeat(Time.time, 0.5f) < 0.1f;
+                    }
+                    return c;
+                };
+                StartFight();
+                for (int i = 0; i < (guardFirst ? 150 : 260); i++)
+                {
+                    yield return null;
+                    if (step == 2 && hp0 == 0f) hp0 = rival.Health;
+                    if (rival.IsDizzy) { everDizzy = true; dizzyFor += Time.deltaTime; }
+                    Caption(guardFirst
+                        ? (step < 2 ? "Now Jacke has his guard up BEFORE the dash..." : player.DizzyNote == "blocked" ? "...so he BLOCKS it (a little chip damage)" : "Dizzy Dash...")
+                        : step < 2 ? "Jacke is NOT guarding. DIZZY DASH!"
+                        : step == 2 ? (rival.IsDizzy ? "He put his guard up too late: DIZZY" : "Running rings round him...")
+                        : rival.IsDizzy ? "Dizzy for 3 seconds after the dash: free hits" : "Dizzy wears off");
+                    Shoot();
                 }
-                return c;
-            };
-            StartFight();
-            for (int i = 0; i < 330; i++)
-            {
-                yield return null;
-                if (step == 2 && hp0 == 0f) hp0 = rival.Health;
-                everDizzy |= rival.IsDizzy;
-                Caption(step < 2 ? "DIZZY DASH on Jacke, who is holding his guard up"
-                    : step == 2 ? (rival.IsDizzy ? "Guard or not, he's DIZZY" : "Running rings round him...")
-                    : rival.IsDizzy ? "Still dizzy: free hits" : "Dizzy wears off");
-                Shoot();
+                log.AppendLine($"Dizzy Dash, guard {(guardFirst ? "up before" : "raised during the dash")}: dizzy={everDizzy} for {dizzyFor:0.0}s, note={player.DizzyNote}, health {hp0:0} -> {rival.Health:0}");
             }
-            log.AppendLine($"Dizzy Dash vs a guard: dizzy={everDizzy}, health {hp0:0} -> {rival.Health:0}");
 
             // ----- 3: Speed Kick into the volcano for the knockout -----
             arenaPick = ArenaKind.BoxingRing; step = 0; testNextArena = (int)ArenaKind.Fire;

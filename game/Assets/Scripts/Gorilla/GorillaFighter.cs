@@ -443,6 +443,7 @@ namespace Bubba.Gorilla
         private Vector3 sigStart, sigTarget;
         private float sigAngle;
         private float spinUntil, spinSpeed;
+        private bool dizzyGuarded;
         private GameObject stars;
 
         private void UseSignature(Signature which)
@@ -474,6 +475,9 @@ namespace Bubba.Gorilla
                 Vector3 from = transform.position - (opponent != null ? opponent.transform.position : transform.position);
                 sigAngle = Mathf.Atan2(from.z, from.x);
                 dizzyTried = false;
+                // Only a guard that was already up when he set off counts: nobody can see a blur coming
+                // and get a block up in time.
+                dizzyGuarded = opponent != null && opponent.IsBlocking;
             }
         }
 
@@ -529,7 +533,7 @@ namespace Bubba.Gorilla
                 // If they can't be spun this very frame (finishing a throw, say), it keeps trying every frame.
                 if (!dizzyTried && p >= 0.35f && !opponent.IsKO)
                 {
-                    if (opponent.IsBlocking && opponent.Current == null)
+                    if (dizzyGuarded && opponent.IsBlocking && opponent.Current == null)
                     {
                         // Guarded: no spin, just a bit of chip. The run still carries on to the end, so they can't
                         // stop it dead next to them and grab.

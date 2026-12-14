@@ -57,7 +57,7 @@ namespace Bubba.Gorilla
                 StartFight();
                 float t0 = Time.time;
                 var frames = new System.Collections.Generic.List<Texture2D>();
-                for (int i = 0; i < 300; i++)
+                for (int i = 0; i < 900; i++)
                 {
                     yield return null;
                     if (player == null || rival == null) break;
