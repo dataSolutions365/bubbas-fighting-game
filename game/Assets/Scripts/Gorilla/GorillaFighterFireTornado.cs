@@ -10,6 +10,8 @@ namespace Bubba.Gorilla
         private GameObject tornado;
         private Vector3 tornadoAt;
         private float tornadoCaught = -1f;
+        private float tornadoSpin, tornadoDropAt = -1f, tornadoTop;
+        private const float DropTime = 0.35f;
         private const int RibbonCount = 4;
         private float[] ribbonUp;
 
@@ -132,41 +134,80 @@ namespace Bubba.Gorilla
             Vector3 pull = tornadoAt - opponent.transform.position; pull.y = 0f;
             if (!caught && OpponentHittable && pull.magnitude < 0.9f * Mathf.Max(1f, opponent.scale))
             {
+                if (opponent.IsBlocking)
+                {
+                    // Blocked: it scorches them and blows out, no lift.
+                    SpecialHit(4f, false, 0.08f);
+                    sigHit = true;
+                    DropTornado();
+                    EndWild();
+                    return;
+                }
+                // Caught: swept up off their feet.
                 tornadoCaught = t;
                 caught = true;
                 wildAt = t;
+                tornadoSpin = 0f;
+                tornadoDropAt = -1f;
+                opponent.DropWeapon();
+                opponent.GetHeld(this, lifted: true);
+                opponent.anim.Play(opponent.anim.Has("HitHead") ? "HitHead" : "Idle", false, 0.8f);
+                if (opponent.Burn(2f * power)) Said?.Invoke(this, (opponent.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");
             }
-            if (caught && OpponentHittable)
+            if (!caught)
             {
-                // Dragged into the middle and burned round and round.
-                if (pull.magnitude > 0.05f) opponent.Slide(pull.normalized * Mathf.Min(pull.magnitude, 3f * Dt), true);
-                if (t - wildAt >= 0.22f)
+                if (t < TornadoLife) return;
+                DropTornado();
+                Missed();
+                return;
+            }
+            float up = 1.9f * Mathf.Max(1f, opponent.scale * 0.8f); // how high it carries them
+            float held = t - tornadoCaught;
+            if (tornadoDropAt < 0f)
+            {
+                // Lifted up through the fire, spinning round with it and tipping over, hit again and again.
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(held / 0.6f));
+                tornadoSpin += 600f * Dt;
+                float y = up * k + Mathf.Sin(held * 9f) * 0.06f * k;
+                HoldAt(tornadoAt, y, Quaternion.Euler(0f, tornadoSpin, 0f) * Quaternion.Euler(-35f * k, 0f, 0f));
+                opponent.burnUntil = Time.time + 0.5f;
+                if (held - (wildAt - tornadoCaught) >= 0.22f && held > 0.15f)
                 {
                     wildAt = t;
-                    wildCount++;
                     sigHit = true;
-                    float dealt = SpecialHit(2.2f, false, 0.03f);
-                    if (dealt > 0f) GorillaSuperFx.Flash(ChestOf(opponent), new Color(1f, 0.55f, 0.1f), 0.5f, 0.18f);
-                    WildHit?.Invoke(ChestOf(opponent), wildCount);
+                    WildDamage(2.2f, ChestOf(opponent));
+                    GorillaSuperFx.Flash(ChestOf(opponent), new Color(1f, 0.55f, 0.1f), 0.5f, 0.18f);
                 }
+                if (held < TornadoHold) return;
+                // The fire lets go: it blows out and they drop.
+                tornadoDropAt = t;
+                tornadoTop = y;
+                DropTornado();
+                GorillaSuperFx.Flash(tornadoAt + Vector3.up * up, new Color(1f, 0.6f, 0.15f), 1.2f, 0.3f);
+                return;
             }
-            bool done = caught ? t - tornadoCaught >= TornadoHold : t >= TornadoLife;
-            if (!done) return;
-            if (sigHit && OpponentHittable)
+            // Falling: gravity, landing flat on the back.
+            float f = Mathf.Clamp01((t - tornadoDropAt) / DropTime);
+            HoldAt(tornadoAt, Mathf.Lerp(tornadoTop, 0f, f * f), Quaternion.Slerp(Quaternion.Euler(0f, tornadoSpin, 0f) * Quaternion.Euler(-35f, 0f, 0f), OnBack, f));
+            if (f < 1f) return;
+            var victim = opponent;
+            Vector3 spot = ClampToArena(victim.transform.position);
+            victim.LetGo();
+            victim.transform.position = spot;
+            if (victim.body != null) victim.body.localPosition = Vector3.zero;
+            victim.TakeHit(7f * Strength * power, true, 0.5f, transform.position, special: true, force: 7f);
+            // Already lying down when the knockdown starts, so they don't stand up first just to fall.
+            if (!victim.IsKO && victim.Current == victim.moves.knockdown)
             {
-                // Thrown out of it, on fire.
-                SpecialHit(7f, true, 0.12f);
-                if (!opponent.lastBlocked)
-                {
-                    if (opponent.Burn(4f * power)) Said?.Invoke(this, (opponent.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");
-                    opponent.burnUntil = Time.time + 2.5f;
-                    Vector3 away = opponent.transform.position - transform.position; away.y = 0f;
-                    opponent.Knockback(away.sqrMagnitude > 1e-4f ? away.normalized : Forward, 10f);
-                }
-                GorillaSuperFx.Flash(tornadoAt + Vector3.up * 1.2f, new Color(1f, 0.6f, 0.15f), 1.4f, 0.35f);
+                victim.anim.Skip(0.6f);
+                victim.moveElapsed = victim.moveDuration * 0.6f;
             }
-            DropTornado();
-            if (!sigHit) { Missed(); return; }
+            victim.burnUntil = Time.time + 2f;
+            GorillaSuperFx.Crater(spot, 0.7f);
+            GorillaSuperFx.Puff(spot + Vector3.up * 0.3f, new Color(0.2f, 0.17f, 0.15f, 0.5f), 1.2f, 0.9f); // smoke off them as they hit
+            Hitstop(0.1f);
+            victim.Hitstop(0.1f);
+            WildHit?.Invoke(spot + Vector3.up * 0.3f, ++wildCount);
             EndWild();
         }
 
