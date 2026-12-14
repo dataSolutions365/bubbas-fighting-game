@@ -69,9 +69,17 @@
   /// tests can run it against the Firestore emulator.
   function createStore(fs, db, uid) {
     var ref = fs.doc(db, "players", uid);
+    // The last copy of the player's data we saw, so a settings change can
+    // answer right after its write instead of reading the whole profile again.
+    var last = null;
+
+    function remember(data) {
+      last = data;
+      return data;
+    }
 
     function read() {
-      return fs.getDoc(ref).then(function (snap) { return snap.exists() ? snap.data() : null; });
+      return fs.getDoc(ref).then(function (snap) { return remember(snap.exists() ? snap.data() : null); });
     }
 
     return {
@@ -108,7 +116,13 @@
         ["selectedFighter", "equippedAbilities", "equippedWeapons", "displayName"].forEach(function (k) {
           if (changes[k] !== undefined && changes[k] !== null) allowed[k] = changes[k];
         });
-        return fs.updateDoc(ref, allowed).then(this.profile);
+        var profile = this.profile;
+        return fs.updateDoc(ref, allowed).then(function () {
+          // One round trip, not two: the write went through, so the saved data
+          // is what we had plus these changes. Read only if we never had a copy.
+          if (!last) return profile();
+          return toProfile(remember(Object.assign({}, last, allowed)));
+        });
       },
 
       /// Spends coins on one item. The rules check the price, so a wrong one just fails.
@@ -123,8 +137,11 @@
             tx.update(ref, { fightPoints: p.fightPoints - price, owned: after, lastBuy: itemId });
             p.fightPoints -= price;
             p.owned = after;
-            return toProfile(p);
+            return p;
           });
+        }).then(function (p) {
+          // Only once the transaction has really saved.
+          return toProfile(remember(p));
         });
       },
 
@@ -164,15 +181,20 @@
               else if (elapsed > ECONOMY.maxMatchMs) { award = 0; reason = "abandoned"; }
               else if (earned + full > cap) { award = Math.max(0, cap - earned); reason = "daily-cap"; }
               if (!allowCoins && award > 0) { award = 0; reason = "not-saved"; }
-              tx.update(ref, {
+              var changes = {
                 match: { id: m.id, startedAt: m.startedAt, open: false },
                 fightPoints: p.fightPoints + award,
                 dailyDay: day,
                 dailyEarned: earned + award,
                 lastResult: result,
-              });
-              return { pointsAwarded: award, fightPoints: p.fightPoints + award, reason: reason };
+              };
+              tx.update(ref, changes);
+              return { saved: Object.assign({}, p, changes), report: { pointsAwarded: award, fightPoints: p.fightPoints + award, reason: reason } };
             });
+          }).then(function (done) {
+            // Only once the transaction has really saved.
+            remember(done.saved);
+            return done.report;
           });
         }
         return attempt(true).catch(function (err) {

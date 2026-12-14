@@ -137,10 +137,16 @@ namespace Bubba.Backend
             return "Loadout saved.";
         });
 
-        public Task SelectFighter(string fighterId) => Run(async () =>
+        /// Picks the fighter and brings out its specials (or keeps the ones it can use) in one save.
+        public Task SelectFighter(string fighterId, IList<string> equipped = null) => Run(async () =>
         {
-            await Backend.SetSelectedFighterAsync(fighterId);
-            Profile = await Backend.LoadProfileAsync();
+            var keep = (equipped ?? Profile.equippedAbilities)
+                .Where(id => Profile.ownedAbilities.Contains(id) && FindAbility(id)?.UsableBy(fighterId) == true)
+                .Take(2)
+                .ToList();
+            await Backend.SetSelectedFighterAsync(fighterId, keep);
+            // The web save already sent the new profile back with its reply, so don't wait for a second read.
+            Profile = Backend is WebFirebaseBackend web && web.Current != null ? web.Current : await Backend.LoadProfileAsync();
             return $"Selected {fighterId}.";
         });
 

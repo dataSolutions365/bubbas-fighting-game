@@ -11,7 +11,8 @@ namespace Bubba.Backend
         Task SignInAsync();
         Task<PlayerProfile> LoadProfileAsync();
         Task<List<CatalogAbility>> LoadAbilityCatalogAsync();
-        Task SetSelectedFighterAsync(string fighterId);
+        /// Picks the fighter and saves its equipped specials in the same call (one trip to the server).
+        Task SetSelectedFighterAsync(string fighterId, IList<string> equippedAbilities);
         Task<string> StartMatchAsync(string fighterId, string opponentId);
         Task<MatchReport> EndMatchAsync(string matchId, MatchResult result);
         /// Returns the player's new points balance.

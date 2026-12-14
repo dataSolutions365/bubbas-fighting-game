@@ -89,19 +89,20 @@ namespace Bubba.Backend
             return catalog;
         }
 
-        public async Task SetSelectedFighterAsync(string fighterId)
+        public async Task SetSelectedFighterAsync(string fighterId, IList<string> equippedAbilities)
         {
             await db.Collection("players").Document(Uid)
                 .UpdateAsync(new Dictionary<string, object> { { "selectedFighter", fighterId } });
 
-            // Drop equipped abilities the new fighter can't use.
+            // Bring out this fighter's specials, dropping any it can't use.
             if (cached != null && catalog != null)
             {
-                var keep = cached.equippedAbilities
+                var keep = equippedAbilities
                     .Where(id => catalog.Any(a => a.id == id && a.UsableBy(fighterId)))
+                    .Take(2)
                     .ToList();
                 cached.selectedFighter = fighterId;
-                if (keep.Count != cached.equippedAbilities.Count) await EquipAbilitiesAsync(keep);
+                if (!keep.SequenceEqual(cached.equippedAbilities)) await EquipAbilitiesAsync(keep);
             }
         }
 

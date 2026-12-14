@@ -251,13 +251,10 @@ namespace Bubba.Gorilla
                 return;
             }
             // Equipping changes the picked fighter's loadout, so bring that fighter's loadout out first.
-            if (session.Profile.selectedFighter != def.fighterId)
-            {
-                if (!switchingLoadout && !session.Busy && loadoutTried != def.fighterId) ShopSwitch(session, def);
-                GUI.Label(new Rect(0, top + 10 * s, w, 30 * s), loadoutTried == def.fighterId && !switchingLoadout ? session.Status : "Loading...", label);
-                return;
-            }
-            Shop(session, s, def, top);
+            // The shop shows straight away from what we already know; only its buttons wait for the save.
+            bool waiting = session.Profile.selectedFighter != def.fighterId;
+            if (waiting && !switchingLoadout && !session.Busy && loadoutTried != def.fighterId) ShopSwitch(session, def);
+            Shop(session, s, def, top, waiting);
         }
 
         private async void ShopSwitch(GameSession session, FighterDef def)
