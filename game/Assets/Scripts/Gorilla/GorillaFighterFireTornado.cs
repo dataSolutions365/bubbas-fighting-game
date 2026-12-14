@@ -51,15 +51,15 @@ namespace Bubba.Gorilla
                 return ps;
             }
             float k = tall / 3f;
-            Funnel(new Color(1f, 0.85f, 0.45f), new Color(1f, 0.3f, 0.04f), 0.75f, 320f, 0.6f, 2.6f * k, 4.2f * k, 0.8f, 1.15f);   // the fire
-            Funnel(new Color(1f, 0.95f, 0.75f), new Color(1f, 0.55f, 0.1f), 0.5f, 120f, 0.3f, 3f * k, 4.5f * k, 0.4f, 0.7f);    // the white-hot core
+            Funnel(new Color(1f, 0.85f, 0.45f), new Color(1f, 0.3f, 0.04f), 0.38f, 260f, 0.6f, 2.6f * k, 4.2f * k, 0.8f, 1.15f);   // the fire
+            Funnel(new Color(1f, 0.95f, 0.75f), new Color(1f, 0.55f, 0.1f), 0.3f, 80f, 0.25f, 3f * k, 4.5f * k, 0.4f, 0.7f);    // the white-hot core
             var smoke = Funnel(new Color(0.3f, 0.22f, 0.18f), new Color(0.08f, 0.07f, 0.07f), 0.35f, 60f, 0.9f, 3.2f * k, 4.6f * k, 0.9f, 1.3f);
             // Thin streaks of flame whipping round the outside: what makes it read as a twister, not a pillar.
-            var streaks = Funnel(new Color(1f, 0.9f, 0.6f), new Color(1f, 0.4f, 0.05f), 0.9f, 140f, 0.12f, 2.4f * k, 4.4f * k, 0.6f, 0.9f);
+            var streaks = Funnel(new Color(1f, 0.85f, 0.4f), new Color(0.9f, 0.25f, 0.02f), 1f, 220f, 0.2f, 2.4f * k, 4.4f * k, 0.6f, 0.9f);
             var ring = streaks.shape; ring.shapeType = ParticleSystemShapeType.Circle; ring.radius = 0.3f; ring.radiusThickness = 0f;
             ring.rotation = new Vector3(90f, 0f, 0f); // flat on the floor
             var sv = streaks.velocityOverLifetime; sv.orbitalY = new ParticleSystem.MinMaxCurve(11f, 14f); sv.radial = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
-            var sr = streaks.GetComponent<ParticleSystemRenderer>(); sr.velocityScale = 0.3f; sr.lengthScale = 0.6f;
+            var sr = streaks.GetComponent<ParticleSystemRenderer>(); sr.velocityScale = 0.35f; sr.lengthScale = 1.2f;
             smoke.GetComponent<ParticleSystemRenderer>().material = new Material(Shader.Find("Sprites/Default")) { mainTexture = GorillaStage.Soft() }; // smoke darkens, it doesn't glow
             return root;
         }
