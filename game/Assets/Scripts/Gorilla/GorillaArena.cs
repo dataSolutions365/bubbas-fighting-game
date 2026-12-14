@@ -1035,6 +1035,7 @@ namespace Bubba.Gorilla
             }
 
             var keys = testDriver != null ? testDriver(player) : cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
+            FinishThemTick(ref keys);
             player.Tick(keys);
             if (!player.IsKO) rival.Tick(testDriver != null ? GorillaCommand.None : cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);

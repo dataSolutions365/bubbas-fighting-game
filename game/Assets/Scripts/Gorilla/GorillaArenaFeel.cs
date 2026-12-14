@@ -150,6 +150,7 @@ namespace Bubba.Gorilla
             if (slowMo != null) StopCoroutine(slowMo);
             slowMo = null;
             slowMoDone = false;
+            ResetFinishThem();
             SetTimeScale(1f);
         }
 

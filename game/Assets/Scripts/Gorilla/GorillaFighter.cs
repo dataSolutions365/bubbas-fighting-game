@@ -206,7 +206,37 @@ namespace Bubba.Gorilla
         public string fighterId = "gorilla";
         public float height = 1.9f;
 
-        public float Health { get; private set; }
+        private float health;
+        public float Health
+        {
+            get => health;
+            private set
+            {
+                // The last one standing at the end isn't knocked out yet: they're left dazed for the winner to finish.
+                if (value <= 0f && spareAtZero && health > 0f) { value = 0.01f; Spared = true; }
+                health = value;
+            }
+        }
+        /// Set by the arena: a knockout blow leaves this fighter standing, dazed (see FINISH THEM).
+        [System.NonSerialized] public bool spareAtZero;
+        public bool Spared { get; private set; }
+
+        /// Dazed on their feet, waiting to be finished.
+        public void Daze(float seconds)
+        {
+            Current = null;
+            IsBlocking = false;
+            stunnedUntil = Time.time + seconds;
+        }
+
+        /// The real knockout after FINISH THEM (or when nobody finishes them).
+        public void KnockOut()
+        {
+            spareAtZero = false;
+            Spared = false;
+            Health = 0f;
+            Collapse();
+        }
         public float Special { get; private set; }
         /// At least one bar of the meter is full, so some special can be used.
         public bool SpecialReady => Bars >= 1;
@@ -586,6 +616,7 @@ namespace Bubba.Gorilla
 
         public void ResetFighter(Vector3 position)
         {
+            spareAtZero = Spared = false;
             Health = moves.maxHealth;
             Special = 0f;
             readyAt.Clear();
