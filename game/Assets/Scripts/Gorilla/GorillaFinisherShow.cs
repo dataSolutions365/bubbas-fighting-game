@@ -14,7 +14,7 @@ namespace Bubba.Gorilla
     ///                               tracers and sparks knock them back across the floor. No blood.
     public partial class GorillaFinisher
     {
-        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc || k == Kind.RoyalDecree;
+        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc || k == Kind.RoyalDecree || k == Kind.MeteorDrop;
 
         private static float ShowLength(Kind k) => k switch
         {
@@ -23,6 +23,7 @@ namespace Bubba.Gorilla
             Kind.MindTide => 2.9f,
             Kind.GiantZinc => 3.5f,
             Kind.RoyalDecree => 2.9f,
+            Kind.MeteorDrop => MeteorLength,
             _ => 2.6f + GunDraw - 0.25f, // Tommy Gun (the draw used to take 0.25 s)
         };
 
@@ -33,6 +34,7 @@ namespace Bubba.Gorilla
             Kind.MindTide => 1.9f,
             Kind.GiantZinc => 1.95f,
             Kind.RoyalDecree => 2.05f,
+            Kind.MeteorDrop => MeteorHit,
             _ => GunDraw + 0.05f,
         };
 
@@ -98,6 +100,9 @@ namespace Bubba.Gorilla
                     winner?.FinisherMove(0.9f, "SwordPowerUp", "Flex");
                     winner?.Announce("BY ROYAL DECREE!");
                     break;
+                case Kind.MeteorDrop:
+                    BeginMeteor();
+                    break;
                 case Kind.GiantZinc:
                     winner?.FinisherMove(1f, "Flex", "Taunt");
                     winner?.Announce("SYSTEM OVERRIDE!");
@@ -142,6 +147,7 @@ namespace Bubba.Gorilla
                 case Kind.MindTide: RunMindTide(t); break;
                 case Kind.GiantZinc: RunGiantZinc(t); break;
                 case Kind.RoyalDecree: RunRoyalDecree(t); break;
+                case Kind.MeteorDrop: RunMeteor(t); break;
                 default: RunTommyGun(t); break;
             }
         }
@@ -190,6 +196,9 @@ namespace Bubba.Gorilla
                     turn = t * 40f;
                     break;
                 }
+                case Kind.MeteorDrop:
+                    move = MeteorPush(t);
+                    break;
                 case Kind.BigDaddy:
                     // Lifted up into the jaws as they close.
                     if (t > 1.55f && t < 1.75f) move = Vector3.up * (t - 1.55f) * 4f;
@@ -245,7 +254,7 @@ namespace Bubba.Gorilla
             var animator = go.GetComponent<Animator>();
             if (animator != null) animator.enabled = false; // posed by copying below
             Pose(0.45f);
-            if (kind == Kind.GiantZinc) return;
+            if (kind == Kind.GiantZinc || kind == Kind.MeteorDrop) return;
             giantJaw = go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Jaw")
                     ?? go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == "Head");
             PlaceGiant(0f);
@@ -785,6 +794,7 @@ namespace Bubba.Gorilla
         {
             if (kind == Kind.BigDaddy) PlaceGiant(t);
             if (kind == Kind.GiantZinc) { PlaceZinc(t); ZincShot(t); }
+            if (kind == Kind.MeteorDrop) { PlaceMeteor(t); MeteorShot(t); }
         }
 
         private void RestoreZincAnimator()
