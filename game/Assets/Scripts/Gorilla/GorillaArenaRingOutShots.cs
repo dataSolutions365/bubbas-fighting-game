@@ -64,6 +64,7 @@ namespace Bubba.Gorilla
                 bool wasOut = false, freed = false;
                 var attacker = sc.how == "knocked" ? rival : player;
                 var victim = sc.how == "knocked" ? player : rival;
+                victim.FillSpecial(); // a full power meter, so the loss on the floor shows
                 System.Func<GorillaFighter, GorillaCommand> attack = me =>
                 {
                     var cmd = GorillaCommand.None;
