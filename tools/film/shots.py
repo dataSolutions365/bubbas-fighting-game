@@ -168,6 +168,12 @@ def dens_key(obj, keys):
     m = obj.data.materials[0] = m.copy(); node = m.node_tree.nodes[node.name]
     for f, d in keys:
         node.inputs[1].default_value = d; node.inputs[1].keyframe_insert("default_value", frame=f)
+    # Out of render while its density is zero: Cycles still steps through an empty volume's bounds, and the
+    # many short-lived wisps and puffs added up (the shrine shot slowed to 5 min a frame). Looks identical.
+    if keys[0][1] == 0 or keys[-1][1] == 0:
+        obj.hide_render = keys[0][1] == 0; obj.keyframe_insert("hide_render", frame=min(0, keys[0][0] - 1))
+        if keys[0][1] == 0: obj.hide_render = False; obj.keyframe_insert("hide_render", frame=keys[0][0])
+        if keys[-1][1] == 0: obj.hide_render = True; obj.keyframe_insert("hide_render", frame=keys[-1][0] + 1)
 
 
 def shot_fire_ice(engine, quality):
