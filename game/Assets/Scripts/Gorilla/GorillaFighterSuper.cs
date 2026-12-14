@@ -89,6 +89,16 @@ namespace Bubba.Gorilla
             AddSpecial(taken / Mathf.Max(1f, moves.maxHealth) * moves.specialMax * MeterPerHealthTaken);
         }
 
+#if UNITY_EDITOR
+        /// Editor checks only: set the meter (in bars) and health.
+        public void SetForTest(float bars, float health = -1f)
+        {
+            Special = Mathf.Clamp(bars, 0f, MaxBars) * BarSize;
+            if (health > 0f) Health = health;
+        }
+        public float BarsExact => Special / BarSize;
+#endif
+
         /// A special that never reached anybody gives back half of what it cost.
         private void Refund() => Special = Mathf.Min(moves.specialMax, Special + spentBars * BarSize * 0.5f);
 

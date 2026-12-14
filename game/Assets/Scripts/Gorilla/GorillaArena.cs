@@ -168,6 +168,8 @@ namespace Bubba.Gorilla
         public bool cpuVsCpu;
         /// Testing (the editor's specials check): drives the player instead of the keys, and the rival just stands there.
         private System.Func<GorillaFighter, GorillaCommand> testDriver = null; // set only by the editor check (CI builds without it)
+        private System.Func<GorillaFighter, GorillaCommand> testRivalDriver = null; // the other side, for the same checks
+        private int testNextArena = -1; // editor checks: where a Speed Kick or Arena Smash sends them (-1 = anywhere)
         private readonly GorillaCpu playerCpu = new GorillaCpu();
         private float camX, camDist, camLift;
         private GorillaStage stage;
@@ -422,6 +424,7 @@ namespace Bubba.Gorilla
             {
                 int n = GorillaStage.Names.Length, next;
                 do next = ((int)arenaPick + Random.Range(1, n)) % n; while (!GorillaStage.Ready((ArenaKind)next));
+                if (testNextArena >= 0) next = testNextArena;
                 GoToArena((ArenaKind)next);
                 whiteUntil = Time.time + 0.45f;
                 camReady = false;
@@ -1037,7 +1040,7 @@ namespace Bubba.Gorilla
             var keys = testDriver != null ? testDriver(player) : cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
             FinishThemTick(ref keys);
             player.Tick(keys);
-            if (!player.IsKO) rival.Tick(testDriver != null ? GorillaCommand.None : cpu.Decide(rival, pickupAt));
+            if (!player.IsKO) rival.Tick(testDriver != null ? (testRivalDriver != null ? testRivalDriver(rival) : GorillaCommand.None) : cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);
             bool nearHammer = PickupNear(player) != null;
             CheckPickup(keys.pickUp);
