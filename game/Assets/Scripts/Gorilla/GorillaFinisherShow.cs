@@ -775,11 +775,24 @@ namespace Bubba.Gorilla
             }
             else
             {
-                // While he fires: closer, three-quarters from the front on his right, so the gun is between him and
-                // the camera and they're beyond its muzzle, knocked back.
                 Vector3 gunMid = gun.TransformPoint(new Vector3(0f, 0f, 0.3f));
-                ShotLook = Vector3.Lerp(gunMid, Chest, 0.25f) + body.up * 0.15f * k;
-                ShotPos = gunMid + (body.fwd * 2.1f - body.left * 1.25f + body.up * 0.35f) * k;
+                var headBone = winner.Bone("Head");
+                if (t < GunDraw + 0.7f && headBone != null)
+                {
+                    // First, from where they stand (a little in front of him): his face as he looks at them and
+                    // laughs, the gun across his belly firing toward the camera.
+                    Vector3 toThem = Chest - headBone.position; toThem.y = 0f;
+                    toThem = toThem.sqrMagnitude > 1e-4f ? toThem.normalized : body.left;
+                    ShotLook = Vector3.Lerp(headBone.position, gunMid, 0.25f);
+                    ShotPos = headBone.position + (toThem * 1.3f + body.fwd * 0.8f + body.up * 0.45f) * k;
+                }
+                else
+                {
+                    // Then three-quarters from the front on his right, the gun between him and the camera and them
+                    // beyond its muzzle, knocked back.
+                    ShotLook = Vector3.Lerp(gunMid, Chest, 0.25f) + body.up * 0.3f * k;
+                    ShotPos = gunMid + (body.fwd * 2.1f - body.left * 1.25f + body.up * 0.35f) * k;
+                }
                 HasShot = true;
             }
         }
@@ -836,10 +849,58 @@ namespace Bubba.Gorilla
                 leftCoat.localScale = Vector3.one;
                 leftCoat.rotation = Quaternion.AngleAxis(CoatSign(b) * coatOpen * CoatAngle, b.up) * leftCoat.rotation;
             }
+            Laugh(t);
             var hand = winner.Bone("RightHand");
             if (hand != null && winner.pose != null && winner.pose.holdRight > 0.99f && gunOut)
                 gun.position += hand.position - gun.TransformPoint(GripLocal);
         }
+
+        /// While he fires: he looks them in the eye and laughs, a fast "ha-ha-ha" with his mouth wide open, his head
+        /// rocking back and his chest bouncing on each "ha". Done after he's posed, before the gun is put back in his
+        /// hand, so the bounce can't take the gun out of it.
+        private void Laugh(float t)
+        {
+            float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - (GunDraw - 0.15f)) / 0.15f))
+                    * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - (GunDraw + 1.22f)) / 0.15f)));
+            if (jaw == null) jaw = winner.GetComponent<GorillaJaw>();
+            if (w < 0.01f) { if (jaw != null && laughing) { jaw.Override = -1f; jaw.Snap = false; } laughing = false; return; }
+            if (!laughing)
+            {
+                laughing = true;
+                GorillaImpact.Current?.Say(winner, GorillaImpact.Voice.Win); // his deep laugh, through the game's own voices
+            }
+            var b = BodyFrame();
+            float ha = 0.5f + 0.5f * Mathf.Sin((t - GunDraw) * 2f * Mathf.PI * 6.5f); // 0 shut .. 1 on the "ha"
+            if (jaw != null) { jaw.Snap = true; jaw.Override = w * (0.25f + 0.75f * ha); }
+            // The chest bounces up and back a little on each "ha".
+            var sp2 = winner.Bone("Spine2");
+            Vector3 side = Vector3.Cross(b.up, b.fwd).normalized; // his right
+            if (sp2 != null) sp2.rotation = Quaternion.AngleAxis(-2.5f * ha * w, side) * sp2.rotation;
+            // Head and neck turned to look at their chest (the neck 40%, the head 60%), within what a neck can do.
+            var neck = winner.Bone("Neck"); var head = winner.Bone("Head");
+            if (neck == null || head == null) return;
+            if (!lookSet) { lookLocal = Quaternion.Inverse(head.rotation) * b.fwd; lookSet = true; }
+            Vector3 cur = head.rotation * lookLocal, target = Chest + b.up * 0.25f * b.k - head.position; // their face, about
+            if (target.sqrMagnitude < 1e-4f) return;
+            target.Normalize();
+            float yaw = Mathf.Clamp(Vector3.SignedAngle(Vector3.ProjectOnPlane(cur, b.up), Vector3.ProjectOnPlane(target, b.up), b.up), -60f, 60f);
+            Quaternion q1 = Quaternion.AngleAxis(yaw, b.up);
+            Vector3 cur1 = q1 * cur, pitchAxis = Vector3.Cross(b.up, cur1).normalized; // his right: + tips the chin down
+            float pitch = Vector3.SignedAngle(cur1, Vector3.ProjectOnPlane(target, pitchAxis), pitchAxis);
+            // Up to 30° up, but only a little down, so his chin stays clear of his shoulder and his mouth shows.
+            Quaternion q2 = Quaternion.AngleAxis(Mathf.Clamp(pitch, -30f, 8f), pitchAxis);
+            Quaternion total = q2 * q1;
+            neck.rotation = Quaternion.Slerp(Quaternion.identity, total, 0.4f * w) * neck.rotation;
+            head.rotation = Quaternion.Slerp(Quaternion.identity, total, 0.6f * w) * head.rotation;
+            // Rocking back on each laugh.
+            Vector3 faceNow = head.rotation * lookLocal;
+            Vector3 headSide = Vector3.Cross(b.up, faceNow).normalized;
+            if (headSide.sqrMagnitude > 1e-4f) head.rotation = Quaternion.AngleAxis(-9f * ha * w, headSide) * head.rotation;
+        }
+
+        private GorillaJaw jaw;
+        private bool laughing, lookSet;
+        private Vector3 lookLocal;
 
         private bool handsOnGun;
 
@@ -851,6 +912,8 @@ namespace Bubba.Gorilla
             p.holdLeft = p.holdRight = 0f;
             p.leftAt = p.rightAt = default;
             p.elbowsOut = Vector3.zero;
+            if (jaw != null) { jaw.Override = -1f; jaw.Snap = false; }
+            laughing = false; lookSet = false;
         }
 
         private void RunTommyGun(float t)

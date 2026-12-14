@@ -17,6 +17,8 @@ namespace Bubba.Gorilla
         public const float RoarIn = 0.15f, RoarHold = 1.1f, RoarOut = 0.25f;
         /// 0 to 1 from outside (the intro); below 0 = let the fighter's moves decide.
         [HideInInspector] public float Override = -1f;
+        /// Follow Override at once rather than easing toward it (a fast laugh, which the easing would smother).
+        [HideInInspector] public bool Snap;
 
         private GorillaFighter fighter;
         private Transform jaw;
@@ -69,7 +71,7 @@ namespace Bubba.Gorilla
             if (jaw == null || fighter == null) return;
             float want = Want();
             // Opens fast, closes a little slower (the victory roar's own ease is gentler than both).
-            open = Mathf.MoveTowards(open, want, (want > open ? 8f : 4.5f) * Time.deltaTime);
+            open = Snap && Override >= 0f ? want : Mathf.MoveTowards(open, want, (want > open ? 8f : 4.5f) * Time.deltaTime);
             jaw.localRotation = rest; // no clip writes this bone, so start from the shut mouth every frame
             if (open < 0.001f) return;
             float flutter = open > 0.6f ? 1f + 0.05f * Mathf.Sin(Time.time * 2f * Mathf.PI * 7f) : 1f; // the roar shakes it
