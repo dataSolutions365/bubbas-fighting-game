@@ -114,7 +114,7 @@ namespace Bubba.Gorilla
         {
             if (who != opponent || who.IsKO || who.IsDown || who.IsDucking || (who.IsAirborne && !who.LowJump) || (who.jumping && !who.LowJump)) return false;
             float dealt = who.TakeHit((saw ? 14f : 11f) * Strength * power, true, 0f, transform.position, special: true);
-            AddSpecial(dealt * 0.5f);
+            GainForHit(who, dealt, 0.5f);
             if (!who.lastBlocked && !who.IsKO)
             {
                 Vector3 push = who.transform.position - transform.position; push.y = 0f;

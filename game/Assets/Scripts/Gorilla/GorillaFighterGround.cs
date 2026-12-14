@@ -107,7 +107,7 @@ namespace Bubba.Gorilla
         {
             float dealt = Mathf.Min(v.Health, damage * v.damageTakenMul);
             v.Health = Mathf.Max(0f, v.Health - dealt);
-            v.AddSpecial(dealt * v.moves.specialPerDamageTaken);
+            v.GainForHurt(dealt);
             v.GotHit?.Invoke(v, dealt, false);
             Grappled?.Invoke(this, "STOMP!", v.transform.position, true);
             if (v.feel != null) v.feel.Recoil(v.transform.position - transform.position, 0.6f, false);

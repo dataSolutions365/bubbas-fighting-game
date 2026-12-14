@@ -137,7 +137,7 @@ namespace Bubba.Gorilla
             else if (wish.ultimate && ultimate != Signature.None) UseSignature(ultimate);
             else if (wish.signature && signature != Signature.None) UseSignature(signature);
             else if (wish.special >= 0 && wish.special < specials.Length && specials[wish.special] != null) UseSpecial(specials[wish.special]);
-            else { wishUntil = 0f; spendBars = MaxBars; return false; }
+            else { wishUntil = 0f; spendBars = -1; return false; }
             wishUntil = bufferedUntil = slowUntil = 0f;
             return true;
         }
