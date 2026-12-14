@@ -148,6 +148,20 @@ describe.skipIf(!emulator)("firestore.rules", () => {
     await expect(store("alice").finish("win")).rejects.toThrow();
   });
 
+  it("answers a fighter switch in one write, with points from the last fight and buy", async () => {
+    const s = store("alice");
+    await s.ensure();
+    await s.buy("charge", 80); // 20 coins
+    await s.start("m1");
+    await backdateMatch("alice", 30);
+    await s.finish("win"); // 120 coins
+    const p = await s.settings({ selectedFighter: "dino", equippedAbilities: ["quake-slam", "roar"] });
+    expect(p).toMatchObject({ selectedFighter: "dino", equippedAbilities: ["quake-slam", "roar"], fightPoints: 120 });
+    expect(p.owned).toContain("charge");
+    const saved = (await getDoc(ref("alice"))).data()!;
+    expect(saved).toMatchObject({ selectedFighter: "dino", equippedAbilities: ["quake-slam", "roar"], fightPoints: 120 });
+  });
+
   it("pays nothing for a match that was too short, and can't be forced to", async () => {
     await store("alice").ensure();
     await store("alice").start("m1");

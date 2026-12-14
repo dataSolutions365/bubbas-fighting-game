@@ -180,9 +180,9 @@ namespace Bubba.Gorilla
         }
 
         /// A row of picture cards, one per fighter. Returns the one tapped, or -1.
-        private int FighterCards(Rect area, int pick, float s, out float height, bool showLocks = false)
+        private int FighterCards(Rect area, int pick, float s, out float height, bool showLocks = false, int maxPerRow = 4)
         {
-            int perRow = Mathf.Clamp(roster.Length, 1, 4);
+            int perRow = Mathf.Clamp(roster.Length, 1, maxPerRow);
             float gap = 6 * s, cardW = (area.width - gap * (perRow - 1)) / perRow;
             float picH = cardW, nameH = 22 * s, cardH = picH + nameH;
             int rows = (roster.Length + perRow - 1) / perRow;

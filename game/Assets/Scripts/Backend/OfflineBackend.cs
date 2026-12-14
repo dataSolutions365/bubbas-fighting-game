@@ -85,11 +85,11 @@ namespace Bubba.Backend
 
         private CatalogAbility Find(string id) => catalog.FirstOrDefault(a => a.id == id);
 
-        public Task SetSelectedFighterAsync(string fighterId)
+        public Task SetSelectedFighterAsync(string fighterId, IList<string> equippedAbilities)
         {
             profile.selectedFighter = fighterId;
-            profile.equippedAbilities = profile.equippedAbilities
-                .Where(id => Find(id)?.UsableBy(fighterId) == true).ToList();
+            profile.equippedAbilities = equippedAbilities
+                .Where(id => profile.ownedAbilities.Contains(id) && Find(id)?.UsableBy(fighterId) == true).Take(2).ToList();
             Store();
             return Task.CompletedTask;
         }

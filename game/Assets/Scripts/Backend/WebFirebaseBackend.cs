@@ -29,6 +29,9 @@ namespace Bubba.Backend
             profile = ToProfile(await WebFirebaseBridge.Send("init", new WebFirebaseBridge.Args { fighter = "gorilla" }, 30f));
         }
 
+        /// The profile as the last reply left it, without asking the server again.
+        public PlayerProfile Current => profile;
+
         public async Task<PlayerProfile> LoadProfileAsync()
         {
             profile = ToProfile(await WebFirebaseBridge.Send("profile", new WebFirebaseBridge.Args()));
@@ -37,9 +40,9 @@ namespace Bubba.Backend
 
         public Task<List<CatalogAbility>> LoadAbilityCatalogAsync() => Task.FromResult(catalog);
 
-        public async Task SetSelectedFighterAsync(string fighterId)
+        public async Task SetSelectedFighterAsync(string fighterId, IList<string> equippedAbilities)
         {
-            var keep = profile.equippedAbilities.Where(id => Find(id)?.UsableBy(fighterId) == true).ToArray();
+            var keep = equippedAbilities.Where(id => Find(id)?.UsableBy(fighterId) == true).Take(2).ToArray();
             profile = ToProfile(await WebFirebaseBridge.Send("settings", new WebFirebaseBridge.Args
             {
                 fields = new[] { "selectedFighter", "equippedAbilities" },

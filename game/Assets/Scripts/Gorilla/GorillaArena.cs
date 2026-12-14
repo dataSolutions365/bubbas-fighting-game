@@ -389,8 +389,8 @@ namespace Bubba.Gorilla
         {
             if (session.Profile.selectedFighter == def.fighterId) return;
             loadouts[session.Profile.selectedFighter ?? ""] = session.Profile.equippedAbilities.ToList();
-            await session.SelectFighter(def.fighterId);
-            if (loadouts.TryGetValue(def.fighterId, out var mine)) await session.Equip(mine);
+            // One save for both the fighter and its specials (it used to take up to five trips to the server).
+            await session.SelectFighter(def.fighterId, loadouts.TryGetValue(def.fighterId, out var mine) ? mine : null);
         }
 
         private async void ReportMatch(MatchResult result)
@@ -811,7 +811,7 @@ namespace Bubba.Gorilla
                 if (portraits == null) MakePortraits();
                 if (HomeKeys())
                 {
-                    if (onHome) HomeScene(); else OrbitIdleCamera();
+                    if (onHome) HomeScene(); else if (shopOpen) ShowroomScene(); else OrbitIdleCamera();
                     return;
                 }
                 // Arrow keys / A-D pick your fighter, W-S the rival, Enter or Space starts.
@@ -1194,9 +1194,18 @@ namespace Bubba.Gorilla
         /// and which weapon to bring.
         private void Shop(GameSession session, float s) => Shop(session, s, PlayerDef, -1f);
 
-        /// The shop for one fighter. A top below 0 puts it where it sits after a fight.
+        /// The specials this fighter has equipped. While its loadout is still being brought out
+        /// (waiting), what that loadout is about to be, so nothing flickers when the save lands.
+        private System.Collections.Generic.List<string> ShopEquipped(GameSession session, FighterDef def, bool waiting) =>
+            !waiting ? session.Profile.equippedAbilities
+            : loadouts.TryGetValue(def.fighterId, out var saved) ? saved
+            : session.Profile.equippedAbilities.Where(id => session.FindAbility(id)?.UsableBy(def.fighterId) == true).Take(2).ToList();
+
+        /// The shop for one fighter, as it sits after a fight.
         private void Shop(GameSession session, float s, FighterDef def, float top)
         {
+            var equippedNow = session.Profile.equippedAbilities;
+            bool canTap = !session.Busy;
             var list = session.Catalog.Where(a => a.UsableBy(def.fighterId) && def.abilities.Contains(a.id)).ToList();
             var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == def.fighterId).ToList();
             if (touch.Active) s *= 1.25f; // rows big enough for a finger
@@ -1211,19 +1220,19 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(box.x + 10 * s, box.y + 4 * s, width, rowH),
                 top >= 0f ? $"{def.displayName.ToUpper()}   Points: {session.Profile.fightPoints}   (bring 2 specials)"
                 : $"SHOP   Points: {session.Profile.fightPoints}   (bring 2 specials{(touch.Active ? "" : ", then press R, or C to change fighters")})", bold);
-            GUI.enabled = !session.Busy;
+            GUI.enabled = canTap;
             int row = 1;
             foreach (var a in list)
             {
                 int bars = GorillaFighter.BarsFor(abilityLibrary.Find(a.id));
                 string title = $"{a.name} [{GorillaFighter.TierName(bars)}, {bars} bar{(bars > 1 ? "s" : "")}]";
-                ShopRow(session, a, title, box, row++, rowH, width, s, label, button, session.Profile.equippedAbilities.Contains(a.id), () => session.ToggleEquip(a.id));
+                ShopRow(session, a, title, box, row++, rowH, width, s, label, button, equippedNow.Contains(a.id), () => session.ToggleEquip(a.id));
             }
             if (weapons.Count > 0)
             {
                 GUI.enabled = true;
                 GUI.Label(new Rect(box.x + 10 * s, box.y + rowH * row++ + 4 * s, width, rowH), "WEAPONS   (carry one at a time)", bold);
-                GUI.enabled = !session.Busy;
+                GUI.enabled = canTap;
                 foreach (var a in weapons)
                 {
                     ShopRow(session, a, a.name, box, row++, rowH, width, s, label, button, session.Profile.equippedWeapons.Contains(a.id), () => session.ToggleWeapon(a.id));

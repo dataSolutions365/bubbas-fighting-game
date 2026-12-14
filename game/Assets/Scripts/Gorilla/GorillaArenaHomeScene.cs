@@ -116,39 +116,15 @@ namespace Bubba.Gorilla
                 var def = roster[i];
                 try
                 {
-                    var prefab = Resources.Load<GameObject>(def.folder + "/" + def.folder);
-                    if (prefab == null) continue;
                     var spot = LineupSpot(def.fighterId, i);
                     var holder = new GameObject(def.displayName).transform;
                     holder.SetParent(lineup.transform, false);
                     holder.position = new Vector3(spot.x, 0f, LineupZ + spot.y);
                     // Facing the camera, the ones on the ends turned a little toward the middle.
                     holder.rotation = Quaternion.Euler(0f, 180f + modelYaw + (spot.x - LineupCenterX) * 7f, 0f);
-                    var model = Instantiate(prefab, holder);
-                    model.transform.localPosition = Vector3.zero;
-
-                    var clips = Resources.LoadAll<AnimationClip>(def.folder).Where(c => !c.name.StartsWith("__preview__")).ToArray();
-                    var idle = clips.FirstOrDefault(c => c.name.EndsWith(def.hasSword ? "SwordGuard" : "BoxIdle"))
-                               ?? clips.FirstOrDefault(c => c.name.EndsWith("Idle"));
                     var (poseName, hold) = LineupPose(def.fighterId);
-                    var pose = poseName == "" ? null : clips.FirstOrDefault(c => c.name.EndsWith("|" + poseName) || c.name == poseName);
-                    if (pose == null) { pose = idle; hold = -1f; }
-                    if (idle != null) idle.SampleAnimation(model, 0f);
-
-                    var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r => !r.name.Contains("Hammer")).ToArray<Renderer>();
-                    if (skins.Length == 0) continue;
-                    ApplyMaterial(def.folder, skins, Color.white);
-                    foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = true;
-
-                    // Size it to the fighter's height in its fight stance, like in a fight, then strike
-                    // the pose and stand that on the road.
-                    LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out float tall);
-                    if (pose != null) pose.SampleAnimation(model, hold < 0f ? 0f : pose.length * hold);
-                    float low = LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out _);
-                    float scale = def.height / Mathf.Max(0.01f, tall);
-                    holder.localScale = Vector3.one * scale;
-                    holder.position = new Vector3(holder.position.x, -low * scale, holder.position.z);
-                    lineupModels.Add((model, pose, hold));
+                    var model = StandModel(def, holder, poseName, ref hold, out var pose);
+                    if (model != null) lineupModels.Add((model, pose, hold));
                 }
                 catch (System.Exception e)
                 {
@@ -156,6 +132,45 @@ namespace Bubba.Gorilla
                     Debug.LogWarning($"GorillaArena: couldn't stand {def.displayName} in the group shot. " + e.Message);
                 }
             }
+        }
+
+        /// Stands one fighter's real model in its holder: in its fight stance (or the named pose,
+        /// held that far in), sized like in a fight, feet on the floor. Null if it has no model.
+        /// hold comes back below 0 when the pose is a loop to play rather than a moment to hold.
+        private GameObject StandModel(FighterDef def, Transform holder, string poseName, ref float hold, out AnimationClip pose)
+        {
+            pose = null;
+            var prefab = Resources.Load<GameObject>(def.folder + "/" + def.folder);
+            if (prefab == null) return null;
+            var model = Instantiate(prefab, holder);
+            model.transform.localPosition = Vector3.zero;
+
+            var clips = Resources.LoadAll<AnimationClip>(def.folder).Where(c => !c.name.StartsWith("__preview__")).ToArray();
+            var idle = clips.FirstOrDefault(c => c.name.EndsWith(def.hasSword ? "SwordGuard" : "BoxIdle"))
+                       ?? clips.FirstOrDefault(c => c.name.EndsWith("Idle"));
+            string named = poseName;
+            pose = string.IsNullOrEmpty(named) ? null : clips.FirstOrDefault(c => c.name.EndsWith("|" + named) || c.name == named);
+            if (pose == null) { pose = idle; hold = -1f; }
+            if (idle != null) idle.SampleAnimation(model, 0f);
+
+            var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r => !r.name.Contains("Hammer")).ToArray<Renderer>();
+            if (skins.Length == 0)
+            {
+                Destroy(model);
+                return null;
+            }
+            ApplyMaterial(def.folder, skins, Color.white);
+            foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>()) smr.updateWhenOffscreen = true;
+
+            // Size it to the fighter's height in its fight stance, like in a fight, then strike
+            // the pose and stand that on the floor.
+            LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out float tall);
+            if (pose != null) pose.SampleAnimation(model, hold < 0f ? 0f : pose.length * hold);
+            float low = LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out _);
+            float scale = def.height / Mathf.Max(0.01f, tall);
+            holder.localScale = Vector3.one * scale;
+            holder.position = new Vector3(holder.position.x, -low * scale, holder.position.z);
+            return model;
         }
 
         /// The lowest point of the posed body and its height, leaving out a sword held up in the hand.
