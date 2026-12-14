@@ -21,7 +21,6 @@ namespace Bubba.Gorilla
 
         // The move being shown: real fighters, so it looks exactly like in a fight.
         private GorillaFighter demoStar, demoPartner;
-        private int demoFor = -1;
         private CatalogAbility demoItem;
         private float demoStart, demoNextPress;
         private int demoPresses;
@@ -163,7 +162,6 @@ namespace Bubba.Gorilla
         private void BuildDemoPair(FighterDef def)
         {
             DestroyDemoPair();
-            demoFor = shopPick;
             try
             {
                 if (stage != null) ringHalfWidth = stage.Half;
@@ -178,7 +176,6 @@ namespace Bubba.Gorilla
             if (demoStar == null || demoPartner == null)
             {
                 DestroyDemoPair();
-                demoFor = shopPick; // don't try again every tap
                 return;
             }
             demoStar.opponent = demoPartner;
@@ -216,7 +213,6 @@ namespace Bubba.Gorilla
                 Destroy(f.gameObject);
             }
             demoStar = demoPartner = null;
-            demoFor = -1;
             demoItem = null;
         }
 
@@ -233,7 +229,9 @@ namespace Bubba.Gorilla
                     return;
                 }
             }
-            if (demoFor != shopPick || demoStar == null || demoPartner == null) BuildDemoPair(def);
+            // A fresh pair every time: a big hit can leave the partner flung across the arena,
+            // or mid-way through a trip to another arena, and nothing should carry over.
+            BuildDemoPair(def);
             if (demoStar == null || demoPartner == null)
             {
                 showroomNote = $"Couldn't show {item.name}.";
@@ -304,9 +302,11 @@ namespace Bubba.Gorilla
             demoStar.Tick(cmd);
             demoPartner.Tick(GorillaCommand.None);
 
+            // Frame both, but when a big hit sends the partner flying, stay with the fighter on show.
             Vector3 a = demoStar.transform.position, b = demoPartner.transform.position;
             float tall = Mathf.Max(demoStar.height, demoPartner.height);
-            ShowroomCamera(new Vector3((a.x + b.x) * 0.5f, 0f, 0f), tall, Mathf.Abs(a.x - b.x) + 3f);
+            float half = Mathf.Clamp((b.x - a.x) * 0.5f, -2.5f, 2.5f);
+            ShowroomCamera(new Vector3(a.x + half, 0f, 0f), tall, Mathf.Min(Mathf.Abs(a.x - b.x) + 3f, 8f));
 
             bool finished = demoPresses >= presses && t > 2.5f && demoStar.Current == null && !demoPartner.IsDown;
             if (finished || t > DemoSeconds) StopDemo();
@@ -473,15 +473,14 @@ namespace Bubba.Gorilla
 
             var title = new GUIStyle(GUI.skin.label) { fontSize = (int)(16 * ts), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
             title.normal.textColor = Color.white;
-            bool twoLines = r.height >= 44 * ts;
-            float titleH = twoLines ? r.height * 0.48f : r.height;
-            GUI.Label(new Rect(r.x + 2 * pad, r.y + (twoLines ? 2 * b : 0f), textW, titleH), a.name + (equipped ? "   (equipped)" : ""), title);
-            if (twoLines)
-            {
-                var desc = new GUIStyle(GUI.skin.label) { fontSize = (int)(12 * ts), wordWrap = false, clipping = TextClipping.Clip };
-                desc.normal.textColor = new Color(0.78f, 0.78f, 0.78f);
-                GUI.Label(new Rect(r.x + 2 * pad, r.y + titleH, textW, r.height - titleH - b), sub, desc);
-            }
+            var desc = new GUIStyle(GUI.skin.label) { fontSize = (int)(12 * ts), wordWrap = false, clipping = TextClipping.Clip, alignment = TextAnchor.UpperLeft };
+            desc.normal.textColor = new Color(0.78f, 0.78f, 0.78f);
+            float titleH = title.CalcHeight(new GUIContent("Ag"), textW), descH = desc.CalcHeight(new GUIContent("Ag"), textW);
+            bool twoLines = r.height - 2 * b >= titleH + descH;
+            if (!twoLines) title.alignment = TextAnchor.MiddleLeft;
+            float ty = twoLines ? r.y + (r.height - titleH - descH) / 2f : r.y;
+            GUI.Label(new Rect(r.x + 2 * pad, ty, textW, twoLines ? titleH : r.height), a.name + (equipped ? "   (equipped)" : ""), title);
+            if (twoLines) GUI.Label(new Rect(r.x + 2 * pad, ty + titleH, textW, descH), sub, desc);
 
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(15 * ts), fontStyle = FontStyle.Bold, wordWrap = false };
             // WATCH works even before you can buy, so you can see what you would get.
