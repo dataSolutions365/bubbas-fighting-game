@@ -666,7 +666,7 @@ namespace Bubba.Gorilla
         private const float GunSize = 0.75f;
 
         /// How long the draw takes before the first shot.
-        private const float GunDraw = 1.05f;
+        private const float GunDraw = 1.25f;
         private bool gunOut;
         private Transform leftHold;
         private Renderer[] gunLooks;
@@ -674,78 +674,138 @@ namespace Bubba.Gorilla
         private void AimGun(float t)
         {
             if (gun == null || winner == null) return;
-            // The draw, like a film: his right hand reaches across into the left side of his coat (0 to 0.3 s), the
-            // gun comes out pointing down and swings out and up in one sweep to his hip (0.3 to 0.75 s), the left hand
-            // takes the front grip, a beat, and then it fires. Every shot kicks it back and up a little.
-            var chest = winner.Bone("Spine1") ?? winner.Bone("Spine");
-            Vector3 at = chest != null ? chest.position : winner.transform.position + Vector3.up * winner.height * 0.55f;
+            // The draw, like a film: his left hand takes the edge of his coat and pulls it open (0 to 0.5 s), his right
+            // hand reaches in under it (to 0.6 s) and comes out with the gun, barrel down, then sweeps it out and down
+            // to his hip as the coat falls shut (0.6 to 1.05 s); the left hand takes the front grip if it can reach, a
+            // beat to settle, and it fires. Every target is well inside his arms' reach, so the arms bend, never stretch.
+            var body = BodyFrame();
+            Vector3 at = body.chest;
             Vector3 dir = Chest - at; dir.y *= 0.3f;
             var face = dir.sqrMagnitude > 1e-4f ? dir.normalized : winner.Forward;
             Vector3 right = Vector3.Cross(Vector3.up, face).normalized;
-            float s = winner.scale;
+            float s = winner.scale, k = body.k;
             Vector3 hip = at + face * 0.2f * s + Vector3.down * 0.12f * s;
             Vector3 aim = face;
-            // Where his arms can really reach: the pistol grip low in front of his right hip, and the barrel turned a
-            // little across his body until his left hand can take the front grip (a straight-ahead gun at the hip was
-            // past both arms' reach, so the hands never landed on it).
             var rSh = winner.Bone("RightArm"); var rEl = winner.Bone("RightForeArm"); var rHa = winner.Bone("RightHand");
-            var lSh = winner.Bone("LeftArm");
+            var lSh = winner.Bone("LeftArm"); var lEl = winner.Bone("LeftForeArm"); var lHa = winner.Bone("LeftHand");
+            float reach = 1f, lReach = 1f;
             if (rSh != null && rEl != null && rHa != null && lSh != null)
             {
-                float reach = (rSh.position - rEl.position).magnitude + (rEl.position - rHa.position).magnitude;
-                hip = rSh.position + Vector3.down * 0.55f * reach + face * 0.5f * reach - right * 0.15f * reach;
+                reach = (rSh.position - rEl.position).magnitude + (rEl.position - rHa.position).magnitude;
+                lReach = lEl != null && lHa != null ? (lSh.position - lEl.position).magnitude + (lEl.position - lHa.position).magnitude : reach;
+                // The pistol grip low in front of his right hip, the elbow bent (about 70% of the arm's length out).
+                hip = rSh.position + Vector3.down * 0.55f * reach + face * 0.4f * reach - right * 0.1f * reach;
                 float g = 0.34f * GunSize * s; // pistol grip to front grip
                 for (int i = 0; i <= 10; i++)
                 {
                     aim = Quaternion.AngleAxis(-4f * i, Vector3.up) * face;
-                    if ((hip + aim * g - lSh.position).magnitude < 0.86f * reach) break;
+                    if ((hip + aim * g - lSh.position).magnitude < 0.82f * lReach) break;
                 }
             }
-            Vector3 inCoat = at + face * 0.1f * s + Vector3.up * 0.06f * s - right * 0.1f * s;
-            Vector3 sweep = at + face * 0.45f * s + right * 0.12f * s;
-            // His hand is in the coat by 0.4 s; then the gun comes out in one sweep (0.4 to 0.9 s).
-            float pull = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.4f) / 0.5f));
-            Vector3 along = Vector3.Lerp(Vector3.Lerp(inCoat, sweep, pull), Vector3.Lerp(sweep, hip, pull), pull); // a curve, not a straight slide
-            // A short settle as it comes level (0.9 to 1.05 s), like racking it.
-            float settle = Mathf.Sin(Mathf.Clamp01((t - 0.9f) / 0.15f) * Mathf.PI) * 0.6f;
-            gun.position = along - aim * 0.035f * s * jolt;
-            gun.rotation = Quaternion.Slerp(Quaternion.LookRotation(Vector3.down, face), Quaternion.LookRotation(aim), pull)
-                * Quaternion.Euler(-4f * jolt - 6f * settle, 0f, (1f - pull) * 30f);
-            // Out of sight until his hand is in the coat: it comes out, it doesn't appear in the air.
+            // Inside his coat on the left of his chest, just under the cloth, where the gun hangs.
+            Vector3 inside = body.chest + body.left * 0.17f * k + body.fwd * 0.17f * k - body.up * 0.08f * k;
+            Vector3 clear = inside + body.fwd * 0.3f * k + body.up * 0.02f * k; // out past the coat before it swings down
+            float pull = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.6f) / 0.45f));
+            Vector3 grip = pull <= 0f ? inside : Vector3.Lerp(Vector3.Lerp(inside, clear, pull), Vector3.Lerp(clear, hip, pull), pull);
+            // A short settle as it comes level (1.05 to 1.2 s), like racking it.
+            float settle = Mathf.Sin(Mathf.Clamp01((t - 1.05f) / 0.15f) * Mathf.PI) * 0.6f;
+            Quaternion hang = Quaternion.LookRotation(-body.up - body.fwd * 0.45f, body.fwd); // barrel down and tucked in against him, inside the coat
+            gun.rotation = Quaternion.Slerp(hang, Quaternion.LookRotation(aim), pull) * Quaternion.Euler(-4f * jolt - 6f * settle, 0f, 0f);
+            gun.position = grip - gun.rotation * (GripLocal * GunSize * s) - aim * 0.035f * s * jolt;
+            // Out of sight until his hand is in the coat: it comes out from inside, it doesn't appear in the air.
             if (gunLooks == null) gunLooks = gun.GetComponentsInChildren<Renderer>(true);
-            bool handIn = rHa != null && (rHa.position - gun.position).magnitude < 0.15f * s;
-            if (handIn || t > 0.6f) gunOut = true;
-            bool shown = gunOut;
-            foreach (var r in gunLooks) if (r != null) r.enabled = shown;
-            // Both hands on it: right on the pistol grip, left on the front grip (as the model is built:
-            // rear grip at the origin, barrel along +Z).
+            if (t > 0.62f) gunOut = true;
+            foreach (var r in gunLooks) if (r != null) r.enabled = gunOut;
+            // The coat: open from 0.2 to 0.5 s, falling shut again as the gun comes out.
+            coatOpen = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.2f) / 0.3f)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.75f) / 0.3f)));
             var p = winner.pose;
             if (p != null)
             {
-                float w = gun.gameObject.activeSelf ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f)) : 0f;
                 p.holding = null;
                 p.swap = 1f;
-                p.rightAt = new GorillaBody.Anchor { bone = gun, local = new Vector3(0f, -0.04f, -0.03f) }; // the pistol grip
-                // The left hand holds his coat open while the right goes in, then slides on to the front grip.
+                // Right hand: in to the coat (0.15 to 0.45 s), then it carries the gun.
+                if (rightHold == null) { rightHold = new GameObject("Right hand hold").transform; made.Add(rightHold.gameObject); }
+                rightHold.position = grip;
+                p.rightAt = new GorillaBody.Anchor { bone = rightHold, local = Vector3.zero };
+                p.holdRight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.15f) / 0.3f));
+                // Left hand: on the edge of the coat (it swings out with it), then on to the front grip if it reaches.
                 if (leftHold == null) { leftHold = new GameObject("Left hand hold").transform; made.Add(leftHold.gameObject); }
-                Vector3 lapel = at + face * 0.3f * s + Vector3.up * 0.12f * s - right * 0.22f * s;
-                leftHold.position = Vector3.Lerp(lapel, gun.TransformPoint(new Vector3(0f, -0.01f, 0.34f)), Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.75f) / 0.2f)));
-                leftHold.rotation = gun.rotation;
+                Vector3 lapel = CoatEdge(body, coatOpen * CoatAngle);
+                Vector3 front = gun.TransformPoint(new Vector3(0f, -0.01f, 0.34f));
+                bool reaches = lSh != null && (front - lSh.position).magnitude < 0.88f * lReach;
+                float toGrip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.8f) / 0.25f));
+                leftHold.position = Vector3.Lerp(lapel, front, reaches ? toGrip : 0f);
                 p.leftAt = new GorillaBody.Anchor { bone = leftHold, local = Vector3.zero };
-                p.holdRight = w;
-                p.holdLeft = w;
+                p.holdLeft = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.2f)) * (reaches ? 1f : 1f - toGrip);
                 p.elbowsOut = new Vector3(0.35f, -0.7f, 0f);
                 handsOnGun = true;
             }
-            // In close on him for the draw, from in front and to his side; then back to the fight to see them hit.
-            if (t < GunDraw + 0.15f)
+            // In close on his chest from the front, a little to his left, to see the coat open and the gun come out;
+            // then back to the fight to see them hit.
+            if (t < GunDraw + 0.1f)
             {
-                // Framed on his chest and coat, so his face is in the shot and the gun comes down into it at his hip.
-                ShotLook = at + face * 0.15f * s + Vector3.up * 0.12f * s;
-                ShotPos = ShotLook + right * 1.6f * s + face * 1.1f * s + Vector3.up * 0.05f * s;
+                ShotLook = body.chest + body.fwd * 0.15f * k + body.left * 0.12f * k;
+                ShotPos = ShotLook + (body.fwd * 1.8f - body.left * 0.8f + body.up * 0.15f) * k;
                 HasShot = true;
             }
             else HasShot = false;
+        }
+
+        /// The wrist on the pistol grip, in the gun's own frame (as the model is built: rear grip at the origin,
+        /// barrel along +Z), before scaling.
+        private static readonly Vector3 GripLocal = new Vector3(0f, -0.04f, -0.03f) / GunSize;
+        private const float CoatAngle = 60f;
+        private float coatOpen;
+        private Transform rightHold, leftCoat;
+
+        private struct Frame { public Vector3 chest, up, left, fwd; public float k; }
+
+        /// His chest and which way it faces (not where he looks: he stands side-on to them), and how big he is
+        /// against the model he was made from (0.48 between the shoulders).
+        private Frame BodyFrame()
+        {
+            var f = new Frame();
+            var hips = winner.Bone("Hips"); var sp2 = winner.Bone("Spine2") ?? winner.Bone("Spine1");
+            var ls = winner.Bone("LeftArm"); var rs = winner.Bone("RightArm");
+            f.chest = sp2 != null ? sp2.position : winner.transform.position + Vector3.up * winner.height * 0.6f;
+            f.up = hips != null && sp2 != null ? (sp2.position - hips.position).normalized : Vector3.up;
+            f.left = ls != null && rs != null ? Vector3.ProjectOnPlane(ls.position - rs.position, f.up) : -Vector3.Cross(Vector3.up, winner.Forward);
+            f.k = ls != null && rs != null ? (ls.position - rs.position).magnitude / 0.48f : winner.scale;
+            f.left = f.left.sqrMagnitude > 1e-6f ? f.left.normalized : Vector3.left;
+            f.fwd = Vector3.Cross(f.up, f.left).normalized;
+            return f;
+        }
+
+        /// The edge of his coat at the chest (where his left hand pulls it), opened by this many degrees on its seam.
+        private Vector3 CoatEdge(Frame b, float degrees)
+        {
+            Vector3 hinge = b.chest + b.left * 0.27f * b.k - b.fwd * 0.02f * b.k + b.up * 0.13f * b.k;
+            Vector3 edge = -b.left * 0.16f * b.k + b.fwd * 0.22f * b.k - b.up * 0.15f * b.k;
+            return hinge + Quaternion.AngleAxis(CoatSign(b) * degrees, b.up) * edge;
+        }
+
+        /// Which way round the seam opens the coat: the edge swings forward, away from his chest.
+        private static float CoatSign(Frame b)
+        {
+            Vector3 edge = -b.left * 0.16f + b.fwd * 0.22f;
+            return Vector3.Dot(Quaternion.AngleAxis(10f, b.up) * edge, b.fwd) > Vector3.Dot(edge, b.fwd) ? 1f : -1f;
+        }
+
+        /// After he's posed: his coat front swung open (the model keeps it folded away otherwise), and the gun put
+        /// where his right hand really is, so it's always in his hand.
+        private void LateGun(float t)
+        {
+            if (gun == null || winner == null || !gun.gameObject.activeSelf) return;
+            if (leftCoat == null) leftCoat = winner.Bone("LeftCoat");
+            if (leftCoat != null && coatOpen > 0.01f)
+            {
+                var b = BodyFrame();
+                leftCoat.localScale = Vector3.one;
+                leftCoat.rotation = Quaternion.AngleAxis(CoatSign(b) * coatOpen * CoatAngle, b.up) * leftCoat.rotation;
+            }
+            var hand = winner.Bone("RightHand");
+            if (hand != null && winner.pose != null && winner.pose.holdRight > 0.99f && gunOut)
+                gun.position += hand.position - gun.TransformPoint(GripLocal);
         }
 
         private bool handsOnGun;
@@ -802,6 +862,7 @@ namespace Bubba.Gorilla
             if (kind == Kind.GiantZinc) { PlaceZinc(t); ZincShot(t); }
             if (kind == Kind.MeteorDrop) { PlaceMeteor(t); MeteorShot(t); }
             if (kind == Kind.DragonForm) { PlaceDragon(t); DragonShot(t); }
+            if (kind == Kind.TommyGun) LateGun(t);
         }
 
         private void RestoreZincAnimator()

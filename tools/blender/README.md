@@ -78,6 +78,11 @@ Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={
    `Unity -batchmode -projectPath game -executeMethod StageShots.JawFromCommandLine -jawOut <folder>` (close-ups, shut and open).
    Last, his open sleeves and arm holes get an inside lining (Preston saw through the back of his arms):
    `8_inner_faces.py JackeNelson2.fbx JackeNelson2.fbx radius=0.18 below=1.4 simplify=0.3`.
+   Then his shoulders and the coat front for the tommy gun finisher (Preston saw his arms come away from his body):
+   `8_shoulder_weights.py JackeNelson2.fbx JackeNelson2.fbx radius=0.16` (the skin round his arm holes was 100% on the
+   collarbone bones, so it stuck out in T-pose "wings" whenever his arms came down), then
+   `9e_jacke_coat_bones.py JackeNelson2.fbx JackeNelson2.fbx JackeNelson2_Color.png`: LeftCoat/RightCoat bones and a
+   swing-open copy of each jacket front, folded away (scale 0.001) in every clip; `GorillaFinisherShow` opens the left one.
    Intaragias: `intaragias_fit.json` has `tail_floor` (tail kept above this height in every clip) and `tail_lift`.
 
 To check a fix: `preview_poses.py <in.fbx> <out.png> <Color.png> "BoxIdle@0.3,Hook@0.45,..." frame=upper views=front,q,back`
