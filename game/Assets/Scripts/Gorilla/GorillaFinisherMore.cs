@@ -7,7 +7,8 @@ namespace Bubba.Gorilla
     ///   Steel Crush  (Megaton):         they're hurled up high and slammed back down into a crater.
     ///   Cyclone      (Speed Zinc):      blue streaks race round them, a tornado lifts and spins them, then flings them away.
     ///   Tail Launch  (Intaragias):      they fly off into the sky, tumbling, until they twinkle out like a star.
-    ///   Shadow Cut   (Phantom Warrior): the lights go out, his blade flashes in the dark, and they vanish in smoke.
+    ///   Shadow Cut   (Phantom Warrior): the lights go out, a cold light catches them in the dark, his blade slashes
+    ///                                  across them in bright red streaks, they crumple to the mat and fade into smoke.
     ///   Chrome Tide  (Chrome Sea):      a wave of liquid chrome sweeps through and washes them out of the ring.
     /// Nothing gory: dust, light, wind, smoke and water.
     public partial class GorillaFinisher
@@ -23,7 +24,7 @@ namespace Bubba.Gorilla
             Kind.SteelCrush => 2.4f,
             Kind.Cyclone => 2.5f,
             Kind.TailLaunch => 2f,
-            Kind.ShadowCut => 2.1f,
+            Kind.ShadowCut => 2.7f,
             _ => 2.6f, // Chrome Tide
         };
 
@@ -36,7 +37,7 @@ namespace Bubba.Gorilla
             Kind.SteelCrush => 1.15f,
             Kind.Cyclone => 1.7f,
             Kind.TailLaunch => 0.35f,
-            Kind.ShadowCut => 1.35f,
+            Kind.ShadowCut => 1.1f,
             _ => 0.6f,
         };
 
@@ -58,6 +59,7 @@ namespace Bubba.Gorilla
         private Transform dark, foam;
         private ParticleSystem wind, spray;
         private Material darkMat;
+        private Light shadowRim;
 
         private void BeginMore()
         {
@@ -238,35 +240,57 @@ namespace Bubba.Gorilla
 
                 case Kind.ShadowCut:
                 {
-                    // Lights out completely (0.05 to 0.25 s) until 1.0 s; only the red blade shows in the dark.
-                    float dk = Mathf.Clamp01((t - 0.05f) / 0.2f) * (1f - Mathf.Clamp01((t - 1f) / 0.15f));
-                    if (darkMat != null) darkMat.color = new Color(0f, 0f, 0f, dk);
-                    // Slash after slash, faster and faster.
+                    // The lights go almost out (0.05 to 0.25 s) until 1.4 s: they stay lit by a cold rim light, and only
+                    // the blade shows in the dark.
+                    float dk = Mathf.Clamp01((t - 0.05f) / 0.2f) * (1f - Mathf.Clamp01((t - 1.4f) / 0.2f));
+                    if (darkMat != null) darkMat.color = new Color(0f, 0f, 0.02f, dk * 0.82f);
+                    if (shadowRim == null && t > 0.05f)
+                    {
+                        var go = new GameObject("Shadow Cut rim light");
+                        made.Add(go);
+                        shadowRim = go.AddComponent<Light>();
+                        shadowRim.type = LightType.Point;
+                        shadowRim.color = new Color(0.55f, 0.7f, 1f);
+                        shadowRim.range = 4f * S;
+                    }
+                    if (shadowRim != null)
+                    {
+                        Vector3 back = winner != null ? (victim.transform.position - winner.transform.position) : -victim.Forward;
+                        back.y = 0f;
+                        shadowRim.transform.position = Chest + (back.sqrMagnitude > 1e-4f ? back.normalized : Vector3.forward) * 0.9f * S + Vector3.up * 0.5f * S;
+                        shadowRim.intensity = 4f * dk;
+                    }
+                    // Slash after slash, faster and faster: a thick bright streak across them, a flash, a glint.
                     const int cuts = 9;
-                    if (step < cuts && t > 0.3f + 0.7f * Mathf.Sqrt(step / (float)cuts))
+                    if (step < cuts && t > 0.3f + 0.8f * Mathf.Sqrt(step / (float)cuts))
                     {
                         step++;
-                        GorillaSlash.At(Chest + Random.insideUnitSphere * 0.3f * S, (step == cuts ? 2.6f : 1.6f) * S, step == cuts ? 3 : 1, Blade);
+                        bool last = step == cuts;
+                        Vector3 mid = Chest + Random.insideUnitSphere * 0.2f * S;
+                        Vector3 across = Quaternion.AngleAxis(Random.Range(0f, 180f), Camera.main != null ? Camera.main.transform.forward : Vector3.forward)
+                                       * (Camera.main != null ? Camera.main.transform.right : Vector3.right);
+                        float len = (last ? 1.6f : 0.9f) * S;
+                        GorillaSuperFx.Streak(mid - across * len, mid + across * len, new Color(1f, 0.25f, 0.15f), (last ? 0.12f : 0.06f) * S, last ? 0.45f : 0.22f);
+                        GorillaSuperFx.Streak(mid - across * len * 0.8f, mid + across * len * 0.8f, Color.white, (last ? 0.04f : 0.02f) * S, last ? 0.3f : 0.15f);
+                        GorillaSuperFx.Flash(mid, Blade, (last ? 1.4f : 0.6f) * S, last ? 0.35f : 0.15f);
+                        GorillaSlash.At(mid, (last ? 2.6f : 1.6f) * S, last ? 3 : 1, Blade);
+                        if (last) winner?.Announce("CUT.");
                     }
-                    if (step == cuts && t > 1.35f)
+                    // A beat after the last cut they crumple to the mat...
+                    if (step == cuts && t > 1.45f)
                     {
                         step = cuts + 1;
-                        // A beat standing still, then they break apart into shadow shards that crumble to smoke.
-                        Vector3 mid = Chest;
+                        victim.HoldPose(false);
+                        Burst(Chest, 30, new Color(0.3f, 0.3f, 0.33f), new Color(0.1f, 0.1f, 0.12f), 1.2f, 0.6f, -0.1f, false, 1f);
+                    }
+                    // ...and fade away into shadow smoke.
+                    if (step == cuts + 1 && t > 2.25f)
+                    {
+                        step = cuts + 2;
+                        Vector3 low = new Vector3(Chest.x, 0.3f * S, Chest.z);
                         Hide();
-                        for (int i = 0; i < 22; i++)
-                        {
-                            var shard = Shape(PrimitiveType.Cube, "Shadow shard", i % 5 == 0 ? new Color(0.9f, 0.15f, 0.1f, 1f) : new Color(0.12f, 0.1f, 0.14f, 1f));
-                            shard.position = mid + new Vector3(Random.Range(-0.3f, 0.3f) * S, Random.Range(-0.5f, 0.5f) * victim.height, Random.Range(-0.3f, 0.3f) * S);
-                            shard.rotation = Random.rotation;
-                            shard.localScale = new Vector3(Random.Range(0.12f, 0.28f), Random.Range(0.2f, 0.5f), Random.Range(0.05f, 0.1f)) * S;
-                            var fly = shard.gameObject.AddComponent<GorillaSuperRubble>();
-                            Vector3 o = shard.position - mid; o.y = 0f;
-                            fly.vel = o.normalized * Random.Range(0.8f, 2.2f) + Vector3.up * Random.Range(0.5f, 2f);
-                            Destroy(shard.gameObject, Random.Range(0.7f, 1f));
-                        }
-                        Burst(mid, 50, new Color(0.3f, 0.3f, 0.33f), new Color(0.1f, 0.1f, 0.12f), 1.5f, 0.7f, -0.15f, false, 1.2f);
-                        winner?.Announce("CUT.");
+                        Burst(low, 60, new Color(0.3f, 0.3f, 0.33f), new Color(0.1f, 0.1f, 0.12f), 1.6f, 0.8f, -0.15f, false, 1.3f);
+                        GorillaSuperFx.Flash(low, Blade, 0.9f * S, 0.25f);
                     }
                     break;
                 }
