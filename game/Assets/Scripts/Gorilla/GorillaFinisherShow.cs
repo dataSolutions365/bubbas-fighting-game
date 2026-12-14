@@ -340,6 +340,43 @@ namespace Bubba.Gorilla
 
         /// How tall the giant on screen is right now (0 when there is none), so the camera can back off to fit him in.
         public static float GiantHeight { get; private set; }
+
+        /// A camera shot the finisher wants right now (the arena camera uses it instead of its own while it's set).
+        public static bool HasShot { get; private set; }
+        public static Vector3 ShotPos { get; private set; }
+        public static Vector3 ShotLook { get; private set; }
+
+        /// Giant Zinc's two shots, both from the side so the one on the floor is always in the picture:
+        /// a wide one, low down and looking up, while he grows (the whole robot and them at his feet), then a cut
+        /// to a shot at floor level for the stomp (his legs, and the foot coming down on them).
+        private void ZincShot(float t)
+        {
+            if (winner == null || t < ZincGrow || t > ZincShrink + 0.1f) { HasShot = false; return; }
+            Vector3 side = Vector3.Cross(Vector3.up, away);
+            if (Vector3.Dot(side, -behind) < 0f) side = -side; // stay on the side the camera was already on
+            float half = Mathf.Tan(19f * Mathf.Deg2Rad);
+            var cam = Camera.main;
+            if (cam != null) half = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float narrow = cam != null ? Mathf.Clamp(1.6f / Mathf.Max(0.1f, cam.aspect), 1f, 1.8f) : 1f; // a tall phone screen needs more room
+            Vector3 floor = new Vector3(spot.x, 0f, spot.z);
+            if (t < ZincGrown + 0.15f)
+            {
+                float tall = winner.height * ZincSize * 1.15f;
+                Vector3 mid = Vector3.Lerp(floor, zincTo, 0.5f);
+                float dist = tall * 0.55f / half * narrow;
+                ShotPos = mid + side * dist + Vector3.up * 1.5f;
+                ShotLook = mid + Vector3.up * tall * 0.45f;
+            }
+            else
+            {
+                // Down on the mat beside them, looking up a little: them lying there, his legs, the foot overhead.
+                Vector3 mid = floor - away * 0.6f * winner.scale;
+                float dist = 5.5f * narrow;
+                ShotPos = mid + side * dist + Vector3.up * 0.45f + away * 0.4f;
+                ShotLook = mid + Vector3.up * 1.6f;
+            }
+            HasShot = true;
+        }
         private const float ZincSize = 4.5f, ZincGrow = 0.35f, ZincGrown = 1.25f, ZincShrink = 2.75f, ZincEnd = 3.3f;
 
         private void RunGiantZinc(float t)
@@ -381,7 +418,7 @@ namespace Bubba.Gorilla
                 {
                     step = 3;
                     Hide();
-                    Dent(spot, 2.6f);
+                    Dent(spot, 1.0f); // about his footprint: at 2.6 it was a 7 m black disc that read as a big shadow once they were gone
                     Shockwave(spot, 9f);
                     Burst(spot + Vector3.up * 0.3f, 60, Dust, new Color(0.35f, 0.3f, 0.25f), 6f, 0.5f, 0.3f, false, 1.4f);
                     Burst(spot + Vector3.up * 0.3f, 40, new Color(1f, 0.9f, 0.5f), new Color(1f, 0.45f, 0.1f), 9f, 0.07f, 1.2f, true, 0.7f);
@@ -684,7 +721,7 @@ namespace Bubba.Gorilla
         private void LateShow(float t)
         {
             if (kind == Kind.BigDaddy) PlaceGiant(t);
-            if (kind == Kind.GiantZinc) PlaceZinc(t);
+            if (kind == Kind.GiantZinc) { PlaceZinc(t); ZincShot(t); }
         }
 
         private void RestoreZincAnimator()
@@ -696,6 +733,7 @@ namespace Bubba.Gorilla
         private void ReleaseShow()
         {
             GiantHeight = 0f;
+            HasShot = false;
             RestoreZincAnimator();
             if (winnerHeld && winner != null) winner.HoldPose(false);
             winnerHeld = false;

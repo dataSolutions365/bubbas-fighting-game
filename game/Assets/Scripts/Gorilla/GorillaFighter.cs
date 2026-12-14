@@ -224,7 +224,9 @@ namespace Bubba.Gorilla
         public GameObject backHammer;
         public GorillaBody pose;
         /// How thick the body is, front to centre.
-        public float Radius => 0.42f * scale;
+        // How much room the body takes up. People are slimmer than a gorilla, so two of them can stand
+        // closer together when they trade blows (0.42 kept them nearly a metre apart, which looked like a gap).
+        public float Radius => (human ? 0.34f : 0.42f) * scale;
         public GorillaMove Current { get; private set; }
         public bool IsAttacking => Current != null && Current.damage > 0f && !hitDone;
         /// In the air over the other gorilla (jump attack, flip kick, lunge).
@@ -303,7 +305,7 @@ namespace Bubba.Gorilla
         public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows,
             MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm,
             FrostBolt, GlacierSpikes, AbsoluteZero, Fireball,
-            SawDash, BuzzSaw, SawStorm, JavelinThrow, GoldenLance, RoyalJoust }
+            SawDash, BuzzSaw, SawStorm, JavelinThrow, GoldenLance, RoyalJoust, FireTornado }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"

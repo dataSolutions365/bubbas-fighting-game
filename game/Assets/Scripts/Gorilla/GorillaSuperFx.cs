@@ -73,6 +73,52 @@ namespace Bubba.Gorilla
             if (cam != null) transform.rotation = cam.transform.rotation;
         }
 
+        /// A soft puff (mist, dust, steam) that swells, drifts up a little and fades.
+        public static void Puff(Vector3 at, Color c, float size, float seconds)
+        {
+            var fx = MakeSoft("Puff", at, Quaternion.identity, c, seconds, Vector3.one * 0.5f * size, Vector3.one * 1.8f * size, GorillaStage.Soft(), true);
+            fx.drift = Vector3.up * 0.5f * size;
+        }
+
+        private Vector3 drift;
+
+        /// A column of fire: soft flames that boil up out of the floor, hot and bright low down,
+        /// orange higher up, and dark smoke at the top. (It used to be one solid orange tube.)
+        public static void Plume(Vector3 at, float height, float size, float seconds = 0.7f)
+        {
+            const int n = 12;
+            for (int i = 0; i < n; i++)
+            {
+                float k = i / (float)(n - 1);
+                Color c = k < 0.45f ? Color.Lerp(new Color(1f, 0.92f, 0.6f, 0.8f), new Color(1f, 0.5f, 0.08f, 0.75f), k / 0.45f)
+                        : k < 0.8f ? Color.Lerp(new Color(1f, 0.5f, 0.08f, 0.7f), new Color(0.75f, 0.2f, 0.04f, 0.55f), (k - 0.45f) / 0.35f)
+                        : new Color(0.16f, 0.13f, 0.12f, 0.5f);
+                Vector3 p = at + Vector3.up * height * k * 0.55f + new Vector3(Random.Range(-0.12f, 0.12f), 0f, Random.Range(-0.12f, 0.12f)) * size;
+                float s = size * Mathf.Lerp(0.55f, 1.1f, k) * Random.Range(0.85f, 1.15f);
+                var fx = MakeSoft("Fire plume", p, Quaternion.identity, c, seconds * Random.Range(0.75f, 1.1f),
+                    Vector3.one * 0.5f * s, Vector3.one * 1.4f * s, GorillaStage.Soft(), true);
+                fx.born = Time.time + k * 0.12f; // the bottom catches first, the flame climbs
+                fx.drift = Vector3.up * height * Mathf.Lerp(0.9f, 1.3f, k) / seconds;
+            }
+            // A white-hot core up the middle, so it reads as an eruption from across the ring.
+            for (int i = 0; i < 6; i++)
+            {
+                float k = i / 5f;
+                var core = MakeSoft("Fire core", at + Vector3.up * height * k * 0.45f, Quaternion.identity, new Color(1f, 0.95f, 0.75f, 0.9f),
+                    seconds * 0.6f, Vector3.one * 0.35f * size, Vector3.one * 0.8f * size, GorillaStage.Soft(), true);
+                core.born = Time.time + k * 0.1f;
+                core.drift = Vector3.up * height * 1.1f / seconds;
+            }
+        }
+
+        /// A soft patch of light or shadow lying on the floor (a glowing pool of heat, a frost bloom, a scorch).
+        public static void Patch(Vector3 at, Color c, float size, float seconds)
+        {
+            at.y = Mathf.Max(at.y, 0.02f);
+            var flat = Quaternion.FromToRotation(Vector3.forward, Vector3.up);
+            MakeSoft("Floor patch", at, flat, c, seconds, new Vector3(1.2f, 1.2f, 1f) * size, new Vector3(2.2f, 2.2f, 1f) * size, GorillaStage.Soft(), false).keepAlpha = true;
+        }
+
         /// A soft ring of light that races out along the floor (or any plane facing `up`).
         public static void Ring(Vector3 at, Color c, float size, float seconds = 0.45f, Vector3? up = null)
         {
@@ -166,6 +212,7 @@ namespace Bubba.Gorilla
             mat.color = new Color(color.r, color.g, color.b, color.a * alpha);
             if (spin != 0f) transform.Rotate(0f, spin * Time.deltaTime, 0f, Space.World);
             if (billboard) Face();
+            if (drift != Vector3.zero) transform.position += drift * Time.deltaTime;
         }
 
         private void OnDestroy()

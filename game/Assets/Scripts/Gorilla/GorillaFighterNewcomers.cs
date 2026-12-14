@@ -31,13 +31,13 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || IsRound2Sig(s);
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s);
 
         private static bool IsNewcomerSuper(Signature s) =>
             s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || IsRound2Super(s);
 
         /// Fire King's blade is out for these (it moves from his back to his hand).
-        private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown
+        private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.FireTornado
             || s == Signature.GoldenLance || s == Signature.RoyalJoust;
 
         private static string NewcomerName(Signature s) => s switch
@@ -45,6 +45,7 @@ namespace Bubba.Gorilla
             Signature.MagmaLunge => "Magma Lunge",
             Signature.Fireball => "Fireball",
             Signature.Eruption => "Eruption",
+            Signature.FireTornado => "Fire Tornado",
             Signature.VolcanoCrown => "Volcano Crown",
             Signature.TideDash => "Tide Dash",
             Signature.Riptide => "Riptide",
@@ -60,7 +61,7 @@ namespace Bubba.Gorilla
 
         private static Color NewcomerColor(Signature s) =>
             IsGoldSig(s) ? Gold :
-            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball ? Lava
+            s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball || s == Signature.FireTornado ? Lava
             : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
             : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero ? Ice
             : Steel;
@@ -97,6 +98,9 @@ namespace Bubba.Gorilla
                     anim.Play(Current.clip, true, 1.6f);
                     whirl = GorillaSuperFx.Twister(transform.position, height * 1.3f, 2.2f);
                     Said?.Invoke(this, "RIPTIDE!");
+                    break;
+                case Signature.FireTornado:
+                    StartFireTornado();
                     break;
                 case Signature.PistonPunch:
                     Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.75f));
@@ -136,6 +140,7 @@ namespace Bubba.Gorilla
                 case Signature.Eruption: RunEruption(); break;
                 case Signature.TideDash: RunTideDash(); break;
                 case Signature.Riptide: RunRiptide(); break;
+                case Signature.FireTornado: RunFireTornado(); break;
                 case Signature.PistonPunch: RunPistonPunch(); break;
                 case Signature.FrostBolt: RunFrostBolt(); break;
                 case Signature.Fireball: RunFireball(); break;
@@ -149,6 +154,7 @@ namespace Bubba.Gorilla
         {
             if (whirl != null) Destroy(whirl);
             whirl = null;
+            DropTornado();
             Round2Cleanup();
         }
 
@@ -400,9 +406,11 @@ namespace Bubba.Gorilla
         private void Geyser(Vector3 at, float size)
         {
             at.y = 0.03f;
-            GorillaSuperFx.Ring(at, Lava, 0.5f * size * Mathf.Max(1f, scale * 0.8f), 0.4f);
-            GorillaSuperFx.Flash(at + Vector3.up * 0.6f * size, new Color(1f, 0.55f, 0.1f), 0.7f * size, 0.35f);
-            GorillaSuperFx.Streak(at, at + Vector3.up * 2.2f * size, new Color(1f, 0.35f, 0.05f), 0.35f * size, 0.3f);
+            float wide = size * Mathf.Max(1f, scale * 0.8f);
+            // A glowing pool of heat where it breaks through, a burst of light, and a real column of fire and smoke.
+            GorillaSuperFx.Patch(at, new Color(1f, 0.45f, 0.08f, 0.55f), 0.45f * wide, 0.6f);
+            GorillaSuperFx.Flash(at + Vector3.up * 0.4f * size, new Color(1f, 0.55f, 0.1f), 0.6f * size, 0.3f);
+            GorillaSuperFx.Plume(at, 3f * size, 0.75f * size, 0.75f);
             var fire = GorillaStage.Flames(null, at, new Vector3(0.3f, 0.6f, 0.3f) * size, 90f, 0.5f * size);
             if (fire != null) Destroy(fire.gameObject, 0.7f);
         }
@@ -825,7 +833,12 @@ namespace Bubba.Gorilla
                     Vector3 at = ChestOf(opponent);
                     WildDamage(1.2f, at);
                     GorillaSuperFx.Flash(fist != null ? Vector3.Lerp(fist.position, at, 0.6f) : at, Steel, 0.6f, 0.15f);
-                    if (activeSig == Signature.SawStorm) GorillaSlash.At(at, 1f * scale, 2, new Color(1f, 0.75f, 0.3f)); // the saws bite: sparks
+                    if (activeSig == Signature.SawStorm)
+                    {
+                        // The saws bite: a warm spark glow and three glints.
+                        GorillaSlash.At(at, 1.15f * scale, 3, new Color(1f, 0.75f, 0.3f));
+                        GorillaSuperFx.Flash(at, new Color(1f, 0.62f, 0.22f), 0.5f * scale, 0.12f);
+                    }
                     opponent.anim.Play(opponent.anim.Has(wildCount % 2 == 0 ? "HitHead" : "HitStomach") ? (wildCount % 2 == 0 ? "HitHead" : "HitStomach") : "Idle", false, 1.6f);
                 }
                 if (t < 1.25f) return;
@@ -923,16 +936,8 @@ namespace Bubba.Gorilla
             if (stars != null)
                 foreach (var r in stars.GetComponentsInChildren<Renderer>()) r.material.color = new Color(0.75f, 0.95f, 1f);
             if (iceBlock != null) Destroy(iceBlock);
-            {
-                iceBlock = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                iceBlock.name = "Ice block";
-                Destroy(iceBlock.GetComponent<Collider>());
-                iceBlock.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.6f, 0.88f, 1f, 0.35f) };
-                iceBlock.transform.SetParent(transform, false);
-            }
-            iceBlock.transform.localPosition = Vector3.up * height * 0.5f;
-            iceBlock.transform.localScale = new Vector3(Radius * 2.6f, height * 1.08f, Radius * 2.6f);
-            Destroy(iceBlock, seconds);
+            // A crust of real crystals round them (it shatters when it melts), not a see-through box.
+            iceBlock = GorillaIce.Encase(transform, height, Radius, seconds);
         }
 
         /// A burst out of the floor: lava for the Fire King, ice spikes for the Ice Queen.
@@ -944,16 +949,8 @@ namespace Bubba.Gorilla
         private void IceSpike(Vector3 at, float size)
         {
             at.y = 0.03f;
-            GorillaSuperFx.Ring(at, Ice, 0.5f * size * Mathf.Max(1f, scale * 0.8f), 0.4f);
-            var spike = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            spike.name = "Ice spike";
-            Destroy(spike.GetComponent<Collider>());
-            spike.GetComponent<Renderer>().material = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.7f, 0.93f, 1f, 0.8f) };
-            spike.transform.position = at + Vector3.up * 0.7f * size;
-            spike.transform.rotation = Quaternion.Euler(UnityEngine.Random.Range(-12f, 12f), UnityEngine.Random.Range(0f, 90f), UnityEngine.Random.Range(-12f, 12f)) * Quaternion.Euler(0f, 45f, 0f);
-            spike.transform.localScale = new Vector3(0.22f, 1.4f, 0.22f) * size;
-            Destroy(spike, 0.6f);
-            GorillaSuperFx.Flash(at + Vector3.up * 0.6f * size, Ice, 0.6f * size, 0.3f);
+            // Real crystals of ice burst out of the floor (lit and glossy), with frost rolling off them.
+            GorillaIce.Spikes(at, size * Mathf.Max(1f, scale * 0.8f));
         }
 
         // ----- Ice Queen -----
@@ -975,15 +972,13 @@ namespace Bubba.Gorilla
                 float along = Vector3.Dot(d, dir), off = (d - dir * along).magnitude;
                 bool hit = OpponentHittable && along > 0f && along < reach && off < opponent.Radius + 0.45f;
                 Vector3 to = hit ? ChestOf(opponent) : from + dir * reach;
-                GorillaSuperFx.Streak(from, to, Ice, 0.22f, 0.3f);
-                GorillaSuperFx.Flash(from, Ice, 0.4f, 0.2f);
+                GorillaIce.Bolt(from, to, Mathf.Max(1f, scale * 0.8f)); // a spear of ice that shatters where it hits
                 Said?.Invoke(this, "FROST BOLT!");
                 if (hit)
                 {
                     sigHit = true;
                     SpecialHit(9f, false, 0.1f);
                     if (!opponent.lastBlocked && !opponent.IsKO) opponent.Freeze(1.4f);
-                    GorillaSuperFx.Flash(to, Color.white, 0.8f);
                     WildHit?.Invoke(to, 1);
                 }
             }
@@ -1033,6 +1028,7 @@ namespace Bubba.Gorilla
                 HoldAt(under, up, Quaternion.LookRotation(-wildDir));
                 if (t < 0.25f) return;
                 if (opponent.iceBlock != null) Destroy(opponent.iceBlock);
+                GorillaIce.Shatter(opponent.transform.position + Vector3.up * opponent.height * 0.5f, 2.2f, 18);
                 for (int i = 0; i < 8; i++) IceSpike(under + UnityEngine.Random.insideUnitSphere * 0.8f, 1.2f);
                 GorillaSuperFx.Flash(opponent.transform.position + Vector3.up * opponent.height * 0.5f, Color.white, 1.6f);
                 wildPhase = 5;

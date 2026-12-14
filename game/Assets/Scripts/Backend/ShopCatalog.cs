@@ -27,6 +27,7 @@ namespace Bubba.Backend
             new CatalogAbility { id = "quill-burst", name = "Quill Burst", cost = 120, tier = 2, fighterId = "hedgehog", description = "Spikes blast them away." },
             new CatalogAbility { id = "quake-slam", name = "Quake Slam", cost = 50, tier = 1, fighterId = "dino", description = "Intaragias only. Jump up and shake the floor so they fall over." },
             new CatalogAbility { id = "tail-whirl", name = "Tail Whirl", cost = 80, tier = 1, fighterId = "dino", description = "Intaragias only. Spin round and smack them away with the tail." },
+            new CatalogAbility { id = "fire-tornado", name = "Fire Tornado", cost = 120, tier = 2, fighterId = "fireking", description = "Fire King only. A twisting column of fire drags them in, burns them round and round and throws them out on fire." },
             new CatalogAbility { id = "frenzy", name = "Frenzy", cost = 250, tier = 3, premiumOnly = true, description = "Premium. Attack 40% faster for 5 seconds." },
 
             // ----- Weapons: one equipped per fighter -----

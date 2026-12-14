@@ -795,6 +795,8 @@ namespace Bubba.Gorilla
                 m.flipKick.clip = "DropKick"; m.flipKick.speed = 1.3f; m.flipKick.travel = 0.9f; m.flipKick.solid = true; m.flipKick.hitAt = 0.46f; m.flipKick.airFrom = 0.28f; m.flipKick.airTo = 0.5f; m.flipKick.endAt = 0.97f;
             }
             if (def.fighterId == "icequeen") QueenMoves(m);
+            // Metal Zinc holds his saws out at his sides, chest high, not up over his face (clips from tools/blender/9d_metalzinc_saw_stance.py).
+            if (def.fighterId == "metalzinc") { m.guardClip = "SawGuard"; m.idleClip = "SawIdle"; }
             return m;
         }
 
@@ -1085,6 +1087,15 @@ namespace Bubba.Gorilla
                 return;
             }
 
+            // A finisher that has its own shot (Giant Zinc's low-angle stomp): cut to it.
+            if (GorillaFinisher.HasShot)
+            {
+                cam.transform.position = GorillaFinisher.ShotPos + Shake(cam.transform.right, Vector3.up);
+                cam.transform.rotation = Quaternion.LookRotation(GorillaFinisher.ShotLook - GorillaFinisher.ShotPos);
+                HideNearRopes();
+                return;
+            }
+
             if (flat) { SideCamera(); return; }
 
             Vector3 a = player.transform.position, b = rival.transform.position;
@@ -1150,6 +1161,8 @@ namespace Bubba.Gorilla
             float upSlope = 0.07f + Mathf.Tan((half - pitch) * Mathf.Deg2Rad), downSlope = Mathf.Tan((half + pitch) * Mathf.Deg2Rad) - 0.07f;
             bool travel = player.IsTravelling || rival.IsTravelling;
             float top = travel ? 0f : Mathf.Max(TopOf(player), TopOf(rival)) + 0.3f;
+            // A finisher giant (Metal Zinc at 4.5x) counts too, head to toe: 30% over his height for the head spikes and the stomp.
+            if (GorillaFinisher.GiantHeight > 0f) top = Mathf.Max(top, GorillaFinisher.GiantHeight * 1.3f + 0.3f);
             float low = travel ? 0f : Mathf.Max(0f, Mathf.Min(LowOf(player), LowOf(rival))) - 0.15f;
             float wantLift = 0f;
             if (top > 1.75f + upSlope * wantDist)
