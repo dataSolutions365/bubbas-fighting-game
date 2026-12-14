@@ -111,15 +111,15 @@ namespace Bubba.Gorilla
         }
 
         /// A saw blade or javelin reached somebody. Called by GorillaThrownProp. True when it hit.
-        public bool ThrownPropReached(GorillaFighter who, Vector3 at, bool saw, float damage = -1f)
+        public bool ThrownPropReached(GorillaFighter who, Vector3 at, bool saw, float damage = -1f, bool big = true)
         {
             if (who != opponent || who.IsKO || who.IsDown || who.IsDucking || (who.IsAirborne && !who.LowJump) || (who.jumping && !who.LowJump)) return false;
-            float dealt = who.TakeHit((damage > 0f ? damage : saw ? 14f : 11f) * Strength * power, true, 0f, transform.position, special: true);
+            float dealt = who.TakeHit((damage > 0f ? damage : saw ? 14f : 11f) * Strength * power, big, 0f, transform.position, special: true);
             GainForHit(who, dealt, 0.5f);
             if (!who.lastBlocked && !who.IsKO)
             {
                 Vector3 push = who.transform.position - transform.position; push.y = 0f;
-                who.Knockback(push.sqrMagnitude > 1e-4f ? push.normalized : Forward, saw ? 5f : 6f);
+                who.Knockback(push.sqrMagnitude > 1e-4f ? push.normalized : Forward, !big ? 1.5f : saw ? 5f : 6f);
             }
             if (saw) GorillaSlash.At(at, 1.1f * scale, 3, new Color(1f, 0.75f, 0.3f));
             WildHit?.Invoke(at, 1);

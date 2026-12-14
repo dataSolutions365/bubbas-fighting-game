@@ -66,7 +66,7 @@ namespace Bubba.Gorilla
                 float lift = who.body != null ? who.body.localPosition.y : 0f;
                 float top = root.y + lift + who.height * 0.95f, bottom = root.y + lift + who.height * 0.25f;
                 Vector3 gap = p - root; gap.y = 0f;
-                if (gap.magnitude < 0.5f * who.scale + 0.2f * size && p.y < top && p.y > bottom && thrower.ThrownPropReached(who, p, true, Damage))
+                if (gap.magnitude < 0.5f * who.scale + 0.2f * size && p.y < top && p.y > bottom && thrower.ThrownPropReached(who, p, true, Damage, big: back))
                 {
                     GorillaSuperFx.Flash(p, new Color(1f, 0.8f, 0.4f), 0.6f * size, 0.2f);
                     if (back) hitBack = true; else hitOut = true;
