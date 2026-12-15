@@ -1,4 +1,4 @@
-Unity log errors (zinc v7, code b715f9c). None from game code.
+Unity log errors (zinc v8, code 527dde2). None from game code.
 ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
 Parameter name: index
   at System.Collections.Generic.List`1[T].get_Item (System.Int32 index) [0x00009] in <a8858c8db8794c73aac95c6a07c9f981>:0 
@@ -9,3 +9,4 @@ Parameter name: index
   at UnityEditor.Search.SearchInit.IndexationOnStartup () [0x0000a] in <e9ee74dcf85c46469a303ada77c6fec0>:0 
   at UnityEditor.EditorApplication.Internal_CallDelayFunctions () [0x00029] in <10f329ca493444f3928e8ce715a27e16>:0 
 UnityEngine.StackTraceUtility:ExtractStringFromExceptionInternal(Object, String&, String&)
+
