@@ -151,9 +151,13 @@ namespace Bubba.Gorilla
 
             // ----- 3: a grab takedown on the dino (he used to twist sideways with Metal Zinc inside him) -----
             int dino = System.Array.FindIndex(roster, d => d.fighterId == "dino");
-            for (int round = 0; round < 2; round++)
+            int megaton = System.Array.FindIndex(roster, d => d.fighterId == "megaton");
+            string[] climbers = { "Metal Zinc", "Speed Zinc", "Megaton", "Intaragias on Metal Zinc" };
+            for (int round = 0; round < 4; round++)
             {
-                arenaPick = ArenaKind.DinoValley; playerPick = round == 0 ? metal : speedZinc; rivalPick = dino; testNextArena = -1;
+                arenaPick = ArenaKind.DinoValley; testNextArena = -1;
+                playerPick = round == 0 ? metal : round == 1 ? speedZinc : round == 2 ? megaton : dino;
+                rivalPick = round == 3 ? metal : dino;
                 int step = 0; float at = 0f;
                 testRivalDriver = null;
                 testDriver = f =>
@@ -174,7 +178,7 @@ namespace Bubba.Gorilla
                 for (int i = 0; i < 300 && step < 4; i++)
                 {
                     yield return null;
-                    Caption($"TAKEDOWN ON INTARAGIAS ({(round == 0 ? "Metal Zinc" : "Speed Zinc")}): GRAB, then PUNCH");
+                    Caption(round == 3 ? "INTARAGIAS GRABS METAL ZINC: GRAB, then PUNCH" : $"TAKEDOWN ON INTARAGIAS ({climbers[round]}): GRAB, then PUNCH");
                     Shoot();
                 }
                 for (int i = 0; i < 20; i++) { yield return null; Shoot(); }
