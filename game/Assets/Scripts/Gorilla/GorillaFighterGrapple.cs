@@ -682,6 +682,9 @@ namespace Bubba.Gorilla
             if (HeightRatio > 1.2f) clinch = Mathf.Min(clinch + 0.14f * v.scale, Gap * 1.3f);
             // Bent over a much shorter one: a little room so the face stays clear of their head.
             else if (HeightRatio < 0.85f) clinch = Mathf.Min(clinch + 0.16f * scale, Gap * 1.3f);
+            // The dino's head and arms stick out well in front of his chest: hold him at arm's length, or a big
+            // grabber (Megaton) ends up with his chest through the dino's head and arms.
+            if (v.fighterId == "dino") clinch = Mathf.Max(clinch, Gap * 1.35f);
         }
 
         private float reachHold;
@@ -888,7 +891,9 @@ namespace Bubba.Gorilla
             // Up in an arc (round the side when going for the back).
             Vector3 side = Vector3.Cross(Vector3.up, climbFace);
             Vector3 me = Vector3.Lerp(grabFrom, onThem, up);
-            if (!climbFront) me += side * Mathf.Sin(up * Mathf.PI) * (v.Radius + Radius) * 0.6f;
+            // (on the dino, well round the side: his head and arms are in the way of a straight line, and a big
+            // climber passed through them)
+            if (!climbFront) me += side * Mathf.Sin(up * Mathf.PI) * (v.Radius + Radius) * (v.fighterId == "dino" ? 1.1f : 0.6f);
             transform.position = ClampToArena(new Vector3(me.x, grabFrom.y, me.z));
             if (body != null)
             {
