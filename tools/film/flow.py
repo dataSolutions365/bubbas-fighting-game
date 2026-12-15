@@ -411,8 +411,10 @@ def beat_shrine(e, q):
     """0:18 the snowy shrine: the last sparks become snow. Fire King's burning blade against Ice Queen's frost
     wall; she fires back; fire and ice collide in a burst of steam."""
     reset(e, q); build_set("shrine", exposure=0.8)
+    bpy.context.scene.eevee.volumetric_tile_size = "2"   # flames need fine volume detail
     snow()
-    fk = Fighter("fireking", (-1.4, 0, 0), 90); fk.sword(glow=FIRE)
+    fk = Fighter("fireking", (-1.4, 0, 0), 90); blade = fk.sword(glow=FIRE)
+    FX.blade_fire(blade, 1.05 * max(0.5, fk.height / 1.85), 0.13, ((1, 0.6), (36, 1.0), (52, 1.4), (70, 1.0), (146, 1.5), (170, 1.0)))
     iq = Fighter("icequeen", (1.5, 0, 0), -90)
     # the sparks falling out of the last shot, cooling to white as they drift down
     embers((0, 0.5, 3.0), (3, 2), 300, -20, 14)
@@ -422,19 +424,14 @@ def beat_shrine(e, q):
     fk.play("SwordOutward", 38, part=(0.0, 0.85)); fk.key_loc(52, (0.15, 0, 0))
     # 40 she throws up the frost wall between them
     iq.play("SpellCast", 34, part=(0.0, 0.7)); iq.key_loc(30, (1.5, 0, 0))
-    wall_m = ice_material("frost_wall"); random.seed(9)
-    for i in range(16):
-        y = -1.2 + i * 0.16; ln = random.uniform(0.9, 1.9)
-        c = crystal(f"wall{i}", ln, 0.14, wall_m, seed=i)
-        c.location = (0.85 + random.uniform(-0.08, 0.08), y, 0); c.rotation_euler = (random.uniform(-0.25, 0.25), random.uniform(-0.3, 0.05), 0)
-        for fr, s in ((38 + i % 5, 0.0), (44 + i % 5, 1.0)):
-            c.scale = (s, s, s); c.keyframe_insert("scale", frame=fr)
+    wall = FX.frost_wall("wall", 0.85, -1.3, 1.3, 38)
+    wall_m = bpy.data.materials["wall_ice"]
     steam_burst((0.75, 0, 1.0), 54, 1.4, 3.0, 40, "cut_steam")
     spark_burst("cut_sparks", (0.75, 0, 1.1), 54, 300, (1, 0.5, 0.15), 3.5)
     # wall shatters as the blade drives through (70); she fires back with a frost bolt (freeze 92)
     shards("wall_break", (0.85, 0, 1.0), 72, 18, (0.08, 0.08, 0.2), (2.2, 0, 1.2), 1.5, wall_m, life=30, shape="ico")
-    for i in range(16):
-        c = bpy.data.objects[f"wall{i}"]; c.hide_render = False; c.keyframe_insert("hide_render", frame=71)
+    for c in wall:
+        c.hide_render = False; c.keyframe_insert("hide_render", frame=71)
         c.hide_render = True; c.keyframe_insert("hide_render", frame=72)
     fk.play("SwordGuard", 66, blend=8)
     iq.play("SpellCast2", 78, part=(0.0, 0.6))
