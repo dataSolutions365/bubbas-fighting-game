@@ -50,7 +50,7 @@ def fade_plane(cam, keys, color=(0, 0, 0), name="fade"):
     """A sheet over the picture (drawn with the titles): keys of (frame, opacity), CONSTANT steps."""
     bpy.ops.mesh.primitive_plane_add(size=3)
     o = bpy.context.object; o.name = name; o["title"] = True
-    o.parent = cam.o; o.location = (0, 0, -0.2); o.scale = (1, 1, 1)
+    o.parent = cam.o; o.location = (0, 0, -60.0); o.scale = (60, 60, 1)   # far behind the words, so titles stay on top
     m = _title_material(name, "plain", color, 1.0, -100, 100000); o.data.materials.append(m)
     mix = next(n for n in m.node_tree.nodes if n.type == "MIX_SHADER")
     for fc in _fcurves(m.node_tree.animation_data.action):
@@ -187,7 +187,6 @@ def banner(loc, yaw, w, h, f_hit, push, color=(0.45, 0.03, 0.03)):
         bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.data.materials.append(m)
         o.scale = (w / 2, h, 1); o.rotation_euler = (math.pi / 2, 0, rot)
         o.location = Vector(loc) + Vector((math.cos(rot) * w / 4 * side, math.sin(rot) * w / 4 * side, h / 2))
-        sb = o.modifiers.new("cloth_sub", "SUBSURF"); sb.levels = 2; sb.render_levels = 2
         o.keyframe_insert("location", frame=f_hit); o.keyframe_insert("rotation_euler", frame=f_hit)
         v = Vector(push) * 0.8 + Vector((math.cos(rot) * side * 1.6, math.sin(rot) * side * 1.6, -0.5))
         o.location = o.location + v * 0.6; o.keyframe_insert("location", frame=f_hit + 18)
@@ -217,7 +216,7 @@ def hand_glow(f, keys, color=WATER, hands=("RightHand", "LeftHand")):
         light_key(L, [(fr, 60 * s) for fr, s in keys])
 
 
-def water_spiral(name, a, b, f, life=12, turns=3.0, radius=0.12, color=WATER, phase=0.0, thick=0.012):
+def water_spiral(name, a, b, f, life=12, turns=3.0, radius=0.12, color=WATER, phase=0.0, thick=0.006):
     """A ribbon of glowing water spiralling from a (her palm) to b, drawn on over a few frames and then
     running off the far end."""
     a, b = Vector(a), Vector(b); d = b - a
@@ -272,8 +271,8 @@ def spray_ring(f, pulses, height_off=0.0):
         ps.effector_weights.gravity = 1.0; ps.render_type = "OBJECT"; ps.instance_object = drop
         ps.use_rotations = True; ps.rotation_mode = "VEL"; ps.particle_size = 1; ps.size_random = 0.6
         # the pressure wave on the ground: a thin bright ring running out
-        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.012)
-        w = bpy.context.object; w.name = f"press{k}"; w.data.materials.append(mat_principled(f"press{k}", WATER, 0.1, 0, WATER, 6 * s))
+        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.005)
+        w = bpy.context.object; w.name = f"press{k}"; w.data.materials.append(mat_principled(f"press{k}", WATER, 0.1, 0, WATER, 2.5 * s))
         c = w.constraints.new("COPY_LOCATION"); c.target = src
         for fr2, r in ((fr - 1, 0.01), (fr, 0.3), (fr + 14, 1.6 + s)):
             w.scale = (r, r, 1); w.keyframe_insert("scale", frame=fr2)
@@ -523,15 +522,15 @@ def beat_temple(e, q):
     mist_aura(cs, 1, 180)
     burst((-0.8, 1.0, 0.1), 13, 2.0, (0.3, 0.28, 0.2), 0.5)
     # the far end: smoke rising over the horizon (the volcano)
-    col = smoke((-26, 60, 9), (6, 6, 14), 0.35, (0.25, 0.2, 0.18))
-    point_light("horizon_glow", (-26, 58, 1), 40000, (1, 0.35, 0.1), 8)
+    col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
+    point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
     sun("sun", (50, 0, 140), 3, (1, 0.92, 0.75), 2)
     area_light("rim", (2, 4, 3), (0, 1, 1), 1500, (0.4, 0.8, 1.0), 2)
     area_light("front", (1, -4, 2.5), (1, 1, 1.2), 300, (0.9, 0.95, 1.0), 3)
     cam = Cam(24, 2.8)
     cam.key(1, (-2.0, -3.4, 0.6), (-1.6, 1.0, 0.8)); cam.key(30, (1.0, -3.6, 0.9), (2.4, 1.2, 1.4), 26)
     cam.key(60, (0.6, -2.8, 0.7), (0.5, 1.1, 1.3), 24); cam.key(100, (1.9, -1.4, 0.55), (0.6, 1.1, 1.6), 22)
-    cam.key(118, (1.2, -2.2, 0.8), (-3.0, 4.0, 1.8), 24); cam.key(140, (1.0, -2.6, 1.0), (-6.0, 20, 4.0), 26); cam.key(180, (1.0, -2.8, 1.1), (-22, 58, 9.0), 30)
+    cam.key(118, (1.2, -2.2, 0.8), (-3.0, 4.0, 1.8), 24); cam.key(140, (1.0, -2.6, 1.0), (-6.0, 20, 4.0), 26); cam.key(180, (1.0, -2.8, 1.1), (-9, 20, 6.0), 28)
     cam.shake(1, 180, 0.01, 0.1); cam.shake(130, 178, 0.05, 0.2)
     slam(cam, 110, "CHROME SEA", (0.55, 0.85, 1.0), side="RIGHT")
     glare(0.3, 1.5)
@@ -545,8 +544,10 @@ def beat_volcano(e, q):
     dn = Fighter("dino", (5.0, 2.0, 0), -90)
     dn.walk("Walk", 1, 40, (5.0, 2.0, 0), (1.8, 1.8, 0)); dn.play("FootStomp", 40)
     dn.play("TailSmack", 66); dn.play("Idle", 112, repeat=2)
-    rock_m = mat_principled("rock", (0.05, 0.045, 0.04), 0.8, 0)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.6, location=(3.0, 3.0, 0.5)); rock = bpy.context.object; rock.data.materials.append(rock_m)
+    rock_m = mat_principled("rock", (0.02, 0.018, 0.016), 0.9, 0)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.6, location=(3.0, 3.0, 0.5)); rock = bpy.context.object; rock.data.materials.append(rock_m)
+    dsp = rock.modifiers.new("rough", "DISPLACE"); tx = bpy.data.textures.new("rockn", "CLOUDS"); tx.noise_scale = 0.35; dsp.texture = tx; dsp.strength = 0.25
+    rock.scale = (1.3, 1.0, 0.8)
     rock.hide_render = False; rock.keyframe_insert("hide_render", frame=79); rock.hide_render = True; rock.keyframe_insert("hide_render", frame=80)
     shards("rock", (3.0, 3.0, 0.5), 80, 14, (0.18, 0.15, 0.14), (3, 2, 2.5), 1.5, rock_m, life=36, shape="ico")
     burst((3.0, 3.0, 0.3), 80, 2.2, (0.3, 0.25, 0.22), 0.6)
@@ -608,11 +609,8 @@ def beat_pit(e, q):
     burst((0.8, 1.6, 0.1), 124, 2.0, (0.5, 0.45, 0.4), 0.6, 80)
     # light: two lamps on Jacke; a shadow crosses them as Megaton falls (a dark disc dropping through the lamps)
     for i, x in enumerate((-3, 3)):
-        spot_light("pit%d" % i, (x, 1.2, 8), (0, 1.2, 0), 2200, (1, 0.85, 0.65), 38, 0.5, 0.2)
-    bpy.ops.mesh.primitive_cylinder_add(radius=1.4, depth=0.05, location=(0, 1.2, 12)); sh = bpy.context.object; sh.name = "shadow_disc"
-    sh.data.materials.append(mat_principled("black", (0, 0, 0), 1, 0)); sh.visible_camera = False
-    for fr, z in ((40, 9.0), (66, 5.0), (70, 30.0)):
-        sh.location.z = z; sh.keyframe_insert("location", frame=fr)
+        L = spot_light("pit%d" % i, (x, 1.2, 8), (0, 1.2, 0), 2200, (1, 0.85, 0.65), 38, 0.5, 0.2)
+        light_key(L, ((1, 2200), (44, 2200), (60, 300), (68, 120), (118, 120), (121, 2600), (126, 2200)))   # his shadow falls over the lamps
     area_light("behind", (0, 9, 2.5), (0, 1.2, 1.8), 4000, (1, 0.55, 0.25), 4)
     area_light("under", (0, -1.0, 0.3), (0, 1.2, 2.0), 120, (1, 0.6, 0.35), 1)
     cam = Cam(22, 3.2)

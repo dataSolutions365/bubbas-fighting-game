@@ -1026,6 +1026,30 @@ def render(out_path, frame0, frame1=None, still=False):
 FIX_SETTINGS = dict(smooth_iters=int(os.environ.get("FIX_SMOOTH", 8)), smooth_amount=0.5, rigid_frac=0.12, hole_sides=256, solidify=0.0)
 
 
+_IMG_CACHE = {}
+
+
+def _base_image(o, mat_index):
+    """(pixels as an h x w x 4 array, (w, h)) of the picture feeding the Base Color of the object's material."""
+    import numpy as np
+    try: m = o.material_slots[mat_index].material
+    except Exception: return None
+    if not m or not m.use_nodes: return None
+    b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not b or not b.inputs["Base Color"].is_linked: return None
+    n = b.inputs["Base Color"].links[0].from_node
+    while n.type != "TEX_IMAGE":
+        ins = [i for i in n.inputs if i.is_linked]
+        if not ins: return None
+        n = ins[0].links[0].from_node
+    img = n.image
+    if img is None or img.size[0] == 0: return None
+    if img.name not in _IMG_CACHE:
+        w, h = img.size; a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a)
+        _IMG_CACHE[img.name] = (a.reshape(h, w, 4), (w, h))
+    return _IMG_CACHE[img.name]
+
+
 def fix_fighter_mesh(meshes, arm, height, smooth_iters=None, smooth_amount=None, rigid_frac=None, hole_sides=None,
                      solidify=None, verbose=False):
     """The fighters are generated, auto-rigged models: noisy skin weights (neighbouring vertices on different
@@ -1125,6 +1149,51 @@ def fix_fighter_mesh(meshes, arm, height, smooth_iters=None, smooth_amount=None,
             if bm.faces.layers.int.get("material_index") is None and fc.loops:
                 other = next((l.link_loop_radial_next.face for l in fc.loops if l.link_loop_radial_next.face not in caps), None)
                 if other: fc.material_index = other.material_index
+        # holes that holes_fill could not close (tangled rims: two loops sharing a vertex, folds) get a fan to a
+        # new centre vertex, which takes the average weights, UVs and material of its rim
+        dl = bm.verts.layers.deform.verify(); uvl = list(bm.loops.layers.uv.values())
+        left = set(e for e in bm.edges if e.is_boundary); fans = 0
+        while left:
+            e0 = left.pop(); comp = {e0}; stack = [e0]
+            while stack:
+                x = stack.pop()
+                for v in x.verts:
+                    for y in v.link_edges:
+                        if y in left: left.remove(y); comp.add(y); stack.append(y)
+            if len(comp) < 3 or len(comp) > 600: continue
+            vs = list({v for e in comp for v in e.verts})
+            c = bm.verts.new(sum((v.co for v in vs), Vector()) / len(vs))
+            acc = {}
+            for v in vs:
+                for g, w in v[dl].items(): acc[g] = acc.get(g, 0.0) + w / len(vs)
+            for g, w in acc.items(): c[dl][g] = w
+            made = []
+            for e in comp:
+                lp = e.link_loops[0] if e.link_loops else None
+                a_, b_ = (lp.vert, lp.link_loop_next.vert) if lp else e.verts
+                try: fc = bm.faces.new((b_, a_, c))   # opposite winding to the neighbour across the rim
+                except ValueError: continue
+                if lp: fc.material_index = lp.face.material_index
+                fc.smooth = True; made.append(fc)
+            # one texture spot for the whole fan (the rim's own UV, from the face across its first edge), so it
+            # reads as plain cloth instead of streaks
+            for lay in uvl:
+                mf = set(made); rim = [l[lay].uv.copy() for e in comp for l in e.link_loops if l.face not in mf]
+                if not rim: continue
+                ref = rim[0]
+                img = _base_image(o, made[0].material_index) if made else None
+                if img is None and os.environ.get("FIX_DEBUG"): print("FANLUM no image", o.name)
+                if img is not None:   # a darker colour off the rim (5th percentile of brightness): the cloth, not a skin edge
+                    px, (w_, h_) = img
+                    lum = []
+                    for uv in rim:
+                        x_ = int((uv.x % 1.0) * (w_ - 1)); y_ = int((uv.y % 1.0) * (h_ - 1))
+                        r, g, b = px[y_, x_, :3]; lum.append((0.3 * r + 0.6 * g + 0.1 * b, uv))
+                    lum.sort(key=lambda t: t[0]); ref = lum[len(lum) // 20][1]
+                    if os.environ.get("FIX_DEBUG"): print("FANLUM", o.name, len(rim), [round(t[0], 3) for t in lum[::max(1, len(lum)//8)]], tuple(round(x, 3) for x in ref))
+                for fc in made:
+                    for l in fc.loops: l[lay].uv = ref
+            fans += 1
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         after = sum(1 for e in bm.edges if e.is_boundary)
         bm.to_mesh(me); bm.free(); me.update()
@@ -1133,6 +1202,6 @@ def fix_fighter_mesh(meshes, arm, height, smooth_iters=None, smooth_amount=None,
             sm = o.modifiers.new("fix_solidify", "SOLIDIFY")
             sm.thickness = s["solidify"] * size; sm.offset = -1.0; sm.use_rim = True; sm.use_even_offset = True
             sm.use_quality_normals = True
-        out[o.name] = dict(pieces=len(ids), rigid=rigid, cloth=cloth, open_before=before, open_after=after)
+        out[o.name] = dict(pieces=len(ids), rigid=rigid, cloth=cloth, open_before=before, open_after=after, fans=fans)
         if verbose: print("FIXMESH", o.name, out[o.name], flush=True)
     return out
