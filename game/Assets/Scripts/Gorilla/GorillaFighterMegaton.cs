@@ -26,6 +26,9 @@ namespace Bubba.Gorilla
         private Vector3 rocketFrom, rocketDir, rocketHitAt, yankFrom;
         private string megaClip;
 
+        public bool RocketOpen => rocketOpen;
+        public string ActiveSpecialName => sigActive ? SignatureName(activeSig).ToUpper() : "";
+
         /// His arms overheated after Overclock Barrage: no specials until they cool down.
         public bool Overheated => Time.time < overheatUntil;
 
