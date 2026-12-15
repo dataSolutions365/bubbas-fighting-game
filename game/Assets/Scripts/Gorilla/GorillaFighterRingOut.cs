@@ -69,7 +69,9 @@ namespace Bubba.Gorilla
             if (!IsKO)
             {
                 Current = null;
-                anim.Play(anim.Has(moves.knockdown.clip) ? moves.knockdown.clip : anim.Has("KnockDown") ? "KnockDown" : moves.dying.clip, false, 1.1f);
+                // Timed so the fall is over (flat on the floor) about when they land.
+                string fallClip = anim.Has(moves.knockdown.clip) ? moves.knockdown.clip : anim.Has("KnockDown") ? "KnockDown" : moves.dying.clip;
+                anim.Play(fallClip, false, Mathf.Max(1.1f, anim.Length(fallClip) / 0.75f));
             }
             FellOutOfRing?.Invoke(this);
             return true;
@@ -137,12 +139,16 @@ namespace Bubba.Gorilla
                 {
                     transform.position = new Vector3(p.x, -ringDrop, p.z);
                     if (IsKO) return true; // out cold on the floor
-                    if (t < 0.55f) return true;
+                    if (t < 0.8f) return true;
                     ringStep = RingStep.None;
                     outsideSince = Time.time;
                     // Up off the floor the way a fighter really gets up: onto a knee, then standing (the
                     // takedown's rise). The usual get-up is the fall played backwards, which hangs in the air.
-                    if (anim.Has("GroundRise")) Begin(FloorRise, aim: false);
+                    if (anim.Has("GroundRise"))
+                    {
+                        Begin(FloorRise, aim: false);
+                        anim.Play(FloorRise.clip, false, FloorRise.speed, blend: 0.45f); // ease from lying into the kneel, no pop
+                    }
                     else Begin(moves.getUp, aim: false);
                     return false;
                 }
@@ -181,7 +187,7 @@ namespace Bubba.Gorilla
             return false;
         }
 
-        private static readonly GorillaMove FloorRise = new GorillaMove("GroundRise", 1.1f);
+        private static readonly GorillaMove FloorRise = new GorillaMove("GroundRise", 0.75f);
 
         private string WalkClip => anim.Has(moves.walkClip) ? moves.walkClip : "Walk";
 
@@ -237,7 +243,8 @@ namespace Bubba.Gorilla
         {
             if (!RaisedRing) return;
             var p = transform.position;
-            if (outside && !InRingMove) p = ClampOutside(p);
+            if (outside && !InRingMove) p = ClampOutside(Current == FloorRise || IsKO ? OffTheRingSide(p) : p);
+            else if (ringStep == RingStep.Lying || (ringStep == RingStep.Falling && ringY < -0.2f)) { p = OffTheRingSide(p); p.y = ringY; }
             else if (!InRingMove)
             {
                 p.y = 0f;
@@ -310,6 +317,20 @@ namespace Bubba.Gorilla
             floorShadow.rotation = Quaternion.Euler(90f, 0f, 0f);
             floorShadow.localScale = new Vector3(length + lift * 0.5f, Radius * 2.6f + lift * 0.3f, 1f);
             floorShadowMat.color = new Color(1f, 1f, 1f, 0.85f * fade);
+        }
+
+        /// A body lying (or getting up) right by the ring is eased out so no part of it is inside the ring's side.
+        private Vector3 OffTheRingSide(Vector3 p)
+        {
+            float nearest = float.MaxValue;
+            foreach (var name in ShadowBones)
+            {
+                var t = Bone(name);
+                if (t != null) nearest = Mathf.Min(nearest, t.position.x * ringSide);
+            }
+            float into = apronHalf + 0.12f - nearest;
+            if (nearest < float.MaxValue && into > 0f) p.x += ringSide * Mathf.Min(into, 4f * Time.deltaTime + into * 0.5f);
+            return p;
         }
 
         private static readonly string[] ShadowBones = { "Hips", "Head", "LeftFoot", "RightFoot", "LeftHand", "RightHand", "Spine2" };
