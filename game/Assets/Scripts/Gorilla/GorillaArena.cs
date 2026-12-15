@@ -968,6 +968,9 @@ namespace Bubba.Gorilla
                 bool xSide = Mathf.Abs(p.x) > ringHalfWidth && e.x < 10f, zSide = Mathf.Abs(p.z) > ringHalfWidth;
                 // Only the ends of a street (cars) count on X; buildings line the Z sides.
                 if (zSide && Mathf.Abs(p.z) > ringHalfWidth + 1.2f) xSide = false;
+                // The side-on camera looks across the ring from the front: the ropes and posts at the left and right
+                // ends never stand in its way, even when it slides along to follow someone knocked out of the ring.
+                if (flat) xSide = false;
                 bool near = (xSide && c.x * Mathf.Sign(p.x) > Mathf.Abs(p.x) - e.x - 1.6f) || (zSide && c.z * Mathf.Sign(p.z) > Mathf.Abs(p.z) - e.z - 1.6f);
                 r.enabled = !near;
             }
