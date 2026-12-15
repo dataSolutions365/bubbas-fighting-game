@@ -19,7 +19,7 @@ namespace Bubba.Gorilla
         private static float ShowLength(Kind k) => k switch
         {
             Kind.BigDaddy => BDEnd,
-            Kind.F5 => 3.4f,
+            Kind.F5 => 3.8f,
             Kind.MindTide => 2.9f,
             Kind.GiantZinc => 3.5f,
             Kind.RoyalDecree => 2.9f,
@@ -103,6 +103,7 @@ namespace Bubba.Gorilla
                 case Kind.RoyalDecree:
                     winner?.FinisherMove(0.9f, "SwordPowerUp", "Flex");
                     winner?.Announce("BY ROYAL DECREE!");
+                    rdCamSet = false; rdBeam = null; rdCrest = null; rdPool = null;
                     break;
                 case Kind.MeteorDrop:
                     BeginMeteor();
@@ -177,10 +178,12 @@ namespace Bubba.Gorilla
                     move += Quaternion.Euler(0f, t * 400f, 0f) * Vector3.forward * 0.5f * Mathf.Clamp01(t - 0.3f);
                     move += away * jolt * 0.25f;
                     turn = 360f * t * t;
-                    if (t > 2.7f)
+                    if (t > F5Fling)
                     {
-                        float k = Mathf.Clamp01((t - 2.7f) / 0.5f);
-                        move += away * 16f * k * k + Vector3.up * 5f * k;
+                        // Out of the funnel in an arc, spinning, and down hard into the mat (F5Land), where they stay.
+                        float k = Mathf.Clamp01((t - F5Fling) / (F5Land - F5Fling));
+                        move = Vector3.up * (Mathf.Lerp(2.4f, 0f, k * k) + 1.4f * Mathf.Sin(k * Mathf.PI) * (1f - k)) + away * F5Throw * S * k;
+                        turn = 360f * F5Fling * F5Fling + 1100f * (Mathf.Min(t, F5Land) - F5Fling);
                     }
                     break;
                 }
@@ -268,19 +271,16 @@ namespace Bubba.Gorilla
         // in a storm of gold sparkles, and they vanish in a flash.
 
         private static readonly Color RoyalGold = new Color(1f, 0.85f, 0.35f);
-        private ParticleSystem pillar;
         private Light pillarLamp;
 
         private void RunRoyalDecree(float t)
         {
-            if (step == 0 && t > 0.45f)
+            if (rdCrest == null && rdBeam == null && t > RDCrest) MakeCrest();
+            if (step == 0 && t > RDBeam)
             {
                 step = 1;
-                pillar = GorillaStage.Flames(null, spot, new Vector3(0.9f, 0.1f, 0.9f), 0f, 0.6f);
-                made.Add(pillar.gameObject);
-                Recolor(pillar, Color.white, RoyalGold, 0.8f);
-                Spiral(pillar, 2.5f, 5f, 1.5f, 3f);
-                var m = pillar.main; m.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.4f); m.maxParticles = 1500;
+                // A beam of golden light (GorillaFinisherCrest.cs).
+                MakeBeam();
                 var lampGo = new GameObject("Royal light");
                 made.Add(lampGo);
                 lampGo.transform.position = spot + Vector3.up * 4f;
@@ -292,12 +292,8 @@ namespace Bubba.Gorilla
                 lampGo.transform.rotation = Quaternion.LookRotation(Vector3.down);
                 Burst(spot + Vector3.up * 0.2f, 30, Color.white, RoyalGold, 3f, 0.08f, -0.3f, true, 1.2f);
             }
-            if (pillar != null)
-            {
-                float h = Mathf.Clamp01((t - 0.45f) / 0.4f) * (1f - Mathf.Clamp01((t - 2.2f) / 0.5f));
-                var e = pillar.emission; e.rateOverTime = 500f * h;
-                if (pillarLamp != null) pillarLamp.intensity = 6f * h;
-            }
+            PlaceDecree(t);
+            if (pillarLamp != null) pillarLamp.intensity = 3.2f * Mathf.Clamp01((t - RDBeam) / 0.4f) * (1f - Mathf.Clamp01((t - RDFade) / 0.5f));
             if (step == 1 && t > 2.05f)
             {
                 step = 2;
@@ -454,8 +450,9 @@ namespace Bubba.Gorilla
             debrisAngle = new float[n]; debrisRadius = new float[n]; debrisHeight = new float[n]; debrisSpeed = new float[n];
             for (int i = 0; i < n; i++)
             {
-                Transform d;
-                if (i % 3 == 0)
+                Transform d = JunkModel(i);
+                if (d != null) d.name = "Junk"; // Preston's crate, barrel and tire models (GorillaFinisherJunk.cs)
+                else if (i % 3 == 0)
                 {
                     d = Shape(PrimitiveType.Cylinder, "Barrel", new Color(0.45f, 0.25f, 0.12f, 1f));
                     d.localScale = new Vector3(0.45f, 0.32f, 0.45f);
@@ -470,7 +467,7 @@ namespace Bubba.Gorilla
                     d = Shape(PrimitiveType.Cube, "Sign", i % 2 == 0 ? new Color(0.9f, 0.75f, 0.15f, 1f) : new Color(0.75f, 0.15f, 0.12f, 1f));
                     d.localScale = new Vector3(0.9f, 0.6f, 0.04f);
                 }
-                Lit(d);
+                if (d.GetComponent<Renderer>() != null && d.name != "Junk") Lit(d);
                 d.rotation = Random.rotation;
                 debris[i] = d;
                 debrisAngle[i] = i * 360f / n;
@@ -505,9 +502,9 @@ namespace Bubba.Gorilla
                     if (d == null) continue;
                     debrisAngle[i] += debrisSpeed[i] * Time.deltaTime;
                     float r = debrisRadius[i] * (0.6f + 0.4f * Mathf.Clamp01(t * 2f)) * Mathf.Lerp(1f, 3f, Mathf.Clamp01((t - 2.8f) / 0.5f));
-                    float y = debrisHeight[i] * Mathf.Clamp01(t * 1.5f) + Mathf.Sin(t * 2f + i) * 0.3f;
+                    float y = debrisHeight[i] * (0.35f + 0.65f * Mathf.Clamp01(t * 1.5f)) + Mathf.Sin(t * 2f + i) * 0.3f;
                     d.position = spot + Quaternion.Euler(0f, debrisAngle[i], 0f) * Vector3.forward * r + Vector3.up * y;
-                    d.Rotate(new Vector3(200f, 300f, 120f) * Time.deltaTime, Space.Self);
+                    d.Rotate(new Vector3(200f, 300f, 120f) * (0.5f + 0.25f * (i % 5)) * Time.deltaTime, Space.Self); // each its own spin
                 }
             }
             // Every so often a piece flies in and smacks them.
@@ -521,8 +518,20 @@ namespace Bubba.Gorilla
                 Burst(at, 10, new Color(1f, 0.95f, 0.7f), Dust, 3f, 0.15f, 0f, true, 0.4f);
                 jolt = 1f;
             }
-            if (step == 0 && t > 2.7f) { step = 1; winner?.Announce("SEE YOU IN THE NEXT TOWN!"); }
-            if (step == 1 && t > 3.15f) { step = 2; Hide(); }
+            if (step == 0 && t > F5Fling) { step = 1; winner?.Announce("SEE YOU ON THE MAT!"); }
+            // Flung out of the funnel and slammed into the mat: a crater, dust and a shockwave, and they lie there.
+            if (step == 1 && t > F5Land)
+            {
+                step = 2;
+                Vector3 land = new Vector3(spot.x, 0f, spot.z) + away * F5Throw * S;
+                Dent(land, 1.7f * S);
+                Shockwave(land, 6f * S);
+                GorillaSuperFx.Ring(land + Vector3.up * 0.05f, Color.white, 2f * S, 0.5f);
+                Burst(land + Vector3.up * 0.1f, 80, Dust, new Color(0.35f, 0.3f, 0.25f), 5f, 0.7f, 0.25f, false, 1.4f);
+                Burst(land + Vector3.up * 0.3f, 24, new Color(0.75f, 0.6f, 0.4f), Dust, 6f, 0.25f, 1f, true, 0.8f);
+                victim.FallNow();
+                jolt = 1f;
+            }
         }
 
         // ----- Mind Tide -----
@@ -530,9 +539,10 @@ namespace Bubba.Gorilla
         private void RunMindTide(float t)
         {
             Vector3 waveAt = spot + away * 1.8f;
-            if (step == 0 && t > 0.6f)
+            if (step == 0 && t > WaveRise)
             {
                 step = 1;
+                MakeWave();
                 // A towering wall of chrome water rises behind them.
                 waveSpray = GorillaStage.Flames(null, waveAt, new Vector3(5.5f, 0.1f, 0.8f), 0f, 1f);
                 made.Add(waveSpray.gameObject);
@@ -548,6 +558,13 @@ namespace Bubba.Gorilla
                 foam.rotation = Quaternion.LookRotation(Vector3.down, away);
                 winner?.Announce("RISE!");
             }
+            PlaceWave(t);
+            // With the model, the spray and foam run along the foot of its face as it rolls in.
+            if (mtWave != null && t < WaveCrash) waveAt = new Vector3(mtWave.position.x, 0f, mtWave.position.z) - away * (mtWaveSize.z * 0.45f);
+            else if (mtWave != null && waveSpray != null) waveAt = waveSpray.transform.position; // stays where it broke
+            if (mtWave != null) waveAt = new Vector3(spot.x, 0f, spot.z) + away * Mathf.Max(Vector3.Dot(waveAt - spot, away), -0.2f * S); // never past them onto her
+            if (waveSpray != null) waveSpray.transform.position = waveAt;
+            if (foam != null) foam.position = new Vector3(waveAt.x, 0.014f, waveAt.z);
             if (waveSpray != null)
             {
                 float h = Mathf.Clamp01((t - 0.6f) / 0.6f) * (1f - Mathf.Clamp01((t - 2.1f) / 0.5f));
@@ -559,7 +576,7 @@ namespace Bubba.Gorilla
                 step = 2;
                 // Slammed down into it: a huge splash, and the water takes them.
                 Hide();
-                Burst(waveAt + Vector3.up * 0.3f, 90, ChromeBlue, new Color(0.15f, 0.45f, 0.8f), 7f, 0.45f, 1.2f, true, 1f);
+                Burst((mtWave != null ? spot : waveAt) + Vector3.up * 0.3f, mtWave != null ? 160 : 90, ChromeBlue, new Color(0.15f, 0.45f, 0.8f), 7f, 0.45f, 1.2f, true, 1f);
                 Shockwave(waveAt, 4.5f);
                 winner?.Announce("SPLASHDOWN!");
             }
@@ -911,10 +928,13 @@ namespace Bubba.Gorilla
         /// Follows the hand after the fighter is posed this frame.
         private void LateShow(float t)
         {
-            if (kind == Kind.BigDaddy) { PlaceBigDaddy(t); BigDaddyShot(t); }
+            if (kind == Kind.BigDaddy) { if (trex != null) PlaceTRex(t); else PlaceBigDaddy(t); BigDaddyShot(t); }
             if (kind == Kind.GiantZinc) { PlaceZinc(t); ZincShot(t); }
             if (kind == Kind.MeteorDrop) { PlaceMeteor(t); MeteorShot(t); }
             if (kind == Kind.DragonForm) { PlaceDragon(t); DragonShot(t); }
+            if (kind == Kind.MindTide) WaveShot(t);
+            if (kind == Kind.F5) F5Shot(t);
+            if (kind == Kind.RoyalDecree) DecreeShot(t);
             if (kind == Kind.HydraulicSlam) SlamShot(t);
             if (kind == Kind.TommyGun) LateGun(t);
         }

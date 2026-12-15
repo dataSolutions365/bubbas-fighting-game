@@ -49,8 +49,18 @@ namespace Bubba.EditorTools
 
         private void OnPreprocessTexture()
         {
-            if (!IsGorilla) return;
             var t = (TextureImporter)assetImporter;
+            if (assetPath.Contains("/Resources/Finishers/"))
+            {
+                // The finisher models (dragon, T-Rex, chrome wave, crest, tornado junk): normal maps marked as such,
+                // and crunched at 1024 on the web like the newer fighters.
+                if (assetPath.EndsWith("_Normal.png")) t.textureType = TextureImporterType.NormalMap;
+                var fw = t.GetPlatformTextureSettings("WebGL");
+                fw.overridden = true; fw.maxTextureSize = 1024; fw.crunchedCompression = true; fw.compressionQuality = 75;
+                t.SetPlatformTextureSettings(fw);
+                return;
+            }
+            if (!IsGorilla) return;
             t.maxTextureSize = 2048;
             if (assetPath.EndsWith("_Normal.png")) t.textureType = TextureImporterType.NormalMap;
             // The web game must stay under GitHub's 100 MB file limit (the whole game is one data

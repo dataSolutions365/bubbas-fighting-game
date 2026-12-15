@@ -113,3 +113,36 @@ hand (nearest bones; the wings only to their own bones, the lower jaw only to `J
 Copy the FBX and the three textures to `game/Assets/Resources/Finishers/`; `FireDragon.mat` there uses them. The FBX has
 no animation: `GorillaFinisherDragonRig.cs` moves its bones (wingbeat, tail, neck, jaw). With `preview=` it also
 saves pictures of the rest pose and a test pose to check the skinning.
+
+## Preston's T-Rex (Intaragias's Big Daddy finisher)
+
+`11_trex.py <base.fbx> <texture folder> <out folder> [triangles=30000] [px=1024] [preview=folder]`
+
+The Hyper3D T-Rex (1M triangles, mid-lunge, mouth open, facing -Y) slimmed to about 30k triangles and given a
+skeleton by hand: Root, Hips, Spine1-2, Neck, Head, Jaw, Tail1-6, and on each side Thigh, Shin, Foot, Toe (the knee,
+ankle and toe are found from the mesh) and Arm, Hand. Weights go to the nearest few bones, each region kept to its own
+bones (each leg to its own side, the lower jaw to Jaw only). Writes `TRex.fbx`, `TRex_Color.png`, `TRex_Normal.png`
+and `TRex_Emission.png` (only the yellow eyes glow). `preview=` saves pictures of the rest pose and a test pose to
+check the skinning. Nothing is animated in the file: `GorillaFinisherTRex.cs` walks it with its feet planted (two-bone
+IK per leg), sways the tail, bobs the head and works the jaw. Its material `TRex.mat` (Standard, tint 0.52 for a
+darker look, smoothness 0.38, amber eye emission) sits beside it in `Resources/Finishers`.
+
+## Preston's finisher props (chrome wave, golden crest, crate, barrel, tire)
+
+`12_finisher_props.py <folder with the unzipped downloads> <out folder> [only=Name,Name]`
+
+Each Hyper3D download (`base.fbx` and its textures, one folder each) slimmed, turned and scaled so its longest side
+is one metre, written as `<Name>.fbx` with `<Name>_Color.png` and `<Name>_Normal.png`:
+
+| Out | From | Triangles | Maps | Used by |
+|---|---|---|---|---|
+| ChromeWave | LiquidWave | 10k | 1024 | Chrome Sea's Mind Tide (`GorillaFinisherWave.cs`): stretched into a long wall that curls toward +Z; `ChromeWave.mat` metallic 1, smoothness 0.9, with a realtime reflection probe |
+| RoyalCrest | GoldenCrest | 8k | 1024 | Sir Aurelius's Royal Decree (`GorillaFinisherCrest.cs`): laid flat under them, glowing gold |
+| Junk_Crate | WoodenCrate | 3k | 512 | Speed Zinc's F5 (`GorillaFinisherJunk.cs`) |
+| Junk_Barrel | OilBarrel | 4k | 512 | " |
+| Junk_Tire | Tire | 6k | 512 | " |
+
+Only the outputs are kept in the game (`game/Assets/Resources/Finishers`), never the downloads. Load a finisher's
+material with `FinisherMat(name)`: `Resources.Load<Material>` by name alone can return the plain white material Unity
+makes inside the .fbx of the same name. On the web the maps in that folder are crunched at 1024
+(`GorillaImportSettings.cs`).
