@@ -873,9 +873,10 @@ namespace Bubba.Gorilla
             var v = opponent;
             float tNow = t;
             bool roundDino = v.fighterId == "dino";
-            float jump = roundDino ? 0.55f : 0.32f;
+            float jump = roundDino ? 0.8f : 0.32f;
             float up = Mathf.SmoothStep(0f, 1f, t / jump);
             // (round the dino first, then up: no lift until halfway round)
+            float late = roundDino ? 0.35f : 0f; // (the punches wait for the longer way round)
             float rise = roundDino ? Mathf.SmoothStep(0f, 1f, (t - jump * 0.45f) / (jump * 0.55f)) : up;
             // They twist side to side trying to throw me, harder near the end.
             float sway = Mathf.Sin(t * (climbFront ? 6f : 7f)) * Mathf.Lerp(climbFront ? 8f : 12f, climbFront ? 22f : 30f, Mathf.Clamp01((t - 1f) / 1.6f)) * up;
@@ -902,7 +903,8 @@ namespace Bubba.Gorilla
                 // only then up onto his back.
                 Vector3 c = v.transform.position; c.y = grabFrom.y;
                 Vector3 from = grabFrom - c; from.y = 0f;
-                float r = Mathf.Max(from.magnitude, (v.Radius + Radius) * 1.15f);
+                // (wide of his arms, which reach well out past his chest)
+                float r = Mathf.Lerp(from.magnitude, Mathf.Max(from.magnitude, v.Radius * 1.9f + Radius), Mathf.SmoothStep(0f, 1f, t / (jump * 0.25f))); // (stepping out to it, not jumping)
                 float a = 180f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / (jump * 0.7f)));
                 Vector3 round = c + Quaternion.AngleAxis(a, Vector3.up) * (from.sqrMagnitude > 1e-6f ? from.normalized : climbFace) * r;
                 me = Vector3.Lerp(round, onThem, Mathf.SmoothStep(0f, 1f, (t - jump * 0.6f) / (jump * 0.4f)));
@@ -926,7 +928,7 @@ namespace Bubba.Gorilla
                 var head = v.Bone("Head");
                 for (int n = 0; n < punches.Length && head != null; n++)
                 {
-                    float d = t - punches[n];
+                    float d = t - late - punches[n];
                     Vector3 hit = climbHit.Ok ? climbHit.At : head.position + face * 0.1f * v.scale;
                     if (climbFront)
                     {
@@ -959,9 +961,10 @@ namespace Bubba.Gorilla
                     }
                 }
             }
-            if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.8f * Mathf.SmoothStep(0f, 1f, (t - 0.5f) / 0.3f);
+            // (not the dino: his long arms reaching back went through the one on his back)
+            if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = roundDino ? 0f : 0.8f * Mathf.SmoothStep(0f, 1f, (t - 0.5f) / 0.3f);
             int punch = grabStep;
-            if (punch < punches.Length && t >= punches[punch])
+            if (punch < punches.Length && t - late >= punches[punch])
             {
                 grabStep++;
                 climbHitAt = t;
@@ -974,7 +977,7 @@ namespace Bubba.Gorilla
             // After the punches (or once they're out) I hop down off their back and land on my feet. Only when they
             // mash free do they throw me to the floor.
             bool escaped = presses >= pressesToEscape;
-            if (!escaped && (tNow >= ClimbShake || v.IsKO))
+            if (!escaped && (tNow >= ClimbShake + late || v.IsKO))
             {
                 if (climbExitAt < 0f) { climbExitAt = tNow; climbTop = transform.position; climbKneel = body != null ? body.localPosition.y : climbLift; }
                 float h = Mathf.Clamp01((tNow - climbExitAt) / ClimbHop);
