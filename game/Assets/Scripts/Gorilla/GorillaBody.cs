@@ -19,6 +19,9 @@ namespace Bubba.Gorilla
         [HideInInspector] public bool hop;
         /// Not standing at all: held upside down, falling, or running around a planet.
         [HideInInspector] public bool free;
+        /// Only the body itself rests on the floor (legs, hips, back, arms, head): a cape, spikes, a tail or a
+        /// loose sword can't hold it up off the ground. Set for a fighter down on the floor beside the raised ring.
+        [HideInInspector] public bool bodyOnly;
         /// Both hands hold on to this point (0 to 1).
         [HideInInspector] public float grip;
         [HideInInspector] public Vector3 gripAt;
@@ -124,10 +127,29 @@ namespace Bubba.Gorilla
             }
             points = list.ToArray();
             ready = points.Length > 0;
+            var core = new List<Point[]>();
+            foreach (var p in points)
+            {
+                bool all = true;
+                foreach (var q in p) if (q.bone == null || !IsBodyBone(q.bone.name)) { all = false; break; }
+                if (all) core.Add(p);
+            }
+            bodyPoints = core.Count > 20 ? core.ToArray() : points;
+        }
+
+        private Point[][] bodyPoints = new Point[0][];
+        private static readonly string[] BodyParts = { "Hips", "Spine", "Chest", "Neck", "Head", "Shoulder", "Arm", "Hand", "Leg", "Foot", "Toe", "Knee", "Thigh", "Calf", "Pelvis" };
+        private static readonly string[] NotBody = { "Cape", "Cloak", "Tail", "Spike", "Quill", "Hair", "Sword", "Blade", "Weapon", "Prop", "Skirt", "Scarf" };
+        private static bool IsBodyBone(string n)
+        {
+            foreach (var x in NotBody) if (n.IndexOf(x, System.StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            foreach (var x in BodyParts) if (n.IndexOf(x, System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
         }
 
         private float Lowest()
         {
+            var points = bodyOnly ? bodyPoints : this.points;
             float low = float.MaxValue;
             if (heights.Length != points.Length) heights = new float[points.Length];
             for (int i = 0; i < points.Length; i++)

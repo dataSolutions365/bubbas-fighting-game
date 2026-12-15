@@ -111,7 +111,7 @@ namespace Bubba.Gorilla
                     ringVelY -= 13f * Dt;
                     ringY += ringVelY * Dt;
                     // Still over the apron: the body skids along it until it goes over the edge.
-                    bool overApron = Mathf.Abs(p.x) < apronHalf + Radius * 0.5f;
+                    bool overApron = Mathf.Abs(p.x) < apronHalf + Radius * 0.5f || NearestToRing() < apronHalf + 0.1f;
                     if (overApron && ringY < 0f) { ringY = 0f; ringVelY = Mathf.Max(ringVelY, 0f); }
                     if (!overApron && ringY <= -ringDrop)
                     {
@@ -258,6 +258,7 @@ namespace Bubba.Gorilla
             else p.y = ringY;
             transform.position = p;
             FloorShadow(p);
+            if (pose != null) pose.bodyOnly = outside || (InRingMove && ringY < -0.05f);
             if (tailSpring == null && !tailLooked) { tailLooked = true; tailSpring = GetComponentInChildren<GorillaTailSpring>(); if (tailSpring != null) tailFloor = tailSpring.floorY; }
             if (tailSpring != null) tailSpring.floorY = tailFloor + p.y;
         }
@@ -302,9 +303,8 @@ namespace Bubba.Gorilla
             // It spans the body from end to end (head, hips, hands and feet), darkest where the body is lowest.
             float floorY = -ringDrop;
             float minX = float.MaxValue, maxX = float.MinValue, low = float.MaxValue;
-            foreach (var name in ShadowBones)
+            foreach (var t in BodyEnds)
             {
-                var t = Bone(name);
                 if (t == null) continue;
                 var q = t.position;
                 minX = Mathf.Min(minX, q.x); maxX = Mathf.Max(maxX, q.x); low = Mathf.Min(low, q.y);
@@ -319,21 +319,42 @@ namespace Bubba.Gorilla
             floorShadowMat.color = new Color(1f, 1f, 1f, 0.85f * fade);
         }
 
+        private float NearestToRing()
+        {
+            float nearest = float.MaxValue;
+            foreach (var t in BodyEnds) if (t != null) nearest = Mathf.Min(nearest, t.position.x * ringSide);
+            return nearest;
+        }
+
         /// A body lying (or getting up) right by the ring is eased out so no part of it is inside the ring's side.
         private Vector3 OffTheRingSide(Vector3 p)
         {
             float nearest = float.MaxValue;
-            foreach (var name in ShadowBones)
-            {
-                var t = Bone(name);
+            foreach (var t in BodyEnds)
                 if (t != null) nearest = Mathf.Min(nearest, t.position.x * ringSide);
-            }
             float into = apronHalf + 0.12f - nearest;
             if (nearest < float.MaxValue && into > 0f) p.x += ringSide * Mathf.Min(into, 4f * Time.deltaTime + into * 0.5f);
             return p;
         }
 
-        private static readonly string[] ShadowBones = { "Hips", "Head", "LeftFoot", "RightFoot", "LeftHand", "RightHand", "Spine2" };
+        private Transform[] bodyEnds;
+        /// The hips, head, hands, feet and toes, whatever the rig calls them (found once).
+        private Transform[] BodyEnds
+        {
+            get
+            {
+                if (bodyEnds != null) return bodyEnds;
+                var list = new System.Collections.Generic.List<Transform>();
+                foreach (var t in GetComponentsInChildren<Transform>(true))
+                {
+                    string n = t.name;
+                    if (n.Contains("Hips") || n.EndsWith("Head") || n.EndsWith("Hand") || n.EndsWith("Foot") || n.Contains("ToeBase") || n.EndsWith("Toe")
+                        || n.EndsWith("Head_end") || n.EndsWith("Spine2"))
+                        list.Add(t);
+                }
+                return bodyEnds = list.ToArray();
+            }
+        }
 
         private void OnDestroy()
         {
