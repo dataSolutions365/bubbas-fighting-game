@@ -250,6 +250,8 @@ class Fighter:
         k = (height or h) / max(cur, 1e-3)
         self.arm.scale = self.arm.scale * k
         self.height = height or h
+        if fix and key in CLOAKED and os.environ.get("FILM_NOFIX") != "1":
+            bpy.context.view_layer.update(); cloak_weights(self, **CLOAKED[key])
         self.arm.location = loc
         self.arm.rotation_mode = "XYZ"
         self.arm.rotation_euler = (self.arm.rotation_euler.x, self.arm.rotation_euler.y, math.radians(yaw))
@@ -1024,6 +1026,55 @@ def render(out_path, frame0, frame1=None, still=False):
 # ------------------------------------------------------------------ mesh fix (film only; the game's FBX is untouched)
 
 FIX_SETTINGS = dict(smooth_iters=int(os.environ.get("FIX_SMOOTH", 8)), smooth_amount=0.5, rigid_frac=0.12, hole_sides=256, solidify=0.0)
+
+
+CLOAKED = {"phantom": dict(r0=0.07, r1=0.20)}   # fighters in a long cloak or robe over the legs
+
+
+def cloak_weights(f, r0=0.07, r1=0.2, top=0.62):
+    """A long cloak hangs from the hips; it does not belong to the legs. The auto-rig weighted the cloak to the
+    leg bones, so in kicks and flips it was dragged into long streaks. Cloth below the waist that is away from
+    the legs (further than r0 x height from a leg bone) is moved over to the Hips, fully by r1 x height; the leg
+    skin itself keeps its weights, and the legs move freely inside the cloak."""
+    import numpy as np
+    H = f.height
+    hips = f.find_bone("Hips")
+    if hips is None: return
+    mw = f.arm.matrix_world
+    segs = []
+    for side in ("Left", "Right"):
+        for b in ("UpLeg", "Leg", "Foot", "Arm", "ForeArm", "Hand"):
+            pb = f.find_bone(side + b)
+            if pb: segs.append((mw @ pb.bone.head_local, mw @ pb.bone.tail_local))
+    # the cloak hangs off the body: limb weights on cloak cloth go to the hips (below the waist) or the chest
+    legs = set(pb.name for pb in f.arm.pose.bones if any(k in pb.name for k in ("UpLeg", "Leg", "Foot", "Toe", "Arm", "Hand")))
+    chest = f.find_bone("Spine2") or hips
+    zh = (mw @ hips.bone.head_local).z
+    def seg_d(p, a, b):
+        ab = b - a; t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9))); return (a + ab * t - p).length
+    moved = 0
+    for o in f.meshes:
+        tv = {}
+        for bb in (hips, chest):
+            tv[bb.name] = o.vertex_groups.get(bb.name) or o.vertex_groups.new(name=bb.name)
+        idx = {g.index: g for g in o.vertex_groups}
+        ow = o.matrix_world
+        for v in o.data.vertices:
+            p = ow @ v.co
+            hv = tv[hips.name] if p.z < zh + 0.05 * H else tv[chest.name]
+            d = min(seg_d(p, a, b) for a, b in segs) / H
+            k = (d - r0) / (r1 - r0)
+            if k <= 0: continue
+            k = min(1.0, k) * (1.0 if p.z < zh * top else 0.6)
+            legw = 0.0
+            for g in v.groups:
+                vg = idx.get(g.group)
+                if vg is not None and vg.name in legs:
+                    take = g.weight * k; legw += take; vg.add([v.index], g.weight - take, "REPLACE")
+            if legw > 0:
+                cur = next((g.weight for g in v.groups if g.group == hv.index), 0.0)
+                hv.add([v.index], cur + legw, "REPLACE"); moved += 1
+    print("FILM cloak", f.key, "vertices moved to the hips", moved)
 
 
 _IMG_CACHE = {}
