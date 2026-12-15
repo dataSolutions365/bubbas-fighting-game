@@ -270,8 +270,8 @@ namespace Bubba.Gorilla
                         for (int x = 0; x < n; x++)
                         {
                             float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                            float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                            softDisc.SetPixel(x, y, new Color(0f, 0f, 0f, a * a * (3f - 2f * a)));
+                            float alpha = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                            softDisc.SetPixel(x, y, new Color(0f, 0f, 0f, alpha * alpha * (3f - 2f * alpha)));
                         }
                     softDisc.Apply();
                 }
