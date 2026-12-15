@@ -306,6 +306,76 @@ class Fighter:
         self.play(clip, f0, speed, blend, repeat=max(1.0, (f1 - f0) / max(1, n)))
         self.key_loc(f0, p0, "LINEAR"); self.key_loc(f1, p1, "LINEAR")
 
+    def _bend_quat(self, bone, deg, want):
+        """A rotation of `bone` about its own X axis by deg degrees, with the sign chosen so the bone's tail
+        moves toward `want` (a world direction): the rigs differ in which way X points."""
+        pb = self.find_bone(bone)
+        if pb is None: return None, None
+        rm = pb.rotation_mode; pb.rotation_mode = "QUATERNION"; old = pb.rotation_quaternion.copy()
+        bpy.context.view_layer.update(); t0 = self.arm.matrix_world @ pb.tail
+        q = Quaternion((1, 0, 0), math.radians(abs(deg)))
+        pb.rotation_quaternion = q; bpy.context.view_layer.update(); t1 = self.arm.matrix_world @ pb.tail
+        pb.rotation_quaternion = old; pb.rotation_mode = rm; bpy.context.view_layer.update()
+        if (t1 - t0).dot(Vector(want)) < 0: q = Quaternion((1, 0, 0), -math.radians(abs(deg)))
+        return pb, q
+
+    def float_legs(self, f0, f1, knee=14.0, hip=8.0, toe=28.0, blend=8, upright=False):
+        """Floating legs over whatever the clips below are doing: legs together and nearly straight (the rest
+        pose), knees softly bent, toes pointed, hips level. A REPLACE layer on top of the leg bones only, so the
+        arms, spine and head keep the clip's motion. Call after all play() calls (it must be the top track)."""
+        sc = bpy.context.scene; keep = sc.frame_current; sc.frame_set(f0)
+        for tr in self.arm.animation_data.nla_tracks: tr.mute = True   # measure bends from the rest pose
+        bpy.context.view_layer.update()
+        yaw = self.arm.rotation_euler.z
+        fwd = Vector((math.cos(yaw), math.sin(yaw), 0))   # placeholder, refined below from the feet
+        lf, lt = self.find_bone("LeftFoot"), self.find_bone("LeftToeBase")
+        if lf and lt:
+            d = (self.arm.matrix_world @ lt.head) - (self.arm.matrix_world @ lf.head); d.z = 0
+            if d.length > 1e-4: fwd = d.normalized()
+        down = Vector((0, 0, -1))
+        poses = []
+        for side in ("Left", "Right"):
+            poses.append(self._bend_quat(side + "UpLeg", hip, fwd))      # thigh a little forward
+            poses.append(self._bend_quat(side + "Leg", knee, -fwd))      # shin back: a soft knee
+            poses.append(self._bend_quat(side + "Foot", toe, down))      # toes pointed down
+        for tr in self.arm.animation_data.nla_tracks: tr.mute = False
+        ad = self.arm.animation_data; held = ad.action
+        act = bpy.data.actions.new(self.key + "_float"); ad.action = act
+        hips = self.find_bone("Hips")
+        for fr in (f0, f1):
+            for pb, q in poses:
+                if pb is None: continue
+                pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = q
+                pb.keyframe_insert("rotation_quaternion", frame=fr)
+            if hips:   # hips level and at their rest height (the clips crouch)
+                hips.rotation_mode = "QUATERNION"; hips.rotation_quaternion = Quaternion()
+                hips.keyframe_insert("rotation_quaternion", frame=fr)
+                hips.location = (0, 0, 0); hips.keyframe_insert("location", frame=fr)
+            if upright:
+                for n in ("Spine", "Spine1"):
+                    pb = self.find_bone(n)
+                    if pb: pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = Quaternion(); pb.keyframe_insert("rotation_quaternion", frame=fr)
+        ad.action = held
+        tr = ad.nla_tracks.new(); tr.name = "float_legs"
+        st = tr.strips.new("float", int(f0), act)
+        try:
+            if act.slots: st.action_slot = act.slots[0]
+        except Exception: pass
+        st.blend_type = "REPLACE"; st.extrapolation = "NOTHING"; st.use_auto_blend = False
+        st.blend_in = blend; st.blend_out = blend
+        sc.frame_set(keep)
+        return st
+
+    def hover(self, f0, f1, p0, p1, height=0.4, bob=0.03, period=40, ease=True):
+        """Glide from p0 to p1 (ground points) floating `height` above the ground with a slow bob."""
+        p0, p1 = Vector(p0), Vector(p1)
+        n = max(2, int((f1 - f0) / 4))
+        for i in range(n + 1):
+            t = i / n; fr = f0 + (f1 - f0) * t
+            u = t * t * (3 - 2 * t) if ease else t
+            p = p0.lerp(p1, u); p.z = p0.z + height + bob * math.sin(2 * math.pi * (fr - f0) / period)
+            self.key_loc(int(round(fr)), p, "BEZIER")
+
     def turn(self, f0, f1, yaw0, yaw1):
         self.key_yaw(f0, yaw0); self.key_yaw(f1, yaw1)
 

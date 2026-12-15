@@ -1,0 +1,709 @@
+"""The restaged trailer: one continuous ~70 s fight across the eight arenas. The camera follows the action, each
+cut comes out of the action (a body through a shutter, sparks, steam, a thrown body, a shockwave), and every
+fighter's name lands on a 1 s freeze-frame on a big move.
+
+Each beat is its own scene; a freeze is rendered as 30 sub-frames of one frame (so the world all but stops,
+drifting by one frame over the second) while the name slams in.
+
+  blender -b -P tools/film/flow.py -- <beat> <out dir> [eevee|cycles] [draft|film] [percent] [first] [last]
+  beats: alley factory shrine castle temple volcano pit finale   (or "list")
+Frames are written as out/f0001.jpg... in playback order, freezes included."""
+import sys, os, math, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import shots as S
+from shots import smoke, dens_key, hand_vapour, water_material, ice_material, crystal, embers, FIRE, ICE
+from film_lib import *
+from film_lib import _fcurves, _emitter, _title_material
+from mathutils import Vector, Euler
+
+FREEZE = 30          # frames a freeze-frame holds (1 s)
+WATER = (0.35, 0.75, 1.0)
+
+
+# ------------------------------------------------------------------ titles on a freeze
+
+def slam(cam, F, name, color, sub=None, side="LEFT"):
+    """The fighter's name slammed on screen for the freeze at frame F: in at F, punched in big and settling,
+    gone at the end of the hold (keys at sub-frames of F)."""
+    x = -0.40 if side == "LEFT" else 0.40
+    made = [title_text(name, F, F + 1, cam, color, 0.078, -0.16, x, side)]
+    if sub: made.append(title_text(sub, F, F + 1, cam, None, 0.05, -0.24, x, side, style="boss"))
+    objs = [o for o in bpy.context.scene.collection.objects if o.get("title")][-2 * len(made):]
+    for o in objs:
+        m = o.data.materials[0]; mix = next(n for n in m.node_tree.nodes if n.type == "MIX_SHADER")
+        for fc in _fcurves(m.node_tree.animation_data.action):
+            if mix.name in fc.data_path:
+                while fc.keyframe_points: fc.keyframe_points.remove(fc.keyframe_points[0])
+        for f, v in ((F - 0.5, 0), (F - 0.01, 0), (F + 0.02, 1), (F + 0.92, 1), (F + 0.975, 0)):
+            mix.inputs[0].default_value = v; mix.inputs[0].keyframe_insert("default_value", frame=f)
+        o["slam"] = 1.0
+        for f, v in ((F - 0.5, 2.2), (F, 2.2), (F + 0.07, 0.94), (F + 0.12, 1.0)):
+            o["slam"] = v; o.keyframe_insert('["slam"]', frame=f)
+        for fc in o.animation_data.drivers:
+            if fc.data_path == "scale":
+                d = fc.driver; v = d.variables.new(); v.name = "sl"; v.type = "SINGLE_PROP"
+                v.targets[0].id_type = "OBJECT"; v.targets[0].id = o; v.targets[0].data_path = '["slam"]'
+                d.expression = "(" + d.expression + ")*sl"
+
+
+def fade_plane(cam, keys, color=(0, 0, 0), name="fade"):
+    """A sheet over the picture (drawn with the titles): keys of (frame, opacity), CONSTANT steps."""
+    bpy.ops.mesh.primitive_plane_add(size=3)
+    o = bpy.context.object; o.name = name; o["title"] = True
+    o.parent = cam.o; o.location = (0, 0, -0.2); o.scale = (1, 1, 1)
+    m = _title_material(name, "plain", color, 1.0, -100, 100000); o.data.materials.append(m)
+    mix = next(n for n in m.node_tree.nodes if n.type == "MIX_SHADER")
+    for fc in _fcurves(m.node_tree.animation_data.action):
+        while fc.keyframe_points: fc.keyframe_points.remove(fc.keyframe_points[0])
+    for f, v in keys:
+        mix.inputs[0].default_value = v; mix.inputs[0].keyframe_insert("default_value", frame=f)
+    try: o.visible_shadow = False
+    except Exception: pass
+    return o
+
+
+# ------------------------------------------------------------------ props that break
+
+def _metal(name, col=(0.32, 0.33, 0.35), rough=0.45):
+    return mat_principled(name, col, rough, 0.9)
+
+
+def shards(name, loc, f, n, size, direction, spread, mat, seed=1, life=40, spin=6.0, gravity=True, shape="box"):
+    """n pieces that sit together at loc until frame f, then fly along `direction` and tumble down."""
+    random.seed(seed); out = []
+    d = Vector(direction)
+    for i in range(n):
+        if shape == "box": bpy.ops.mesh.primitive_cube_add(size=1)
+        else: bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.5)
+        o = bpy.context.object; o.name = f"{name}{i}"; o.data.materials.append(mat)
+        sx, sy, sz = (random.uniform(0.5, 1.2) * s for s in size); o.scale = (sx, sy, sz)
+        p0 = Vector(loc) + Vector((random.uniform(-1, 1) * size[0] * 2, random.uniform(-1, 1) * size[1] * 2, random.uniform(-1, 1) * size[2] * 2))
+        v = d * random.uniform(0.6, 1.3) + Vector((random.gauss(0, spread), random.gauss(0, spread), random.uniform(0, spread)))
+        o.location = p0; o.rotation_euler = (0, 0, 0)
+        o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_euler", frame=f)
+        for k in range(1, 5):
+            t = k * life / 4 / FPS
+            p = p0 + v * t; p.z = max(size[2], p.z - (4.9 * t * t if gravity else 0))
+            o.location = p; o.keyframe_insert("location", frame=f + k * life / 4)
+        o.rotation_euler = (random.uniform(-spin, spin), random.uniform(-spin, spin), random.uniform(-spin, spin))
+        o.keyframe_insert("rotation_euler", frame=f + life)
+        out.append(o)
+    return out
+
+
+def shutter(loc, yaw, width, height, f_hit, push, seed=3):
+    """A corrugated metal roller shutter: slats in a frame. At f_hit the slats burst along `push`."""
+    m = _metal("shutter", (0.28, 0.29, 0.3), 0.55)
+    random.seed(seed); n = 14; out = []
+    rot = math.radians(yaw)
+    for i in range(n):
+        z = height * (i + 0.5) / n
+        bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.name = f"slat{i}"
+        o.scale = (width, 0.04, height / n * 0.92); o.rotation_euler = (0, 0, rot)
+        o.location = Vector(loc) + Vector((0, 0, z)); o.data.materials.append(m)
+        o.keyframe_insert("location", frame=f_hit); o.keyframe_insert("rotation_euler", frame=f_hit)
+        hitz = 1.0 - abs(z - 1.1) / height
+        v = Vector(push) * (0.5 + hitz) + Vector((random.gauss(0, 0.6), random.gauss(0, 0.6), random.uniform(0, 1.5)))
+        for k, t in ((1, 0.15), (2, 0.4), (3, 0.8)):
+            p = o.location + v * t; p.z = max(0.03, p.z - 4.9 * t * t)
+            o.location = p; o.keyframe_insert("location", frame=f_hit + int(t * FPS))
+            o.location = Vector(loc) + Vector((0, 0, z))
+        o.rotation_euler = (random.uniform(-2, 2), random.uniform(-1, 1), rot + random.uniform(-1.5, 1.5))
+        o.keyframe_insert("rotation_euler", frame=f_hit + 24)
+        out.append(o)
+    for side in (-1, 1):   # the frame posts stay
+        bpy.ops.mesh.primitive_cube_add(size=1); p = bpy.context.object; p.data.materials.append(m)
+        p.scale = (0.08, 0.1, height + 0.2)
+        p.location = Vector(loc) + Vector((math.cos(rot) * width / 2 * side, math.sin(rot) * width / 2 * side, (height + 0.2) / 2))
+    return out
+
+
+def spark_burst(name, loc, f, count, color=(1, 0.55, 0.15), velocity=5.0, size=0.01, life=14, gravity=1.0):
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=0.06, location=loc); e = bpy.context.object; e.name = name + "_src"
+    e.show_instancer_for_render = False
+    p = particles_sparks(name, e, f, f + 2, count, color, size, velocity, gravity); p.lifetime = life
+    L = point_light(name + "_flash", loc, 0, color, 0.2)
+    light_key(L, ((f - 1, 0), (f, 2500), (f + 4, 600), (f + 12, 0)))
+    return e
+
+
+def snow(f0=-60, f1=400, area=(14, 12), center=(0, 3), count=4000, top=7):
+    e = _emitter("snow_src", (center[0], center[1], top), area, (math.pi, 0, 0))
+    ps = e.modifiers.new("snow", "PARTICLE_SYSTEM").particle_system.settings
+    ps.count = count; ps.frame_start = f0; ps.frame_end = f1; ps.lifetime = 260; ps.emit_from = "FACE"
+    ps.normal_factor = 0.6; ps.factor_random = 0.3; ps.effector_weights.gravity = 0.05; ps.brownian_factor = 0.3
+    ps.render_type = "OBJECT"; ps.particle_size = 1; ps.size_random = 0.6
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.008, location=(0, 0, -60)); d = bpy.context.object; d.name = "flake"
+    d.data.materials.append(mat_principled("flake", (0.95, 0.97, 1.0), 0.6, 0, (0.9, 0.95, 1.0), 0.6)); ps.instance_object = d
+    return e
+
+
+def steam_burst(loc, f, size=3.0, density=6.0, life=50, name="steam"):
+    st = smoke(loc, (0.2, 0.2, 0.2), 0.0, (0.92, 0.94, 0.97)); st.name = name
+    dens_key(st, ((f - 1, 0), (f + 3, density), (f + life * 0.6, density * 0.5), (f + life, 0)))
+    for fr, r in ((f, 0.2), (f + 6, size * 0.6), (f + life, size)):
+        st.scale = (r, r * 0.8, r * 0.7); st.keyframe_insert("scale", frame=fr)
+    return st
+
+
+def cracks(loc, f, n=9, length=2.2, seed=4):
+    """Dark cracks running out across the floor from an impact at frame f."""
+    random.seed(seed)
+    m = mat_principled("crack", (0.008, 0.007, 0.006), 0.9, 0)
+    for i in range(n):
+        a = i / n * 2 * math.pi + random.uniform(-0.3, 0.3); L = length * random.uniform(0.5, 1.2)
+        segs, p = 4, Vector(loc)
+        for s_ in range(segs):
+            a += random.uniform(-0.5, 0.5); q = p + Vector((math.cos(a), math.sin(a), 0)) * L / segs
+            bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.data.materials.append(m)
+            o.location = (p + q) / 2; o.location.z = 0.006; o.rotation_euler = (0, 0, a)
+            w = 0.04 * (1 - s_ / segs) + 0.01
+            o.scale = (0.001, w, 0.004); o.keyframe_insert("scale", frame=f + s_ * 2)
+            o.scale = ((q - p).length, w, 0.004); o.keyframe_insert("scale", frame=f + s_ * 2 + 3)
+            p = q
+
+
+def shockwave(loc, f, radius=12, color=(1.0, 0.5, 0.2), life=18):
+    bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.03, location=loc)
+    o = bpy.context.object; o.name = "shockwave"
+    o.data.materials.append(mat_principled("shock", color, 0.5, 0, color, 30))
+    for fr, r, z in ((f - 1, 0.01, 1), (f, 0.2, 1), (f + life, radius, 3)):
+        o.scale = (r, r, z); o.keyframe_insert("scale", frame=fr)
+    o.hide_render = True; o.keyframe_insert("hide_render", frame=f - 1)
+    o.hide_render = False; o.keyframe_insert("hide_render", frame=f)
+    o.hide_render = True; o.keyframe_insert("hide_render", frame=f + life + 1)
+    return o
+
+
+def banner(loc, yaw, w, h, f_hit, push, color=(0.45, 0.03, 0.03)):
+    """A hanging cloth banner on a pole; torn into two halves that fly apart at f_hit."""
+    m = mat_principled("banner", color, 0.8, 0)
+    m2 = mat_principled("gold_trim", (0.8, 0.55, 0.15), 0.35, 1.0)
+    rot = math.radians(yaw)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=w + 0.3); pole = bpy.context.object
+    pole.rotation_euler = (0, math.pi / 2, rot); pole.location = Vector(loc) + Vector((0, 0, h + 0.05)); pole.data.materials.append(m2)
+    halves = []
+    for side in (-1, 1):
+        bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.data.materials.append(m)
+        o.scale = (w / 2, h, 1); o.rotation_euler = (math.pi / 2, 0, rot)
+        o.location = Vector(loc) + Vector((math.cos(rot) * w / 4 * side, math.sin(rot) * w / 4 * side, h / 2))
+        sb = o.modifiers.new("cloth_sub", "SUBSURF"); sb.levels = 2; sb.render_levels = 2
+        o.keyframe_insert("location", frame=f_hit); o.keyframe_insert("rotation_euler", frame=f_hit)
+        v = Vector(push) * 0.8 + Vector((math.cos(rot) * side * 1.6, math.sin(rot) * side * 1.6, -0.5))
+        o.location = o.location + v * 0.6; o.keyframe_insert("location", frame=f_hit + 18)
+        o.rotation_euler = (math.pi / 2 + 0.9, side * 0.7, rot + side * 0.9); o.keyframe_insert("rotation_euler", frame=f_hit + 18)
+        halves.append(o)
+    return halves
+
+
+# ------------------------------------------------------------------ Chrome Sea's telekinesis
+
+def hand_glow(f, keys, color=WATER, hands=("RightHand", "LeftHand")):
+    """A water-blue glow at her palms: a small bright orb and a light, energy keyed as (frame, strength 0-1)."""
+    m = mat_principled("palm_glow", color, 0.2, 0, color, 0.0)
+    em = m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
+    for fr, s in keys: em.default_value = 40 * s; em.keyframe_insert("default_value", frame=fr)
+    for hb in hands:
+        pb = f.find_bone(hb)
+        if not pb: continue
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.045, segments=16, ring_count=8)
+        orb = bpy.context.object; orb.data.materials.append(m)
+        orb.parent = f.arm; orb.parent_type = "BONE"; orb.parent_bone = pb.name; orb.location = (0, pb.length * 0.6, 0)
+        orb.matrix_parent_inverse.identity()
+        try: orb.visible_shadow = False
+        except Exception: pass
+        L = point_light("palm_" + hb, (0, 0, 0), 0, color, 0.05)
+        L.parent = f.arm; L.parent_type = "BONE"; L.parent_bone = pb.name; L.location = (0, pb.length * 0.6, 0)
+        light_key(L, [(fr, 60 * s) for fr, s in keys])
+
+
+def water_spiral(name, a, b, f, life=12, turns=3.0, radius=0.12, color=WATER, phase=0.0, thick=0.012):
+    """A ribbon of glowing water spiralling from a (her palm) to b, drawn on over a few frames and then
+    running off the far end."""
+    a, b = Vector(a), Vector(b); d = b - a
+    if d.length < 1e-3: return None
+    z = d.normalized(); x = z.cross(Vector((0, 0, 1)))
+    if x.length < 1e-3: x = Vector((1, 0, 0))
+    x.normalize(); y = z.cross(x)
+    cu = bpy.data.curves.new(name, "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = thick; cu.bevel_resolution = 2
+    sp = cu.splines.new("POLY"); n = 64; sp.points.add(n - 1)
+    for i in range(n):
+        t = i / (n - 1); ang = phase + t * turns * 2 * math.pi; r = radius * (0.35 + 0.65 * math.sin(math.pi * t))
+        p = a + d * t + (x * math.cos(ang) + y * math.sin(ang)) * r
+        sp.points[i].co = (*p, 1)
+    o = bpy.data.objects.new(name, cu); bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat_principled(name + "_m", color, 0.1, 0, color, 18))
+    for fr, s, e in ((f - 1, 0, 0), (f, 0, 0.05), (f + life * 0.45, 0, 1), (f + life, 1, 1)):
+        cu.bevel_factor_start = s; cu.bevel_factor_end = e
+        cu.keyframe_insert("bevel_factor_start", frame=fr); cu.keyframe_insert("bevel_factor_end", frame=fr)
+    o.hide_render = True; o.keyframe_insert("hide_render", frame=f - 1)
+    o.hide_render = False; o.keyframe_insert("hide_render", frame=f)
+    o.hide_render = True; o.keyframe_insert("hide_render", frame=f + life + 1)
+    try: o.visible_shadow = False
+    except Exception: pass
+    return o
+
+
+def telekinesis(f, target_fn, f0, f1, every=4, hands=("RightHand", "LeftHand")):
+    """Spirals from both palms to a moving target (target_fn(frame) -> point) between f0 and f1."""
+    sc = bpy.context.scene
+    for i, t in enumerate(range(f0, f1, every)):
+        for j, hb in enumerate(hands):
+            pb = f.find_bone(hb)
+            if not pb: continue
+            sc.frame_set(t); a = f.arm.matrix_world @ pb.tail
+            water_spiral(f"tk{t}_{j}", a, target_fn(t), t, 12, 2.5 + j * 0.5, 0.1 + 0.03 * (i % 3), phase=i * 1.3 + j * math.pi)
+
+
+def spray_ring(f, pulses, height_off=0.0):
+    """Water thrown up off the ground under her where the telekinesis presses down: a ring of spray that follows
+    her, pulsing at the given frames (frame, strength)."""
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.45, minor_radius=0.05, location=(0, 0, 0))
+    src = bpy.context.object; src.name = "spray_ring_src"; src.show_instancer_for_render = False
+    c = src.constraints.new("COPY_LOCATION"); c.target = f.arm; hb = f.find_bone("Hips"); c.subtarget = hb.name if hb else ""
+    c2 = src.constraints.new("LIMIT_LOCATION"); c2.use_min_z = c2.use_max_z = True; c2.min_z = c2.max_z = 0.05 + height_off
+    wm = water_material()
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.014, location=(0, 0, -60)); drop = bpy.context.object; drop.name = "ring_drop"
+    drop.scale = (1, 1, 2.5); bpy.ops.object.transform_apply(scale=True); drop.data.materials.append(wm)
+    for k, (fr, s) in enumerate(pulses):
+        ps = src.modifiers.new(f"ring{k}", "PARTICLE_SYSTEM").particle_system.settings
+        ps.count = int(500 * s); ps.frame_start = fr; ps.frame_end = fr + 4; ps.lifetime = 22; ps.lifetime_random = 0.4
+        ps.emit_from = "FACE"; ps.normal_factor = 2.4 * s; ps.factor_random = 0.6; ps.object_align_factor = (0, 0, 1.2 * s)
+        ps.effector_weights.gravity = 1.0; ps.render_type = "OBJECT"; ps.instance_object = drop
+        ps.use_rotations = True; ps.rotation_mode = "VEL"; ps.particle_size = 1; ps.size_random = 0.6
+        # the pressure wave on the ground: a thin bright ring running out
+        bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.012)
+        w = bpy.context.object; w.name = f"press{k}"; w.data.materials.append(mat_principled(f"press{k}", WATER, 0.1, 0, WATER, 6 * s))
+        c = w.constraints.new("COPY_LOCATION"); c.target = src
+        for fr2, r in ((fr - 1, 0.01), (fr, 0.3), (fr + 14, 1.6 + s)):
+            w.scale = (r, r, 1); w.keyframe_insert("scale", frame=fr2)
+        w.hide_render = True; w.keyframe_insert("hide_render", frame=fr - 1)
+        w.hide_render = False; w.keyframe_insert("hide_render", frame=fr)
+        w.hide_render = True; w.keyframe_insert("hide_render", frame=fr + 15)
+        mist = smoke((0, 0, 0), (0.6, 0.6, 0.25), 0.0, (0.85, 0.93, 1.0)); mist.name = f"ring_mist{k}"
+        c = mist.constraints.new("COPY_LOCATION"); c.target = src
+        dens_key(mist, ((fr - 1, 0), (fr + 3, 2.5 * s), (fr + 30, 0)))
+        for fr2, r in ((fr, 0.4), (fr + 30, 1.4)):
+            mist.scale = (r, r, r * 0.35); mist.keyframe_insert("scale", frame=fr2)
+    return src
+
+
+def mist_aura(f, f0, f1, density=0.35):
+    """A faint drifting water mist around her shoulders and hair, slowly breathing."""
+    for i, (bn, off, r) in enumerate((("Spine2", (0.0, 0.0, 0.0), 0.35), ("Head", (0.0, 0.0, 0.05), 0.28))):
+        pb = f.find_bone(bn)
+        if not pb: continue
+        m = smoke((0, 0, 0), (r, r, r), 0.0, (0.82, 0.92, 1.0)); m.name = f"aura{i}"
+        m.parent = f.arm; m.parent_type = "BONE"; m.parent_bone = pb.name; m.location = off
+        sc_ = 1.0 / max(1e-4, f.arm.scale.x); m.scale = (r * sc_, r * sc_, r * sc_)
+        keys = [(f0 - 1, 0.0)]
+        for t in range(f0, f1, 24): keys.append((t, density * (0.7 + 0.3 * math.sin(t * 0.21 + i))))
+        keys.append((f1, 0.0)); dens_key(m, keys)
+
+
+def hover_in(f, f0, f1, p0, p1, base="FightIdle", height=0.42):
+    f.hover(f0, f1, p0, p1, height)
+
+
+# ------------------------------------------------------------------ the beats
+
+def beat_alley(e, q):
+    """0:00 neon alley in the rain. Speed Zinc sprints at the camera, slides under the Phantom's blade, then
+    they trade; the Phantom's kick sends him through a metal shutter."""
+    reset(e, q); build_set("alley", exposure=0.9)
+    rain_anim(center=(0, 4))
+    sz = Fighter("speedzinc", (0.3, 10, 0), 0)
+    ph = Fighter("phantom", (0.0, 3.0, 0), 180); ph.sword()
+    # 1-32 the sprint at the camera; Phantom waits on guard with his back to us
+    sz.walk("GorillaRun", 1, 32, (0.3, 10.0, 0), (0.3, 4.4, 0), 1.25)
+    ph.play("SwordGuard", 1, repeat=2)
+    # 30 the cut; 32-50 the slide under it, out the near side
+    ph.play("SwordOutward", 28)
+    sz.play("Sweep", 32, 1.2, part=(0.0, 0.8)); sz.key_loc(33, (0.3, 4.4, 0), "LINEAR"); sz.key_loc(50, (0.0, 1.9, 0))
+    # 50-62 both turn to face across the alley (along X)
+    sz.play("FightIdle", 52); sz.turn(48, 60, 0, 90); sz.key_loc(62, (-0.7, 2.4, 0))
+    ph.play("SwordGuard", 46); ph.turn(44, 60, 180, 270); ph.key_loc(44, (0.0, 3.0, 0)); ph.key_loc(62, (0.7, 2.5, 0))
+    # 64 Speed Zinc's uppercut lands (freeze 78); the Phantom reels
+    sz.play("Uppercut", 64); ph.play("HitHead", 74, part=(0, 0.7))
+    sz.play("FightIdle", 92)
+    # 96 the Phantom flips back and comes over in the FlipSlash (freeze 128); Speed Zinc ducks back
+    ph.play("Backflip", 92); ph.key_loc(92, (0.7, 2.5, 0)); ph.key_loc(110, (1.5, 2.5, 0))
+    ph.play("FlipSlash", 110, part=(0.0, 0.85)); ph.key_loc(140, (0.6, 2.5, 0))
+    sz.play("GuardBlock", 126, part=(0, 0.7)); sz.play("HitBody", 136, part=(0, 0.6))
+    # 146-180 fast trades
+    for i, (fz, fp) in enumerate((("Jab", "GuardBlock"), ("Cross", "SwordChop"), ("SpinKick", "GuardBlock"))):
+        t = 148 + i * 11
+        sz.play(fz, t); ph.play(fp, t + 2, part=(0, 0.7))
+    # 184 the kick: Speed Zinc thrown back through the shutter at 192
+    ph.play("KickFront", 182); sz.play("Thrown", 188, part=(0.1, 0.9))
+    sz.key_loc(188, (-0.7, 2.4, 0), "LINEAR"); sz.key_loc(194, (-2.9, 2.4, 0.9), "LINEAR"); sz.key_loc(210, (-5.5, 2.4, 0.3))
+    shutter((-3.2, 2.4, 0), 90, 2.6, 2.6, 194, (-4.5, 0, 0.5))
+    spark_burst("shutter_sparks", (-3.2, 2.4, 1.0), 194, 400)
+    burst((-3.3, 2.4, 0.2), 195, 2.5, (0.35, 0.33, 0.35), 0.5)
+    area_light("street_rim", (0, 12, 4), (0, 3, 1.5), 3000, (1.0, 0.35, 0.8), 3)
+    area_light("cyan", (-4, 3, 3), (0, 3, 1.5), 700, (0.3, 0.8, 1.0), 2)
+    area_light("warm", (3.5, 6, 2.5), (0, 3, 1.2), 500, (1.0, 0.6, 0.3), 1.5)
+    area_light("front", (0, -3, 2.5), (0, 3, 1.2), 250, (0.8, 0.85, 1.0), 3)
+    cam = Cam(24, 2.8)
+    cam.key(1, (0.4, -1.0, 0.25), (0.3, 6.0, 1.0))
+    cam.key(30, (0.35, -0.2, 0.3), (0.3, 4.0, 0.8))
+    cam.key(50, (-0.6, -0.6, 0.6), (0.0, 2.4, 0.9), 22)
+    cam.key(70, (-0.2, -1.2, 0.8), (0.0, 2.5, 1.2), 26)
+    cam.key(110, (0.3, -1.3, 0.9), (0.9, 2.5, 1.3), 24)
+    cam.key(150, (0.0, -1.4, 0.9), (0.0, 2.5, 1.1), 24)
+    cam.key(186, (-0.4, -1.2, 0.8), (-0.6, 2.4, 1.0), 22)
+    cam.key(210, (-1.9, -0.6, 0.8), (-3.6, 2.4, 0.8), 20)
+    cam.shake(1, 210, 0.012, 0.1); cam.shake(194, 204, 0.08, 0.12)
+    slam(cam, 78, "SPEED ZINC", (0.6, 1.0, 0.6))
+    slam(cam, 128, "PHANTOM WARRIOR", (0.8, 0.8, 0.92), side="RIGHT")
+    glare(0.3, 1.5)
+    return 1, 210, [78, 128]
+
+
+def beat_factory(e, q):
+    """0:09 the robot factory. Speed Zinc crashes in at Metal Zinc's feet with the shutter slats; Metal Zinc
+    swings his saws in showers of sparks, Speed Zinc dodges and lands a combo; a saw strike explodes into sparks."""
+    reset(e, q); build_set("factory", exposure=0.8)
+    sz = Fighter("speedzinc", (-6.0, 1.8, 0.8), 90)
+    mz = Fighter("metalzinc", (0.9, 1.8, 0), -90)
+    # 1-16 he comes flying in and skids to Metal Zinc's feet
+    sz.play("Thrown", 1, part=(0.45, 1.0)); sz.key_loc(1, (-6.0, 1.8, 1.0), "LINEAR"); sz.key_loc(12, (-0.9, 1.8, 0.0)); sz.key_loc(18, (-0.1, 1.8, 0.0))
+    sz.play("GroundRise", 26, 1.2)
+    shards("slats_in", (-6.0, 1.8, 1.0), 1, 6, (0.5, 0.03, 0.08), (12, 0, -1), 0.8, _metal("slat_in"), life=22)
+    mz.play("FightIdle", 1, repeat=2)
+    # 44 Metal Zinc swings: Hook (freeze 54), Cross, PowerPunch; Speed Zinc backflips and rolls clear
+    sz.key_loc(40, (-0.1, 1.8, 0)); sz.play("Backflip", 46); sz.key_loc(64, (-1.4, 1.8, 0))
+    mz.play("Hook", 44); mz.play("Cross", 70); mz.play("PowerPunch", 92)
+    sz.play("Roll", 72, 1.3); sz.key_loc(72, (-1.4, 1.8, 0)); sz.key_loc(90, (-1.2, 0.6, 0)); sz.turn(72, 90, 90, 60)
+    sz.play("FightIdle", 104); sz.turn(100, 110, 60, 90); sz.key_loc(110, (-0.5, 1.8, 0))
+    hand = mz.find_bone("RightHand"); lhand = mz.find_bone("LeftHand")
+    for fr, hb in ((50, hand), (76, lhand), (100, hand)):
+        if hb is None: continue
+        bpy.context.scene.frame_set(fr); p = mz.arm.matrix_world @ hb.head
+        spark_burst(f"saw{fr}", p, fr, 260, velocity=4.0, life=12)
+    # 118-160 Speed Zinc's combo
+    for i, (a, r) in enumerate((("Jab", "HitHead"), ("Cross", "HitHead"), ("BodyCross", "HitRib"), ("FlipKick", "HitBody"))):
+        t = 118 + i * 12
+        sz.play(a, t); mz.play(r, t + 5, part=(0, 0.6))
+    mz.play("FightIdle", 172)
+    # 180 Metal Zinc's big saw strike: sparks fill the frame (210)
+    mz.play("PowerPunch", 186); sz.play("GuardBlock", 192, part=(0, 0.7))
+    spark_burst("big_sparks", (0.2, 1.4, 1.3), 200, 2600, velocity=9.0, size=0.014, life=20, gravity=0.3)
+    spark_burst("big_sparks2", (0.1, 0.4, 1.3), 204, 1800, velocity=7.0, size=0.02, life=16, gravity=0.2)
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=0.05, location=(2.2, 3.0, 1.6)); src = bpy.context.object; src.show_instancer_for_render = False
+    particles_sparks("grinder", src, -40, 240, 900, (1, 0.45, 0.1), 0.006, 3.5, 1.0)
+    point_light("grinder_glow", (2.2, 3.0, 1.6), 300, (1, 0.5, 0.15), 0.1)
+    smoke((1.5, 3.6, 0.8), (3.5, 1.2, 1.4), 0.25, (0.55, 0.5, 0.48))
+    three_point((0.3, 1.8, 1.0), rim_a=(1, 0.5, 0.2), rim_b=(0.6, 0.4, 1.0))
+    cam = Cam(24, 2.4)
+    cam.key(1, (-4.6, -1.2, 0.5), (-4.0, 1.8, 0.7)); cam.key(16, (-1.6, -1.5, 0.45), (-0.4, 1.8, 0.6), 22)
+    cam.key(50, (-1.2, -1.2, 0.6), (0.6, 1.8, 1.4), 22); cam.key(90, (-0.6, -1.9, 0.8), (-0.4, 1.5, 1.1), 24)
+    cam.key(150, (0.2, -1.8, 0.9), (0.3, 1.8, 1.2), 26); cam.key(200, (0.4, -0.9, 1.1), (0.2, 1.6, 1.3), 30); cam.key(212, (0.3, -0.2, 1.2), (0.2, 1.5, 1.3), 34)
+    cam.shake(1, 212, 0.012, 0.1)
+    for fr in (50, 76, 100, 200): cam.shake(fr, fr + 6, 0.05, 0.12)
+    slam(cam, 54, "METAL ZINC", (0.75, 0.55, 1.0), side="RIGHT")
+    fade_plane(cam, ((1, 0), (206, 0), (208, 0.5), (210, 1.0)), (1.0, 0.75, 0.45), "spark_white")
+    glare(0.3, 1.5)
+    return 1, 212, [54]
+
+
+def beat_shrine(e, q):
+    """0:18 the snowy shrine: the last sparks become snow. Fire King's burning blade against Ice Queen's frost
+    wall; she fires back; fire and ice collide in a burst of steam."""
+    reset(e, q); build_set("shrine", exposure=0.8)
+    snow()
+    fk = Fighter("fireking", (-1.4, 0, 0), 90); fk.sword(glow=FIRE)
+    iq = Fighter("icequeen", (1.5, 0, 0), -90)
+    # the sparks falling out of the last shot, cooling to white as they drift down
+    embers((0, 0.5, 3.0), (3, 2), 300, -20, 14)
+    fk.play("SwordGuard", 1); iq.play("FightIdle", 1)
+    # 20 he charges in and cuts (freeze 52 mid cut)
+    fk.walk("GorillaRun", 18, 36, (-1.4, 0, 0), (0.0, 0, 0), 1.2)
+    fk.play("SwordOutward", 38, part=(0.0, 0.85)); fk.key_loc(52, (0.15, 0, 0))
+    # 40 she throws up the frost wall between them
+    iq.play("SpellCast", 34, part=(0.0, 0.7)); iq.key_loc(30, (1.5, 0, 0))
+    wall_m = ice_material("frost_wall"); random.seed(9)
+    for i in range(16):
+        y = -1.2 + i * 0.16; ln = random.uniform(0.9, 1.9)
+        c = crystal(f"wall{i}", ln, 0.14, wall_m, seed=i)
+        c.location = (0.85 + random.uniform(-0.08, 0.08), y, 0); c.rotation_euler = (random.uniform(-0.25, 0.25), random.uniform(-0.3, 0.05), 0)
+        for fr, s in ((38 + i % 5, 0.0), (44 + i % 5, 1.0)):
+            c.scale = (s, s, s); c.keyframe_insert("scale", frame=fr)
+    steam_burst((0.75, 0, 1.0), 54, 1.4, 3.0, 40, "cut_steam")
+    spark_burst("cut_sparks", (0.75, 0, 1.1), 54, 300, (1, 0.5, 0.15), 3.5)
+    # wall shatters as the blade drives through (70); she fires back with a frost bolt (freeze 92)
+    shards("wall_break", (0.85, 0, 1.0), 72, 18, (0.08, 0.08, 0.2), (2.2, 0, 1.2), 1.5, wall_m, life=30, shape="ico")
+    for i in range(16):
+        c = bpy.data.objects[f"wall{i}"]; c.hide_render = False; c.keyframe_insert("hide_render", frame=71)
+        c.hide_render = True; c.keyframe_insert("hide_render", frame=72)
+    fk.play("SwordGuard", 66, blend=8)
+    iq.play("SpellCast2", 78, part=(0.0, 0.6))
+    S.ice_fx(fk, iq, fk.find_bone("SwordTip").name, cast=86, hit=104)
+    # 104-150 they press: his blade against her frost; it all goes up in steam (150)
+    fk.play("SwordHeavy", 112); iq.play("SpellCast", 116)
+    fk.play("SwordOutward", 136, part=(0.0, 0.7)); iq.play("SpellCast2", 134, part=(0.1, 0.5))
+    steam_burst((0.4, 0, 1.2), 146, 3.6, 7.0, 64, "big_steam")
+    steam_burst((0.3, -1.2, 1.2), 152, 3.0, 6.0, 50, "big_steam2")
+    hand_vapour(iq, 1, 165, 1.0)
+    sun("moon", (55, 0, 150), 1.2, (0.55, 0.65, 1.0), 1.5)
+    area_light("rim_cold", (3.5, 3.5, 3.2), (0.5, 0, 1.2), 1500, ICE, 1.5)
+    area_light("rim_warm", (-3.5, 3.2, 3.0), (-1, 0, 1.2), 1300, (1.0, 0.55, 0.25), 1.5)
+    area_light("key", (0.5, -4.5, 3.2), (0, 0, 1.2), 300, (0.85, 0.85, 1.0), 3.0)
+    cam = Cam(28, 2.2)
+    cam.key(1, (0.2, -3.6, 2.6), (0.2, 0, 1.6)); cam.key(24, (-1.6, -3.0, 0.8), (-0.7, 0, 1.2), 30)
+    cam.key(52, (-0.8, -2.6, 0.9), (0.4, 0, 1.2), 32); cam.key(80, (1.0, -2.8, 0.9), (0.8, 0, 1.3), 30)
+    cam.key(104, (0.4, -3.2, 0.9), (0.5, 0, 1.1), 26); cam.key(150, (0.3, -2.4, 1.1), (0.4, 0, 1.2), 30); cam.key(170, (0.3, -1.6, 1.2), (0.4, 0, 1.2), 34)
+    cam.shake(1, 170, 0.012, 0.3); cam.shake(54, 62, 0.05, 0.12); cam.shake(146, 160, 0.06, 0.12)
+    slam(cam, 52, "FIRE KING", (1, 0.62, 0.32))
+    slam(cam, 92, "ICE QUEEN", (0.75, 0.9, 1.0), side="RIGHT")
+    fade_plane(cam, ((1, 0), (158, 0), (164, 0.6), (170, 1.0)), (0.92, 0.94, 0.97), "steam_white")
+    glare(0.25, 2.0)
+    return 1, 170, [52, 92]
+
+
+def beat_castle(e, q):
+    """0:28 the castle courtyard: the steam clears on Sir Aurelius parrying the Phantom and driving him back;
+    a shield bash sends him through a hanging banner."""
+    reset(e, q); build_set("castle", exposure=0.95)
+    sa = Fighter("aurelius", (-0.9, 0, 0), 90); sa.sword()
+    ph = Fighter("phantom", (0.9, 0, 0), -90); ph.sword()
+    st = steam_burst((0, -0.5, 1.2), -40, 3.2, 5.0, 70, "clearing")   # already up as the shot opens, clearing by 30
+    ph.play("SwordChop", 1); sa.play("GuardBlock", 6, part=(0, 0.7))
+    ph.play("SwordHeavy", 26); sa.play("SwordGuard", 26)
+    sa.play("SwordOutward", 34, part=(0, 0.8)); ph.play("GuardBlock", 40, part=(0, 0.7))
+    # 60-130 Aurelius drives him back across the yard, blow after blow
+    for i, (a, p) in enumerate((("SwordChop", "GuardBlock"), ("SwordHeavy", "HitBody"), ("SwordOutward", "GuardBlock"))):
+        t = 60 + i * 22
+        sa.play(a, t); ph.play(p, t + 6, part=(0, 0.7))
+        sa.key_loc(t, (-0.9 + i * 0.7, 0, 0)); sa.key_loc(t + 20, (-0.2 + i * 0.7, 0, 0))
+        ph.key_loc(t + 4, (0.9 + i * 0.7, 0, 0)); ph.key_loc(t + 22, (1.6 + i * 0.7, 0, 0))
+    # 130 the bash (freeze 140): the Phantom thrown back through the banner (150)
+    sa.play("PowerPunch", 130); ph.play("Thrown", 142, part=(0.1, 0.9))
+    ph.key_loc(142, (3.0, 0, 0), "LINEAR"); ph.key_loc(150, (4.6, 0, 0.9), "LINEAR"); ph.key_loc(170, (7.5, 0, 0.4))
+    banner((4.7, 0, 0), 90, 1.6, 3.0, 150, (4, 0, 0.5))
+    sa.play("SwordGuard", 156)
+    for f, x in ((10, -0.1), (40, 0.1), (66, 0.5), (88, 1.2), (110, 1.9)):
+        bpy.ops.mesh.primitive_ico_sphere_add(radius=0.03, location=(x, 0, 1.35)); s_ = bpy.context.object; s_.show_instancer_for_render = False
+        particles_sparks("clash%d" % f, s_, f, f + 2, 70, (1, 0.6, 0.25), 0.004, 2.8, 1.0)
+    sun("sun", (40, 0, 200), 3.5, (1, 0.88, 0.7), 1.0)
+    area_light("fill", (0, -5, 2), (0, 0, 1.2), 300, (0.8, 0.85, 1.0), 4)
+    cam = Cam(24, 2.8)
+    cam.key(1, (-0.3, -2.4, 1.0), (0, 0, 1.3)); cam.key(60, (-0.6, -2.6, 0.7), (0.2, 0, 1.3), 26)
+    cam.key(128, (1.0, -2.6, 0.5), (1.4, 0, 1.4), 26); cam.key(150, (2.8, -2.6, 0.8), (4.4, 0, 1.2), 22); cam.key(170, (3.8, -2.4, 1.0), (6.2, 0, 1.0), 20)
+    cam.shake(1, 170, 0.01, 0.1); cam.shake(130, 140, 0.05, 0.12)
+    slam(cam, 140, "SIR AURELIUS", (1.0, 0.8, 0.35))
+    glare(0.25, 1.8)
+    return 1, 170, [140]
+
+
+def beat_temple(e, q):
+    """0:36 the jungle temple: the Phantom comes tumbling in; Chrome Sea floats in on her telekinesis, lifts him
+    off the ground and hurls him away; the ground shakes and the camera tilts up to smoke on the horizon."""
+    reset(e, q); build_set("temple", exposure=0.9)
+    ph = Fighter("phantom", (-6.0, 1.0, 1.5), 90)
+    cs = Fighter("chromesea", (5.0, 1.2, 0), -90)
+    ph.play("Thrown", 1, part=(0.45, 1.0)); ph.key_loc(1, (-6.0, 1.0, 1.6), "LINEAR"); ph.key_loc(12, (-0.8, 1.0, 0.0))
+    ph.play("KnockDown", 12, part=(0.5, 1.0)); ph.play("GroundRise", 34)
+    # her arms: calm, then the lift (palms forward and up), then the throw
+    cs.play("FightIdle", 1, 0.5, repeat=2)
+    cs.play("ChokeLift", 58, 0.6, part=(0.2, 0.5))
+    cs.play("ThrowA", 100, 1.0, part=(0.3, 0.85))
+    cs.play("FightIdle", 140, 0.5, blend=12, repeat=2)
+    cs.float_legs(1, 400, upright=True)
+    cs.hover(1, 56, (5.0, 1.2, 0), (1.7, 1.2, 0)); cs.hover(56, 180, (1.7, 1.2, 0), (1.5, 1.2, 0))
+    # the lift: the Phantom rises off the ground, kicking (Dizzy, slowed), held in the air
+    ph.play("Dizzy", 60, 0.6)
+    ph.key_loc(60, (-0.8, 1.0, 0.0)); ph.key_loc(98, (-0.5, 1.0, 1.4))
+    # the hurl at 104 (freeze 110): he flies off toward the far trees
+    ph.play("Thrown", 104, 0.8, part=(0.1, 0.8)); ph.key_loc(104, (-0.5, 1.0, 1.4), "LINEAR"); ph.key_loc(128, (-9.0, 9.0, 2.5))
+    def tgt(t): return ph.chest(t)
+    telekinesis(cs, tgt, 60, 104, every=5)
+    hand_glow(cs, ((1, 0.1), (56, 0.2), (60, 0.9), (98, 1.0), (104, 1.6), (116, 0.6), (180, 0.2)))
+    spray_ring(cs, ((24, 0.4), (62, 0.9), (82, 0.7), (104, 1.4)), 0.0)
+    mist_aura(cs, 1, 180)
+    burst((-0.8, 1.0, 0.1), 13, 2.0, (0.3, 0.28, 0.2), 0.5)
+    # the far end: smoke rising over the horizon (the volcano)
+    col = smoke((-26, 60, 9), (6, 6, 14), 0.35, (0.25, 0.2, 0.18))
+    point_light("horizon_glow", (-26, 58, 1), 40000, (1, 0.35, 0.1), 8)
+    sun("sun", (50, 0, 140), 3, (1, 0.92, 0.75), 2)
+    area_light("rim", (2, 4, 3), (0, 1, 1), 1500, (0.4, 0.8, 1.0), 2)
+    area_light("front", (1, -4, 2.5), (1, 1, 1.2), 300, (0.9, 0.95, 1.0), 3)
+    cam = Cam(24, 2.8)
+    cam.key(1, (-2.0, -3.4, 0.6), (-1.6, 1.0, 0.8)); cam.key(30, (1.0, -3.6, 0.9), (2.4, 1.2, 1.4), 26)
+    cam.key(60, (0.6, -2.8, 0.7), (0.5, 1.1, 1.3), 24); cam.key(100, (1.9, -1.4, 0.55), (0.6, 1.1, 1.6), 22)
+    cam.key(118, (1.2, -2.2, 0.8), (-3.0, 4.0, 1.8), 24); cam.key(140, (1.0, -2.6, 1.0), (-6.0, 20, 4.0), 26); cam.key(180, (1.0, -2.8, 1.1), (-22, 58, 9.0), 30)
+    cam.shake(1, 180, 0.01, 0.1); cam.shake(130, 178, 0.05, 0.2)
+    slam(cam, 110, "CHROME SEA", (0.55, 0.85, 1.0), side="RIGHT")
+    glare(0.3, 1.5)
+    return 1, 180, [110]
+
+
+def beat_volcano(e, q):
+    """0:43 the volcano: Intaragias stomps in and his tail smashes a rock; Jacke drops from above with the
+    hammer; the bosses clash; a shockwave, and everything goes dark."""
+    reset(e, q); build_set("volcano", exposure=0.8, tall=2.6)
+    dn = Fighter("dino", (5.0, 2.0, 0), -90)
+    dn.walk("Walk", 1, 40, (5.0, 2.0, 0), (1.8, 1.8, 0)); dn.play("FootStomp", 40)
+    dn.play("TailSmack", 66); dn.play("Idle", 112, repeat=2)
+    rock_m = mat_principled("rock", (0.05, 0.045, 0.04), 0.8, 0)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.6, location=(3.0, 3.0, 0.5)); rock = bpy.context.object; rock.data.materials.append(rock_m)
+    rock.hide_render = False; rock.keyframe_insert("hide_render", frame=79); rock.hide_render = True; rock.keyframe_insert("hide_render", frame=80)
+    shards("rock", (3.0, 3.0, 0.5), 80, 14, (0.18, 0.15, 0.14), (3, 2, 2.5), 1.5, rock_m, life=36, shape="ico")
+    burst((3.0, 3.0, 0.3), 80, 2.2, (0.3, 0.25, 0.22), 0.6)
+    # Jacke out of the sky (from 112), lands on the hammer (freeze 140)
+    jk = Fighter("jacke", (-1.4, 1.0, 0), 25)
+    jk.key_loc(1, (-1.4, 1.0, 9.0), "CONSTANT"); jk.key_loc(111, (-1.4, 1.0, 9.0), "CONSTANT"); jk.key_loc(112, (-1.4, 1.0, 0.0), "CONSTANT")
+    jk.play("JumpAttack", 112, part=(0.30, 0.75)); jk.play("HammerSmash", 132)
+    burst((-1.2, 0.8, 0.1), 140, 3.0, (0.3, 0.25, 0.22), 0.7)
+    # 160-230 the bosses clash
+    dn.turn(150, 162, -90, -150); jk.turn(150, 160, 25, 40)
+    jk.walk("GorillaRun", 158, 172, (-1.4, 1.0, 0), (0.6, 1.6, 0)); dn.key_loc(158, (1.8, 1.8, 0))
+    for i, (a, b, ra, rb) in enumerate((("HammerSide", "ClawSwipe", "HitHead", "HitHead"), ("PowerPunch", "TailSmack", "HitRib", "HitBody"))):
+        t = 176 + i * 26
+        jk.play(a, t); dn.play(rb, t + 6, part=(0, 0.6)); dn.play(b, t + 12); jk.play(ra, t + 20, part=(0, 0.6))
+    # 232 both at once: a shockwave, then dark and silent (240)
+    jk.play("HammerSmash", 230); dn.play("JumpSlam", 226)
+    shockwave((1.2, 1.7, 0.2), 238, 16)
+    spark_burst("clash_flash", (1.2, 1.7, 1.2), 238, 800, (1, 0.6, 0.25), 7.0)
+    smoke((0, 15, 0.8), (16, 4, 1.4), 0.12, (0.25, 0.16, 0.12))
+    embers((0.5, 3.0, 0.05), (14, 10), 1400)
+    lights = [area_light("lava_under", (0.5, 3.5, 0.3), (1, 1.5, 1.8), 700, (1, 0.3, 0.05), 5),
+              area_light("rim_a", (-3, 5, 4), (0, 1, 2), 3000, (1, 0.45, 0.15), 3),
+              area_light("rim_b", (4, 5, 3), (1.5, 1.6, 2), 2600, (1, 0.5, 0.2), 3)]
+    area_light("key", (2, -5, 4), (0, 1, 2), 180, (0.8, 0.8, 1.0), 4)
+    floor = bpy.data.objects.get("volcano_floor")
+    if floor:
+        nolit = bpy.data.collections.new("not_floor"); nolit.objects.link(floor)
+        for L_ in lights: L_.light_linking.receiver_collection = nolit
+        for co in nolit.collection_objects: co.light_linking.link_state = "EXCLUDE"
+    cam = Cam(20, 4.0)
+    cam.key(1, (2.6, -1.4, 0.3), (4.0, 2.0, 1.4), 22); cam.key(40, (2.0, -1.5, 0.35), (2.0, 1.8, 1.8), 20)
+    cam.key(70, (1.9, -1.4, 0.4), (2.4, 2.4, 1.6), 20); cam.key(100, (1.2, -2.4, 0.4), (0.6, 1.6, 2.4), 20)
+    cam.key(118, (0.2, -3.6, 0.5), (-1.0, 1.0, 2.6), 20); cam.key(140, (-0.2, -3.2, 0.45), (-1.0, 1.0, 1.5), 22)
+    cam.key(176, (0.6, -3.6, 0.6), (1.0, 1.6, 1.8), 22); cam.key(240, (1.0, -4.6, 0.8), (1.2, 1.7, 1.6), 20)
+    cam.shake(40, 50, 0.06, 0.15); cam.shake(80, 90, 0.07, 0.15); cam.shake(140, 152, 0.09, 0.15); cam.shake(238, 246, 0.12, 0.12)
+    slam(cam, 74, "INTARAGIAS", (0.6, 1.0, 0.5), "BOSS", side="RIGHT")
+    slam(cam, 140, "JACKE NELSON", (1, 0.8, 0.5), "BOSS")
+    fade_plane(cam, ((1, 0), (239, 0), (240, 1.0)), (0, 0, 0), "dark")
+    glare(0.3, 1.5)
+    return 1, 252, [74, 140]
+
+
+def beat_pit(e, q):
+    """0:54 the Fight Pit at night: Jacke alone under the lamps; a shadow falls over him, Megaton crashes down
+    and drives a shoulder into him; the floor cracks; MEGATON in the hanging dust."""
+    reset(e, q); build_set("pit", exposure=0.5)
+    jk = Fighter("jacke", (0.4, 1.2, 0), -90)
+    mg = Fighter("megaton", (-1.6, 1.2, 0), 90)
+    jk.play("FightIdle", 1, repeat=3); jk.turn(30, 50, -90, -60)
+    # Megaton out of the dark above: the drop at 70, the shoulder lands at ~118
+    mg.key_loc(1, (-1.6, 1.2, 12.0), "CONSTANT"); mg.key_loc(69, (-1.6, 1.2, 12.0), "CONSTANT"); mg.key_loc(70, (-1.6, 1.2, 0.0), "CONSTANT")
+    mg.play("MegaDrop", 70)
+    mg.key_loc(70, (-1.6, 1.2, 0), "LINEAR"); mg.key_loc(118, (-0.4, 1.2, 0))
+    jk.play("Thrown", 116, part=(0.1, 0.9)); jk.key_loc(116, (0.4, 1.2, 0), "LINEAR"); jk.key_loc(124, (2.0, 1.4, 0.6), "LINEAR"); jk.key_loc(140, (3.6, 1.6, 0))
+    jk.play("KnockDown", 136, part=(0.5, 1.0))
+    mg.play("Flex", 172, part=(0.0, 0.5))
+    cracks((-0.2, 1.2, 0), 120, 11, 2.6)
+    burst((-0.2, 1.2, 0.1), 120, 3.4, (0.5, 0.45, 0.4), 0.9, 90)
+    burst((0.8, 1.6, 0.1), 124, 2.0, (0.5, 0.45, 0.4), 0.6, 80)
+    # light: two lamps on Jacke; a shadow crosses them as Megaton falls (a dark disc dropping through the lamps)
+    for i, x in enumerate((-3, 3)):
+        spot_light("pit%d" % i, (x, 1.2, 8), (0, 1.2, 0), 2200, (1, 0.85, 0.65), 38, 0.5, 0.2)
+    bpy.ops.mesh.primitive_cylinder_add(radius=1.4, depth=0.05, location=(0, 1.2, 12)); sh = bpy.context.object; sh.name = "shadow_disc"
+    sh.data.materials.append(mat_principled("black", (0, 0, 0), 1, 0)); sh.visible_camera = False
+    for fr, z in ((40, 9.0), (66, 5.0), (70, 30.0)):
+        sh.location.z = z; sh.keyframe_insert("location", frame=fr)
+    area_light("behind", (0, 9, 2.5), (0, 1.2, 1.8), 4000, (1, 0.55, 0.25), 4)
+    area_light("under", (0, -1.0, 0.3), (0, 1.2, 2.0), 120, (1, 0.6, 0.35), 1)
+    cam = Cam(22, 3.2)
+    cam.key(1, (0.0, -2.6, 0.5), (0.3, 1.2, 1.5)); cam.key(60, (0.2, -2.4, 0.4), (0.3, 1.2, 2.2), 20)
+    cam.key(100, (0.2, -3.6, 0.35), (-0.6, 1.2, 2.6), 18); cam.key(122, (0.6, -3.8, 0.4), (0.2, 1.2, 1.4), 20)
+    cam.key(150, (-0.6, -3.0, 0.35), (-0.4, 1.2, 1.6), 22); cam.key(240, (-0.9, -2.6, 0.3), (-0.4, 1.2, 1.8), 24)
+    cam.shake(118, 134, 0.14, 0.12)
+    slam(cam, 156, "MEGATON", (1.0, 0.75, 0.45), "FINAL BOSS")
+    fade_plane(cam, ((1, 1.0), (6, 1.0), (14, 0)), (0, 0, 0), "from_dark")
+    glare(0.35, 1.3)
+    return 1, 200, [156]
+
+
+def beat_finale(e, q):
+    """1:03 all ten charge in from every side and collide in one wide shot; smash cut to the title."""
+    reset(e, q); build_set("pit", exposure=0.6)
+    keys = ["chromesea", "icequeen", "speedzinc", "fireking", "jacke", "megaton", "dino", "aurelius", "phantom", "metalzinc"]
+    C = 70   # the collision
+    for i, k in enumerate(keys):
+        a = i / len(keys) * 2 * math.pi + 0.3
+        start = Vector((math.cos(a) * 8, 2.5 + math.sin(a) * 6, 0)); end = Vector((math.cos(a) * 1.1, 2.5 + math.sin(a) * 1.1, 0))
+        yaw = math.degrees(math.atan2(end.y - start.y, end.x - start.x)) + 90   # yaw 0 faces -Y, 90 faces +X
+        f = Fighter(k, tuple(start), yaw)
+        if k == "chromesea":
+            f.play("FightIdle", 1, 0.5); f.play("ThrowA", C - 10, part=(0.3, 0.85)); f.float_legs(1, 200, upright=True)
+            f.hover(1, C, tuple(start), tuple(end), 0.6)
+            hand_glow(f, ((1, 0.4), (C, 1.5), (C + 20, 0.5)))
+        else:
+            run = "Walk" if k == "dino" else "GorillaRun"
+            f.walk(run, 1 + i % 3 * 2, C - 6, tuple(start), tuple(end), 1.2)
+            att = {"dino": "HornCharge", "jacke": "HammerSmash", "megaton": "PowerPunch", "fireking": "SwordHeavy", "aurelius": "SwordHeavy",
+                   "phantom": "FlipSlash", "icequeen": "SpellCast"}.get(k, "FlyingKnee")
+            f.play(att, C - 8, part=(0.0, 0.9))
+        if k in ("fireking", "aurelius", "phantom"): f.sword(glow=FIRE if k == "fireking" else None)
+    spark_burst("collide", (0, 2.5, 1.2), C, 3000, (1, 0.7, 0.35), 10.0, 0.016, 18, 0.3)
+    shockwave((0, 2.5, 0.2), C, 14, (1, 0.7, 0.4))
+    burst((0, 2.5, 0.1), C, 5, (0.5, 0.45, 0.4), 0.9)
+    for i, x in enumerate((-4, 0, 4)):
+        spot_light("pit%d" % i, (x, 2.5, 9), (x * 0.3, 2.5, 0), 2600, (1, 0.85, 0.65), 50, 0.5, 0.2)
+    area_light("behind", (0, 12, 3), (0, 2.5, 1.5), 8000, (1, 0.55, 0.3), 10)
+    dust_motes((0, 2.5, 2), (10, 8, 3), 1200)
+    cam = Cam(18, 5.6)
+    cam.key(1, (0, -6.5, 5.0), (0, 2.5, 0.6)); cam.key(C, (0, -7.5, 3.4), (0, 2.5, 1.0), 18)
+    cam.shake(C, C + 8, 0.2, 0.1)
+    # smash cut: black at C+3, then the title in the game's gold
+    fade_plane(cam, ((1, 0), (C + 2, 0), (C + 3, 1.0)), (0, 0, 0), "cut_black")
+    title_text("CHAMPIONS", C + 6, C + 200, cam, None, 0.105, 0.075, 0.0, "CENTER", style="gold")
+    title_text("~ OF THE ~", C + 10, C + 200, cam, None, 0.044, 0.02, 0.0, "CENTER", style="gold")
+    title_text("REALM", C + 12, C + 200, cam, None, 0.105, -0.075, 0.0, "CENTER", style="gold")
+    glare(0.3, 1.5)
+    return 1, C + 120, []
+
+
+BEATS = [("alley", beat_alley), ("factory", beat_factory), ("shrine", beat_shrine), ("castle", beat_castle),
+         ("temple", beat_temple), ("volcano", beat_volcano), ("pit", beat_pit), ("finale", beat_finale)]
+
+
+def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1):
+    fn = dict(BEATS)[name]
+    f0, f1, freezes = fn(engine, quality)
+    sc = bpy.context.scene; sc.render.resolution_percentage = pct
+    sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 90
+    if not sc.get("layered"):
+        layer_titles(); sc["layered"] = True
+    os.makedirs(out, exist_ok=True)
+    seq = []
+    for fr in range(f0, f1 + 1):
+        seq.append((fr, 0.0))
+        if fr in freezes:
+            seq.extend((fr, k / FREEZE) for k in range(1, FREEZE))
+    print("FLOW", name, "frames", len(seq), "freezes", freezes, flush=True)
+    for i, (fr, sub) in enumerate(seq, 1):
+        if first and i < first: continue
+        if last and i > last: break
+        if (i - 1) % stride: continue
+        path = os.path.join(out, "f%04d.jpg" % i)
+        if os.path.exists(path) and os.path.getsize(path) > 0: continue
+        sc.frame_set(fr, subframe=sub)
+        sc.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+    print("FLOW done", name, flush=True)
+
+
+if __name__ == "__main__":
+    a = sys.argv[sys.argv.index("--") + 1:]
+    if a[0] == "list":
+        for n, _ in BEATS: print("FLOW beat", n)
+        sys.exit(0)
+    name, out = a[0], a[1]
+    engine = a[2] if len(a) > 2 else "eevee"; quality = a[3] if len(a) > 3 else "draft"
+    pct = int(a[4]) if len(a) > 4 else 33
+    first = int(a[5]) if len(a) > 5 else None; last = int(a[6]) if len(a) > 6 else None
+    stride = int(a[7]) if len(a) > 7 else 1
+    render_beat(name, out, engine, quality, pct, first, last, stride)
