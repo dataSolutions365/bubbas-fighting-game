@@ -812,7 +812,7 @@ def rain_anim(f0=-40, f1=400, area=(22, 18), center=(0, 6), rate=900, top=9):
     ps.normal_factor = 9.0; ps.factor_random = 1.0; ps.effector_weights.gravity = 0.4
     ps.render_type = "OBJECT"; ps.use_rotations = True; ps.rotation_mode = "VEL"; ps.particle_size = 1; ps.size_random = 0.4
     bpy.ops.mesh.primitive_cylinder_add(vertices=4, radius=0.0012, depth=0.22, location=(0, 0, -60), rotation=(0, math.pi / 2, 0))
-    d = bpy.context.object; d.name = "raindrop"; bpy.ops.object.transform_apply(rotation=True)
+    d = bpy.context.object; d.name = "raindrop"; bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
     d.data.materials.append(mat_principled("rain", (0.8, 0.85, 1.0), 0.1, 0, (0.75, 0.82, 1.0), 0.6))
     ps.instance_object = d
     return e

@@ -32,6 +32,6 @@ sc.render.image_settings.file_format = "FFMPEG"
 sc.render.ffmpeg.format = "MPEG4"; sc.render.ffmpeg.codec = "H264"
 sc.render.ffmpeg.constant_rate_factor = "NONE"; sc.render.ffmpeg.video_bitrate = kbps; sc.render.ffmpeg.maxrate = int(kbps * 1.6)
 sc.render.ffmpeg.audio_codec = "AAC"; sc.render.ffmpeg.audio_bitrate = 160
-sc.render.filepath = out
+sc.render.filepath = os.path.abspath(out)
 bpy.ops.render.render(animation=True)
 print("PREVIEW done", out, (start - 1) / 30.0, "s")

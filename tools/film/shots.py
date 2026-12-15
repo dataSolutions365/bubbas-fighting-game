@@ -629,7 +629,7 @@ def film07_temple(e, q):
     ps.normal_factor = 2.0; ps.factor_random = 0.9; ps.object_align_factor = (-2.8, 0, 0.6); ps.effector_weights.gravity = 1.0
     ps.render_type = "OBJECT"; ps.use_rotations = True; ps.rotation_mode = "VEL"; ps.particle_size = 1; ps.size_random = 0.7
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.02, location=(0, 0, -60)); d = bpy.context.object; d.name = "droplet"
-    d.scale = (3, 1, 1); bpy.ops.object.transform_apply(scale=True); d.data.materials.append(water_material()); ps.instance_object = d
+    d.scale = (3, 1, 1); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); d.data.materials.append(water_material()); ps.instance_object = d
     for i, x in enumerate((-5.2, -4.2, -3.2, -2.2, -1.2)):
         mst = smoke((x, 0.5, 0.35), (0.7, 0.45, 0.45), 0.0, (0.85, 0.92, 1.0))
         dens_key(mst, ((1, 0), (int(4 + i * 8), 0), (int(10 + i * 8), 5.0), (int(60 + i * 8), 1.5), (120, 0.6)))

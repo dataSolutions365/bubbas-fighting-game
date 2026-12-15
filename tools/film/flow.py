@@ -15,6 +15,7 @@ from shots import smoke, dens_key, hand_vapour, water_material, ice_material, cr
 from film_lib import *
 from film_lib import _fcurves, _emitter, _title_material
 from mathutils import Vector, Euler
+import fx_real as FX
 
 FREEZE = 30          # frames a freeze-frame holds (1 s)
 WATER = (0.35, 0.75, 1.0)
@@ -263,7 +264,7 @@ def spray_ring(f, pulses, height_off=0.0):
     c2 = src.constraints.new("LIMIT_LOCATION"); c2.use_min_z = c2.use_max_z = True; c2.min_z = c2.max_z = 0.05 + height_off
     wm = water_material()
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.014, location=(0, 0, -60)); drop = bpy.context.object; drop.name = "ring_drop"
-    drop.scale = (1, 1, 2.5); bpy.ops.object.transform_apply(scale=True); drop.data.materials.append(wm)
+    drop.scale = (1, 1, 2.5); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); drop.data.materials.append(wm)
     for k, (fr, s) in enumerate(pulses):
         ps = src.modifiers.new(f"ring{k}", "PARTICLE_SYSTEM").particle_system.settings
         ps.count = int(500 * s); ps.frame_start = fr; ps.frame_end = fr + 4; ps.lifetime = 22; ps.lifetime_random = 0.4
@@ -496,43 +497,43 @@ def beat_castle(e, q):
 
 
 def beat_temple(e, q):
-    """0:36 the jungle temple: the Phantom comes tumbling in; Chrome Sea floats in on her telekinesis, lifts him
-    off the ground and hurls him away; the ground shakes and the camera tilts up to smoke on the horizon."""
+    """0:36 the jungle temple: Chrome Sea floats in on her telekinesis; the Phantom comes tumbling in. She lifts him
+    off the ground on streams of real water and hurls him away; the camera tilts up to smoke on the horizon."""
     reset(e, q); build_set("temple", exposure=0.9)
     ph = Fighter("phantom", (-6.0, 1.0, 1.5), 90)
-    cs = Fighter("chromesea", (5.0, 1.2, 0), -90)
+    cs = Fighter("chromesea", (4.6, 1.2, 0), -90)
     ph.play("Thrown", 1, part=(0.45, 1.0)); ph.key_loc(1, (-6.0, 1.0, 1.6), "LINEAR"); ph.key_loc(12, (-0.8, 1.0, 0.0))
     ph.play("KnockDown", 12, part=(0.5, 1.0)); ph.play("GroundRise", 34)
-    # her arms: calm, then the lift (palms forward and up), then the throw
     cs.play("FightIdle", 1, 0.5, repeat=2)
     cs.play("ChokeLift", 58, 0.6, part=(0.2, 0.5))
     cs.play("ThrowA", 100, 1.0, part=(0.3, 0.85))
     cs.play("FightIdle", 140, 0.5, blend=12, repeat=2)
     cs.float_legs(1, 400, upright=True)
-    cs.hover(1, 56, (5.0, 1.2, 0), (1.7, 1.2, 0)); cs.hover(56, 180, (1.7, 1.2, 0), (1.5, 1.2, 0))
-    # the lift: the Phantom rises off the ground, kicking (Dizzy, slowed), held in the air
+    cs.hover(1, 56, (4.6, 1.2, 0), (1.7, 1.2, 0)); cs.hover(56, 180, (1.7, 1.2, 0), (1.5, 1.2, 0))
     ph.play("Dizzy", 60, 0.6)
     ph.key_loc(60, (-0.8, 1.0, 0.0)); ph.key_loc(98, (-0.5, 1.0, 1.4))
-    # the hurl at 104 (freeze 110): he flies off toward the far trees
     ph.play("Thrown", 104, 0.8, part=(0.1, 0.8)); ph.key_loc(104, (-0.5, 1.0, 1.4), "LINEAR"); ph.key_loc(128, (-9.0, 9.0, 2.5))
     def tgt(t): return ph.chest(t)
-    telekinesis(cs, tgt, 60, 104, every=5)
-    hand_glow(cs, ((1, 0.1), (56, 0.2), (60, 0.9), (98, 1.0), (104, 1.6), (116, 0.6), (180, 0.2)))
-    spray_ring(cs, ((24, 0.4), (62, 0.9), (82, 0.7), (104, 1.4)), 0.0)
-    mist_aura(cs, 1, 180)
+    FX.telekinesis(cs, tgt, 60, 104, every=5)
+    FX.palm_knot(cs, ((1, 0.25), (56, 0.3), (60, 0.8), (98, 0.9), (104, 1.3), (116, 0.5), (180, 0.25)))
+    FX.ground_spray(cs, ((24, 0.4), (62, 0.9), (82, 0.7), (104, 1.4)), 0.0)
+    FX.contact_shadow(cs, 1, 180)
+    FX.mist_aura(cs, 1, 180)
     burst((-0.8, 1.0, 0.1), 13, 2.0, (0.3, 0.28, 0.2), 0.5)
-    # the far end: smoke rising over the horizon (the volcano)
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
     sun("sun", (50, 0, 140), 3, (1, 0.92, 0.75), 2)
     area_light("rim", (2, 4, 3), (0, 1, 1), 1500, (0.4, 0.8, 1.0), 2)
     area_light("front", (1, -4, 2.5), (1, 1, 1.2), 300, (0.9, 0.95, 1.0), 3)
     cam = Cam(24, 2.8)
-    cam.key(1, (-2.0, -3.4, 0.6), (-1.6, 1.0, 0.8)); cam.key(30, (1.0, -3.6, 0.9), (2.4, 1.2, 1.4), 26)
-    cam.key(60, (0.6, -2.8, 0.7), (0.5, 1.1, 1.3), 24); cam.key(100, (1.9, -1.4, 0.85), (0.6, 1.1, 1.25), 22)
-    cam.key(118, (1.2, -2.2, 0.8), (-3.0, 4.0, 1.8), 24); cam.key(140, (1.0, -2.6, 1.0), (-6.0, 20, 4.0), 26); cam.key(180, (1.0, -2.8, 1.1), (-9, 20, 6.0), 28)
+    # opens on her already floating in (the Phantom crashes down off to the left)
+    cam.key(1, (2.6, -2.6, 0.75), (4.3, 1.2, 1.0), 30); cam.key(30, (1.0, -3.6, 0.9), (2.4, 1.2, 1.2), 26)
+    cam.key(60, (0.6, -2.8, 0.7), (0.5, 1.1, 1.2), 24); cam.key(96, (1.9, -1.4, 0.85), (0.6, 1.1, 1.25), 22)
+    # the freeze: both in shot, her on the right, him lifted on the left, the name low on the left
+    cam.key(106, (0.3, -3.6, 1.0), (0.2, 1.1, 1.15), 24); cam.key(114, (0.3, -3.7, 1.0), (0.1, 1.1, 1.2), 24)
+    cam.key(124, (1.2, -2.2, 0.8), (-3.0, 4.0, 1.8), 24); cam.key(144, (1.0, -2.6, 1.0), (-6.0, 20, 4.0), 26); cam.key(180, (1.0, -2.8, 1.1), (-9, 20, 6.0), 28)
     cam.shake(1, 180, 0.01, 0.1); cam.shake(130, 178, 0.05, 0.2)
-    slam(cam, 110, "CHROME SEA", (0.55, 0.85, 1.0), side="RIGHT")
+    slam(cam, 110, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
     glare(0.3, 1.5)
     return 1, 180, [110]
 
@@ -564,7 +565,7 @@ def beat_volcano(e, q):
         jk.play(a, t); dn.play(rb, t + 6, part=(0, 0.6)); dn.play(b, t + 12); jk.play(ra, t + 20, part=(0, 0.6))
     # 232 both at once: a shockwave, then dark and silent (240)
     jk.play("HammerSmash", 230); dn.play("JumpSlam", 226)
-    shockwave((1.2, 1.7, 0.2), 238, 16)
+    FX.ground_impact((1.2, 1.7, 0.05), 238, 8.0, 1.2, (0.22, 0.18, 0.16), "boss_clash")
     spark_burst("clash_flash", (1.2, 1.7, 1.2), 238, 800, (1, 0.6, 0.25), 7.0)
     smoke((0, 15, 0.8), (16, 4, 1.4), 0.12, (0.25, 0.16, 0.12))
     embers((0.5, 3.0, 0.05), (14, 10), 1400)
@@ -646,7 +647,7 @@ def beat_finale(e, q):
             f.play(att, C - 8, part=(0.0, 0.9))
         if k in ("fireking", "aurelius", "phantom"): f.sword(glow=FIRE if k == "fireking" else None)
     spark_burst("collide", (0, 2.5, 1.2), C, 3000, (1, 0.7, 0.35), 10.0, 0.016, 18, 0.3)
-    shockwave((0, 2.5, 0.2), C, 14, (1, 0.7, 0.4))
+    FX.ground_impact((0, 2.5, 0.05), C, 7.0, 1.0, (0.45, 0.4, 0.35), "collide_wave")
     burst((0, 2.5, 0.1), C, 5, (0.5, 0.45, 0.4), 0.9)
     for i, x in enumerate((-4, 0, 4)):
         spot_light("pit%d" % i, (x, 2.5, 9), (x * 0.3, 2.5, 0), 2600, (1, 0.85, 0.65), 50, 0.5, 0.2)
