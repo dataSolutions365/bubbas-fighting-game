@@ -59,6 +59,16 @@ namespace Bubba.Gorilla
             cmLamp.range = 6f * winner.scale;
             cmLamp.intensity = 0f;
             cmFloor = new Vector3(spot.x, 0f, spot.z);
+            // The knockout can leave them metres apart: he's put at arm's length while the screen is still black
+            // from LIGHTS OUT, squared up to them.
+            Vector3 gap = cmFloor - WinnerFloor;
+            float want = winner.Radius + victim.Radius + 0.3f * WS;
+            if (gap.magnitude > want + 0.1f || gap.magnitude < want - 0.3f)
+            {
+                Vector3 to = cmFloor - away * want;
+                winner.transform.position = new Vector3(to.x, winner.transform.position.y, to.z);
+            }
+            if (winner.body != null) winner.body.rotation = Quaternion.LookRotation(away);
             winner.FinisherMove(1f, "BoxIdle", "FightIdle", "Idle");
             winner.Announce("CRITICAL MASS.");
             cmArms.Glow(4, 0.5f, 1f);
@@ -336,6 +346,8 @@ namespace Bubba.Gorilla
         private void StartLeap()
         {
             cmCopy = true;
+            Vector3 pile = PileAt(CMHit);
+            cmFloor = new Vector3(pile.x, 0f, pile.z); // where their head goes into the floor
             MakeGiant("Critical Mass Megaton", 1f);
             if (giant == null) return;
             foreach (var r in winner.GetComponentsInChildren<Renderer>())
