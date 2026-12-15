@@ -1075,6 +1075,33 @@ def cloak_weights(f, r0=0.07, r1=0.2, top=0.62):
                 cur = next((g.weight for g in v.groups if g.group == hv.index), 0.0)
                 hv.add([v.index], cur + legw, "REPLACE"); moved += 1
     print("FILM cloak", f.key, "vertices moved to the hips", moved)
+    f.cloak_pin = {}
+    for o in f.meshes:   # how far each vertex is out on the cloak (0 = on the body), for the cloth simulation's pins
+        pin = o.vertex_groups.new(name="cloak_pin"); ow = o.matrix_world
+        for v in o.data.vertices:
+            p = ow @ v.co
+            d = min(seg_d(p, a, b) for a, b in segs + [(mw @ hips.bone.head_local, mw @ chest.bone.tail_local)]) / H
+            k = max(0.0, min(1.0, (d - r0) / (r1 - r0)))
+            pin.add([v.index], 1.0 - k, "REPLACE")
+
+
+def cloak_cloth(f, f0, f1, quality=5):
+    """Cloth simulation on the cloak, after the skinning: the body stays pinned to the skin, the cloak swings
+    and trails with weight. Baked from f0 to f1 (the scene must be at its final animation first)."""
+    for o in f.meshes:
+        if o.vertex_groups.get("cloak_pin") is None: continue
+        cm = o.modifiers.new("cloak", "CLOTH"); st = cm.settings
+        st.quality = quality; st.mass = 0.3; st.tension_stiffness = 20; st.compression_stiffness = 20
+        st.shear_stiffness = 10; st.bending_stiffness = 0.6; st.air_damping = 2.0
+        st.vertex_group_mass = "cloak_pin"; st.pin_stiffness = 1.0
+        try: st.use_internal_springs = False
+        except Exception: pass
+        cm.collision_settings.use_self_collision = False; cm.collision_settings.use_collision = False
+        cm.point_cache.frame_start = f0; cm.point_cache.frame_end = f1
+    sc = bpy.context.scene
+    keep = sc.frame_current
+    for fr in range(f0, f1 + 1): sc.frame_set(fr)   # step through once so the cache fills
+    sc.frame_set(keep)
 
 
 _IMG_CACHE = {}
