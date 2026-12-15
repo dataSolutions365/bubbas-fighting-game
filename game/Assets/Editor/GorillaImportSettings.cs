@@ -17,8 +17,9 @@ namespace Bubba.EditorTools
 
         private void OnPreprocessModel()
         {
-            if (!IsGorilla) return;
             var m = (ModelImporter)assetImporter;
+            if (assetPath.Contains("/Resources/")) m.meshCompression = ModelImporterMeshCompression.Medium; // props and the dragon too
+            if (!IsGorilla) return;
             m.animationType = ModelImporterAnimationType.Generic;
             m.isReadable = true; // GorillaBody reads the skin to keep feet on the floor
             m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -26,6 +27,24 @@ namespace Bubba.EditorTools
             m.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             m.importCameras = false;
             m.importLights = false;
+            // Smaller web download (GitHub's 100 MB file limit): "Optimal" picks the most compact
+            // form per curve within the same error limits, and the mesh is stored with fewer bits.
+            m.animationCompression = ModelImporterAnimationCompression.Optimal;
+            m.meshCompression = ModelImporterMeshCompression.Medium;
+        }
+
+        private void OnPostprocessModel(GameObject root)
+        {
+            // The paired grab files only bring their clips (GorillaAnimator loads clips from the fighter's
+            // folder); each one also carried a whole copy of the fighter's body (2.5-5 MB a file), never shown.
+            if (!IsGorilla || !assetPath.Contains("/Paired/")) return;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is SkinnedMeshRenderer s) s.sharedMesh = null;
+                var mf = r.GetComponent<MeshFilter>();
+                if (mf != null) { mf.sharedMesh = null; Object.DestroyImmediate(mf); }
+                Object.DestroyImmediate(r);
+            }
         }
 
         private void OnPreprocessTexture()
@@ -40,11 +59,15 @@ namespace Bubba.EditorTools
             var web = t.GetPlatformTextureSettings("WebGL");
             web.overridden = small;
             web.maxTextureSize = small ? 1024 : 2048;
+            // Crunched on the web: a much smaller download, unpacked to the same GPU format when loaded
+            // (at quality 75 the difference is hard to see even in the close finisher shots).
+            web.crunchedCompression = small;
+            web.compressionQuality = small ? 75 : 50;
             t.SetPlatformTextureSettings(web);
         }
 
         // Raise this when the settings above change, so Unity imports the fighters again.
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         private static readonly string[] WebSmall = { "IceQueen", "FireKing", "ChromeSea", "Megaton", "PhantomMask", "JackeNelson2", "MetalZinc", "SirAurelius", "Hedgehog", "Dino", "ArmoredGorilla", "Warrior", "SpeedZinc2", "Intaragias2" };
 
