@@ -37,7 +37,7 @@ namespace Bubba.Gorilla
             finishState = 2;
             bannerUntil = Time.time;
             // The tommy gun's draw takes a second: they stay on their feet, dazed, until the first shots hit them.
-            rival.KnockOut(fall: !(go && (kind == GorillaFinisher.Kind.TommyGun || kind == GorillaFinisher.Kind.HydraulicSlam)));
+            rival.KnockOut(fall: !(go && (kind == GorillaFinisher.Kind.TommyGun || kind == GorillaFinisher.Kind.HydraulicSlam || kind == GorillaFinisher.Kind.CriticalMass)));
             hitFlashUntil = Time.time + 0.5f;
             shakeSize = 0.16f;
             if (slowMo != null) StopCoroutine(slowMo);

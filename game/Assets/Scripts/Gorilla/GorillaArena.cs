@@ -121,11 +121,11 @@ namespace Bubba.Gorilla
                              role = "FLOATER", statPower = 5, statSpeed = 9, statToughness = 4, statReach = 6,
                              blurb = "The smallest fighter, and she never touches the ground. She skims straight through you, spins up a chrome whirlpool, and drowns you in a tidal wave." },
             new FighterDef { displayName = "Megaton", folder = "Megaton", fighterId = "megaton", height = 2.7f, legLength = 1f,
-                             maxHealth = 145f, walkSpeed = 1.45f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.PistonPunch, ultimate = GorillaFighter.Signature.MegatonDrop, superMove = GorillaFighter.Signature.SteelStorm,
+                             maxHealth = 145f, walkSpeed = 1.45f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.SparkPlug, ultimate = GorillaFighter.Signature.RocketFist, superMove = GorillaFighter.Signature.OverclockBarrage,
                              tough = true, impact = 2f, weapons = "Steel arms", needsModel = true, human = true,
                              abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
                              role = "BOSS", statPower = 10, statSpeed = 6, statToughness = 9, statReach = 7,
-                             blurb = "The top boss, last on the ladder. A 9-foot giant with two steel robot arms, quicker than he looks, and every punch is a wrecking ball. His shockwave punch hits from across the ring." },
+                             blurb = "The top boss, last on the ladder. A 9-foot giant with two steel robot arms, quicker than he looks, and every punch is a wrecking ball. His right forearm fires off on a chain from across the ring, and when his arms overclock they glow molten." },
             new FighterDef { displayName = "Ice Queen", folder = "IceQueen", fighterId = "icequeen", height = 1.8f, legLength = 1f,
                              maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.GlacierSpikes, superMove = GorillaFighter.Signature.AbsoluteZero,
                              tough = false, impact = 1.1f, weapons = "Ice", needsModel = true, human = true,
@@ -1306,6 +1306,7 @@ namespace Bubba.Gorilla
             c.super = Key(KeyCode.V, true) || touch.Pressed("Super");
             if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true) || touch.Pressed("Special0")) c.special = 0;
             if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true) || touch.Pressed("Special1")) c.special = 1;
+            MotionSpecials(ref c, h, v);
             return c;
         }
 

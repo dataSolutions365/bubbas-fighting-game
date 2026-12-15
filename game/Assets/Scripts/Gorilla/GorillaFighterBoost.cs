@@ -96,6 +96,7 @@ namespace Bubba.Gorilla
         private bool ShrugsOff(bool big, bool special)
         {
             if (!tough || special || jumping) return false;
+            if (MegatonArmor(out bool megaShrug)) return megaShrug;
             if (InSpecial) return true;
             if (big || IsSlowed) return false;
             return Time.time < steadyUntil || IsAttacking || charging || grab == Grab.Reach;
