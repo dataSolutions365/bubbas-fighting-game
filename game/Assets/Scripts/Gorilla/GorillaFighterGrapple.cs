@@ -819,6 +819,7 @@ namespace Bubba.Gorilla
             var hips = Bone("Hips");
             climbHipsY = hips != null ? hips.position.y - transform.position.y - (body != null ? body.localPosition.y : 0f) : height * 0.5f;
             climbExitAt = -1f;
+            climbTurn = 0f;
             climbBackDepth = v.pose != null ? v.pose.Front(-climbFace) : v.Radius * 0.5f;
             climbChest = v.pose != null ? v.pose.Surface(climbFace, 0f, v.Bone("Spine2"), v.Bone("Spine1")) : default;
             Vector3 myFwd = climbFront ? -climbFace : climbFace;
@@ -906,7 +907,16 @@ namespace Bubba.Gorilla
                 // (wide of his arms, which reach well out past his chest)
                 float r = Mathf.Lerp(from.magnitude, Mathf.Max(from.magnitude, v.Radius * 1.9f + Radius), Mathf.SmoothStep(0f, 1f, t / (jump * 0.25f))); // (stepping out to it, not jumping)
                 float a = 180f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / (jump * 0.7f)));
-                Vector3 round = c + Quaternion.AngleAxis(a, Vector3.up) * (from.sqrMagnitude > 1e-6f ? from.normalized : climbFace) * r;
+                Vector3 dir0 = from.sqrMagnitude > 1e-6f ? from.normalized : climbFace;
+                // Round the side nearer the camera, so the walk shows (round the far side he vanished behind the
+                // dino and looked to go straight through him).
+                if (climbTurn == 0f)
+                {
+                    var cam = Camera.main;
+                    Vector3 l = c + Quaternion.AngleAxis(90f, Vector3.up) * dir0 * r, rr = c + Quaternion.AngleAxis(-90f, Vector3.up) * dir0 * r;
+                    climbTurn = cam == null || (cam.transform.position - l).sqrMagnitude <= (cam.transform.position - rr).sqrMagnitude ? 1f : -1f;
+                }
+                Vector3 round = c + Quaternion.AngleAxis(a * climbTurn, Vector3.up) * dir0 * r;
                 me = Vector3.Lerp(round, onThem, Mathf.SmoothStep(0f, 1f, (t - jump * 0.6f) / (jump * 0.4f)));
             }
             transform.position = ClampToArena(new Vector3(me.x, grabFrom.y, me.z));
@@ -1175,7 +1185,7 @@ namespace Bubba.Gorilla
         }
         /// What the last grab frame worked out (for the grab recorder's log).
         [System.NonSerialized] public string grabNote = "";
-        private float climbExitAt = -1f, climbKneel, climbBackDepth;
+        private float climbExitAt = -1f, climbKneel, climbBackDepth, climbTurn;
         private Vector3 climbTop;
 
         // ----- Big fighter on a small one: up over the head and slammed into the floor -----
