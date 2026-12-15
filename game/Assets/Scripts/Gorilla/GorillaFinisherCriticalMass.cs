@@ -199,7 +199,7 @@ namespace Bubba.Gorilla
                         GorillaSlash.At(target, 1.1f * S, 3, spark);
                         GorillaSuperFx.Flash(target, spark, (0.45f + 0.45f * heat) * S, 0.14f);
                         Burst(target, 10, Color.white, spark, 4f, 0.05f, 0.6f, true, 0.4f);
-                        cmArms.Heat(Color.Lerp(GorillaMegatonArms.Molten, new Color(1f, 0.92f, 0.65f), heat), 0.6f + 0.4f * heat, 1.2f, 3);
+                        cmArms.Heat(Color.Lerp(GorillaMegatonArms.Molten, new Color(1f, 0.78f, 0.25f), heat), 0.6f + 0.4f * heat, 1.2f, 3);
                         cmJolt = 1f;
                         if (i == 0) winner.Announce("OVERCLOCK!");
                     }
@@ -283,7 +283,7 @@ namespace Bubba.Gorilla
             if (cmLamp != null)
             {
                 cmLamp.transform.position = cmFloor + Vector3.up * 0.4f;
-                cmLamp.intensity = cmLanded ? Mathf.Max(1.2f, 6f - (t - CMHit) * 6f) * (0.85f + 0.15f * Mathf.Sin(t * 20f)) : 0f;
+                cmLamp.intensity = cmLanded ? Mathf.Max(0.8f, 3.5f - (t - CMHit) * 4f) * (0.85f + 0.15f * Mathf.Sin(t * 20f)) : 0f;
             }
             // The cracks glow and throb like lava, and cool a little.
             if (cmLanded)
@@ -419,8 +419,8 @@ namespace Bubba.Gorilla
         private void Cloud(float t)
         {
             float age = Time.time - cmCloudFrom;
-            if (age > 1.7f || Time.time < cmCloudNext) return;
-            cmCloudNext = Time.time + 0.03f;
+            if (age > 2.2f || Time.time < cmCloudNext) return;
+            cmCloudNext = Time.time + 0.02f;
             Vector3 root = WinnerFloor - away * 1.6f * WS;
             float capY = Mathf.Lerp(1.5f, 6.5f, Mathf.SmoothStep(0f, 1f, age / 1.4f)) * Mathf.Max(1f, S);
             float capR = Mathf.Lerp(0.5f, 2.4f, Mathf.Clamp01(age / 1.2f)) * Mathf.Max(1f, S);
@@ -428,16 +428,17 @@ namespace Bubba.Gorilla
             // The stem.
             float h = Random.Range(0.2f, capY * 0.9f);
             Color stem = Color.Lerp(new Color(0.3f, 0.26f, 0.22f, 0.6f), new Color(1f, 0.55f, 0.2f, 0.75f), lit * (1f - h / capY));
-            GorillaSuperFx.Puff(root + Vector3.up * h + Random.insideUnitSphere * 0.25f * S, stem, Random.Range(0.5f, 0.8f) * S, 0.9f);
+            for (int j = 0; j < 2; j++)
+                GorillaSuperFx.Puff(root + Vector3.up * Random.Range(0.2f, capY * 0.9f) + Random.insideUnitSphere * 0.3f * S, stem, Random.Range(0.7f, 1.1f) * S, 1.4f);
             // The cap: a ring of big puffs rolling outward, lit orange underneath and dark smoke on top.
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 5; i++)
             {
                 float a = Random.Range(0f, 360f);
                 Vector3 o = Quaternion.Euler(0f, a, 0f) * Vector3.forward * capR * Random.Range(0.4f, 1f);
                 bool under = Random.value < 0.5f;
                 Color c = under ? Color.Lerp(new Color(0.4f, 0.32f, 0.26f, 0.65f), new Color(1f, 0.5f, 0.15f, 0.8f), lit)
                                 : new Color(0.22f, 0.2f, 0.19f, 0.7f);
-                GorillaSuperFx.Puff(root + Vector3.up * (capY + (under ? -0.3f : 0.25f) * S) + o, c, Random.Range(0.8f, 1.3f) * S, 1.1f);
+                GorillaSuperFx.Puff(root + Vector3.up * (capY + (under ? -0.3f : 0.25f) * S) + o, c, Random.Range(1.1f, 1.7f) * S, 1.6f);
             }
             if (age < 0.4f) GorillaSuperFx.Flash(root + Vector3.up * 0.6f, new Color(1f, 0.5f, 0.15f), 1.8f * S, 0.3f);
         }

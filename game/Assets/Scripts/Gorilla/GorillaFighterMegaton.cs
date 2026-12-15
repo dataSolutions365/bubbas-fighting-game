@@ -55,7 +55,7 @@ namespace Bubba.Gorilla
                 float len = anim.Duration(megaClip, 0.9f);
                 megaHitT = RocketCock + len * (megaClip == "Cross" ? 0.28f : megaClip == "BodyCross" ? 0.25f : 0.45f);
                 anim.Speed = 0.25f; // cocks the arm back slowly while the joints vent
-                Arms.Glow(2, 1f, 3f);
+                Arms.Glow(2, 1f, 1.4f);
                 Arms.Steam(megaHitT + 0.2f, 1.3f);
                 Said?.Invoke(this, "ROCKET FIST!");
             }
@@ -303,7 +303,7 @@ namespace Bubba.Gorilla
                     Color spark = k < 0.5f ? Color.Lerp(Color.white, new Color(1f, 0.55f, 0.1f), k * 2f) : Color.Lerp(new Color(1f, 0.55f, 0.1f), new Color(1f, 0.12f, 0.05f), (k - 0.5f) * 2f);
                     GorillaSlash.At(at, 1.1f * scale, 3, spark);
                     GorillaSuperFx.Flash(fist != null ? Vector3.Lerp(fist.position, at, 0.6f) : at, spark, (0.5f + 0.4f * k) * scale, 0.15f);
-                    Arms.Heat(Color.Lerp(GorillaMegatonArms.Molten, new Color(1f, 0.9f, 0.6f), k), 0.6f + 0.4f * k, 1f, 3);
+                    Arms.Heat(Color.Lerp(GorillaMegatonArms.Molten, new Color(1f, 0.78f, 0.25f), k), 0.6f + 0.4f * k, 1f, 3);
                     opponent.anim.Play(opponent.anim.Has(i % 2 == 0 ? "HitHead" : "HitStomach") ? (i % 2 == 0 ? "HitHead" : "HitStomach") : "Idle", false, 1.6f);
                 }
                 if (t < hits * every + 0.05f) return;

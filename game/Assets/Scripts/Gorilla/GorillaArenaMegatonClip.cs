@@ -57,6 +57,9 @@ namespace Bubba.Gorilla
                 File.WriteAllBytes(Path.Combine(frameDir, $"f{frameNo:00000}.jpg"), tex.EncodeToJPG(88));
                 frameNo++;
             }
+            // Each frame is shot after every LateUpdate (the arm IK, the finisher's lifts and throws), not from here.
+            var probe = gameObject.AddComponent<CamProbe>();
+            probe.run = Shoot;
             Vector3 To(GorillaFighter f) => (f.opponent.transform.position - f.transform.position).normalized;
 
             int mega = System.Array.FindIndex(roster, d => d.fighterId == "megaton");
@@ -82,7 +85,6 @@ namespace Bubba.Gorilla
             {
                 yield return null;
                 Caption(step < 2 ? "1. SPARK PLUG (Q, 1 bar) into ROCKET FIST (G, 2 bars)" : player.InSpecial ? $"{player.ActiveSpecialName}" : "Combo done");
-                Shoot();
             }
             log.AppendLine($"1 combo: meter left {player.BarsExact:0.0}, Speed Zinc health {rival.Health:0}");
 
@@ -109,7 +111,6 @@ namespace Bubba.Gorilla
                     wasOpen |= player.RocketOpen;
                     Caption(guard ? (player.RocketOpen ? "BLOCKED: the arm reels back slowly. He's open to punishment" : "2b. ROCKET FIST into a guard")
                                   : "2a. ROCKET FIST from across the ring: the chain yanks them in");
-                    Shoot();
                 }
                 log.AppendLine($"2 rocket fist guard={guard}: opened={wasOpen}, rival health {rival.Health:0}, distance after {player.Distance:0.00}");
             }
@@ -131,7 +132,6 @@ namespace Bubba.Gorilla
             {
                 yield return null;
                 Caption(step < 2 ? "3. OVERCLOCK BARRAGE (V, full meter)" : player.Overheated ? "OVERHEATED: no specials for 4 seconds" : "Overclock Barrage");
-                Shoot();
             }
             log.AppendLine($"3 overclock: Speed Zinc health {rival.Health:0}, overheated now={player.Overheated}");
 
@@ -156,11 +156,11 @@ namespace Bubba.Gorilla
                     yield return null;
                     Caption(step < 3 ? (who == zinc ? "4. Knockout, then the finisher: CRITICAL MASS" : "5. CRITICAL MASS on a big one (Jacke Nelson, 9 ft)")
                         : step == 3 ? "FINISH THEM! (press punch)" : "CRITICAL MASS");
-                    Shoot();
                 }
                 log.AppendLine($"{(who == zinc ? 4 : 5)} critical mass on {rival.fighterId}: finisher state={finishState}, KO={rival.IsKO}");
             }
 
+            probe.run = null; Destroy(probe);
             testDriver = testRivalDriver = null;
             Application.logMessageReceived -= grab;
             log.AppendLine($"\n{frameNo} frames, {errors.Count} errors");

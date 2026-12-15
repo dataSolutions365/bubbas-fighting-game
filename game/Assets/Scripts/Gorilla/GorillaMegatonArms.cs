@@ -12,7 +12,7 @@ namespace Bubba.Gorilla
     ///   tier 4  Critical Mass      reactor red
     ///
     /// The glow is a second skin over only the arms (the same mesh and bones, only the arm triangles, a little
-    /// puffed out, drawn additively), so the steel itself lights up and nothing else does.
+    /// puffed out, drawn over it in the colour), so the steel itself lights up and nothing else does.
     /// The flying forearm is cut out of his own skin the moment it fires (same texture), and the real forearm is
     /// folded away to nothing at the elbow until it locks back on.
     [DefaultExecutionOrder(500)] // after GorillaBody (100) and the finishers (200) have posed the body
@@ -292,9 +292,12 @@ namespace Bubba.Gorilla
             var keep = new bool[bones.Length];
             for (int i = 0; i < bones.Length; i++)
                 if (bones[i] != null && (bones[i].name.Contains("RightForeArm") || bones[i].name.Contains("RightHand"))) keep[i] = true;
-            var baked = new Mesh();
-            skin.BakeMesh(baked, true);
-            var v = baked.vertices; var n = baked.normals; var uv = mesh.uv;
+            // Skinned by hand (each kept point through its bones, as posed this frame): exact world positions,
+            // whatever rotation or scale the model was imported with.
+            var v = mesh.vertices; var n = mesh.normals; var uv = mesh.uv; var binds = mesh.bindposes;
+            var mats = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bones.Length; i++) mats[i] = bones[i] != null && i < binds.Length ? bones[i].localToWorldMatrix * binds[i] : Matrix4x4.identity;
+            Vector3 origin = skin.transform.position;
             var map = new Dictionary<int, int>();
             var nv = new List<Vector3>(); var nn = new List<Vector3>(); var nuv = new List<Vector2>(); var tris = new List<int>();
             for (int s = 0; s < mesh.subMeshCount; s++)
@@ -309,16 +312,19 @@ namespace Bubba.Gorilla
                         if (!map.TryGetValue(o, out int m))
                         {
                             m = nv.Count; map[o] = m;
-                            // Baked with scale: world-sized, but not yet turned the way the renderer faces.
-                            nv.Add(skin.transform.rotation * v[o]);
-                            nn.Add(n != null && n.Length > o ? skin.transform.rotation * n[o] : Vector3.up);
+                            var w = weights[o];
+                            Vector3 pos = Vector3.zero, nor = Vector3.zero;
+                            Vector3 nrm = n != null && n.Length > o ? n[o] : Vector3.up;
+                            void Add(int b, float wt) { if (wt <= 0f || b < 0 || b >= mats.Length) return; pos += mats[b].MultiplyPoint3x4(v[o]) * wt; nor += mats[b].MultiplyVector(nrm) * wt; }
+                            Add(w.boneIndex0, w.weight0); Add(w.boneIndex1, w.weight1); Add(w.boneIndex2, w.weight2); Add(w.boneIndex3, w.weight3);
+                            nv.Add(pos - origin);
+                            nn.Add(nor.sqrMagnitude > 1e-8f ? nor.normalized : Vector3.up);
                             nuv.Add(uv != null && uv.Length > o ? uv[o] : Vector2.zero);
                         }
                         tris.Add(m);
                     }
                 }
             }
-            Destroy(baked);
             if (tris.Count == 0) return null;
             var cut = new Mesh { name = "Megaton forearm" };
             if (nv.Count > 65000) cut.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -353,7 +359,7 @@ namespace Bubba.Gorilla
     }
 
     /// A glowing second skin over just the arms of a fighter (the same bones, only the arm triangles, puffed out a
-    /// touch and drawn additively). Lives outside the fighter so nothing that walks the fighter's renderers trips on it.
+    /// touch and drawn over it in the colour). Lives outside the fighter so nothing that walks the fighter's renderers trips on it.
     public class ArmGlow
     {
         private SkinnedMeshRenderer shell;
@@ -380,7 +386,7 @@ namespace Bubba.Gorilla
             r.updateWhenOffscreen = true;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
-            var sh = Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Sprites/Default");
+            var sh = Shader.Find("Sprites/Default"); // tints the steel the colour (added light washed it out to white)
             var mat = new Material(sh);
             r.sharedMaterial = mat;
             r.enabled = false;
@@ -435,7 +441,7 @@ namespace Bubba.Gorilla
         public void Set(Color c, float amount)
         {
             if (mat == null) return;
-            var col = new Color(c.r, c.g, c.b, Mathf.Clamp01(amount) * 0.55f);
+            var col = new Color(c.r, c.g, c.b, Mathf.Clamp01(amount) * 0.62f);
             if (mat.HasProperty("_TintColor")) mat.SetColor("_TintColor", col);
             mat.color = col;
         }
