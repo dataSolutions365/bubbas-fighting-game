@@ -195,7 +195,7 @@ namespace Bubba.Gorilla
             return false;
         }
 
-        private const float RiseSeconds = 0.85f;
+        private const float RiseSeconds = 0.35f; // quick, like springing up: the in-between poses have nothing under them
 
         private string WalkClip => anim.Has(moves.walkClip) ? moves.walkClip : "Walk";
 
