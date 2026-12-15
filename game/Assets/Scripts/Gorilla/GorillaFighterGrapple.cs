@@ -247,7 +247,8 @@ namespace Bubba.Gorilla
             var v = opponent;
             // Both hands on (each on its own spot), and the two step in chest to chest.
             if (pose != null) pose.holdLeft = pose.holdRight = Mathf.Lerp(reachHold, 1f, Mathf.SmoothStep(0f, 1f, t / 0.14f));
-            if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.9f * Mathf.SmoothStep(0f, 1f, (t - 0.04f) / 0.2f);
+            // (not the dino: his long arms reaching for my shoulders went straight through my head and chest)
+            if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = v.fighterId == "dino" ? 0f : 0.9f * Mathf.SmoothStep(0f, 1f, (t - 0.04f) / 0.2f);
             CloseIn(clinch, 2.4f);
             // The struggle: both get tugged back and forth.
             if (body != null && v.body != null)
@@ -684,7 +685,7 @@ namespace Bubba.Gorilla
             else if (HeightRatio < 0.85f) clinch = Mathf.Min(clinch + 0.16f * scale, Gap * 1.3f);
             // The dino's head and arms stick out well in front of his chest: hold him at arm's length, or a big
             // grabber (Megaton) ends up with his chest through the dino's head and arms.
-            if (v.fighterId == "dino") clinch = Mathf.Max(clinch, Gap * 1.35f);
+            if (v.fighterId == "dino") clinch = Mathf.Max(clinch, Gap * 1.6f);
         }
 
         private float reachHold;
@@ -871,8 +872,11 @@ namespace Bubba.Gorilla
             if (climbFront) { ChestClimb(t); return; }
             var v = opponent;
             float tNow = t;
-            const float jump = 0.32f;
+            bool roundDino = v.fighterId == "dino";
+            float jump = roundDino ? 0.55f : 0.32f;
             float up = Mathf.SmoothStep(0f, 1f, t / jump);
+            // (round the dino first, then up: no lift until halfway round)
+            float rise = roundDino ? Mathf.SmoothStep(0f, 1f, (t - jump * 0.45f) / (jump * 0.55f)) : up;
             // They twist side to side trying to throw me, harder near the end.
             float sway = Mathf.Sin(t * (climbFront ? 6f : 7f)) * Mathf.Lerp(climbFront ? 8f : 12f, climbFront ? 22f : 30f, Mathf.Clamp01((t - 1f) / 1.6f)) * up;
             Vector3 face = Quaternion.Euler(0f, sway, 0f) * climbFace;
@@ -891,22 +895,33 @@ namespace Bubba.Gorilla
             // Up in an arc (round the side when going for the back).
             Vector3 side = Vector3.Cross(Vector3.up, climbFace);
             Vector3 me = Vector3.Lerp(grabFrom, onThem, up);
-            // (on the dino, well round the side: his head and arms are in the way of a straight line, and a big
-            // climber passed through them)
-            if (!climbFront) me += side * Mathf.Sin(up * Mathf.PI) * (v.Radius + Radius) * (v.fighterId == "dino" ? 1.1f : 0.6f);
+            if (!climbFront && !roundDino) me += side * Mathf.Sin(up * Mathf.PI) * (v.Radius + Radius) * 0.6f;
+            if (roundDino)
+            {
+                // Round his side at arm's length (his head, arms and chest stick out every way but the back), and
+                // only then up onto his back.
+                Vector3 c = v.transform.position; c.y = grabFrom.y;
+                Vector3 from = grabFrom - c; from.y = 0f;
+                float r = Mathf.Max(from.magnitude, (v.Radius + Radius) * 1.15f);
+                float a = 180f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / (jump * 0.7f)));
+                Vector3 round = c + Quaternion.AngleAxis(a, Vector3.up) * (from.sqrMagnitude > 1e-6f ? from.normalized : climbFace) * r;
+                me = Vector3.Lerp(round, onThem, Mathf.SmoothStep(0f, 1f, (t - jump * 0.6f) / (jump * 0.4f)));
+            }
             transform.position = ClampToArena(new Vector3(me.x, grabFrom.y, me.z));
             if (body != null)
             {
                 body.rotation = Quaternion.LookRotation(myFwd);
-                body.localPosition = Vector3.up * (climbLift * up + Mathf.Sin(up * Mathf.PI) * 0.3f * scale);
+                body.localPosition = Vector3.up * (climbLift * rise + Mathf.Sin(rise * Mathf.PI) * 0.3f * scale);
             }
             float[] punches = climbFront ? ChestPunches : BackPunches;
             if (pose != null)
             {
-                float on = Mathf.SmoothStep(0f, 1f, (t - 0.15f) / 0.22f);
+                // (round the dino: hands and legs take hold once I'm behind him, not reaching across him)
+                float holdFrom = roundDino ? jump * 0.6f : 0.15f;
+                float on = Mathf.SmoothStep(0f, 1f, (t - holdFrom) / 0.22f);
                 pose.swap = on;
                 pose.holdLeft = pose.holdRight = on;
-                pose.holdLegs = Mathf.SmoothStep(0f, 1f, (t - 0.2f) / 0.2f);
+                pose.holdLegs = Mathf.SmoothStep(0f, 1f, (t - holdFrom - 0.05f) / 0.2f);
                 pose.weight = 0f;
                 var head = v.Bone("Head");
                 for (int n = 0; n < punches.Length && head != null; n++)
