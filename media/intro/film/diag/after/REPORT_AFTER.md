@@ -24,7 +24,7 @@ The stills in this folder use the same poses and cameras as the ones in `../` (b
 | aurelius | 691 → 221 | 280 → 301 | 4 |
 
 Notes:
-- The 'torn edges' count (edges stretched past 2x or squashed under 0.2x) also counts honest stretch at deep bends, so it only falls a little. What matters is the stills: the holes Preston saw are gone on every fighter.
+- The 'torn edges' count (edges stretched past 2x or squashed under 0.2x) went UP for most fighters. Smoothing spreads each bend over a wider band of the mesh, so more edges cross the 2x line moderately instead of a few ripping. That count turned out not to measure the see-through problem. The stills do: the holes Preston saw are gone on every fighter.
   - Jacke's shoulders and sleeve are closed and the sleeve now follows the forearm.
   - Megaton's chest and shoulder, Aurelius's waist, and Chrome Sea's back are closed.
   - Metal Zinc's saws and hands are whole and rigid.
