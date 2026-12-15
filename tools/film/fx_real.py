@@ -419,3 +419,84 @@ def ground_impact(loc, f, radius=6.0, strength=1.0, dust=(0.45, 0.4, 0.35), name
     L = point_light(name + "_flash", tuple(loc + Vector((0, 0, 0.6))), 0, (1.0, 0.55, 0.25), 0.5)
     light_key(L, ((f - 1, 0), (f, 4000 * strength), (f + 3, 1200 * strength), (f + 12, 0)))
     return core
+
+
+# ------------------------------------------------------------------ cloth
+
+def heraldic_material(name="banner_heraldic", field=(0.16, 0.03, 0.24), gold=(0.75, 0.52, 0.16)):
+    """Woven banner cloth in the castle's colours: a purple field, a gold border and a gold centre stripe,
+    with a fine weave bump and soft sheen."""
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    _set(b, "Roughness", 0.8); _set(b, "Sheen Weight", 0.6); _set(b, "Sheen Tint", (1, 0.9, 0.7, 1))
+    uv = nt.nodes.new("ShaderNodeUVMap"); sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(uv.outputs[0], sep.inputs[0])
+    def band(inp, lo, hi):
+        a = nt.nodes.new("ShaderNodeMath"); a.operation = "GREATER_THAN"; a.inputs[1].default_value = lo; nt.links.new(inp, a.inputs[0])
+        c = nt.nodes.new("ShaderNodeMath"); c.operation = "LESS_THAN"; c.inputs[1].default_value = hi; nt.links.new(inp, c.inputs[0])
+        mm = nt.nodes.new("ShaderNodeMath"); mm.operation = "MULTIPLY"; nt.links.new(a.outputs[0], mm.inputs[0]); nt.links.new(c.outputs[0], mm.inputs[1])
+        return mm.outputs[0]
+    def inv(x):
+        n = nt.nodes.new("ShaderNodeMath"); n.operation = "SUBTRACT"; n.inputs[0].default_value = 1.0; nt.links.new(x, n.inputs[1]); return n.outputs[0]
+    def mx(a, c):
+        n = nt.nodes.new("ShaderNodeMath"); n.operation = "MAXIMUM"; nt.links.new(a, n.inputs[0]); nt.links.new(c, n.inputs[1]); return n.outputs[0]
+    border = mx(inv(band(sep.outputs[0], 0.06, 0.94)), inv(band(sep.outputs[1], 0.05, 2.0)))
+    stripe = band(sep.outputs[0], 0.44, 0.56)
+    g = mx(border, stripe)
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.inputs[6].default_value = (*field, 1); mix.inputs[7].default_value = (*gold, 1)
+    nt.links.new(g, mix.inputs["Factor"]); nt.links.new(mix.outputs[2], b.inputs["Base Color"])
+    met = nt.nodes.new("ShaderNodeMath"); met.operation = "MULTIPLY"; met.inputs[1].default_value = 0.7; nt.links.new(g, met.inputs[0]); nt.links.new(met.outputs[0], b.inputs["Metallic"])
+    wv = nt.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value = 180; wv.bands_direction = "X"
+    wv2 = nt.nodes.new("ShaderNodeTexWave"); wv2.inputs["Scale"].default_value = 180; wv2.bands_direction = "Y"
+    for w in (wv, wv2): nt.links.new(uv.outputs[0], w.inputs["Vector"])
+    ad = nt.nodes.new("ShaderNodeMath"); ad.operation = "ADD"; nt.links.new(wv.outputs["Fac"], ad.inputs[0]); nt.links.new(wv2.outputs["Fac"], ad.inputs[1])
+    bm = nt.nodes.new("ShaderNodeBump"); bm.inputs["Strength"].default_value = 0.15; nt.links.new(ad.outputs[0], bm.inputs["Height"]); nt.links.new(bm.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def cloth_banner(loc, yaw, w, h, f_hit, push, f_end, name="banner"):
+    """A heavy hanging cloth banner on a pole, simulated: it hangs and sways, and when a body smashes
+    through it at f_hit it tears down the middle into two halves that whip back and flap."""
+    import bmesh
+    m = heraldic_material(); trim = mat_principled("banner_pole", (0.75, 0.52, 0.16), 0.35, 1.0)
+    rot = math.radians(yaw); side_v = Vector((math.cos(rot), math.sin(rot), 0)); loc = Vector(loc)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=w + 0.3); pole = bpy.context.object; pole.name = name + "_pole"
+    pole.rotation_euler = (0, math.pi / 2, rot); pole.location = loc + Vector((0, 0, h + 0.05)); pole.data.materials.append(trim)
+    halves = []
+    for k, sd in enumerate((-1, 1)):
+        bm = bmesh.new(); nx, nz = 14, 36; uvl = bm.loops.layers.uv.new()
+        vs = [[bm.verts.new(((i / nx - (1 if sd < 0 else 0)) * w / 2, 0, -j / nz * h)) for i in range(nx + 1)] for j in range(nz + 1)]
+        for j in range(nz):
+            for i in range(nx):
+                f = bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
+                for l, (ii, jj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                    u = (ii / nx) * 0.5 + (0 if sd < 0 else 0.5); l[uvl].uv = (u, 1 - jj / nz)
+        me = bpy.data.meshes.new(f"{name}{k}"); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new(f"{name}{k}", me); bpy.context.scene.collection.objects.link(o)
+        o.data.materials.append(m)
+        for p in o.data.polygons: p.use_smooth = True
+        o.rotation_euler = (0, 0, rot); o.location = loc + Vector((0, 0, h))
+        pin = o.vertex_groups.new(name="pin"); pin.add([v.index for v in me.vertices if abs(v.co.z) < 1e-4], 1.0, "REPLACE")
+        sol = o.modifiers.new("thick", "SOLIDIFY"); sol.thickness = 0.008
+        cm = o.modifiers.new("cloth", "CLOTH"); st = cm.settings
+        st.quality = 6; st.mass = 0.4; st.tension_stiffness = 30; st.bending_stiffness = 2.0; st.air_damping = 1.5
+        st.vertex_group_mass = "pin"; cm.point_cache.frame_start = 1; cm.point_cache.frame_end = f_end
+        o.modifiers.move(len(o.modifiers) - 1, 0)   # cloth before the thickness
+        # the tear: at the hit the half is ripped off its side of the pole and whipped back and out
+        o.keyframe_insert("location", frame=f_hit); o.keyframe_insert("rotation_euler", frame=f_hit)
+        v = Vector(push) * 0.35 + side_v * sd * 0.5 + Vector((0, 0, -0.25))
+        o.location = o.location + v; o.keyframe_insert("location", frame=f_hit + 6)
+        o.rotation_euler = (0.5 * sd, 0.9, rot + 0.8 * sd); o.keyframe_insert("rotation_euler", frame=f_hit + 6)
+        o.location = o.location + v * 0.4 + Vector((0, 0, -1.2)); o.keyframe_insert("location", frame=f_hit + 22)
+        halves.append(o)
+    # a gust as the body goes through, and a light breeze before it
+    bpy.ops.object.effector_add(type="WIND", location=tuple(loc - Vector(push).normalized() * 1.0 + Vector((0, 0, h * 0.5))))
+    wind = bpy.context.object; wind.name = name + "_gust"
+    wind.rotation_euler = Vector(push).normalized().to_track_quat("Z", "Y").to_euler()
+    fs = wind.field; fs.noise = 1.5
+    for fr, s in ((1, 3), (f_hit - 1, 3), (f_hit, 140), (f_hit + 8, 40), (f_hit + 30, 6)):
+        fs.strength = s; fs.keyframe_insert("strength", frame=fr)
+    sc = bpy.context.scene; keep = sc.frame_current
+    for fr in range(1, f_end + 1): sc.frame_set(fr)   # run the simulation once so every frame is cached
+    sc.frame_set(keep)
+    return halves

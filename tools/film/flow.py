@@ -312,10 +312,10 @@ def beat_alley(e, q):
     they trade; the Phantom's kick sends him through a metal shutter."""
     reset(e, q); build_set("alley", exposure=0.9)
     rain_anim(center=(0, 4))
-    sz = Fighter("speedzinc", (0.3, 10, 0), 0)
+    sz = Fighter("speedzinc", (0.3, 7.6, 0), 0)
     ph = Fighter("phantom", (0.0, 3.0, 0), 180); ph.sword()
     # 1-32 the sprint at the camera; Phantom waits on guard with his back to us
-    sz.walk("GorillaRun", 1, 32, (0.3, 10.0, 0), (0.3, 4.4, 0), 1.25)
+    sz.walk("GorillaRun", 1, 32, (0.3, 7.6, 0), (0.3, 4.4, 0), 1.25)
     ph.play("SwordGuard", 1, repeat=2)
     # 30 the cut; 32-50 the slide under it, out the near side
     ph.play("SwordOutward", 28)
@@ -345,7 +345,7 @@ def beat_alley(e, q):
     area_light("warm", (3.5, 6, 2.5), (0, 3, 1.2), 500, (1.0, 0.6, 0.3), 1.5)
     area_light("front", (0, -3, 2.5), (0, 3, 1.2), 250, (0.8, 0.85, 1.0), 3)
     cam = Cam(24, 2.8)
-    cam.key(1, (0.4, -1.0, 0.25), (0.3, 6.0, 1.0))
+    cam.key(1, (0.75, 1.0, 0.9), (0.3, 7.0, 0.9), 40)
     cam.key(30, (0.35, -0.2, 0.3), (0.3, 4.0, 0.8))
     cam.key(50, (-0.6, -0.6, 0.6), (0.0, 2.4, 0.9), 22)
     cam.key(70, (-0.2, -1.2, 0.8), (0.0, 2.5, 1.2), 26)
@@ -420,8 +420,8 @@ def beat_shrine(e, q):
     embers((0, 0.5, 3.0), (3, 2), 300, -20, 14)
     fk.play("SwordGuard", 1); iq.play("FightIdle", 1)
     # 20 he charges in and cuts (freeze 52 mid cut)
-    fk.walk("GorillaRun", 18, 36, (-1.4, 0, 0), (0.0, 0, 0), 1.2)
-    fk.play("SwordOutward", 38, part=(0.0, 0.85)); fk.key_loc(52, (0.15, 0, 0))
+    fk.walk("GorillaRun", 18, 36, (-1.4, 0, 0), (-0.45, 0, 0), 1.2)
+    fk.play("SwordOutward", 38, part=(0.0, 0.85)); fk.key_loc(52, (-0.35, 0, 0))   # the cut stops at the wall, short of her
     # 40 she throws up the frost wall between them
     iq.play("SpellCast", 34, part=(0.0, 0.7)); iq.key_loc(30, (1.5, 0, 0))
     wall = FX.frost_wall("wall", 0.85, -1.3, 1.3, 38)
@@ -453,7 +453,12 @@ def beat_shrine(e, q):
     cam.shake(1, 170, 0.012, 0.3); cam.shake(54, 62, 0.05, 0.12); cam.shake(146, 160, 0.06, 0.12)
     slam(cam, 52, "FIRE KING", (1, 0.62, 0.32))
     slam(cam, 92, "ICE QUEEN", (0.75, 0.9, 1.0), side="RIGHT")
-    fade_plane(cam, ((1, 0), (158, 0), (164, 0.6), (170, 1.0)), (0.92, 0.94, 0.97), "steam_white")
+    # the steam itself carries the cut: lit from inside, only the last two frames go near white
+    sl = point_light("steam_glow", (0.4, 0, 1.3), 0, (1.0, 0.7, 0.45), 0.6)
+    light_key(sl, ((144, 0), (148, 900), (160, 500), (170, 1400)))
+    sb = point_light("steam_back", (0.3, 1.8, 1.6), 0, (0.6, 0.8, 1.0), 0.8)
+    light_key(sb, ((144, 0), (150, 1500), (170, 2500)))
+    fade_plane(cam, ((1, 0), (162, 0), (167, 0.35), (169, 0.7), (170, 0.85)), (0.92, 0.94, 0.97), "steam_white")
     glare(0.25, 2.0)
     return 1, 170, [52, 92]
 
@@ -464,7 +469,7 @@ def beat_castle(e, q):
     reset(e, q); build_set("castle", exposure=0.95)
     sa = Fighter("aurelius", (-0.9, 0, 0), 90); sa.sword()
     ph = Fighter("phantom", (0.9, 0, 0), -90); ph.sword()
-    st = steam_burst((0, -0.5, 1.2), -40, 3.2, 5.0, 70, "clearing")   # already up as the shot opens, clearing by 30
+    st = steam_burst((0.2, 0.6, 1.2), -40, 3.0, 2.2, 56, "clearing")   # thin drifts already up as the shot opens, gone by 16
     ph.play("SwordChop", 1); sa.play("GuardBlock", 6, part=(0, 0.7))
     ph.play("SwordHeavy", 26); sa.play("SwordGuard", 26)
     sa.play("SwordOutward", 34, part=(0, 0.8)); ph.play("GuardBlock", 40, part=(0, 0.7))
@@ -476,8 +481,7 @@ def beat_castle(e, q):
         ph.key_loc(t + 4, (0.9 + i * 0.7, 0, 0)); ph.key_loc(t + 22, (1.6 + i * 0.7, 0, 0))
     # 130 the bash (freeze 140): the Phantom thrown back through the banner (150)
     sa.play("PowerPunch", 130); ph.play("Thrown", 142, part=(0.1, 0.9))
-    ph.key_loc(142, (3.0, 0, 0), "LINEAR"); ph.key_loc(150, (4.6, 0, 0.9), "LINEAR"); ph.key_loc(170, (7.5, 0, 0.4))
-    banner((4.7, 0, 0), 90, 1.6, 3.0, 150, (4, 0, 0.5))
+    ph.key_loc(142, (3.0, 0, 0), "LINEAR"); ph.key_loc(150, (4.6, 0, 0.9), "LINEAR"); ph.key_loc(170, (6.6, 0.6, 0.3))
     sa.play("SwordGuard", 156)
     for f, x in ((10, -0.1), (40, 0.1), (66, 0.5), (88, 1.2), (110, 1.9)):
         bpy.ops.mesh.primitive_ico_sphere_add(radius=0.03, location=(x, 0, 1.35)); s_ = bpy.context.object; s_.show_instancer_for_render = False
@@ -486,9 +490,10 @@ def beat_castle(e, q):
     area_light("fill", (0, -5, 2), (0, 0, 1.2), 300, (0.8, 0.85, 1.0), 4)
     cam = Cam(24, 2.8)
     cam.key(1, (-0.3, -2.4, 1.0), (0, 0, 1.3)); cam.key(60, (-0.6, -2.6, 0.7), (0.2, 0, 1.3), 26)
-    cam.key(128, (1.0, -2.6, 0.5), (1.4, 0, 1.4), 26); cam.key(150, (2.8, -2.6, 0.8), (4.4, 0, 1.2), 22); cam.key(170, (3.8, -2.4, 1.0), (6.2, 0, 1.0), 20)
+    cam.key(128, (1.0, -2.6, 0.5), (1.4, 0, 1.4), 26); cam.key(150, (3.4, -3.0, 0.9), (4.6, 0.6, 1.3), 24); cam.key(170, (4.2, -3.4, 1.1), (5.6, 1.0, 1.2), 26)   # stays inside the backdrop
     cam.shake(1, 170, 0.01, 0.1); cam.shake(130, 140, 0.05, 0.12)
     slam(cam, 140, "SIR AURELIUS", (1.0, 0.8, 0.35))
+    FX.cloth_banner((4.7, 0, 0), 90, 1.6, 3.0, 150, (4, 0, 0.5), 172)   # last: it runs its simulation over the whole shot
     glare(0.25, 1.8)
     return 1, 170, [140]
 
@@ -612,8 +617,8 @@ def beat_pit(e, q):
     area_light("behind", (0, 9, 2.5), (0, 1.2, 1.8), 4000, (1, 0.55, 0.25), 4)
     area_light("under", (0, -1.0, 0.3), (0, 1.2, 2.0), 120, (1, 0.6, 0.35), 1)
     cam = Cam(22, 3.2)
-    cam.key(1, (0.0, -2.6, 0.5), (0.3, 1.2, 1.5)); cam.key(60, (0.2, -2.4, 0.4), (0.3, 1.2, 2.2), 20)
-    cam.key(100, (0.2, -3.6, 0.35), (-0.6, 1.2, 2.6), 18); cam.key(122, (0.6, -3.8, 0.4), (0.2, 1.2, 1.4), 20)
+    cam.key(1, (0.0, -2.6, 0.5), (0.3, 1.2, 1.5)); cam.key(60, (0.2, -2.6, 0.6), (0.3, 1.2, 1.9), 22)
+    cam.key(100, (0.2, -3.8, 0.7), (-0.6, 1.2, 1.9), 22)   # kept under the backdrop top; cam.key(122, (0.6, -3.8, 0.4), (0.2, 1.2, 1.4), 20)
     cam.key(150, (-0.6, -3.0, 0.35), (-0.4, 1.2, 1.6), 22); cam.key(240, (-0.9, -2.6, 0.3), (-0.4, 1.2, 1.8), 24)
     cam.shake(118, 134, 0.14, 0.12)
     slam(cam, 156, "MEGATON", (1.0, 0.75, 0.45), "FINAL BOSS")
@@ -624,7 +629,7 @@ def beat_pit(e, q):
 
 def beat_finale(e, q):
     """1:03 all ten charge in from every side and collide in one wide shot; smash cut to the title."""
-    reset(e, q); build_set("pit", exposure=0.6)
+    reset(e, q); build_set("pit", exposure=0.75)
     keys = ["chromesea", "icequeen", "speedzinc", "fireking", "jacke", "megaton", "dino", "aurelius", "phantom", "metalzinc"]
     C = 70   # the collision
     for i, k in enumerate(keys):
@@ -650,8 +655,14 @@ def beat_finale(e, q):
         spot_light("pit%d" % i, (x, 2.5, 9), (x * 0.3, 2.5, 0), 2600, (1, 0.85, 0.65), 50, 0.5, 0.2)
     area_light("behind", (0, 12, 3), (0, 2.5, 1.5), 8000, (1, 0.55, 0.3), 10)
     dust_motes((0, 2.5, 2), (10, 8, 3), 1200)
-    cam = Cam(18, 5.6)
-    cam.key(1, (0, -6.5, 5.0), (0, 2.5, 0.6)); cam.key(C, (0, -7.5, 3.4), (0, 2.5, 1.0), 18)
+    # light the fighters themselves: a broad key from the front and a warm and a cold rim
+    area_light("key", (0, -3.5, 3.2), (0, 2.5, 1.0), 1200, (1.0, 0.92, 0.82), 4)
+    area_light("rim_l", (-5.5, 6.5, 2.6), (0, 2.5, 1.2), 3500, (1.0, 0.6, 0.3), 3)
+    area_light("rim_r", (5.5, 6.5, 2.6), (0, 2.5, 1.2), 3500, (0.5, 0.75, 1.0), 3)
+    cam = Cam(20, 5.6)
+    # low and moving in: all ten visible on the charge, tight on the collision
+    cam.key(1, (0, -6.2, 2.4), (0, 2.5, 0.9), 20); cam.key(C - 24, (0, -4.6, 1.9), (0, 2.5, 1.0), 22)
+    cam.key(C, (0, -3.1, 1.5), (0, 2.5, 1.1), 22)
     cam.shake(C, C + 8, 0.2, 0.1)
     # smash cut: black at C+3, then the title in the game's gold
     fade_plane(cam, ((1, 0), (C + 2, 0), (C + 3, 1.0)), (0, 0, 0), "cut_black")
