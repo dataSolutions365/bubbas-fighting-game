@@ -189,6 +189,21 @@ def fix_fighter_materials(objs, folder):
             if not b.inputs["Metallic"].is_linked: b.inputs["Metallic"].default_value = metallic.get(folder, 0.0)
             try: b.inputs["Specular IOR Level"].default_value = 0.5
             except Exception: pass
+            if folder == "PhantomMask": phantom_cloth(m, b)
+
+
+def phantom_cloth(m, b):
+    """The Phantom's texture is near black (1% linear): lift it a little (more in the darks, so the weave, trim
+    and mask detail show) and give the cloth a sheen that catches rim light. He stays dark, never a hole."""
+    nt = m.node_tree; src = b.inputs["Base Color"].links[0].from_socket if b.inputs["Base Color"].is_linked else None
+    if src is None: return
+    g = nt.nodes.new("ShaderNodeGamma"); g.inputs["Gamma"].default_value = 0.85
+    sc = nt.nodes.new("ShaderNodeVectorMath"); sc.operation = "SCALE"; sc.inputs["Scale"].default_value = 1.7
+    nt.links.new(src, g.inputs["Color"]); nt.links.new(g.outputs[0], sc.inputs[0]); nt.links.new(sc.outputs[0], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.6
+    for k, v in (("Sheen Weight", 0.18), ("Sheen Roughness", 0.5), ("Sheen Tint", (0.45, 0.48, 0.55, 1)), ("Coat Weight", 0.0)):
+        try: b.inputs[k].default_value = v
+        except Exception: pass
 
 
 def lava_material(src, glow):

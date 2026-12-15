@@ -16,6 +16,7 @@ from film_lib import *
 from film_lib import _fcurves, _emitter, _title_material
 from mathutils import Vector, Euler
 import fx_real as FX
+import hits as H
 
 FREEZE = 30          # frames a freeze-frame holds (1 s)
 WATER = (0.35, 0.75, 1.0)
@@ -301,6 +302,37 @@ def mist_aura(f, f0, f1, density=0.35):
         keys.append((f1, 0.0)); dens_key(m, keys)
 
 
+def readable(f, f0, f1, key=9, rim=45, rim_cols=((1.0, 0.6, 0.85), (0.5, 0.8, 1.0)), every=2):
+    """Lights that follow a dark fighter so his design reads: a soft key from the camera side and two rims from
+    behind him, all lighting only him (light linking). Keyed every few frames from where he and the camera are."""
+    if os.environ.get("FILM_NOREAD"): return []
+    sc = bpy.context.scene; cam = sc.camera
+    rec = bpy.data.collections.new(f.key + "_lit")
+    for o in f.meshes: rec.objects.link(o)
+    for h in f.props:
+        for c in h.children: rec.objects.link(c)
+    aim = bpy.data.objects.new(f.key + "_aim", None); sc.collection.objects.link(aim)
+    c = aim.constraints.new("COPY_LOCATION"); c.target = f.arm; c.subtarget = f.find_bone("Spine2").name
+    lights = [area_light(f.key + "_key", (0, 0, 0), (0, 0, 1), key, (0.92, 0.95, 1.0), 1.2),
+              area_light(f.key + "_rimL", (0, 0, 0), (0, 0, 1), rim, rim_cols[0], 0.8),
+              area_light(f.key + "_rimR", (0, 0, 0), (0, 0, 1), rim, rim_cols[1], 0.8)]
+    for L in lights:
+        L.constraints.clear(); t = L.constraints.new("TRACK_TO"); t.target = aim; t.track_axis = "TRACK_NEGATIVE_Z"; t.up_axis = "UP_Y"
+        L.light_linking.receiver_collection = rec
+    lights[0].data.specular_factor = 0.4
+    for L in lights[1:]: L.data.specular_factor = 1.0      # the rims trace his edges with highlights
+    for fr in list(range(f0, f1 + 1, every)) + [f1]:
+        sc.frame_set(fr)
+        ch = f.chest(); cp = cam.matrix_world.translation
+        fwd = Vector((cp.x - ch.x, cp.y - ch.y, 0)); fwd = fwd.normalized() if fwd.length > 1e-3 else Vector((0, -1, 0))
+        side = Vector((fwd.y, -fwd.x, 0))
+        for L, p in zip(lights, (ch + fwd * 1.5 + side * 0.6 + Vector((0, 0, 0.7)),
+                                 ch - fwd * 1.2 + side * 1.0 + Vector((0, 0, 0.6)),
+                                 ch - fwd * 1.2 - side * 1.0 + Vector((0, 0, 0.4)))):
+            L.location = p; L.keyframe_insert("location", frame=fr)
+    return lights
+
+
 def hover_in(f, f0, f1, p0, p1, base="FightIdle", height=0.42):
     f.hover(f0, f1, p0, p1, height)
 
@@ -324,18 +356,21 @@ def beat_alley(e, q):
     sz.play("FightIdle", 52); sz.turn(48, 60, 0, 90); sz.key_loc(62, (-0.7, 2.4, 0))
     ph.play("SwordGuard", 46); ph.turn(44, 60, 180, 270); ph.key_loc(44, (0.0, 3.0, 0)); ph.key_loc(62, (0.7, 2.5, 0))
     # 64 Speed Zinc's uppercut lands (freeze 78); the Phantom reels
-    sz.play("Uppercut", 64); ph.play("HitHead", 74, part=(0, 0.7))
+    H.hit("uppercut", sz, ["RightHand", "LeftHand"], ph, 74, sz.play("Uppercut", 64)); ph.play("HitHead", 74, part=(0, 0.7))
     sz.play("FightIdle", 92)
     # 96 the Phantom flips back and comes over in the FlipSlash (freeze 128); Speed Zinc ducks back
     ph.play("Backflip", 92); ph.key_loc(92, (0.7, 2.5, 0)); ph.key_loc(110, (1.5, 2.5, 0))
-    ph.play("FlipSlash", 110, part=(0.0, 0.85)); ph.key_loc(140, (0.6, 2.5, 0))
+    fs = ph.play("FlipSlash", 110, part=(0.0, 0.85)); ph.key_loc(140, (0.6, 2.5, 0))
+    H.hit("flipslash", ph, ["sword"], sz, 136, fs, "metal", lead=1)
     sz.play("GuardBlock", 126, part=(0, 0.7)); sz.play("HitBody", 136, part=(0, 0.6))
     # 146-180 fast trades
-    for i, (fz, fp) in enumerate((("Jab", "GuardBlock"), ("Cross", "SwordChop"), ("SpinKick", "GuardBlock"))):
+    # (the spin kick starts at its wind-up, so the foot comes round at ~179, inside the shot)
+    for i, (fz, fp, part, rd) in enumerate((("Jab", "GuardBlock", (0, 1), 2), ("Cross", "SwordChop", (0, 1), 2), ("SpinKick", "GuardBlock", (0.35, 1), 4))):
         t = 148 + i * 11
-        sz.play(fz, t); ph.play(fp, t + 2, part=(0, 0.7))
+        a_ = sz.play(fz, t, part=part); ph.play(fp, t + rd, part=(0, 0.7))
+        H.hit("trade_" + fz.lower(), sz, ["RightFoot", "RightToe", "RightLeg", "LeftFoot", "LeftToe", "LeftLeg"] if fz == "SpinKick" else ["RightHand", "LeftHand"], ph, t + rd, a_, lead=4 if fz != "SpinKick" else 5)
     # 184 the kick: Speed Zinc thrown back through the shutter at 192
-    ph.play("KickFront", 182); sz.play("Thrown", 188, part=(0.1, 0.9))
+    H.hit("kick_front", ph, ["RightFoot", "RightToe", "RightLeg", "LeftFoot", "LeftToe", "LeftLeg"], sz, 188, ph.play("KickFront", 182, part=(0.3, 1.0)), "heavy", lead=1); sz.play("Thrown", 188, part=(0.1, 0.9))
     sz.key_loc(188, (-0.7, 2.4, 0), "LINEAR"); sz.key_loc(194, (-2.9, 2.4, 0.9), "LINEAR"); sz.key_loc(210, (-5.5, 2.4, 0.3))
     shutter((-3.2, 2.4, 0), 90, 2.6, 2.6, 194, (-4.5, 0, 0.5))
     spark_burst("shutter_sparks", (-3.2, 2.4, 1.0), 194, 400)
@@ -357,6 +392,8 @@ def beat_alley(e, q):
     slam(cam, 78, "SPEED ZINC", (0.6, 1.0, 0.6))
     slam(cam, 128, "PHANTOM WARRIOR", (0.8, 0.8, 0.92), side="RIGHT")
     glare(0.3, 1.5)
+    H.solve("alley")
+    readable(ph, 1, 210, rim_cols=((1.0, 0.4, 0.85), (0.35, 0.8, 1.0)))
     return 1, 210, [78, 128]
 
 
@@ -384,10 +421,11 @@ def beat_factory(e, q):
     # 118-160 Speed Zinc's combo
     for i, (a, r) in enumerate((("Jab", "HitHead"), ("Cross", "HitHead"), ("BodyCross", "HitRib"), ("FlipKick", "HitBody"))):
         t = 118 + i * 12
-        sz.play(a, t); mz.play(r, t + 5, part=(0, 0.6))
+        a_ = sz.play(a, t); mz.play(r, t + 5, part=(0, 0.6))
+        H.hit("combo_" + a.lower(), sz, ["RightFoot", "RightToe", "RightLeg", "LeftFoot", "LeftToe", "LeftLeg"] if a == "FlipKick" else ["RightHand", "LeftHand"], mz, t + 5, a_, "metal", lead=1)
     mz.play("FightIdle", 172)
     # 180 Metal Zinc's big saw strike: sparks fill the frame (210)
-    mz.play("PowerPunch", 186); sz.play("GuardBlock", 192, part=(0, 0.7))
+    H.hit("saw_strike", mz, ["Hand", "Arm"], sz, 192, mz.play("PowerPunch", 186), "metal", lead=5); sz.play("GuardBlock", 192, part=(0, 0.7))
     spark_burst("big_sparks", (0.2, 1.4, 1.3), 200, 2600, velocity=9.0, size=0.014, life=20, gravity=0.3)
     spark_burst("big_sparks2", (0.1, 0.4, 1.3), 204, 1800, velocity=7.0, size=0.02, life=16, gravity=0.2)
     bpy.ops.mesh.primitive_ico_sphere_add(radius=0.05, location=(2.2, 3.0, 1.6)); src = bpy.context.object; src.show_instancer_for_render = False
@@ -404,6 +442,7 @@ def beat_factory(e, q):
     slam(cam, 54, "METAL ZINC", (0.75, 0.55, 1.0), side="RIGHT")
     fade_plane(cam, ((1, 0), (206, 0), (208, 0.5), (210, 1.0)), (1.0, 0.75, 0.45), "spark_white")
     glare(0.3, 1.5)
+    H.solve("factory")
     return 1, 212, [54]
 
 
@@ -471,18 +510,18 @@ def beat_castle(e, q):
     sa = Fighter("aurelius", (-0.9, 0, 0), 90); sa.sword()
     ph = Fighter("phantom", (0.9, 0, 0), -90); ph.sword()
     st = steam_burst((0.2, 0.6, 1.2), -40, 3.0, 2.2, 56, "clearing")   # thin drifts already up as the shot opens, gone by 16
-    ph.play("SwordChop", 1); sa.play("GuardBlock", 6, part=(0, 0.7))
-    ph.play("SwordHeavy", 26); sa.play("SwordGuard", 26)
-    sa.play("SwordOutward", 34, part=(0, 0.8)); ph.play("GuardBlock", 40, part=(0, 0.7))
+    H.hit("ph_chop", ph, ["sword"], sa, 6, ph.play("SwordChop", 1), "metal", lead=5); sa.play("GuardBlock", 6, part=(0, 0.7))
+    H.hit("ph_heavy", ph, ["sword"], sa, 26, ph.play("SwordHeavy", 26), "metal", lead=8); sa.play("SwordGuard", 26)
+    H.hit("sa_outward", sa, ["sword"], ph, 40, sa.play("SwordOutward", 34, part=(0, 0.8)), "metal", lead=5); ph.play("GuardBlock", 40, part=(0, 0.7))
     # 60-130 Aurelius drives him back across the yard, blow after blow
     for i, (a, p) in enumerate((("SwordChop", "GuardBlock"), ("SwordHeavy", "HitBody"), ("SwordOutward", "GuardBlock"))):
         t = 60 + i * 22
-        sa.play(a, t); ph.play(p, t + 6, part=(0, 0.7))
-        sa.key_loc(t, (-0.9 + i * 0.7, 0, 0)); sa.key_loc(t + 20, (-0.2 + i * 0.7, 0, 0))
+        H.hit("drive_%d" % i, sa, ["sword"], ph, t + 6, sa.play(a, t), "metal", lead=1 if p == "HitBody" else 5); ph.play(p, t + 6, part=(0, 0.7))
+        sa.key_loc(t, (-0.55 + i * 0.7, 0, 0)); sa.key_loc(t + 20, (0.15 + i * 0.7, 0, 0))   # in sword reach
         ph.key_loc(t + 4, (0.9 + i * 0.7, 0, 0)); ph.key_loc(t + 22, (1.6 + i * 0.7, 0, 0))
     # 130 the bash (freeze 140): the Phantom thrown back through the banner (150)
-    sa.play("PowerPunch", 130); ph.play("Thrown", 142, part=(0.1, 0.9))
-    ph.key_loc(142, (3.0, 0, 0), "LINEAR"); ph.key_loc(150, (4.6, 0, 0.9), "LINEAR"); ph.key_loc(170, (6.6, 0.6, 0.3))
+    H.hit("bash", sa, ["RightHand", "LeftHand"], ph, 140, sa.play("PowerPunch", 130), "heavy", lead=0); ph.play("Thrown", 140, part=(0.1, 0.9))
+    ph.key_loc(140, (3.0, 0, 0), "LINEAR"); ph.key_loc(150, (4.6, 0, 0.9), "LINEAR"); ph.key_loc(170, (6.6, 0.6, 0.3))
     sa.play("SwordGuard", 156)
     for f, x in ((10, -0.1), (40, 0.1), (66, 0.5), (88, 1.2), (110, 1.9)):
         bpy.ops.mesh.primitive_ico_sphere_add(radius=0.03, location=(x, 0, 1.35)); s_ = bpy.context.object; s_.show_instancer_for_render = False
@@ -494,6 +533,8 @@ def beat_castle(e, q):
     cam.key(128, (1.0, -2.6, 0.5), (1.4, 0, 1.4), 26); cam.key(150, (3.4, -3.0, 0.9), (4.6, 0.6, 1.3), 24); cam.key(170, (4.2, -3.4, 1.1), (5.6, 1.0, 1.2), 26)   # stays inside the backdrop
     cam.shake(1, 170, 0.01, 0.1); cam.shake(130, 140, 0.05, 0.12)
     slam(cam, 140, "SIR AURELIUS", (1.0, 0.8, 0.35))
+    H.solve("castle")
+    readable(ph, 1, 170, key=6, rim=35, rim_cols=((1.0, 0.8, 0.55), (0.7, 0.75, 1.0)))
     FX.cloth_banner((4.7, 0, 0), 90, 1.6, 3.0, 150, (4, 0, 0.5), 172)   # last: it runs its simulation over the whole shot
     glare(0.25, 1.8)
     return 1, 170, [140]
@@ -537,6 +578,7 @@ def beat_temple(e, q):
     cam.key(124, (1.2, -2.2, 0.8), (-3.0, 4.0, 1.8), 24); cam.key(144, (1.0, -2.6, 1.0), (-6.0, 20, 4.0), 26); cam.key(180, (1.0, -2.8, 1.1), (-9, 20, 6.0), 28)
     cam.shake(1, 180, 0.01, 0.1); cam.shake(130, 178, 0.05, 0.2)
     slam(cam, 110, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
+    readable(ph, 1, 128, key=8, rim=40, rim_cols=((1.0, 0.85, 0.6), (0.4, 0.85, 1.0)))
     glare(0.3, 1.5)
     return 1, 180, [110]
 
@@ -565,7 +607,10 @@ def beat_volcano(e, q):
     jk.walk("GorillaRun", 158, 172, (-1.4, 1.0, 0), (0.6, 1.6, 0)); dn.key_loc(158, (1.8, 1.8, 0))
     for i, (a, b, ra, rb) in enumerate((("HammerSide", "ClawSwipe", "HitHead", "HitHead"), ("PowerPunch", "TailSmack", "HitRib", "HitBody"))):
         t = 176 + i * 26
-        jk.play(a, t); dn.play(rb, t + 6, part=(0, 0.6)); dn.play(b, t + 12); jk.play(ra, t + 20, part=(0, 0.6))
+        sa_ = jk.play(a, t); dn.play(rb, t + 6, part=(0, 0.6)); sb_ = dn.play(b, t + 12); jk.play(ra, t + 20, part=(0, 0.6))
+        H.hit("jacke_" + a.lower(), jk, ["obj:WarHammer"] if a.startswith("Hammer") else ["RightHand", "LeftHand"], dn, t + 6, sa_, "heavy", lead=1)
+        H.hit("dino_" + b.lower(), dn, ["Tail"] if b == "TailSmack" else ["RightHand", "LeftHand"], jk, t + 20, sb_, "heavy", lead=1,
+              min_z=None if b == "TailSmack" else 1.2)   # the claw rakes his head and shoulders
     # 232 both at once: a shockwave, then dark and silent (240)
     jk.play("HammerSmash", 230); dn.play("JumpSlam", 226)
     FX.ground_impact((1.2, 1.7, 0.05), 238, 8.0, 1.2, (0.22, 0.18, 0.16), "boss_clash")
@@ -591,6 +636,7 @@ def beat_volcano(e, q):
     slam(cam, 140, "JACKE NELSON", (1, 0.8, 0.5), "BOSS")
     fade_plane(cam, ((1, 0), (239, 0), (240, 1.0)), (0, 0, 0), "dark")
     glare(0.3, 1.5)
+    H.solve("volcano")
     return 1, 252, [74, 140]
 
 
@@ -603,10 +649,11 @@ def beat_pit(e, q):
     jk.play("FightIdle", 1, repeat=3); jk.turn(30, 50, -90, -60)
     # Megaton out of the dark above: the drop at 70, the shoulder lands at ~118
     mg.key_loc(1, (-1.6, 1.2, 12.0), "CONSTANT"); mg.key_loc(69, (-1.6, 1.2, 12.0), "CONSTANT"); mg.key_loc(70, (-1.6, 1.2, 0.0), "CONSTANT")
-    mg.play("MegaDrop", 70)
+    md = mg.play("MegaDrop", 70)
     mg.key_loc(70, (-1.6, 1.2, 0), "LINEAR"); mg.key_loc(118, (-0.4, 1.2, 0))
     jk.play("Thrown", 116, part=(0.1, 0.9)); jk.key_loc(116, (0.4, 1.2, 0), "LINEAR"); jk.key_loc(124, (2.0, 1.4, 0.6), "LINEAR"); jk.key_loc(140, (3.6, 1.6, 0))
     jk.play("KnockDown", 136, part=(0.5, 1.0))
+    H.hit("shoulder", mg, ["Shoulder", "Arm", "Spine2"], jk, 116, md, "heavy", lead=1, window=(100, 124))
     mg.play("Flex", 172, part=(0.0, 0.5))
     cracks((-0.2, 1.2, 0), 120, 11, 2.6)
     burst((-0.2, 1.2, 0.1), 120, 3.4, (0.5, 0.45, 0.4), 0.9, 90)
@@ -625,6 +672,7 @@ def beat_pit(e, q):
     slam(cam, 156, "MEGATON", (1.0, 0.75, 0.45), "FINAL BOSS")
     fade_plane(cam, ((1, 1.0), (6, 1.0), (14, 0)), (0, 0, 0), "from_dark")
     glare(0.35, 1.3)
+    H.solve("pit")
     return 1, 200, [156]
 
 
@@ -680,7 +728,9 @@ BEATS = [("alley", beat_alley), ("factory", beat_factory), ("shrine", beat_shrin
 
 def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1):
     fn = dict(BEATS)[name]
+    H.clear()
     f0, f1, freezes = fn(engine, quality)
+    pauses = set(H.PAUSES) - set(freezes)
     sc = bpy.context.scene; sc.render.resolution_percentage = pct
     sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 90
     if not sc.get("layered"):
@@ -689,6 +739,7 @@ def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1
     seq = []
     for fr in range(f0, f1 + 1):
         seq.append((fr, 0.0))
+        if fr in pauses: seq.extend([(fr, 0.0)] * 2)    # the hit-pause: the contact frame held
         if fr in freezes:
             seq.extend((fr, k / FREEZE) for k in range(1, FREEZE))
     print("FLOW", name, "frames", len(seq), "freezes", freezes, flush=True)
@@ -698,6 +749,8 @@ def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1
         if (i - 1) % stride: continue
         path = os.path.join(out, "f%04d.jpg" % i)
         if os.path.exists(path) and os.path.getsize(path) > 0: continue
+        if i > 1 and seq[i - 2] == (fr, sub) and os.path.exists(os.path.join(out, "f%04d.jpg" % (i - 1))):
+            import shutil; shutil.copyfile(os.path.join(out, "f%04d.jpg" % (i - 1)), path); continue
         sc.frame_set(fr, subframe=sub)
         sc.render.filepath = path
         bpy.ops.render.render(write_still=True)

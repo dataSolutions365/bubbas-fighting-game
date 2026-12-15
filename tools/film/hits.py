@@ -1,0 +1,316 @@
+"""Contact on every hit.
+
+A beat registers each strike with hit(): who strikes, with what (fist, foot, claw, tail, shoulder, sword blade,
+hammer), whom, and the frame the target's reaction starts. solve() then, for each strike in time order:
+
+  1. measures, frame by frame, the real gap between the striking surface (the deformed vertices of the hand,
+     foot... or the weapon's mesh) and the target's deformed body surface, signed: below zero is inside;
+  2. retimes the attack clip so its closest approach falls on the planned contact frame (the reaction start),
+     so the target reacts exactly on contact;
+  3. nudges the attacker (a short, linear delta_location lunge, horizontal only) until the strike meets the body
+     within a few cm;
+  4. adds a 2-frame hit-pause on that frame and a small impact flash, sparks or dust at the contact point;
+  5. checks the camera can see the contact (on screen and not behind a body).
+
+The gaps before and after, the shift and the view check go to RESULTS (and to a JSON file when FILM_HITS_OUT
+is set). FILM_HITS=measure only measures (the staging as written); anything else fixes."""
+import bpy, math, os, json
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from film_lib import particles_sparks, point_light, light_key
+
+HITS, PAUSES, RESULTS = [], set(), []
+CONTACT = 0.01        # aim: the striking surface 1 cm off the body
+MAX_SHIFT = 0.8       # the attacker never lunges further than this
+MAX_STEP_IN = 0.45   # the rest: the target steps into the blow, at most this
+FIGHTERS = []         # every fighter in the beat (for the view check)
+
+
+def clear():
+    HITS.clear(); PAUSES.clear(); RESULTS.clear(); FIGHTERS.clear(); LUNGES.clear()
+
+
+def hit(name, att, parts, tgt, react, attack_strip, kind="body", lead=2, window=None, pause=2, fx=True, fix=True, min_z=None):
+    """att/tgt: Fighters. parts: vertex-group substrings ("RightHand", "LeftFoot", "Tail"...), or "sword", or
+    "obj:<mesh name part>". react: the frame the target's reaction strip starts. attack_strip: the NLA strip of
+    the attack (returned by Fighter.play). kind: body | metal | heavy (the impact effect). lead: frames after
+    the reaction start that contact lands (a hit reaction reads 1-2 frames in; a block should be up first)."""
+    for f in (att, tgt):
+        if f not in FIGHTERS: FIGHTERS.append(f)
+    HITS.append(dict(name=name, att=att, parts=parts, tgt=tgt, planned=int(react + lead), strip=attack_strip,
+                     kind=kind, window=window, pause=pause, fx=fx, fix=fix,
+                     min_z=min_z if min_z is not None else (0.45 if any("Foot" in x for x in parts) else 0.75 if "sword" in parts else 0.0)))   # a blade lands on the body or guard, not the boots
+
+
+# ------------------------------------------------------------------ geometry
+
+_TRIS, _IDX = {}, {}
+
+
+def _world_verts(o, dg, idx=None):
+    ev = o.evaluated_get(dg); me = ev.to_mesh()
+    n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(n, 3)
+    if o.name not in _TRIS:
+        me.calc_loop_triangles(); t = np.empty(len(me.loop_triangles) * 3, np.int32)
+        me.loop_triangles.foreach_get("vertices", t); _TRIS[o.name] = t.reshape(-1, 3)
+    ev.to_mesh_clear()
+    if idx is not None: co = co[idx]
+    mw = np.array(ev.matrix_world)
+    return co @ mw[:3, :3].T + mw[:3, 3]
+
+
+def _body_tree(objs, dg):
+    V, T, off = [], [], 0
+    for o in objs:
+        co = _world_verts(o, dg); V.append(co); T.append(_TRIS[o.name] + off); off += len(co)
+    return BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist(), all_triangles=True)
+
+
+def _target_objs(f):
+    objs = list(f.meshes)
+    for h in f.props:
+        objs += [c for c in h.children if c.type == "MESH"]
+    return objs
+
+
+def _striker(f, parts):
+    """[(object, vertex indices)] for the striking surface."""
+    key = (f.key, tuple(parts))
+    if key in _IDX: return _IDX[key]
+    out = []
+    for p in parts:
+        if p == "sword":
+            for h in f.props:
+                for c in h.children:
+                    if c.type != "MESH": continue
+                    z = np.array([v.co.z for v in c.data.vertices]); keep = np.nonzero(z > z.max() * 0.2)[0]
+                    out.append((c, keep[:: max(1, len(keep) // 300)]))
+        elif p.startswith("obj:"):
+            for o in f.meshes:
+                if p[4:] in o.name:
+                    keep = np.arange(len(o.data.vertices)); out.append((o, keep[:: max(1, len(keep) // 300)]))
+    groups = [p for p in parts if p != "sword" and not p.startswith("obj:")]
+    if groups:
+        for o in f.meshes:
+            gi = {g.index for g in o.vertex_groups if any(s in g.name.split(":")[-1] for s in groups)}
+            if not gi: continue
+            keep = [v.index for v in o.data.vertices if any(g.group in gi and g.weight > 0.4 for g in v.groups)]
+            if not keep: keep = [v.index for v in o.data.vertices if any(g.group in gi and g.weight > 0.1 for g in v.groups)]
+            if keep:
+                keep = np.array(keep); out.append((o, keep[:: max(1, len(keep) // 300)]))
+    _IDX[key] = out
+    return out
+
+
+_RAYS = (Vector((0.577, 0.577, 0.577)), Vector((-0.707, 0.0, 0.707)), Vector((0.0, -0.8, -0.6)))
+
+
+def _inside(tree, p):
+    """A point is inside the body if rays from it cross the surface an odd number of times (2 of 3 rays)."""
+    odd = 0
+    for d in _RAYS:
+        n, o = 0, p.copy()
+        for _ in range(16):
+            loc, nrm, idx, dist = tree.ray_cast(o, d)
+            if loc is None: break
+            n += 1; o = loc + d * 1e-4
+        odd += n % 2
+    return odd >= 2
+
+
+def gap(h, frame):
+    """(signed gap in m, striker point, nearest body point, body normal) at frame."""
+    sc = bpy.context.scene; sc.frame_set(int(frame)); dg = bpy.context.evaluated_depsgraph_get()
+    tree = _body_tree(_target_objs(h["tgt"]), dg)
+    best = (1e9, None, None, None)
+    for o, idx in _striker(h["att"], h["parts"]):
+        for p in _world_verts(o, dg, idx):
+            p = Vector(p)
+            if p.z < h["min_z"]: continue          # the standing foot is not the kick
+            loc, nrm, _, d = tree.find_nearest(p)
+            if loc is None: continue
+            s = -d if (d < 0.12 and _inside(tree, p)) else d   # inside: by counting surface crossings (normals lie on layered clothes)
+            if s < best[0]: best = (s, p, loc, nrm)
+    return best
+
+
+# ------------------------------------------------------------------ fixing
+
+def _strip_move(st, dt):
+    if dt: st.frame_start_ui = st.frame_start + dt   # moves the strip, keeping its length
+
+
+def _delta_fc(arm):
+    act = arm.animation_data.action
+    from film_lib import _fcurves
+    return [fc for fc in _fcurves(act) if fc.data_path == "delta_location"] if act else []
+
+
+def _delta_at(arm, frame):
+    fcs = _delta_fc(arm)
+    if not fcs: return Vector((0, 0, 0))
+    v = [0.0, 0.0, 0.0]
+    for fc in fcs: v[fc.array_index] = fc.evaluate(frame)
+    return Vector(v)
+
+
+LUNGES = {}   # fighter key -> {contact frame: shift}
+
+
+def _write_lunges(f):
+    keys = sorted(LUNGES.get(f.key, {}).items())
+    arm = f.arm
+    # remove old delta keys (Blender 5 layered actions: clear the channel through keyframe_delete)
+    for fc in _delta_fc(arm):
+        while fc.keyframe_points: fc.keyframe_points.remove(fc.keyframe_points[0])
+    pts = []
+    for i, (t, v) in enumerate(keys):
+        pre, post = t - 5, t + 2 + 12                               # in fast, back out over 12 frames
+        if i and pre <= keys[i - 1][0] + 14: pre = None            # straight on from the last lunge
+        if i + 1 < len(keys) and post >= keys[i + 1][0] - 5: post = None
+        if pre is not None: pts.append((pre, Vector((0, 0, 0))))
+        pts += [(t, v), (t + 2, v)]
+        if post is not None: pts.append((post, Vector((0, 0, 0))))
+    for fr, v in pts:
+        arm.delta_location = v; arm.keyframe_insert("delta_location", frame=fr)
+    for fc in _delta_fc(arm):
+        for k in fc.keyframe_points: k.interpolation = "LINEAR"
+    arm.delta_location = (0, 0, 0)
+
+
+def _view(h, q, frame):
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene; sc.frame_set(int(frame)); dg = bpy.context.evaluated_depsgraph_get(); cam = sc.camera
+    uv = world_to_camera_view(sc, cam, q)
+    if not (0.03 < uv.x < 0.97 and 0.03 < uv.y < 0.97 and uv.z > 0): return "off screen"
+    bodies = {o.name: f.key for f in FIGHTERS for o in _target_objs(f)}
+    o0 = cam.matrix_world.translation.copy(); d = (q - o0); L = d.length; d.normalize(); start = o0
+    for _ in range(12):
+        ok, loc, nrm, idx, ob, mat = sc.ray_cast(dg, start, d, distance=L - (start - o0).length + 0.2)
+        if not ok: return "clear"
+        if ob.name in bodies or (ob.original and ob.original.name in bodies):
+            nm = bodies.get(ob.name) or bodies.get(ob.original.name)
+            if (loc - q).length < 0.12 or (loc - o0).length > L - 0.05: return "clear"
+            if nm in (h["att"].key, h["tgt"].key) and (loc - q).length < 0.3: return "clear"
+            return "behind " + nm
+        start = loc + d * 0.01
+    return "clear"
+
+
+def _impact_fx(h, q, frame):
+    name = "imp_" + h["name"]
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=0.03, location=q); e = bpy.context.object; e.name = name + "_src"
+    e.show_instancer_for_render = False
+    if h["kind"] == "metal":
+        ps = particles_sparks(name, e, frame, frame + 1, 160, (1, 0.6, 0.25), 0.005, 3.2, 1.0); ps.lifetime = 10
+        col, en = (1, 0.7, 0.4), 260
+    else:
+        # flecks of dust and sweat off the body, and a soft white flash
+        ps = particles_sparks(name, e, frame, frame + 1, 60, (0.9, 0.85, 0.75), 0.004, 1.6, 1.4); ps.lifetime = 9
+        col, en = (1, 0.92, 0.85), 90 if h["kind"] == "body" else 220
+    # the flash sits a little off the body, toward the camera, so it lights the contact without burning it out
+    cam = bpy.context.scene.camera
+    if cam: q = q + (cam.matrix_world.translation - q).normalized() * 0.25
+    L = point_light(name + "_flash", q, 0, col, 0.3)
+    light_key(L, ((frame - 1, 0), (frame, en), (frame + 2, en * 0.4), (frame + 6, 0)))
+
+
+def _lunge(f, P, v, cap):
+    cur = LUNGES.setdefault(f.key, {}).get(P, _delta_at(f.arm, P))
+    new = cur + v
+    if new.length > cap: new = new.normalized() * cap
+    LUNGES[f.key][P] = new; _write_lunges(f)
+    return new
+
+
+def _space(h, P, rounds=5):
+    """Lunge until the strike meets the body; past the cap, the target steps in for the rest."""
+    total = LUNGES.get(h["att"].key, {}).get(P, Vector((0, 0, 0))); step = LUNGES.get(h["tgt"].key, {}).get(P, Vector((0, 0, 0)))
+    for it in range(rounds):
+        d, p, q, n = gap(h, P)
+        if p is None or abs(d - CONTACT) < 0.015: break
+        if d > 0.15: v = (q + n * CONTACT) - p; v.z = 0          # far: head straight for the body
+        else:
+            # close: the horizontal move that changes the signed gap by (CONTACT - d) along the body's outward
+            # normal (taken from striker and surface point, so flipped cloth normals do not matter)
+            o = (p - q); o = o.normalized() * (1 if d >= 0 else -1) if o.length > 1e-4 else n
+            nx = Vector((o.x, o.y, 0)); k = max(nx.length, 0.3)
+            if nx.length < 1e-4: break
+            v = nx.normalized() * ((CONTACT - d) / k)
+        if v.length < 1e-4: break
+        before_cap = LUNGES.get(h["att"].key, {}).get(P, _delta_at(h["att"].arm, P)) + v
+        total = _lunge(h["att"], P, v, MAX_SHIFT)
+        rest = before_cap - total
+        if rest.length > 0.01: step = _lunge(h["tgt"], P, -rest, MAX_STEP_IN)
+    return total, step
+
+
+def solve(beat):
+    mode = os.environ.get("FILM_HITS", "fix")
+    sc = bpy.context.scene; keep = sc.frame_current
+    HITS.sort(key=lambda h: h["planned"])
+    for h in HITS:
+        P = h["planned"]
+        st = h["strip"]
+        w0, w1 = h["window"] or (int(st.frame_start), int(st.frame_end))
+        before = gap(h, P)[0]
+        r = dict(beat=beat, hit=h["name"], attacker=h["att"].key, target=h["tgt"].key, frame=P, before_cm=round(before * 100, 1))
+        if mode != "measure" and h["fix"]:
+            # time: the swing's contact moment onto the planned frame. Cost: the gap off contact, plus 2 cm per
+            # frame moved, so a strike that already lands stays put. The attack may not be moved before an earlier
+            # attack of this fighter has landed (the later strip would take over), nor past its next attack.
+            tr = h["att"].tracks; k = tr.index(st) if st in tr else -1
+            lo_start = max([g["planned"] + 2 for g in HITS if g["att"] is h["att"] and g["strip"] in tr and tr.index(g["strip"]) < k] +
+                           [tr[k - 1].frame_start + 2 if k > 0 else -1e9])
+            nxt = tr[k + 1].frame_start if 0 <= k < len(tr) - 1 else 1e9
+            cands = []
+            for f in range(w0, w1 + 1):
+                dt = P - f
+                if abs(dt) > 10 or st.frame_start + dt < lo_start: continue
+                d, p_, q_, n_ = gap(h, f)
+                # a lunge can only close a gap sideways: a blow still above (or below) the body costs its height
+                c = (abs((p_ - q_).z) + 0.3 * abs(d - CONTACT) if (p_ is not None and d > 0.05) else abs(d - CONTACT)) + 0.02 * abs(dt)
+                if p_ is not None: cands.append((c, dt))
+            # try the four best timings for real (retime, then lunge) and keep the one that lands best
+            import copy
+            tried, seen = [], set()
+            for c, dt in sorted(cands) + [(0, 0)]:
+                if dt in seen or len(seen) >= 4: continue
+                seen.add(dt); saved = copy.deepcopy(LUNGES)
+                _strip_move(st, dt); total, step = _space(h, P)
+                d = gap(h, P)[0]; tried.append((abs(d - CONTACT) + 0.002 * abs(dt), dt))
+                _strip_move(st, -dt); LUNGES.clear(); LUNGES.update(saved); _write_lunges(h["att"]); _write_lunges(h["tgt"])
+            dt = min(tried)[1] if tried else 0
+            _strip_move(st, dt); r["retimed_frames"] = dt
+            if P >= nxt: r["note"] = "next move starts before contact"
+            total, step = _space(h, P)
+            r["shift_cm"] = round(total.length * 100, 1)
+            if step.length: r["target_step_cm"] = round(step.length * 100, 1)
+        d, p, q, n = gap(h, P)
+        if h["pause"] and mode != "measure": PAUSES.add(P)
+        if h["fx"] and mode != "measure" and q is not None: _impact_fx(h, (p + q) / 2, P)
+        r["after_cm"] = round(d * 100, 1)
+        r["point"] = [round(x, 3) for x in ((p + q) / 2)] if q is not None else None
+        RESULTS.append(r)
+    # a later fix can disturb an earlier hit (shared lunges): settle them again, twice over
+    if mode != "measure":
+        for _ in range(3):
+            for h, r in zip(HITS, RESULTS):
+                if h["fix"] and abs(gap(h, h["planned"])[0] - CONTACT) > 0.03:
+                    total, step = _space(h, h["planned"], 5)
+                    r["shift_cm"] = round(total.length * 100, 1)
+                    if step.length: r["target_step_cm"] = round(step.length * 100, 1)
+    # final pass: every hit measured again with all the fixes in, and the view checked
+    for h, r in zip(HITS, RESULTS):
+        d, p, q, n = gap(h, h["planned"])
+        r["after_cm"] = round(d * 100, 1)
+        if q is not None:
+            r["point"] = [round(x, 3) for x in ((p + q) / 2)]
+            r["view"] = _view(h, (p + q) / 2, h["planned"])
+        print("HIT", json.dumps(r), flush=True)
+    out = os.environ.get("FILM_HITS_OUT")
+    if out:
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        json.dump(RESULTS, open(out, "w"), indent=1)
+    sc.frame_set(keep)
