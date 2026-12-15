@@ -15,7 +15,7 @@ namespace Bubba.Gorilla
     [DefaultExecutionOrder(200)] // after GorillaBody has put the body on the floor
     public partial class GorillaFinisher : MonoBehaviour
     {
-        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush, BigDaddy, F5, MindTide, TommyGun, GiantZinc, RoyalDecree, MeteorDrop, DragonForm, HydraulicSlam }
+        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush, BigDaddy, F5, MindTide, TommyGun, GiantZinc, RoyalDecree, MeteorDrop, DragonForm, HydraulicSlam, CriticalMass }
 
         /// How long the finisher runs (game seconds). The arena waits this long before the K.O. banner.
         public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? 2.8f : MoreLength(k);
@@ -198,6 +198,7 @@ namespace Bubba.Gorilla
         /// (GorillaFinisherUndo calls this first thing). LateUpdate sinks it again once the frame is posed.
         public void Unsink()
         {
+            UnturnVictim();
             if (victim != null)
             {
                 if (sink != 0f) victim.transform.position += Vector3.up * sink;

@@ -14,7 +14,7 @@ namespace Bubba.Gorilla
     ///                               tracers and sparks knock them back across the floor. No blood.
     public partial class GorillaFinisher
     {
-        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc || k == Kind.RoyalDecree || k == Kind.MeteorDrop || k == Kind.DragonForm || k == Kind.HydraulicSlam;
+        private static bool IsShow(Kind k) => k == Kind.BigDaddy || k == Kind.F5 || k == Kind.MindTide || k == Kind.TommyGun || k == Kind.GiantZinc || k == Kind.RoyalDecree || k == Kind.MeteorDrop || k == Kind.DragonForm || k == Kind.HydraulicSlam || k == Kind.CriticalMass;
 
         private static float ShowLength(Kind k) => k switch
         {
@@ -26,6 +26,7 @@ namespace Bubba.Gorilla
             Kind.MeteorDrop => MeteorLength,
             Kind.DragonForm => DragonLength,
             Kind.HydraulicSlam => SlamLength,
+            Kind.CriticalMass => CMLength,
             _ => 2.6f + GunDraw - 0.25f, // Tommy Gun (the draw used to take 0.25 s)
         };
 
@@ -39,6 +40,7 @@ namespace Bubba.Gorilla
             Kind.MeteorDrop => MeteorHit,
             Kind.DragonForm => DragonBlast,
             Kind.HydraulicSlam => SlamHit,
+            Kind.CriticalMass => CMHit,
             _ => GunDraw + 0.05f,
         };
 
@@ -113,6 +115,9 @@ namespace Bubba.Gorilla
                 case Kind.HydraulicSlam:
                     BeginSlam();
                     break;
+                case Kind.CriticalMass:
+                    BeginCriticalMass();
+                    break;
                 case Kind.GiantZinc:
                     winner?.FinisherMove(1f, "Flex", "Taunt");
                     winner?.Announce("SYSTEM OVERRIDE!");
@@ -160,6 +165,7 @@ namespace Bubba.Gorilla
                 case Kind.MeteorDrop: RunMeteor(t); break;
                 case Kind.DragonForm: RunDragon(t); break;
                 case Kind.HydraulicSlam: RunSlam(t); break;
+                case Kind.CriticalMass: RunCriticalMass(t); break;
                 default: RunTommyGun(t); break;
             }
         }
@@ -213,6 +219,9 @@ namespace Bubba.Gorilla
                     break;
                 case Kind.HydraulicSlam:
                     move = SlamMove(t);
+                    break;
+                case Kind.CriticalMass:
+                    move = CriticalMassMove(t);
                     break;
                 case Kind.BigDaddy:
                     move = BigDaddyLift(t);
@@ -916,6 +925,7 @@ namespace Bubba.Gorilla
             if (kind == Kind.MeteorDrop) { PlaceMeteor(t); MeteorShot(t); }
             if (kind == Kind.DragonForm) { PlaceDragon(t); DragonShot(t); }
             if (kind == Kind.HydraulicSlam) SlamShot(t);
+            if (kind == Kind.CriticalMass) LateCriticalMass(t);
             if (kind == Kind.TommyGun) LateGun(t);
         }
 
@@ -935,6 +945,7 @@ namespace Bubba.Gorilla
             foreach (var r in winnerHidden) if (r != null) r.enabled = true;
             winnerHidden.Clear();
             HandsOffGun();
+            if (kind == Kind.CriticalMass) ReleaseCriticalMass();
         }
     }
 }
