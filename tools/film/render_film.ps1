@@ -11,11 +11,13 @@ $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $Out) { $Out = Join-Path (Split-Path -Parent $repo) "film_render" }
 $blender = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 $py = "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe"
+# (01 and 06 come last: they are being rendered again, with the forged-steel hammer and the new volcano ground)
 $shots = @(
-  @("01_alley", "film01_alley", 180), @("02_lineup", "film02_lineup", 120), @("03_factory", "film03_factory", 240),
-  @("04_fire_ice", "fire_ice", 180), @("05_castle", "film05_castle", 210), @("06_bosses", "film06_bosses", 210),
+  @("02_lineup", "film02_lineup", 120), @("03_factory", "film03_factory", 240),
+  @("04_fire_ice", "fire_ice", 180), @("05_castle", "film05_castle", 210),
   @("07_temple", "film07_temple", 120), @("08_brawl", "film08_brawl", 360), @("09_megaton", "film09_megaton", 270),
-  @("10_finish", "film10_finish", 210), @("11_title", "film11_title", 150))
+  @("10_finish", "film10_finish", 210), @("11_title", "film11_title", 150),
+  @("01_alley", "film01_alley", 180), @("06_bosses", "film06_bosses", 210))
 Set-Location $repo
 foreach ($s in $shots) {
   $dir = Join-Path $Out $s[0]; New-Item -ItemType Directory -Force $dir | Out-Null

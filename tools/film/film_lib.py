@@ -398,8 +398,8 @@ SETS = {
     "factory": ("robot_factory.jpg", 0.38, (0.08, 0.085, 0.095), 0.2, True, (0.03, 0.03, 0.045), 0.015),
     "shrine":  ("shrine.jpg", 0.34, (0.035, 0.04, 0.05), 0.3, True, (0.04, 0.05, 0.09), 0.015),
     "castle":  ("castle_tournament.jpg", 0.45, (0.17, 0.13, 0.085), 0.8, False, (0.25, 0.22, 0.18), 0.006),
-    "volcano": ("volcano.jpg", 0.6, (0.1, 0.08, 0.07), 0.7, False, (0.2, 0.07, 0.03), 0.015),
-    "temple":  ("jungle_temple.jpg", 0.4, (0.085, 0.08, 0.06), 0.7, False, (0.2, 0.18, 0.12), 0.008),
+    "volcano": ("volcano.jpg", 0.6, (0.035, 0.03, 0.028), 0.75, False, (0.2, 0.07, 0.03), 0.015),
+    "temple":  ("jungle_temple.jpg", 0.4, (0.045, 0.045, 0.032), 0.85, False, (0.2, 0.18, 0.12), 0.008),
 }
 
 
@@ -410,12 +410,21 @@ FLOORS = {
     "factory": dict(stains=0.7, scorch=0.25, cracks=0.3, wet=0.5, dirt=(0.05, 0.045, 0.04)),
     "shrine":  dict(stains=0.3, scorch=0.0, cracks=0.6, wet=0.85, dirt=(0.04, 0.045, 0.05)),
     "castle":  dict(stains=0.5, scorch=0.0, cracks=0.2, wet=0.1, dirt=(0.2, 0.15, 0.09)),
-    "volcano": dict(stains=0.5, scorch=0.9, cracks=0.7, wet=0.0, dirt=(0.05, 0.035, 0.03)),
-    "temple":  dict(stains=0.7, scorch=0.0, cracks=0.6, wet=0.35, dirt=(0.09, 0.09, 0.06)),
+    "volcano": dict(stains=0.6, scorch=0.9, cracks=1.0, wet=0.0, dirt=(0.06, 0.045, 0.04), lava=1.0, crack_scale=0.9, spec=0.06),
+    "temple":  dict(stains=0.9, scorch=0.0, cracks=1.0, wet=0.15, dirt=(0.03, 0.07, 0.02), crack_scale=1.1, spec=0.1),
+}
+
+# The ground's shape: flat where the fighters stand, then rising unevenly toward the backdrop so there is no
+# straight seam where floor meets picture, with loose rocks scattered out there (count, colour, size).
+GROUNDS = {
+    "volcano": dict(flat=5.5, rim=2.2, bumps=0.35, rocks=70, rock_col=(0.03, 0.026, 0.024), rock_size=(0.25, 1.6)),
+    "temple":  dict(flat=6.0, rim=1.4, bumps=0.25, rocks=40, rock_col=(0.09, 0.09, 0.07), rock_size=(0.2, 1.1)),
+    "pit":     dict(flat=7.0, rim=0.25, bumps=0.06, rocks=0),
+    "castle":  dict(flat=7.0, rim=0.6, bumps=0.12, rocks=0),
 }
 
 
-def floor_material(kind, base, rough, wet_set, stains=0.5, scorch=0.0, cracks=0.4, wet=0.3, dirt=(0.1, 0.08, 0.06)):
+def floor_material(kind, base, rough, wet_set, stains=0.5, scorch=0.0, cracks=0.4, wet=0.3, dirt=(0.1, 0.08, 0.06), lava=0.0, crack_scale=1.6, spec=None):
     """Worn ground: concrete/stone/earth with blotchy stains, scorch marks, a crack network, grain, and wet
     patches that go dark and glossy. Everything in world metres, so it reads at any distance."""
     m = bpy.data.materials.new(kind + "_floor"); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links.new
@@ -455,7 +464,7 @@ def floor_material(kind, base, rough, wet_set, stains=0.5, scorch=0.0, cracks=0.
         sc_ = ramp(noise(0.45, 6, 0.6, 2.0).outputs[0], 0.62, (0, 0, 0), 0.72, (0.85 * scorch, 0, 0)).outputs[0]
         col = mix(col, (0.008, 0.007, 0.006), sc_)
     # cracks: a thin dark network
-    cr = N.new("ShaderNodeTexVoronoi"); cr.feature = "DISTANCE_TO_EDGE"; cr.inputs["Scale"].default_value = 1.6
+    cr = N.new("ShaderNodeTexVoronoi"); cr.feature = "DISTANCE_TO_EDGE"; cr.inputs["Scale"].default_value = crack_scale
     vm2 = N.new("ShaderNodeVectorMath"); vm2.operation = "ADD"; L(tc.outputs["Object"], vm2.inputs[0]); L(noise(3, 5).outputs[1], vm2.inputs[1])
     L(vm2.outputs[0], cr.inputs["Vector"])
     crack = ramp(cr.outputs["Distance"], 0.0, (cracks, 0, 0), 0.02, (0, 0, 0)).outputs[0]
@@ -465,6 +474,18 @@ def floor_material(kind, base, rough, wet_set, stains=0.5, scorch=0.0, cracks=0.
     wmask = ramp(noise(0.25, 5, 0.5, 0.6).outputs[0], 0.62 - 0.3 * wv, (0, 0, 0), 0.68 - 0.3 * wv, (1, 1, 1)).outputs[0]
     col = mix(col, mix(col, (0.45, 0.45, 0.45), 1.0, "MULTIPLY"), wmask)
     L(col, b.inputs["Base Color"])
+    if spec is not None:
+        # dry dusty ground hardly mirrors anything: at a low camera angle the default sheen turned the whole
+        # floor into a copy of the bright sky. Wet patches keep a proper reflection.
+        sm = N.new("ShaderNodeMapRange"); sm.inputs["To Min"].default_value = spec; sm.inputs["To Max"].default_value = 0.5
+        sp_ = N.new("ShaderNodeSeparateColor"); L(wmask, sp_.inputs[0]); L(sp_.outputs[0], sm.inputs["Value"])
+        L(sm.outputs[0], b.inputs["Specular IOR Level"])
+    if lava > 0:
+        # molten rock showing through the cracks: a wider glowing seam, hottest in the middle
+        # thin seams, and only some of the cracks run hot (the rest are cold black rock)
+        glow = ramp(cr.outputs["Distance"], 0.0, (1.0, 0.3, 0.035), 0.012, (0, 0, 0)).outputs[0]
+        flick = ramp(noise(0.5, 4).outputs[0], 0.55, (0, 0, 0), 0.68, (1, 1, 1)).outputs[0]
+        L(mix(glow, flick, 1.0, "MULTIPLY"), b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 3.0 * lava
     rmap = N.new("ShaderNodeMapRange"); rmap.inputs["To Min"].default_value = max(rough, 0.45); rmap.inputs["To Max"].default_value = 0.04
     sep = N.new("ShaderNodeSeparateColor"); L(wmask, sep.inputs[0]); L(sep.outputs[0], rmap.inputs["Value"]); L(rmap.outputs[0], b.inputs["Roughness"])
     # relief: grain plus cracks cut in (flattened where wet)
@@ -472,6 +493,67 @@ def floor_material(kind, base, rough, wet_set, stains=0.5, scorch=0.0, cracks=0.
     bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.35; bump.inputs["Distance"].default_value = 0.02
     L(hb.outputs[0], bump.inputs["Height"]); L(bump.outputs[0], b.inputs["Normal"])
     return m
+
+
+def ground_mesh(kind, R, flat=8.0, rim=0.0, bumps=0.0, rocks=0, rock_col=(0.05, 0.05, 0.05), rock_size=(0.2, 1.0)):
+    """The floor disc: exactly flat inside `flat` metres (feet stay on it), then rolling up to `rim` metres at the
+    edge with uneven bumps, so it meets the backdrop along a broken line instead of a ruler-straight seam."""
+    import random
+    from mathutils import noise as mnoise
+    rnd = random.Random(hash(kind) & 0xffff)
+    bm = bmesh.new(); segs = 160
+    radii = [0.0] + [r * 0.25 for r in range(1, int(flat / 0.25) + 1)]
+    r = radii[-1]
+    while r < R: r = min(R, r + 0.35); radii.append(r)
+    rows = []
+    for ri, rr in enumerate(radii):
+        row = []
+        for i in range(segs if rr > 0 else 1):
+            a = 2 * math.pi * i / segs; x, y = math.cos(a) * rr, math.sin(a) * rr
+            t = max(0.0, (rr - flat) / max(0.01, R - flat))
+            z = 0.0
+            if t > 0:
+                n = mnoise.noise(Vector((x * 0.18, y * 0.18, 3.7))) * 0.5 + mnoise.noise(Vector((x * 0.6, y * 0.6, 9.1))) * 0.25
+                z = rim * (t ** 1.6) * (0.75 + 0.6 * n) + bumps * min(1.0, t * 4) * n
+            row.append(bm.verts.new((x, y, z)))
+        rows.append(row)
+    for ri in range(1, len(rows)):
+        a_, b_ = rows[ri - 1], rows[ri]
+        for i in range(segs):
+            j = (i + 1) % segs
+            if len(a_) == 1: bm.faces.new((a_[0], b_[i], b_[j]))
+            else: bm.faces.new((a_[i], b_[i], b_[j], a_[j]))
+    me = bpy.data.meshes.new(kind + "_floor"); bm.to_mesh(me); bm.free()
+    for poly in me.polygons: poly.use_smooth = True
+    fl = bpy.data.objects.new(kind + "_floor", me); bpy.context.scene.collection.objects.link(fl)
+    if rocks:
+        rm = bpy.data.materials.new(kind + "_rock"); rm.use_nodes = True; rnt = rm.node_tree; rb = rnt.nodes["Principled BSDF"]
+        rtc = rnt.nodes.new("ShaderNodeTexCoord"); rn = rnt.nodes.new("ShaderNodeTexNoise"); rn.inputs["Scale"].default_value = 4; rn.inputs["Detail"].default_value = 10
+        rnt.links.new(rtc.outputs["Object"], rn.inputs["Vector"])
+        rr_ = rnt.nodes.new("ShaderNodeValToRGB"); e = rr_.color_ramp.elements
+        e[0].position, e[0].color = 0.35, (*[c * 0.5 for c in rock_col], 1); e[1].position, e[1].color = 0.7, (*[min(1, c * 1.8) for c in rock_col], 1)
+        rnt.links.new(rn.outputs[0], rr_.inputs[0]); rnt.links.new(rr_.outputs[0], rb.inputs["Base Color"]); rb.inputs["Roughness"].default_value = 0.85
+        bp = rnt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.6; rnt.links.new(rn.outputs[0], bp.inputs["Height"]); rnt.links.new(bp.outputs[0], rb.inputs["Normal"])
+        for k in range(rocks):
+            # most out on the rising ground near the backdrop, a few closer in (never where the fighters stand)
+            rr = rnd.uniform(flat + 1.5, R * 0.97) if k % 5 else rnd.uniform(flat * 0.8 + 1.0, flat + 4)
+            a = rnd.uniform(0, 2 * math.pi)
+            # keep the camera side (−Y, in front of the fighters) clear close in
+            x, y = math.cos(a) * rr, math.sin(a) * rr
+            if y < 0 and rr < flat + 6: continue
+            t = max(0.0, (rr - flat) / max(0.01, R - flat))
+            n = mnoise.noise(Vector((x * 0.18, y * 0.18, 3.7))) * 0.5 + mnoise.noise(Vector((x * 0.6, y * 0.6, 9.1))) * 0.25
+            z = rim * (t ** 1.6) * (0.75 + 0.6 * n) + bumps * min(1.0, t * 4) * n
+            sz = rnd.uniform(*rock_size) * (0.5 + t)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1, location=(x, y, z - sz * 0.25))
+            ro = bpy.context.object; ro.name = "rock"
+            ro.scale = (sz * rnd.uniform(0.8, 1.4), sz * rnd.uniform(0.8, 1.4), sz * rnd.uniform(0.45, 0.8))
+            ro.rotation_euler = (rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), rnd.uniform(0, 6.3))
+            for v in ro.data.vertices:
+                v.co += v.co.normalized() * (mnoise.noise(v.co * 1.7 + Vector((k, k * 0.3, 0))) * 0.35)
+            for poly in ro.data.polygons: poly.use_smooth = False
+            ro.data.materials.append(rm)
+    return fl
 
 
 def build_set(kind, exposure=1.0, radius=26.0, fog=True, tall=1.0):
@@ -522,8 +604,7 @@ def build_set(kind, exposure=1.0, radius=26.0, fog=True, tall=1.0):
     try: wall.visible_shadow = False
     except Exception: pass
     # The floor: a wide disc of worn ground (see floor_material) that runs out to the picture's own ground.
-    bpy.ops.mesh.primitive_circle_add(vertices=96, radius=radius * 0.98, fill_type="TRIFAN", location=(0, 0, 0))
-    fl = bpy.context.object; fl.name = kind + "_floor"
+    fl = ground_mesh(kind, radius * 0.98, **GROUNDS.get(kind, {}))
     fl.data.materials.append(floor_material(kind, floor_col, rough, wet, **FLOORS.get(kind, {})))
     w = bpy.context.scene.world.node_tree.nodes["Background"]; w.inputs[0].default_value = (*fogc, 1); w.inputs[1].default_value = 1.0
     if fog and dens > 0 and bpy.context.scene.render.engine == "CYCLES":

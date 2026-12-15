@@ -305,7 +305,7 @@ def board_text(cam, text, color=(1, 1, 1), size=0.075, y=0.0):
 
 def lower_third(cam, text, color, boss=False):
     title_text(text, -20, 400, cam, color, 0.055, -0.19, -0.40, "LEFT")
-    if boss: title_text("BOSS", -20, 400, cam, None, 0.04, -0.245, -0.40, "LEFT", style="boss")
+    if boss: title_text("BOSS", -20, 400, cam, None, 0.055, -0.255, -0.40, "LEFT", style="boss")
 
 
 def sb01_coldopen(e, q):
@@ -554,6 +554,19 @@ def film05_castle(e, q):
     glare(0.25, 1.8); return 1, 210
 
 
+def embers(center, area, count, f0=-120, f1=260):
+    """Glowing embers lifting off hot ground and drifting up and sideways."""
+    from film_lib import _emitter, mat_principled
+    e = _emitter("ember_src", center, area)
+    ps = e.modifiers.new("embers", "PARTICLE_SYSTEM").particle_system.settings
+    ps.count = count; ps.frame_start = f0; ps.frame_end = f1; ps.lifetime = 110; ps.lifetime_random = 0.6
+    ps.emit_from = "FACE"; ps.normal_factor = 0.9; ps.factor_random = 0.6; ps.effector_weights.gravity = -0.06
+    ps.brownian_factor = 0.25; ps.render_type = "OBJECT"; ps.particle_size = 1; ps.size_random = 0.8
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.012, location=(0, 0, -60)); d = bpy.context.object; d.name = "ember"
+    d.data.materials.append(mat_principled("ember", (1, 0.35, 0.05), 0.5, 0, (1, 0.35, 0.05), 25)); ps.instance_object = d
+    return e
+
+
 def film06_bosses(e, q):
     """0:33 the volcano: Intaragias stomps in and roars; Jacke Nelson drops from above, slams the ground and roars."""
     reset(e, q); build_set("volcano", exposure=0.8, tall=2.6)
@@ -568,20 +581,33 @@ def film06_bosses(e, q):
     burst((2.0, 1.6, 0.1), 72, 2.5, (0.3, 0.25, 0.22), 0.6)
     burst((-1.4, 0.6, 0.1), 140, 3.0, (0.3, 0.25, 0.22), 0.7)
     burst((-1.2, 0.4, 0.1), 162, 2.0, (0.3, 0.25, 0.22), 0.5)
-    area_light("lava_under", (0.5, 3.5, 0.3), (1, 1.5, 1.8), 700, (1, 0.3, 0.05), 5)
-    area_light("rim_a", (-3, 5, 4), (0, 1, 2), 3000, (1, 0.45, 0.15), 3)
-    area_light("rim_b", (4, 5, 3), (1.5, 1.6, 2), 2600, (1, 0.5, 0.2), 3)
+    lights = [area_light("lava_under", (0.5, 3.5, 0.3), (1, 1.5, 1.8), 700, (1, 0.3, 0.05), 5),
+              area_light("rim_a", (-3, 5, 4), (0, 1, 2), 3000, (1, 0.45, 0.15), 3),
+              area_light("rim_b", (4, 5, 3), (1.5, 1.6, 2), 2600, (1, 0.5, 0.2), 3)]
     area_light("key", (2, -5, 4), (0, 1, 2), 180, (0.8, 0.8, 1.0), 4)
+    # the fighters' strong orange lights skip the ground (they washed it out to a flat tan): the ground stays
+    # dark basalt, lit by its own glowing cracks, the key and the sky
+    floor = bpy.data.objects.get("volcano_floor")
+    if floor:
+        nolit = bpy.data.collections.new("not_floor"); nolit.objects.link(floor)
+        for L_ in lights:
+            o = L_ if hasattr(L_, "light_linking") else bpy.data.objects.get(getattr(L_, "name", ""))
+            if o is None: continue
+            o.light_linking.receiver_collection = nolit
+        for co in nolit.collection_objects: co.light_linking.link_state = "EXCLUDE"
     smoke((0, 4, 1.5), (5, 1.5, 2), 0.25, (0.3, 0.25, 0.22))
+    # low ash smoke rolling along the far ground (over where the ground meets the picture), and embers rising
+    smoke((0, 15, 0.8), (16, 4, 1.4), 0.12, (0.25, 0.16, 0.12))
+    embers((0.5, 3.0, 0.05), (14, 10), 1400)
     cam = Cam(20, 4.0)
     # low and close as he stomps and roars, so he towers; then back and wide as Jacke drops in beside him
     cam.key(1, (2.2, -1.6, 0.3), (3.6, 1.8, 1.6), 22); cam.key(60, (1.9, -1.5, 0.35), (1.7, 1.8, 1.95), 18)
     cam.key(110, (1.6, -1.3, 0.32), (1.6, 1.8, 2.05), 16); cam.key(122, (0.6, -3.6, 0.5), (-0.2, 1.4, 2.2), 20); cam.key(210, (0.2, -4.2, 0.45), (0.0, 1.2, 1.7), 20)
     cam.shake(70, 80, 0.06, 0.15); cam.shake(138, 150, 0.09, 0.15); cam.shake(160, 168, 0.05, 0.15)
     title_text("INTARAGIAS", 76, 145, cam, (0.6, 1.0, 0.5), 0.042, -0.19, 0.40, "RIGHT")
-    title_text("BOSS", 76, 145, cam, None, 0.034, -0.24, 0.40, "RIGHT", style="boss")
+    title_text("BOSS", 76, 145, cam, None, 0.042, -0.255, 0.40, "RIGHT", style="boss")
     title_text("JACKE NELSON", 150, 208, cam, (1, 0.8, 0.5), 0.042, -0.19, -0.40, "LEFT")
-    title_text("BOSS", 150, 208, cam, None, 0.034, -0.24, -0.40, "LEFT", style="boss")
+    title_text("BOSS", 150, 208, cam, None, 0.042, -0.255, -0.40, "LEFT", style="boss")
     glare(0.3, 1.5); return 1, 210
 
 
@@ -669,7 +695,7 @@ def film09_megaton(e, q):
     steps = int(m.length("GorillaWalk", 0.75) / 2)
     for f in range(12, 170, max(8, steps)): cam.shake(f, f + 6, 0.03, 0.2)
     title_text("MEGATON", 175, 268, cam, (1.0, 0.75, 0.45), 0.06, -0.19, -0.40, "LEFT")
-    title_text("FINAL BOSS", 175, 268, cam, None, 0.036, -0.245, -0.40, "LEFT", style="boss")
+    title_text("FINAL BOSS", 175, 268, cam, None, 0.042, -0.255, -0.40, "LEFT", style="boss")
     glare(0.35, 1.3); return 1, 270
 
 
