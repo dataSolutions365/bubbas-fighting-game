@@ -44,7 +44,7 @@ namespace Bubba.Gorilla
         private static Kind? MoreFor(string fighterId) => fighterId switch
         {
             "gorilla" => Kind.TommyGun,
-            "megaton" => Kind.MeteorDrop,
+            "megaton" => Kind.HydraulicSlam,
             "hedgehog" => Kind.F5,
             "dino" => Kind.BigDaddy,
             "warrior" => Kind.ShadowCut,
