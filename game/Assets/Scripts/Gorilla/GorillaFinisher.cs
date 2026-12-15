@@ -191,6 +191,7 @@ namespace Bubba.Gorilla
                 if (spin != 0f) victim.transform.rotation *= Quaternion.Euler(0f, spin, 0f);
                 victim.transform.position += shift;
                 if (IsShow(kind)) LateShow(t);
+                else if (kind == Kind.ShadowCut) ShadowShot(t);
             }
         }
 

@@ -281,6 +281,7 @@ namespace Bubba.Gorilla
                     {
                         step = cuts + 1;
                         victim.HoldPose(false);
+                        victim.FallFromTop(); // crumple from where they stood (the fall was frozen at its first frame)
                         Burst(Chest, 30, new Color(0.3f, 0.3f, 0.33f), new Color(0.1f, 0.1f, 0.12f), 1.2f, 0.6f, -0.1f, false, 1f);
                     }
                     // ...and fade away into shadow smoke.
@@ -445,6 +446,27 @@ namespace Bubba.Gorilla
             dark.localRotation = Quaternion.identity;
             float h = 2f * d * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.2f;
             dark.localScale = new Vector3(h * cam.aspect * 1.2f, h, 1f);
+        }
+
+        /// Shadow Cut: in from the side, low, on the two of them (the default view is the whole ring, where the cuts
+        /// and the fall are too small to read), easing a little closer as the cuts come faster.
+        private void ShadowShot(float t)
+        {
+            var cam = Camera.main;
+            if (winner == null || cam == null || t > Length(kind) - 0.15f) { HasShot = false; return; }
+            Vector3 me = new Vector3(winner.transform.position.x, 0f, winner.transform.position.z);
+            Vector3 them = new Vector3(victim.transform.position.x, 0f, victim.transform.position.z);
+            Vector3 side = Vector3.Cross(Vector3.up, away);
+            if (Vector3.Dot(side, -behind) < 0f) side = -side;
+            float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), tanH = tanV * Mathf.Max(0.3f, cam.aspect);
+            float tall = Mathf.Max(winner.height, victim.height) * 1.5f;
+            float apart = (them - me).magnitude;
+            float dist = Mathf.Max(tall * 0.5f / tanV, (apart * 0.5f + victim.height * 0.4f) / tanH);
+            dist *= Mathf.Lerp(1f, 0.85f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - 0.3f) / 1.1f)));
+            Vector3 mid = Vector3.Lerp(me, them, 0.6f);
+            ShotPos = mid + side * dist + Vector3.up * 0.7f * S;
+            ShotLook = mid + Vector3.up * tall * 0.33f;
+            HasShot = true;
         }
     }
 }

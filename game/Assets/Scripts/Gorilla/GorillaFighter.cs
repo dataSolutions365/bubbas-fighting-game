@@ -238,6 +238,9 @@ namespace Bubba.Gorilla
             if (fall) Collapse();
         }
 
+        /// Starts the fall again from the top (a finisher that froze them mid-fall and lets them drop now).
+        public void FallFromTop() => Collapse();
+
         /// Down now, if they're still on their feet (a finisher that lets them stand until it hits them).
         public void FallNow()
         {
