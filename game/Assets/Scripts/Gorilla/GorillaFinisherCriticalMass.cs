@@ -288,7 +288,7 @@ namespace Bubba.Gorilla
             // The cracks glow and throb like lava, and cool a little.
             if (cmLanded)
                 foreach (var r in cmCracks)
-                    if (r != null) r.sharedMaterial.color = new Color(1f, 0.45f + 0.2f * Mathf.Sin(t * 9f + r.GetInstanceID()), 0.08f, Mathf.Clamp01(1.2f - (t - CMHit) * 0.25f));
+                    if (r != null) r.sharedMaterial.color = new Color(1f, 0.45f + 0.2f * Mathf.Sin(t * 9f + (r.GetHashCode() & 63)), 0.08f, Mathf.Clamp01(1.2f - (t - CMHit) * 0.25f));
 
             // 6 Cooldown: they topple out of the hole; steam off his arms, and he brushes the dust off his chest.
             if (!cmFell && t > CMTopple)
