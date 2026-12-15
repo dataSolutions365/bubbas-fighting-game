@@ -20,7 +20,7 @@ namespace Bubba.Gorilla
         public event Action<GorillaFighter> ClimbedBackIn;
         public event Action<GorillaFighter> LandedOnFloor;
 
-        private enum RingStep { None, Falling, Lying, Climbing }
+        private enum RingStep { None, Falling, Lying, Rising, Climbing }
         private RingStep ringStep;
         private bool outside;
         private float ringAt, ringSide = 1f, ringFromX, ringVelX, ringVelY, ringY, outsideSince, ringThrowDamage;
@@ -71,6 +71,8 @@ namespace Bubba.Gorilla
                 Current = null;
                 // Timed so the fall is over (flat on the floor) about when they land.
                 string fallClip = anim.Has(moves.knockdown.clip) ? moves.knockdown.clip : anim.Has("KnockDown") ? "KnockDown" : moves.dying.clip;
+                // The hedgehog's knockdown ends curled up in a ball; off the ring he lands flat out instead.
+                if (fighterId == "hedgehog" && anim.Has(moves.dying.clip)) fallClip = moves.dying.clip;
                 anim.Play(fallClip, false, Mathf.Max(1.1f, anim.Length(fallClip) / 0.75f));
             }
             FellOutOfRing?.Invoke(this);
@@ -140,16 +142,22 @@ namespace Bubba.Gorilla
                     transform.position = new Vector3(p.x, -ringDrop, p.z);
                     if (IsKO) return true; // out cold on the floor
                     if (t < 0.8f) return true;
+                    // Up off the floor in one smooth move from the pose they're lying in, feet kept on the
+                    // floor all the way (no get-up clip: those either play the fall backwards or start from
+                    // a kneel, and both hang in the air).
+                    ringStep = RingStep.Rising;
+                    ringAt = Time.time;
+                    anim.Play(anim.Has(moves.idleClip) ? moves.idleClip : "Idle", true, 1f, blend: RiseSeconds);
+                    return true;
+                }
+                case RingStep.Rising:
+                {
+                    transform.position = new Vector3(p.x, -ringDrop, p.z);
+                    if (body != null) body.rotation = Quaternion.Slerp(body.rotation, Quaternion.LookRotation(FaceDir), 3f * Dt);
+                    if (t < RiseSeconds) return true;
                     ringStep = RingStep.None;
                     outsideSince = Time.time;
-                    // Up off the floor the way a fighter really gets up: onto a knee, then standing (the
-                    // takedown's rise). The usual get-up is the fall played backwards, which hangs in the air.
-                    if (anim.Has("GroundRise"))
-                    {
-                        Begin(FloorRise, aim: false);
-                        anim.Play(FloorRise.clip, false, FloorRise.speed, blend: 0.45f); // ease from lying into the kneel, no pop
-                    }
-                    else Begin(moves.getUp, aim: false);
+                    Current = null;
                     return false;
                 }
                 case RingStep.Climbing:
@@ -187,7 +195,7 @@ namespace Bubba.Gorilla
             return false;
         }
 
-        private static readonly GorillaMove FloorRise = new GorillaMove("GroundRise", 0.75f);
+        private const float RiseSeconds = 0.85f;
 
         private string WalkClip => anim.Has(moves.walkClip) ? moves.walkClip : "Walk";
 
@@ -243,8 +251,8 @@ namespace Bubba.Gorilla
         {
             if (!RaisedRing) return;
             var p = transform.position;
-            if (outside && !InRingMove) p = ClampOutside(Current == FloorRise || IsKO ? OffTheRingSide(p) : p);
-            else if (ringStep == RingStep.Lying || (ringStep == RingStep.Falling && ringY < -0.2f)) { p = OffTheRingSide(p); p.y = ringY; }
+            if (outside && !InRingMove) p = ClampOutside(IsKO ? OffTheRingSide(p) : p);
+            else if (ringStep == RingStep.Lying || ringStep == RingStep.Rising || (ringStep == RingStep.Falling && ringY < -0.2f)) { p = OffTheRingSide(p); p.y = ringY; }
             else if (!InRingMove)
             {
                 p.y = 0f;
