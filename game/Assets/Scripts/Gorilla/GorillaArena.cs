@@ -972,6 +972,9 @@ namespace Bubba.Gorilla
                 // ends never stand in its way, even when it slides along to follow someone knocked out of the ring.
                 if (flat) xSide = false;
                 bool near = (xSide && c.x * Mathf.Sign(p.x) > Mathf.Abs(p.x) - e.x - 1.6f) || (zSide && c.z * Mathf.Sign(p.z) > Mathf.Abs(p.z) - e.z - 1.6f);
+                // Side-on, a corner post in front is just a thin upright at the end of the ring: keep it, so the
+                // side ropes end at a post instead of stopping in mid-air.
+                if (flat && e.x < 0.5f && e.z < 0.5f && e.y > 0.5f && Mathf.Abs(p.x) > ringHalfWidth) near = false;
                 r.enabled = !near;
             }
             // Cars and dumpsters go as a whole, and only when they really block the view.
