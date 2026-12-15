@@ -123,6 +123,7 @@ namespace Bubba.Gorilla
                     break;
                 case Signature.SawFrenzy: case Signature.FrisbeeSaws: case Signature.GatlingArms: case Signature.MagnetPull: case Signature.RocketStomp:
                     StartZinc();
+                    break;
                 case Signature.SparkPlug: case Signature.RocketFist:
                     StartMegaton();
                     break;
