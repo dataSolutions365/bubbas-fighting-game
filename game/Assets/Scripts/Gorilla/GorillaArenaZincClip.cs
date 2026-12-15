@@ -166,7 +166,8 @@ namespace Bubba.Gorilla
                     if (step == 0) { at = Time.time; step = 1; return c; }
                     if (step == 1)
                     {
-                        if (f.Distance / Mathf.Max(0.01f, f.scale) > 1.6f) { c.worldMove = To(f); return c; }
+                        // Close enough to take hold (within the grab's reach of their skin, whatever the two sizes).
+                        if (f.Distance > f.Radius + f.opponent.Radius + 0.3f) { c.worldMove = To(f); return c; }
                         if (Time.time - at < 0.5f || f.Busy) return c;
                         c.grab = true; step = 2; at = Time.time; return c;
                     }
