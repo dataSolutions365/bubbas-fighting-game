@@ -245,8 +245,65 @@ namespace Bubba.Gorilla
             }
             else p.y = ringY;
             transform.position = p;
+            FloorShadow(p);
             if (tailSpring == null && !tailLooked) { tailLooked = true; tailSpring = GetComponentInChildren<GorillaTailSpring>(); if (tailSpring != null) tailFloor = tailSpring.floorY; }
             if (tailSpring != null) tailSpring.floorY = tailFloor + p.y;
+        }
+
+        private Transform floorShadow;
+        private Material floorShadowMat;
+        private static Texture2D softDisc;
+
+        /// A soft dark patch on the floor under a fighter beside the raised ring. The arena floor down there
+        /// gets no clear shadow from the ring's spotlights, and without one the body seems to hover over it.
+        private void FloorShadow(Vector3 root)
+        {
+            bool show = ringDrop > 0f && (outside || (InRingMove && ringY < -0.05f));
+            if (!show) { if (floorShadow != null) floorShadow.gameObject.SetActive(false); return; }
+            if (floorShadow == null)
+            {
+                if (softDisc == null)
+                {
+                    const int n = 64;
+                    softDisc = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                    for (int y = 0; y < n; y++)
+                        for (int x = 0; x < n; x++)
+                        {
+                            float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+                            float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                            softDisc.SetPixel(x, y, new Color(0f, 0f, 0f, a * a * (3f - 2f * a)));
+                        }
+                    softDisc.Apply();
+                }
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                q.name = "Floor shadow";
+                Destroy(q.GetComponent<Collider>());
+                var r = q.GetComponent<MeshRenderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                floorShadowMat = new Material(Shader.Find("Sprites/Default")) { mainTexture = softDisc };
+                r.sharedMaterial = floorShadowMat;
+                floorShadow = q.transform;
+            }
+            floorShadow.gameObject.SetActive(true);
+            // Under the whole body: from the head to the feet when lying down, a round patch when standing.
+            var hips = Bone("Hips");
+            var head = Bone("Head");
+            Vector3 a = hips != null ? hips.position : root, b = head != null ? head.position : a;
+            float floorY = -ringDrop;
+            float lift = Mathf.Max(0f, Mathf.Min(a.y, b.y) - floorY); // fainter and wider while still in the air
+            Vector3 mid = (a + b) * 0.5f;
+            float length = Mathf.Abs(b.x - a.x) * 2.2f + Radius * 2.4f;
+            float fade = Mathf.Clamp01(1f - lift / (height * 1.2f));
+            floorShadow.position = new Vector3(mid.x, floorY + 0.015f, root.z);
+            floorShadow.rotation = Quaternion.Euler(90f, 0f, 0f);
+            floorShadow.localScale = new Vector3(length + lift * 0.6f, Radius * 2.2f + lift * 0.4f, 1f);
+            floorShadowMat.color = new Color(1f, 1f, 1f, 0.65f * fade);
+        }
+
+        private void OnDestroy()
+        {
+            if (floorShadow != null) Destroy(floorShadow.gameObject);
         }
 
         private GorillaTailSpring tailSpring;
