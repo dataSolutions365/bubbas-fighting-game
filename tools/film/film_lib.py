@@ -227,7 +227,7 @@ def lava_material(src, glow):
 # ------------------------------------------------------------------ fighters
 
 class Fighter:
-    def __init__(self, key, loc=(0, 0, 0), yaw=0.0, height=None):
+    def __init__(self, key, loc=(0, 0, 0), yaw=0.0, height=None, fix=True):
         folder, h = FIGHTERS[key]
         self.key, self.folder = key, folder
         before_objs, before_acts = set(bpy.data.objects), set(bpy.data.actions)
@@ -240,6 +240,7 @@ class Fighter:
         for a in self.actions.values(): strip_object_curves(a)
         self.meshes = [o for o in self.objs if o.type == "MESH"]
         fix_fighter_materials(self.meshes, folder)
+        self.fix_report = fix_fighter_mesh(self.meshes, self.arm, height or h) if fix and os.environ.get("FILM_NOFIX") != "1" else {}
         for o in self.objs: o.name = key + "_" + o.name
         self.arm.animation_data_create()
         self.arm.animation_data.action = None
@@ -948,3 +949,120 @@ def render(out_path, frame0, frame1=None, still=False):
             sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 94
         sc.render.filepath = out_path
         bpy.ops.render.render(animation=True)
+
+
+# ------------------------------------------------------------------ mesh fix (film only; the game's FBX is untouched)
+
+FIX_SETTINGS = dict(smooth_iters=int(os.environ.get("FIX_SMOOTH", 8)), smooth_amount=0.5, rigid_frac=0.12, hole_sides=256, solidify=0.0)
+
+
+def fix_fighter_mesh(meshes, arm, height, smooth_iters=None, smooth_amount=None, rigid_frac=None, hole_sides=None,
+                     solidify=None, verbose=False):
+    """The fighters are generated, auto-rigged models: noisy skin weights (neighbouring vertices on different
+    bones) tear the skin open in big poses, the clothing is a thin open shell, and small hard parts float off.
+    Repair at import, film only:
+      1. weights: smooth along the surface, keep the 4 strongest bones, normalize;
+      2. loose small parts (spikes, saws, plates, crowns): 100% on one bone, so they move rigidly;
+      3. loose cloth pieces (jacket over body): weights from the nearest body surface, so they follow it;
+      4. fill open holes (up to hole_sides), normals outward;
+      5. Solidify (after the Armature) on meshes that are open, so no inside or gap ever shows."""
+    import numpy as np
+    from mathutils.kdtree import KDTree
+    s = dict(FIX_SETTINGS)
+    for k, v in dict(smooth_iters=smooth_iters, smooth_amount=smooth_amount, rigid_frac=rigid_frac,
+                     hole_sides=hole_sides, solidify=solidify).items():
+        if v is not None: s[k] = v
+    bones = set(b.name for b in arm.data.bones)
+    out = {}
+    for o in meshes:
+        me = o.data
+        if not any(m.type == "ARMATURE" for m in o.modifiers): continue
+        nv = len(me.vertices)
+        defs = [g for g in o.vertex_groups if g.name in bones]
+        if not defs or nv == 0: continue
+        col = {g.index: i for i, g in enumerate(defs)}
+        W = np.zeros((nv, len(defs)), np.float32)
+        for v in me.vertices:
+            for g in v.groups:
+                c = col.get(g.group)
+                if c is not None: W[v.index, c] = g.weight
+        dom = W.argmax(1)
+        if (dom == np.bincount(dom).argmax()).mean() > 0.98: continue   # a rigid prop (weapon): leave it alone
+        ed = np.zeros(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2)
+        co = np.zeros(nv * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+        # islands
+        parent = np.arange(nv)
+        def find(x):
+            r = x
+            while parent[r] != r: r = parent[r]
+            while parent[x] != r: parent[x], x = r, parent[x]
+            return r
+        for a, b in ed:
+            ra, rb = find(a), find(b)
+            if ra != rb: parent[ra] = rb
+        isl = np.array([find(i) for i in range(nv)])
+        ids, counts = np.unique(isl, return_counts=True)
+        main = ids[np.argmax(counts)]
+        span = co.max(0) - co.min(0); size = float(span.max())
+        # 1. smooth weights along the surface
+        deg = np.zeros(nv, np.float32); np.add.at(deg, ed[:, 0], 1); np.add.at(deg, ed[:, 1], 1)
+        has = deg > 0
+        for _ in range(s["smooth_iters"]):
+            acc = np.zeros_like(W); np.add.at(acc, ed[:, 0], W[ed[:, 1]]); np.add.at(acc, ed[:, 1], W[ed[:, 0]])
+            avg = acc[has] / deg[has, None]
+            W[has] = (1 - s["smooth_amount"]) * W[has] + s["smooth_amount"] * avg
+        # 2./3. loose pieces
+        kd = KDTree(int((isl == main).sum()))
+        main_idx = np.nonzero(isl == main)[0]
+        for j, i in enumerate(main_idx): kd.insert(co[i].tolist(), j)
+        kd.balance()
+        rigid = cloth = 0
+        for r, n in zip(ids, counts):
+            if r == main: continue
+            vs = np.nonzero(isl == r)[0]
+            ext = float((co[vs].max(0) - co[vs].min(0)).max())
+            if ext < s["rigid_frac"] * size:
+                b = int(np.argmax(W[vs].sum(0))); W[vs] = 0; W[vs, b] = 1; rigid += 1
+            else:  # cloth/armour over the body: follow the nearest body surface (blend of 3 nearest)
+                for i in vs:
+                    near = kd.find_n(co[i].tolist(), 3)
+                    if not near: continue
+                    wsum = sum(1.0 / (d + 1e-4) for _, _, d in near)
+                    W[i] = sum(W[main_idx[j]] * (1.0 / (d + 1e-4)) for _, j, d in near) / wsum
+                cloth += 1
+        # limit 4, normalize
+        if W.shape[1] > 4:
+            cut = np.argsort(-W, axis=1)[:, 4:]
+            np.put_along_axis(W, cut, 0.0, axis=1)
+        tot = W.sum(1, keepdims=True); W = np.where(tot > 1e-6, W / np.maximum(tot, 1e-6), W)
+        # write back
+        allv = list(range(nv))
+        for c, g in enumerate(defs):
+            g.remove(allv)
+            nz = np.nonzero(W[:, c] > 1e-4)[0]
+            for i in nz: g.add([int(i)], float(W[i, c]), "REPLACE")
+        # 4. holes and normals
+        bm = bmesh.new(); bm.from_mesh(me)
+        before = sum(1 for e in bm.edges if e.is_boundary)
+        res = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=s["hole_sides"])
+        caps = set(res["faces"])
+        for lay in bm.loops.layers.uv.values():   # caps take the texture of the cloth at their rim, not the UV corner
+            for fc in caps:
+                for lp in fc.loops:
+                    nb = next((l for l in lp.vert.link_loops if l.face not in caps), None)
+                    if nb: lp[lay].uv = nb[lay].uv
+        for fc in caps:
+            if bm.faces.layers.int.get("material_index") is None and fc.loops:
+                other = next((l.link_loop_radial_next.face for l in fc.loops if l.link_loop_radial_next.face not in caps), None)
+                if other: fc.material_index = other.material_index
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        after = sum(1 for e in bm.edges if e.is_boundary)
+        bm.to_mesh(me); bm.free(); me.update()
+        # 5. Solidify on open meshes (thickness in the mesh's own units, scaled to its size)
+        if after > 0 and s["solidify"]:
+            sm = o.modifiers.new("fix_solidify", "SOLIDIFY")
+            sm.thickness = s["solidify"] * size; sm.offset = -1.0; sm.use_rim = True; sm.use_even_offset = True
+            sm.use_quality_normals = True
+        out[o.name] = dict(pieces=len(ids), rigid=rigid, cloth=cloth, open_before=before, open_after=after)
+        if verbose: print("FIXMESH", o.name, out[o.name], flush=True)
+    return out

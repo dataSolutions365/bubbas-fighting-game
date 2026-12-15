@@ -1,0 +1,2792 @@
+{
+ "jacke": {
+  "model": "JackeNelson2",
+  "meshes": {
+   "jacke_model": {
+    "verts": 24379,
+    "faces": 46659,
+    "boundary_edges": 78,
+    "non_manifold_edges": 78,
+    "flipped_edges": 0,
+    "pieces": 24,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   },
+   "jacke_WarHammer": {
+    "verts": 3731,
+    "faces": 1918,
+    "boundary_edges": 3732,
+    "non_manifold_edges": 3732,
+    "flipped_edges": 0,
+    "pieces": 906,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "jacke_model": [
+    {
+     "name": "JackeNelson2",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ],
+   "jacke_WarHammer": [
+    {
+     "name": "Steel",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    },
+    {
+     "name": "LightSteel",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    },
+    {
+     "name": "DarkWood",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    },
+    {
+     "name": "LightWood",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "FightIdle": {
+    "frames": 63,
+    "seconds": 2.1
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HammerSide": {
+    "frames": 24,
+    "seconds": 0.8
+   },
+   "HammerSmash": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "MegaDrop": {
+    "frames": 111,
+    "seconds": 3.7
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 162,
+    "seconds": 5.4
+   },
+   "Roll": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   }
+  },
+  "poses": {
+   "JumpAttack": {
+    "jacke_model": {
+     "max_stretch": 24.55,
+     "torn_edges": 1083
+    },
+    "jacke_WarHammer": {
+     "max_stretch": 1.0,
+     "torn_edges": 0
+    }
+   },
+   "GroundPunch": {
+    "jacke_model": {
+     "max_stretch": 23.94,
+     "torn_edges": 1075
+    },
+    "jacke_WarHammer": {
+     "max_stretch": 1.0,
+     "torn_edges": 0
+    }
+   },
+   "HammerSmash": {
+    "jacke_model": {
+     "max_stretch": 8.89,
+     "torn_edges": 473
+    },
+    "jacke_WarHammer": {
+     "max_stretch": 1.0,
+     "torn_edges": 0
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 24,
+    "rigid": 21,
+    "cloth": 2,
+    "open_before": 1330,
+    "open_after": 78
+   }
+  }
+ },
+ "speedzinc": {
+  "model": "Hedgehog",
+  "meshes": {
+   "speedzinc_model": {
+    "verts": 24982,
+    "faces": 50000,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "flipped_edges": 0,
+    "pieces": 1,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "speedzinc_model": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "Backflip": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "FightIdle": {
+    "frames": 121,
+    "seconds": 4.03
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlipOver": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 111,
+    "seconds": 3.7
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "Macaco": {
+    "frames": 71,
+    "seconds": 2.37
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 161,
+    "seconds": 5.37
+   },
+   "Roll": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "TwistFlip": {
+    "frames": 28,
+    "seconds": 0.93
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   }
+  },
+  "poses": {
+   "FlyingKnee": {
+    "speedzinc_model": {
+     "max_stretch": 15.41,
+     "torn_edges": 969
+    }
+   },
+   "Uppercut": {
+    "speedzinc_model": {
+     "max_stretch": 13.32,
+     "torn_edges": 607
+    }
+   },
+   "KnockDown": {
+    "speedzinc_model": {
+     "max_stretch": 15.82,
+     "torn_edges": 752
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 1,
+    "rigid": 0,
+    "cloth": 0,
+    "open_before": 0,
+    "open_after": 0
+   }
+  }
+ },
+ "dino": {
+  "model": "Dino",
+  "meshes": {
+   "dino_Dino": {
+    "verts": 29948,
+    "faces": 60000,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "flipped_edges": 0,
+    "pieces": 1,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "dino_Dino": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "BodyCross": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "BodyJab": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "BoxIdle": {
+    "frames": 60,
+    "seconds": 2.0
+   },
+   "Capoeira": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "ClawSwipe": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "Cross": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "Dizzy": {
+    "frames": 80,
+    "seconds": 2.67
+   },
+   "DropKick": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Dying": {
+    "frames": 45,
+    "seconds": 1.5
+   },
+   "FightIdle": {
+    "frames": 90,
+    "seconds": 3.0
+   },
+   "Flex": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "FlipKick": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "FootStomp": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "GorillaWalk": {
+    "frames": 32,
+    "seconds": 1.07
+   },
+   "GuardBlock": {
+    "frames": 24,
+    "seconds": 0.8
+   },
+   "HighKick": {
+    "frames": 34,
+    "seconds": 1.13
+   },
+   "HitHead": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "HitRib": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "HitStomach": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "Hook": {
+    "frames": 24,
+    "seconds": 0.8
+   },
+   "HornBeam": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "HornBeamHold": {
+    "frames": 6,
+    "seconds": 0.2
+   },
+   "HornCharge": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "Idle": {
+    "frames": 90,
+    "seconds": 3.0
+   },
+   "Jab": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "JawClampSpin": {
+    "frames": 70,
+    "seconds": 2.33
+   },
+   "JumpAttack": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "JumpSlam": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "KickFront": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Knee": {
+    "frames": 30,
+    "seconds": 1.0
+   },
+   "KnockDown": {
+    "frames": 30,
+    "seconds": 1.0
+   },
+   "PowerPunch": {
+    "frames": 32,
+    "seconds": 1.07
+   },
+   "RoarMutant": {
+    "frames": 52,
+    "seconds": 1.73
+   },
+   "Roll": {
+    "frames": 32,
+    "seconds": 1.07
+   },
+   "RunArc": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "SpinKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "Sweep": {
+    "frames": 34,
+    "seconds": 1.13
+   },
+   "TailSmack": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "Taunt": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "ThrowV": {
+    "frames": 30,
+    "seconds": 1.0
+   },
+   "Thrown": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "Uppercut": {
+    "frames": 30,
+    "seconds": 1.0
+   },
+   "Victory": {
+    "frames": 60,
+    "seconds": 2.0
+   },
+   "Walk": {
+    "frames": 32,
+    "seconds": 1.07
+   }
+  },
+  "poses": {
+   "FootStomp": {
+    "dino_Dino": {
+     "max_stretch": 12.64,
+     "torn_edges": 286
+    }
+   },
+   "RoarMutant": {
+    "dino_Dino": {
+     "max_stretch": 11.42,
+     "torn_edges": 471
+    }
+   },
+   "Uppercut": {
+    "dino_Dino": {
+     "max_stretch": 13.34,
+     "torn_edges": 514
+    }
+   }
+  },
+  "fix": {
+   "Dino": {
+    "pieces": 1,
+    "rigid": 0,
+    "cloth": 0,
+    "open_before": 0,
+    "open_after": 0
+   }
+  }
+ },
+ "phantom": {
+  "model": "PhantomMask",
+  "meshes": {
+   "phantom_model": {
+    "verts": 12459,
+    "faces": 24378,
+    "boundary_edges": 86,
+    "non_manifold_edges": 86,
+    "flipped_edges": 0,
+    "pieces": 4,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "phantom_model": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "Backflip": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "BackflipCut": {
+    "frames": 70,
+    "seconds": 2.33
+   },
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "Cartwheel": {
+    "frames": 99,
+    "seconds": 3.3
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 72,
+    "seconds": 2.4
+   },
+   "FightIdle": {
+    "frames": 63,
+    "seconds": 2.1
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlipOver": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "FlipSlash": {
+    "frames": 66,
+    "seconds": 2.2
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Hurricane": {
+    "frames": 55,
+    "seconds": 1.83
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "Macaco": {
+    "frames": 71,
+    "seconds": 2.37
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 162,
+    "seconds": 5.4
+   },
+   "Roll": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "RunFlipSlash": {
+    "frames": 33,
+    "seconds": 1.1
+   },
+   "SlideSlash": {
+    "frames": 64,
+    "seconds": 2.13
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "SwordChop": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "SwordGuard": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "SwordHeavy": {
+    "frames": 28,
+    "seconds": 0.93
+   },
+   "SwordOutward": {
+    "frames": 32,
+    "seconds": 1.07
+   },
+   "SwordPowerUp": {
+    "frames": 71,
+    "seconds": 2.37
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "TwistFlip": {
+    "frames": 28,
+    "seconds": 0.93
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   },
+   "Whirlwind": {
+    "frames": 92,
+    "seconds": 3.07
+   }
+  },
+  "poses": {
+   "FlipSlash": {
+    "phantom_model": {
+     "max_stretch": 6.24,
+     "torn_edges": 129
+    }
+   },
+   "FlyingKnee": {
+    "phantom_model": {
+     "max_stretch": 11.15,
+     "torn_edges": 456
+    }
+   },
+   "Uppercut": {
+    "phantom_model": {
+     "max_stretch": 6.7,
+     "torn_edges": 183
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 4,
+    "rigid": 3,
+    "cloth": 0,
+    "open_before": 615,
+    "open_after": 86
+   }
+  }
+ },
+ "fireking": {
+  "model": "FireKing",
+  "meshes": {
+   "fireking_model": {
+    "verts": 12488,
+    "faces": 24615,
+    "boundary_edges": 273,
+    "non_manifold_edges": 273,
+    "flipped_edges": 0,
+    "pieces": 3,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "fireking_model": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "Backflip": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "BackflipCut": {
+    "frames": 70,
+    "seconds": 2.33
+   },
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "Cartwheel": {
+    "frames": 99,
+    "seconds": 3.3
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 72,
+    "seconds": 2.4
+   },
+   "FightIdle": {
+    "frames": 63,
+    "seconds": 2.1
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlipOver": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "FlipSlash": {
+    "frames": 66,
+    "seconds": 2.2
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Hurricane": {
+    "frames": 55,
+    "seconds": 1.83
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "Macaco": {
+    "frames": 71,
+    "seconds": 2.37
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 162,
+    "seconds": 5.4
+   },
+   "Roll": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "RunFlipSlash": {
+    "frames": 33,
+    "seconds": 1.1
+   },
+   "SlideSlash": {
+    "frames": 64,
+    "seconds": 2.13
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpellCast": {
+    "frames": 34,
+    "seconds": 1.13
+   },
+   "SpellCast2": {
+    "frames": 89,
+    "seconds": 2.97
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "SwordChop": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "SwordGuard": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "SwordHeavy": {
+    "frames": 28,
+    "seconds": 0.93
+   },
+   "SwordOutward": {
+    "frames": 32,
+    "seconds": 1.07
+   },
+   "SwordPowerUp": {
+    "frames": 71,
+    "seconds": 2.37
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "TwistFlip": {
+    "frames": 28,
+    "seconds": 0.93
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   },
+   "Whirlwind": {
+    "frames": 92,
+    "seconds": 3.07
+   }
+  },
+  "poses": {
+   "SwordOutward": {
+    "fireking_model": {
+     "max_stretch": 12.12,
+     "torn_edges": 278
+    }
+   },
+   "FlyingKnee": {
+    "fireking_model": {
+     "max_stretch": 9.82,
+     "torn_edges": 420
+    }
+   },
+   "Uppercut": {
+    "fireking_model": {
+     "max_stretch": 6.98,
+     "torn_edges": 189
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 3,
+    "rigid": 2,
+    "cloth": 0,
+    "open_before": 434,
+    "open_after": 273
+   }
+  }
+ },
+ "chromesea": {
+  "model": "ChromeSea",
+  "meshes": {
+   "chromesea_model": {
+    "verts": 12493,
+    "faces": 24967,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "flipped_edges": 0,
+    "pieces": 1,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "chromesea_model": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "Backflip": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "FightIdle": {
+    "frames": 63,
+    "seconds": 2.1
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlipOver": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "Macaco": {
+    "frames": 71,
+    "seconds": 2.37
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 162,
+    "seconds": 5.4
+   },
+   "Roll": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "TwistFlip": {
+    "frames": 28,
+    "seconds": 0.93
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   }
+  },
+  "poses": {
+   "FlyingKnee": {
+    "chromesea_model": {
+     "max_stretch": 8.72,
+     "torn_edges": 352
+    }
+   },
+   "Uppercut": {
+    "chromesea_model": {
+     "max_stretch": 8.91,
+     "torn_edges": 187
+    }
+   },
+   "KnockDown": {
+    "chromesea_model": {
+     "max_stretch": 9.25,
+     "torn_edges": 464
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 1,
+    "rigid": 0,
+    "cloth": 0,
+    "open_before": 49,
+    "open_after": 0
+   }
+  }
+ },
+ "megaton": {
+  "model": "Megaton",
+  "meshes": {
+   "megaton_model": {
+    "verts": 17494,
+    "faces": 34708,
+    "boundary_edges": 114,
+    "non_manifold_edges": 114,
+    "flipped_edges": 0,
+    "pieces": 1,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "megaton_model": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "FightIdle": {
+    "frames": 63,
+    "seconds": 2.1
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "MegaDrop": {
+    "frames": 111,
+    "seconds": 3.7
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 162,
+    "seconds": 5.4
+   },
+   "Roll": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   }
+  },
+  "poses": {
+   "FlyingKnee": {
+    "megaton_model": {
+     "max_stretch": 11.52,
+     "torn_edges": 674
+    }
+   },
+   "Uppercut": {
+    "megaton_model": {
+     "max_stretch": 9.74,
+     "torn_edges": 525
+    }
+   },
+   "KnockDown": {
+    "megaton_model": {
+     "max_stretch": 12.26,
+     "torn_edges": 868
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 1,
+    "rigid": 0,
+    "cloth": 0,
+    "open_before": 312,
+    "open_after": 114
+   }
+  }
+ },
+ "icequeen": {
+  "model": "IceQueen",
+  "meshes": {
+   "icequeen_model": {
+    "verts": 12443,
+    "faces": 24770,
+    "boundary_edges": 32,
+    "non_manifold_edges": 32,
+    "flipped_edges": 0,
+    "pieces": 1,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "icequeen_model": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "FightIdle": {
+    "frames": 63,
+    "seconds": 2.1
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 162,
+    "seconds": 5.4
+   },
+   "Roll": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpellCast": {
+    "frames": 34,
+    "seconds": 1.13
+   },
+   "SpellCast2": {
+    "frames": 89,
+    "seconds": 2.97
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   }
+  },
+  "poses": {
+   "FlyingKnee": {
+    "icequeen_model": {
+     "max_stretch": 4.34,
+     "torn_edges": 37
+    }
+   },
+   "Uppercut": {
+    "icequeen_model": {
+     "max_stretch": 3.26,
+     "torn_edges": 17
+    }
+   },
+   "KnockDown": {
+    "icequeen_model": {
+     "max_stretch": 4.1,
+     "torn_edges": 33
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 1,
+    "rigid": 0,
+    "cloth": 0,
+    "open_before": 251,
+    "open_after": 32
+   }
+  }
+ },
+ "metalzinc": {
+  "model": "MetalZinc",
+  "meshes": {
+   "metalzinc_model": {
+    "verts": 12467,
+    "faces": 24479,
+    "boundary_edges": 268,
+    "non_manifold_edges": 268,
+    "flipped_edges": 0,
+    "pieces": 10,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "metalzinc_model": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "FightIdle": {
+    "frames": 63,
+    "seconds": 2.1
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 162,
+    "seconds": 5.4
+   },
+   "Roll": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   }
+  },
+  "poses": {
+   "FlyingKnee": {
+    "metalzinc_model": {
+     "max_stretch": 9.41,
+     "torn_edges": 228
+    }
+   },
+   "Uppercut": {
+    "metalzinc_model": {
+     "max_stretch": 5.55,
+     "torn_edges": 158
+    }
+   },
+   "KnockDown": {
+    "metalzinc_model": {
+     "max_stretch": 10.29,
+     "torn_edges": 210
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 10,
+    "rigid": 7,
+    "cloth": 2,
+    "open_before": 538,
+    "open_after": 268
+   }
+  }
+ },
+ "aurelius": {
+  "model": "SirAurelius",
+  "meshes": {
+   "aurelius_model": {
+    "verts": 12466,
+    "faces": 24338,
+    "boundary_edges": 221,
+    "non_manifold_edges": 221,
+    "flipped_edges": 0,
+    "pieces": 6,
+    "unweighted_verts": 0,
+    "verts_over_4_bones": 0
+   }
+  },
+  "materials": {
+   "aurelius_model": [
+    {
+     "name": "model",
+     "alpha": 1.0,
+     "transmission": 0.0,
+     "backface_culling": false,
+     "render_method": "DITHERED"
+    }
+   ]
+  },
+  "clips": {
+   "Backflip": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "BackflipCut": {
+    "frames": 70,
+    "seconds": 2.33
+   },
+   "BodyCross": {
+    "frames": 21,
+    "seconds": 0.7
+   },
+   "BodyJab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "BoxIdle": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Capoeira": {
+    "frames": 103,
+    "seconds": 3.43
+   },
+   "Cartwheel": {
+    "frames": 99,
+    "seconds": 3.3
+   },
+   "ChokeLift": {
+    "frames": 104,
+    "seconds": 3.47
+   },
+   "Cross": {
+    "frames": 22,
+    "seconds": 0.73
+   },
+   "Dizzy": {
+    "frames": 131,
+    "seconds": 4.37
+   },
+   "DropKick": {
+    "frames": 87,
+    "seconds": 2.9
+   },
+   "Dying": {
+    "frames": 72,
+    "seconds": 2.4
+   },
+   "FightIdle": {
+    "frames": 63,
+    "seconds": 2.1
+   },
+   "Flex": {
+    "frames": 132,
+    "seconds": 4.4
+   },
+   "Fling": {
+    "frames": 38,
+    "seconds": 1.27
+   },
+   "FlipKick": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "FlipOver": {
+    "frames": 20,
+    "seconds": 0.67
+   },
+   "FlipSlash": {
+    "frames": 66,
+    "seconds": 2.2
+   },
+   "FlyingKnee": {
+    "frames": 76,
+    "seconds": 2.53
+   },
+   "FrontKick": {
+    "frames": 36,
+    "seconds": 1.2
+   },
+   "GorillaRun": {
+    "frames": 26,
+    "seconds": 0.87
+   },
+   "GorillaWalk": {
+    "frames": 43,
+    "seconds": 1.43
+   },
+   "Grab": {
+    "frames": 16,
+    "seconds": 0.53
+   },
+   "GroundPunch": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "GroundRise": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "GuardBlock": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HighKick": {
+    "frames": 46,
+    "seconds": 1.53
+   },
+   "HitBody": {
+    "frames": 77,
+    "seconds": 2.57
+   },
+   "HitHead": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "HitRib": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "HitStomach": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "Hook": {
+    "frames": 27,
+    "seconds": 0.9
+   },
+   "Hurricane": {
+    "frames": 55,
+    "seconds": 1.83
+   },
+   "Idle": {
+    "frames": 0,
+    "seconds": 0.0
+   },
+   "Jab": {
+    "frames": 13,
+    "seconds": 0.43
+   },
+   "JumpAttack": {
+    "frames": 114,
+    "seconds": 3.8
+   },
+   "KickBack": {
+    "frames": 61,
+    "seconds": 2.03
+   },
+   "KickFront": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "KickSide": {
+    "frames": 48,
+    "seconds": 1.6
+   },
+   "Knee": {
+    "frames": 42,
+    "seconds": 1.4
+   },
+   "KnockDown": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "Macaco": {
+    "frames": 71,
+    "seconds": 2.37
+   },
+   "PowerPunch": {
+    "frames": 44,
+    "seconds": 1.47
+   },
+   "RoarMutant": {
+    "frames": 162,
+    "seconds": 5.4
+   },
+   "Roll": {
+    "frames": 53,
+    "seconds": 1.77
+   },
+   "RunArc": {
+    "frames": 18,
+    "seconds": 0.6
+   },
+   "RunFlipSlash": {
+    "frames": 33,
+    "seconds": 1.1
+   },
+   "SlideSlash": {
+    "frames": 64,
+    "seconds": 2.13
+   },
+   "Speedbag": {
+    "frames": 199,
+    "seconds": 6.63
+   },
+   "SpinKick": {
+    "frames": 50,
+    "seconds": 1.67
+   },
+   "Sweep": {
+    "frames": 56,
+    "seconds": 1.87
+   },
+   "SwordChop": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "SwordGuard": {
+    "frames": 39,
+    "seconds": 1.3
+   },
+   "SwordHeavy": {
+    "frames": 28,
+    "seconds": 0.93
+   },
+   "SwordOutward": {
+    "frames": 32,
+    "seconds": 1.07
+   },
+   "SwordPowerUp": {
+    "frames": 71,
+    "seconds": 2.37
+   },
+   "Taunt": {
+    "frames": 85,
+    "seconds": 2.83
+   },
+   "ThrowA": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "ThrowV": {
+    "frames": 62,
+    "seconds": 2.07
+   },
+   "Thrown": {
+    "frames": 54,
+    "seconds": 1.8
+   },
+   "TwistFlip": {
+    "frames": 28,
+    "seconds": 0.93
+   },
+   "Uppercut": {
+    "frames": 40,
+    "seconds": 1.33
+   },
+   "Victory": {
+    "frames": 135,
+    "seconds": 4.5
+   },
+   "Whirlwind": {
+    "frames": 92,
+    "seconds": 3.07
+   }
+  },
+  "poses": {
+   "SwordOutward": {
+    "aurelius_model": {
+     "max_stretch": 5.83,
+     "torn_edges": 260
+    }
+   },
+   "FlyingKnee": {
+    "aurelius_model": {
+     "max_stretch": 7.12,
+     "torn_edges": 301
+    }
+   },
+   "Uppercut": {
+    "aurelius_model": {
+     "max_stretch": 5.2,
+     "torn_edges": 162
+    }
+   }
+  },
+  "fix": {
+   "model": {
+    "pieces": 6,
+    "rigid": 5,
+    "cloth": 0,
+    "open_before": 691,
+    "open_after": 221
+   }
+  }
+ }
+}

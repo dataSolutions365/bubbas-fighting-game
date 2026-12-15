@@ -122,7 +122,7 @@ for key in KEYS:
     F.reset("eevee", "draft")
     f = F.Fighter(key, (0, 0, 0), 0)
     folder = F.FIGHTERS[key][0]
-    r = dict(model=folder, meshes={}, materials={}, clips={}, poses={})
+    r = dict(model=folder, meshes={}, materials={}, clips={}, poses={}, fix=getattr(f, "fix_report", {}))
     for name, a in sorted(f.actions.items()):
         f0, f1 = a.frame_range; r["clips"][name] = dict(frames=int(round(f1 - f0)), seconds=round((f1 - f0) / F.FPS, 2))
     for o in f.meshes:
