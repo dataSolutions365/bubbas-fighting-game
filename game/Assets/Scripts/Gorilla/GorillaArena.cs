@@ -957,6 +957,20 @@ namespace Bubba.Gorilla
         private static Light[] FindObjectsOfTypeSafe() => Resources.FindObjectsOfTypeAll<Light>().Where(l => l.gameObject.scene.IsValid()).ToArray();
 
         /// Hides ropes and posts that are between the camera and the fight.
+        /// True if a front corner post, seen from the camera, covers part of either fighter.
+        private bool PostHidesFighter(Vector3 p, Vector3 half)
+        {
+            if (player == null || rival == null) return false;
+            float a = cam.WorldToViewportPoint(p - Vector3.right * half.x).x, b = cam.WorldToViewportPoint(p + Vector3.right * half.x).x;
+            float lo = Mathf.Min(a, b) - 0.03f, hi = Mathf.Max(a, b) + 0.03f;
+            foreach (var f in new[] { player, rival })
+            {
+                float fx = cam.WorldToViewportPoint(f.transform.position).x, w = 0.6f * f.height / Mathf.Max(1f, Vector3.Distance(cam.transform.position, f.transform.position));
+                if (fx + w > lo && fx - w < hi) return true;
+            }
+            return false;
+        }
+
         private void HideNearRopes()
         {
             if (stage == null) return;
@@ -974,7 +988,8 @@ namespace Bubba.Gorilla
                 bool near = (xSide && c.x * Mathf.Sign(p.x) > Mathf.Abs(p.x) - e.x - 1.6f) || (zSide && c.z * Mathf.Sign(p.z) > Mathf.Abs(p.z) - e.z - 1.6f);
                 // Side-on, a corner post in front is just a thin upright at the end of the ring: keep it, so the
                 // side ropes end at a post instead of stopping in mid-air.
-                if (flat && e.x < 0.5f && e.z < 0.5f && e.y > 0.5f && Mathf.Abs(p.x) > ringHalfWidth) near = false;
+                // (Unless it stands in front of a fighter on screen: close to the lens a post is a big slab.)
+                if (flat && e.x < 0.5f && e.z < 0.5f && e.y > 0.5f && Mathf.Abs(p.x) > ringHalfWidth) near = PostHidesFighter(p, e);
                 r.enabled = !near;
             }
             // Cars and dumpsters go as a whole, and only when they really block the view.
