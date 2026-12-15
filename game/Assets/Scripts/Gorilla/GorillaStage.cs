@@ -167,8 +167,8 @@ namespace Bubba.Gorilla
                 for (int h = 0; h < 3; h++)
                 {
                     float y = 0.6f + h * 0.5f;
-                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f, 0.06f, 0.06f), new Color(0.85f, 0.1f, 0.1f)));
-                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), new Color(0.85f, 0.1f, 0.1f)));
+                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f + 0.3f, 0.06f, 0.06f), new Color(0.85f, 0.1f, 0.1f)));
+                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f + 0.3f), new Color(0.85f, 0.1f, 0.1f)));
                 }
             }
             Weather(new Color(1f, 0.95f, 0.85f, 0.25f), 25f, 8f, new Vector3(0.05f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the spotlights

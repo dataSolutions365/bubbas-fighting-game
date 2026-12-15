@@ -966,11 +966,11 @@ namespace Bubba.Gorilla
             {
                 // A see-through-able copy of its look (the sprite shader is always in the build).
                 var was = r.sharedMaterial != null ? r.sharedMaterial.color : Color.gray;
-                r.material = new Material(Shader.Find("Sprites/Default")) { color = new Color(was.r * 0.75f, was.g * 0.75f, was.b * 0.75f, 1f) };
+                r.material = new Material(Shader.Find("Sprites/Default")) { color = new Color(was.r * 0.42f, was.g * 0.42f, was.b * 0.45f, 1f) };
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 a = 1f;
             }
-            a = Mathf.MoveTowards(a, want, Time.deltaTime / 0.3f);
+            a = Mathf.MoveTowards(a, want, Time.deltaTime / 0.15f);
             postFade[r] = a;
             var c = r.material.color; c.a = a; r.material.color = c;
             r.enabled = a > 0.02f;
@@ -981,7 +981,7 @@ namespace Bubba.Gorilla
         {
             if (player == null || rival == null) return false;
             float a = cam.WorldToViewportPoint(p - Vector3.right * half.x).x, b = cam.WorldToViewportPoint(p + Vector3.right * half.x).x;
-            float lo = Mathf.Min(a, b) - 0.03f, hi = Mathf.Max(a, b) + 0.03f;
+            float lo = Mathf.Min(a, b) - 0.09f, hi = Mathf.Max(a, b) + 0.09f; // a margin, so the fade is done before they reach it
             foreach (var f in new[] { player, rival })
             {
                 float fx = cam.WorldToViewportPoint(f.transform.position).x, w = 0.6f * f.height / Mathf.Max(1f, Vector3.Distance(cam.transform.position, f.transform.position));
