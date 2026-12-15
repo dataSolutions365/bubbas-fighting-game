@@ -11,7 +11,7 @@ namespace Bubba.Gorilla
     public partial class GorillaFinisher
     {
         private const float BDAppear = 0.4f, BDStop = 1.75f, BDRoarEnd = 2.25f, BDBite = 2.5f, BDGulp = 2.58f,
-                            BDTurn = 2.9f, BDOut = 3.1f, BDEnd = 4.0f, BDSize = 3.6f;
+                            BDTurn = 2.9f, BDOut = 3.1f, BDEnd = 4.5f, BDSize = 3.6f;
         private AnimationClip bdIdle, bdRoar;
         private Transform bdSpine, bdNeck, bdJaw, bdHips;
         private Transform[] bdLegs;
@@ -24,7 +24,9 @@ namespace Bubba.Gorilla
             if (step == 0 && t > BDAppear)
             {
                 step = 1;
-                MakeGiant("Big Daddy", BDSize);
+                // Preston's T-Rex if it's there (GorillaFinisherTRex.cs), else a giant copy of Intaragias.
+                if (MakeTRex()) BeginBigDaddy(trex.gameObject);
+                else MakeGiant("Big Daddy", BDSize);
                 winner?.Announce("THE GROUND SHAKES...");
             }
             if (step == 1 && t > BDGulp)
@@ -188,7 +190,7 @@ namespace Bubba.Gorilla
         /// The one on the mat: lifted up into his jaws as they close.
         private Vector3 BigDaddyLift(float t)
         {
-            if (t < BDBite - 0.1f || t > BDGulp + 0.05f || giant == null) return Vector3.zero;
+            if (t < BDBite - 0.1f || t > BDGulp + 0.05f || (giant == null && trex == null)) return Vector3.zero;
             float k = Ease(BDBite - 0.1f, BDGulp, t);
             return (bdMouth - Chest) * k;
         }

@@ -231,74 +231,14 @@ namespace Bubba.Gorilla
                         EndWild();
                         return;
                     }
-                    if (TryPairedSlam()) return; // the motion-captured lift and slam, when it's installed
-                    opponent.DropWeapon();
-                    opponent.GetHeld(this, lifted: true);
-                    opponent.anim.Play(opponent.anim.Has("Dizzy") ? "Dizzy" : "Idle", true, 2.5f); // hanging limp
-                    anim.Play(anim.Has(moves.guardClip) ? moves.guardClip : "Idle", true, 1f);
-                    if (HammerDrawn) SetHammer(true, false);
-                    // Turn toward the camera, so the slams go left and right across the screen.
-                    wildDir = ToOpponent;
-                    if (Camera.main != null)
-                    {
-                        Vector3 c = Camera.main.transform.position - transform.position; c.y = 0f;
-                        if (c.sqrMagnitude > 1f) wildDir = c.normalized;
-                    }
-                    if (flat) wildDir = Vector3.back;
-                    opponent.transform.position = ClampToArena(transform.position + wildDir * 0.6f * scale);
+                    StartRagDoll();
                     wildPhase = 1;
                     wildAt = t;
                 }
                 else if (t > 2.2f) Missed();
                 return;
             }
-
-            const float beat = 0.46f;
-            const int slams = 6;
-            float u = (t - wildAt) / beat;
-            int n = (int)u;
-            float k = u - n;
-            k = k * k * (2f - k); // slow lift, fast slam
-            float from = n == 0 ? Mathf.PI * 0.5f : n % 2 == 1 ? 0f : Mathf.PI;
-            float to = n % 2 == 0 ? 0f : Mathf.PI;
-            float angle = Mathf.Lerp(from, to, k);
-            Vector3 right = Vector3.Cross(Vector3.up, wildDir);
-            // The body swings a little past flat, so the head and back hit the floor.
-            float lean = Mathf.Lerp(-0.12f, Mathf.PI + 0.12f, angle / Mathf.PI);
-            Vector3 along = right * Mathf.Cos(lean) + Vector3.up * Mathf.Sin(lean);
-            Vector3 grip = transform.position + wildDir * 0.62f * scale + right * Mathf.Cos(angle) * 0.35f * scale
-                           + Vector3.up * Mathf.Lerp(0.3f, 1.75f, Mathf.Sin(angle)) * scale;
-
-            if (n > wildCount)
-            {
-                Vector3 spot = transform.position + wildDir * 0.62f * scale + right * ((n - 1) % 2 == 0 ? 1f : -1f) * 1.4f;
-                WildDamage(3f, spot);
-                if (n >= slams)
-                {
-                    // And throw them away.
-                    var victim = opponent;
-                    Vector3 toss = flat ? Vector3.right : wildDir; // the last slam was to the right
-                    victim.transform.position = ClampToArena(transform.position + toss * (Gap + 0.2f));
-                    EndWild();
-                    var car = victim.nearestCar?.Invoke(transform.position);
-                    if (car != null) victim.ThrowOnto(car, 6f * Strength * power);
-                    else
-                    {
-                        victim.TakeHit(4f * Strength * power, true, 1f, transform.position, special: true);
-                        victim.Knockback(toss, 8f);
-                    }
-                    Hitstop(0.1f);
-                    return;
-                }
-            }
-            if (body != null) body.rotation = Quaternion.LookRotation(Quaternion.AngleAxis(Mathf.Cos(angle) * 32f, Vector3.up) * wildDir);
-            if (pose != null) { pose.grip = 1f; pose.gripAt = grip; }
-            if (opponent.body != null)
-            {
-                opponent.body.rotation = Quaternion.LookRotation(-wildDir, along);
-                var foot = opponent.Bone("LeftFoot");
-                if (foot != null) opponent.body.position += grip - foot.position;
-            }
+            RunRagDoll(t - wildAt);
         }
 
         // ----- Hedgehog: run around the world, then a blur of hits -----

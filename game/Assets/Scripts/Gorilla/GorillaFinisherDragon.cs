@@ -37,7 +37,7 @@ namespace Bubba.Gorilla
                 go.name = "Fire dragon";
                 made.Add(go);
                 dragonModel = go.transform;
-                var mat = Resources.Load<Material>("Finishers/FireDragon");
+                var mat = FinisherMat("FireDragon");
                 var rs = go.GetComponentsInChildren<Renderer>();
                 foreach (var r in rs)
                 {

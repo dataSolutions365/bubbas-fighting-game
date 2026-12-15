@@ -238,6 +238,9 @@ namespace Bubba.Gorilla
             if (fall) Collapse();
         }
 
+        /// Starts the fall again from the top (a finisher that froze them mid-fall and lets them drop now).
+        public void FallFromTop() => Collapse();
+
         /// Down now, if they're still on their feet (a finisher that lets them stand until it hits them).
         public void FallNow()
         {
@@ -245,7 +248,7 @@ namespace Bubba.Gorilla
         }
         public float Special { get; private set; }
         /// At least one bar of the meter is full, so some special can be used.
-        public bool SpecialReady => Bars >= 1;
+        public bool SpecialReady => Bars >= 1 && !Overheated;
         public bool IsKO => Health <= 0f;
         public bool IsBlocking { get; private set; }
         /// Crouched down: high punches and kicks go over the head.
@@ -364,7 +367,8 @@ namespace Bubba.Gorilla
             MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm,
             FrostBolt, GlacierSpikes, AbsoluteZero, Fireball,
             SawDash, BuzzSaw, SawStorm, JavelinThrow, GoldenLance, RoyalJoust, FireTornado,
-            SawFrenzy, FrisbeeSaws, GatlingArms, MagnetPull, RocketStomp }
+            SawFrenzy, FrisbeeSaws, GatlingArms, MagnetPull, RocketStomp,
+            SparkPlug, RocketFist, OverclockBarrage }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
@@ -408,7 +412,7 @@ namespace Bubba.Gorilla
         public bool GuardBroken { get; private set; }
         /// Using a special right now. The other fighter can't start one until it's over.
         public bool InSpecial => Current != null && (sigActive || Current.special);
-        private bool SpecialLocked => opponent != null && opponent.InSpecial;
+        private bool SpecialLocked => (opponent != null && opponent.InSpecial) || Overheated;
         public event Action<GorillaFighter> GuardBroke;
         private bool lastBlocked;   // the last hit taken was blocked
         private bool dizzyTried;
@@ -664,6 +668,8 @@ namespace Bubba.Gorilla
         public void ResetFighter(Vector3 position)
         {
             spareAtZero = Spared = false;
+            overheatUntil = 0f;
+            if (arms != null) { arms.Relock(false); arms.Cool(); }
             Health = moves.maxHealth;
             Special = 0f;
             readyAt.Clear();

@@ -22,7 +22,7 @@ namespace Bubba.Gorilla
         public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
             || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes
             || s == Signature.BuzzSaw || s == Signature.GoldenLance || s == Signature.FireTornado
-            || s == Signature.FrisbeeSaws || s == Signature.GatlingArms ? 2 : 1;
+            || s == Signature.FrisbeeSaws || s == Signature.GatlingArms || s == Signature.RocketFist ? 2 : 1;
         public static int BarsFor(Bubba.Abilities.AbilityDefinition a) => a == null ? 1 : Mathf.Clamp(a.bars, 1, 2);
         public static string TierName(int bars) => bars >= 3 ? "SUPER" : bars == 2 ? "HEAVY" : "LIGHT";
         public bool CanAfford(int bars) => Bars >= bars;
@@ -132,6 +132,7 @@ namespace Bubba.Gorilla
             if (HammerDrawn) SetHammer(true, false);
             // Everyone else freezes while it powers up.
             if (opponent != null) opponent.Hitstop(0.85f);
+            if (activeSig == Signature.OverclockBarrage) MegatonPowerUp();
             GorillaSuperFx.Aura(transform, height, SuperColor(activeSig), 0.85f);
             if (activeSig == Signature.AbsoluteZero)
             {
@@ -179,7 +180,7 @@ namespace Bubba.Gorilla
                 case Signature.MeteorStomp: RunMeteorStomp(); break;
                 case Signature.TwisterRide: RunTwisterRide(); break;
                 case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero:
-                case Signature.SawStorm: case Signature.RoyalJoust: RunNewcomerSuper(); break;
+                case Signature.SawStorm: case Signature.RoyalJoust: case Signature.OverclockBarrage: RunNewcomerSuper(); break;
                 default: RunHundredShadows(); break;
             }
             if (sigActive && wildPhase >= 4 && wildPhase < 50) FrameBoth();
