@@ -140,7 +140,10 @@ namespace Bubba.Gorilla
                     if (t < 0.55f) return true;
                     ringStep = RingStep.None;
                     outsideSince = Time.time;
-                    Begin(moves.getUp, aim: false);
+                    // Up off the floor the way a fighter really gets up: onto a knee, then standing (the
+                    // takedown's rise). The usual get-up is the fall played backwards, which hangs in the air.
+                    if (anim.Has("GroundRise")) Begin(FloorRise, aim: false);
+                    else Begin(moves.getUp, aim: false);
                     return false;
                 }
                 case RingStep.Climbing:
@@ -177,6 +180,8 @@ namespace Bubba.Gorilla
             }
             return false;
         }
+
+        private static readonly GorillaMove FloorRise = new GorillaMove("GroundRise", 1.1f);
 
         private string WalkClip => anim.Has(moves.walkClip) ? moves.walkClip : "Walk";
 
@@ -287,19 +292,27 @@ namespace Bubba.Gorilla
             }
             floorShadow.gameObject.SetActive(true);
             // Under the whole body: from the head to the feet when lying down, a round patch when standing.
-            var hips = Bone("Hips");
-            var head = Bone("Head");
-            Vector3 a = hips != null ? hips.position : root, b = head != null ? head.position : a;
+            // It spans the body from end to end (head, hips, hands and feet), darkest where the body is lowest.
             float floorY = -ringDrop;
-            float lift = Mathf.Max(0f, Mathf.Min(a.y, b.y) - floorY); // fainter and wider while still in the air
-            Vector3 mid = (a + b) * 0.5f;
-            float length = Mathf.Abs(b.x - a.x) * 2.2f + Radius * 2.4f;
-            float fade = Mathf.Clamp01(1f - lift / (height * 1.2f));
-            floorShadow.position = new Vector3(mid.x, floorY + 0.015f, root.z);
+            float minX = float.MaxValue, maxX = float.MinValue, low = float.MaxValue;
+            foreach (var name in ShadowBones)
+            {
+                var t = Bone(name);
+                if (t == null) continue;
+                var q = t.position;
+                minX = Mathf.Min(minX, q.x); maxX = Mathf.Max(maxX, q.x); low = Mathf.Min(low, q.y);
+            }
+            if (minX > maxX) { minX = maxX = root.x; low = root.y; }
+            float lift = Mathf.Max(0f, low - floorY); // fainter and wider while still in the air
+            float length = (maxX - minX) * 1.15f + Radius * 1.6f;
+            float fade = Mathf.Clamp01(1f - lift / (height * 0.8f));
+            floorShadow.position = new Vector3((minX + maxX) * 0.5f, floorY + 0.015f, root.z);
             floorShadow.rotation = Quaternion.Euler(90f, 0f, 0f);
-            floorShadow.localScale = new Vector3(length + lift * 0.6f, Radius * 2.2f + lift * 0.4f, 1f);
-            floorShadowMat.color = new Color(1f, 1f, 1f, 0.65f * fade);
+            floorShadow.localScale = new Vector3(length + lift * 0.5f, Radius * 2.6f + lift * 0.3f, 1f);
+            floorShadowMat.color = new Color(1f, 1f, 1f, 0.85f * fade);
         }
+
+        private static readonly string[] ShadowBones = { "Hips", "Head", "LeftFoot", "RightFoot", "LeftHand", "RightHand", "Spine2" };
 
         private void OnDestroy()
         {
