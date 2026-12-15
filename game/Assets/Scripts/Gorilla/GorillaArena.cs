@@ -957,6 +957,25 @@ namespace Bubba.Gorilla
         private static Light[] FindObjectsOfTypeSafe() => Resources.FindObjectsOfTypeAll<Light>().Where(l => l.gameObject.scene.IsValid()).ToArray();
 
         /// Hides ropes and posts that are between the camera and the fight.
+        private readonly System.Collections.Generic.Dictionary<Renderer, float> postFade = new System.Collections.Generic.Dictionary<Renderer, float>();
+
+        /// A front corner post fades (never pops) to see-through while it would cover a fighter, and back.
+        private void FadePost(Renderer r, float want)
+        {
+            if (!postFade.TryGetValue(r, out float a))
+            {
+                // A see-through-able copy of its look (the sprite shader is always in the build).
+                var was = r.sharedMaterial != null ? r.sharedMaterial.color : Color.gray;
+                r.material = new Material(Shader.Find("Sprites/Default")) { color = new Color(was.r * 0.75f, was.g * 0.75f, was.b * 0.75f, 1f) };
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                a = 1f;
+            }
+            a = Mathf.MoveTowards(a, want, Time.deltaTime / 0.3f);
+            postFade[r] = a;
+            var c = r.material.color; c.a = a; r.material.color = c;
+            r.enabled = a > 0.02f;
+        }
+
         /// True if a front corner post, seen from the camera, covers part of either fighter.
         private bool PostHidesFighter(Vector3 p, Vector3 half)
         {
@@ -989,7 +1008,11 @@ namespace Bubba.Gorilla
                 // Side-on, a corner post in front is just a thin upright at the end of the ring: keep it, so the
                 // side ropes end at a post instead of stopping in mid-air.
                 // (Unless it stands in front of a fighter on screen: close to the lens a post is a big slab.)
-                if (flat && e.x < 0.5f && e.z < 0.5f && e.y > 0.5f && Mathf.Abs(p.x) > ringHalfWidth) near = PostHidesFighter(p, e);
+                if (flat && e.x < 0.5f && e.z < 0.5f && e.y > 0.5f && Mathf.Abs(p.x) > ringHalfWidth && (near || postFade.ContainsKey(r)))
+                {
+                    FadePost(r, near && PostHidesFighter(p, e) ? 0.12f : 1f);
+                    continue;
+                }
                 r.enabled = !near;
             }
             // Cars and dumpsters go as a whole, and only when they really block the view.
@@ -1240,6 +1263,7 @@ namespace Bubba.Gorilla
 
         private void BuildArena()
         {
+            postFade.Clear();
             if (stage != null) Destroy(stage.gameObject);
             stage = new GameObject("Arena").AddComponent<GorillaStage>();
             stage.flat = flat;
