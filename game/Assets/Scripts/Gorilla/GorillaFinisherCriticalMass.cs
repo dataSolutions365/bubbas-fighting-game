@@ -528,17 +528,17 @@ namespace Bubba.Gorilla
             }
             else if (t < CMCatch)
             {
-                // Close on his face, from in front.
+                // Close on his face, from the side and a little in front, so a big rival never stands in the way.
                 var head = WBone("Head");
                 Vector3 face = head != null ? head.position : WinnerFloor + Vector3.up * winner.height * 0.92f;
-                ShotPos = face + away * 1.5f * s + side * 0.5f * s + Vector3.down * 0.1f * s;
+                ShotPos = face + side * 1.7f * s + away * 0.7f * s + Vector3.down * 0.1f * s;
                 ShotLook = face;
             }
             else if (t < CMCock)
             {
                 // Low and wide: the whole of him, and their feet dangling well off the floor.
-                ShotPos = mid + side * 7f * narrow * s + Vector3.up * 0.45f;
-                ShotLook = mid + Vector3.up * winner.height * 0.5f;
+                ShotPos = mid + side * 5f * narrow * s + Vector3.up * 1.2f;
+                ShotLook = mid + Vector3.up * winner.height * 0.55f;
             }
             else if (t < CMFlip)
             {
