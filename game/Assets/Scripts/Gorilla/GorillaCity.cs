@@ -34,6 +34,8 @@ namespace Bubba.Gorilla
         }
 
         private Transform sky;
+        private Material skyMat;
+        private Transform lighthouseBeam;
         private Material beacon;
         private Camera lastCam;
         private float lastFar;
@@ -364,7 +366,7 @@ namespace Bubba.Gorilla
 
         // ------------------------------------------------------------ the city
 
-        public enum Layout { Rooftop, Alley, Pit, Foundry, Factory }
+        public enum Layout { Rooftop, Alley, Pit, Foundry, Factory, Harbor }
 
         public static GorillaCity Build(Transform parent, Color fog, Layout layout = Layout.Rooftop)
         {
@@ -819,6 +821,132 @@ namespace Bubba.Gorilla
                 molten.Make(transform, "Molten steel", CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(1f, 0.55f, 0.12f) * 2f));
             }
 
+            // ---- the Harbor: a wet stone dock on a stormy sea, a breakwater on the left with waves bursting over it,
+            // a lighthouse sweeping its beam, container cranes and a ship riding it out further off.
+            void Harbor()
+            {
+                Pack dock = new Pack(), rocks = new Pack(), white = new Pack(), red = new Pack(), sea = new Pack();
+                const float edge = 14f;
+                // The dock: concrete beyond the round 3D floor, its stone face down to the water, bollards and old tyres.
+                dock.Quad(new Vector3(-60f, -0.03f, -40f), new Vector3(60f, -0.03f, -40f), new Vector3(60f, -0.03f, edge), new Vector3(-60f, -0.03f, edge), Vector3.up,
+                          new Vector2(-60f, -40f) * 0.25f, new Vector2(60f, -40f) * 0.25f, new Vector2(60f, edge) * 0.25f, new Vector2(-60f, edge) * 0.25f);
+                roofs.tint = new Color(0.55f, 0.55f, 0.58f);
+                roofs.Box(new Vector3(0f, -3f, edge - 1f), new Vector3(120f, 6f, 2f), new Vector2(4f, 4f), 0f, null, false);
+                roofs.tint = Color.white;
+                for (float x = -26f; x <= 26f; x += 9f)
+                {
+                    rust.Cylinder(new Vector3(x, 0f, edge - 1f), 0.35f, 0.7f, 12, new Vector2(1f, 1f));
+                    rust.Cylinder(new Vector3(x, 0.7f, edge - 1f), 0.5f, 0.15f, 12, new Vector2(1f, 1f));
+                    metal.Cylinder(new Vector3(x - 0.2f, -1.6f, edge + 0.05f), 0.55f, 0.35f, 12, new Vector2(1f, 1f)); // a tyre hung on the wall
+                }
+                // The breakwater on the left: a stone wall running out to sea with a heap of rocks along its foot.
+                roofs.tint = new Color(0.5f, 0.5f, 0.52f);
+                roofs.Box(new Vector3(-30f, 1.2f, 50f), new Vector3(10f, 8f, 76f), new Vector2(4f, 4f), 0f);
+                roofs.tint = Color.white;
+                for (int i = 0; i < 60; i++)
+                {
+                    float z = R(12f, 90f), x = -24.5f + R(-1f, 3f), size = R(1.2f, 2.8f);
+                    Vector3 c = new Vector3(x, R(-2.5f, 0.6f), z);
+                    Vector3 axis = new Vector3(R(-1f, 1f), R(-0.6f, 0.6f), R(-1f, 1f)).normalized * size * 0.5f;
+                    rocks.Beam(c - axis, c + axis, size * R(0.8f, 1.2f));
+                }
+                // The sea: a grid, finer close in, out to the horizon.
+                const int nx = 72, nz = 64;
+                for (int j = 0; j < nz; j++)
+                    for (int i = 0; i < nx; i++)
+                    {
+                        float z0 = edge + 900f * Mathf.Pow((float)j / nz, 2.2f), z1 = edge + 900f * Mathf.Pow((float)(j + 1) / nz, 2.2f);
+                        float x0 = -900f + 1800f * i / nx, x1 = -900f + 1800f * (i + 1) / nx;
+                        sea.Quad(new Vector3(x0, -1.6f, z0), new Vector3(x1, -1.6f, z0), new Vector3(x1, -1.6f, z1), new Vector3(x0, -1.6f, z1), Vector3.up,
+                                 Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                    }
+                // Lighthouse on its own jetty out to the right, banded red and white, its light turning.
+                Vector3 lh = new Vector3(70f, 0f, 190f);
+                roofs.Box(lh + new Vector3(-20f, -1f, 0f), new Vector3(50f, 4f, 8f), new Vector2(4f, 4f), 0f);
+                for (int k = 0; k < 6; k++)
+                {
+                    float r = Mathf.Lerp(3.4f, 2.3f, k / 6f);
+                    (k % 2 == 0 ? white : red).Cylinder(lh + Vector3.up * (1f + k * 4f), r, 4f, 16, new Vector2(4f, 4f));
+                }
+                metal.Cylinder(lh + Vector3.up * 25f, 2.8f, 0.4f, 16, new Vector2(4f, 4f));
+                lamps.Cylinder(lh + Vector3.up * 25.4f, 1.6f, 2.4f, 12, new Vector2(4f, 4f));
+                red.Cone(lh + Vector3.up * 27.8f, 2f, 2f, 12);
+                var beamGo = new GameObject("Lighthouse beam").transform;
+                beamGo.SetParent(transform, false);
+                beamGo.localPosition = lh + Vector3.up * 26.6f;
+                Pack beam = new Pack();
+                for (int sideB = -1; sideB <= 1; sideB += 2)
+                {
+                    // Two long fans of light, crossed, so it reads from any angle as it turns.
+                    beam.col.Clear();
+                    Vector3 o = Vector3.zero, far = new Vector3(sideB * 160f, -6f, 0f);
+                    int k0 = beam.v.Count;
+                    beam.v.Add(o); beam.v.Add(far + Vector3.forward * 14f); beam.v.Add(far - Vector3.forward * 14f);
+                    beam.v.Add(o); beam.v.Add(far + Vector3.up * 12f); beam.v.Add(far - Vector3.up * 12f);
+                    for (int q = 0; q < 6; q++) { beam.n.Add(Vector3.up); beam.uv.Add(new Vector2(0.5f, 0.5f)); }
+                    beam.t.Add(k0); beam.t.Add(k0 + 1); beam.t.Add(k0 + 2); beam.t.Add(k0 + 3); beam.t.Add(k0 + 4); beam.t.Add(k0 + 5);
+                }
+                beam.col.Clear();
+                for (int q = 0; q < beam.v.Count; q++) beam.col.Add(q % 3 == 0 ? new Color(1f, 0.95f, 0.8f, 1f) : Color.clear);
+                var beamMat = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { mainTexture = GorillaStage.Soft() };
+                beamMat.SetColor("_TintColor", new Color(0.5f, 0.48f, 0.4f, 0.5f));
+                beam.Make(beamGo, "Beam", beamMat);
+                lighthouseBeam = beamGo;
+                // Container cranes and stacks across the bay on the left, a ship out on the right.
+                foreach (float cx in new[] { -190f, -140f, -95f })
+                {
+                    Vector3 b = new Vector3(cx, 0f, 260f);
+                    red.tint = Color.white;
+                    for (int a = -1; a <= 1; a += 2) for (int c2 = -1; c2 <= 1; c2 += 2) red.Box(b + new Vector3(a * 8f, 17f, c2 * 6f), new Vector3(1.4f, 34f, 1.4f), new Vector2(4f, 4f), 0f);
+                    red.Box(b + new Vector3(0f, 34f, 0f), new Vector3(18f, 2f, 14f), new Vector2(4f, 4f), 0f);
+                    red.Box(b + new Vector3(0f, 36f, -28f), new Vector3(3f, 2f, 70f), new Vector2(4f, 4f), 0f); // the boom out over the water
+                    metal.Beam(b + new Vector3(0f, 44f, 0f), b + new Vector3(0f, 37f, -60f), 0.4f);
+                    metal.Box(b + new Vector3(0f, 40f, 0f), new Vector3(2f, 8f, 2f), new Vector2(4f, 4f), 0f);
+                    beacons.Box(b + new Vector3(0f, 44.6f, 0f), Vector3.one * 1.4f, new Vector2(4f, 4f), 0f);
+                }
+                for (int i = 0; i < 40; i++)
+                {
+                    var tint = new[] { new Color(0.6f, 0.2f, 0.15f), new Color(0.2f, 0.35f, 0.55f), new Color(0.3f, 0.45f, 0.3f), new Color(0.7f, 0.55f, 0.2f) }[i % 4];
+                    rust.tint = tint * 1.6f;
+                    rust.Box(new Vector3(R(-230f, -70f), 1.3f + 2.6f * rng.Next(0, 3), R(275f, 300f)), new Vector3(12f, 2.6f, 2.5f), new Vector2(4f, 4f), 0f);
+                }
+                rust.tint = Color.white;
+                Vector3 ship = new Vector3(150f, 0f, 330f);
+                rust.tint = new Color(0.55f, 0.3f, 0.22f);
+                rust.Box(ship + new Vector3(0f, 2f, 0f), new Vector3(90f, 10f, 14f), new Vector2(4f, 4f), 0f);
+                rust.tint = Color.white;
+                white.Box(ship + new Vector3(32f, 12f, 0f), new Vector3(14f, 10f, 12f), new Vector2(4f, 4f), 0f);
+                metal.Box(ship + new Vector3(30f, 20f, 0f), new Vector3(2f, 6f, 2f), new Vector2(4f, 4f), 0f);
+                lamps.Box(ship + new Vector3(25f, 12f, -6.1f), new Vector3(6f, 0.8f, 0.1f), new Vector2(4f, 4f), 0f);
+                beacons.Box(ship + new Vector3(30f, 23.4f, 0f), Vector3.one, new Vector2(4f, 4f), 0f);
+
+                // Waves bursting over the breakwater and against the dock wall, every few seconds.
+                foreach (var (at, size) in new[] { (new Vector3(-25f, 1f, 30f), 1.4f), (new Vector3(-25f, 1f, 60f), 1.6f), (new Vector3(-12f, -1f, edge + 0.5f), 0.9f), (new Vector3(14f, -1f, edge + 0.5f), 0.9f) })
+                {
+                    var ps = GorillaStage.Particles(transform, at, GorillaStage.Soft(), false);
+                    var m = ps.main; m.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.4f); m.startSpeed = new ParticleSystem.MinMaxCurve(5f * size, 11f * size);
+                    m.startSize = new ParticleSystem.MinMaxCurve(1.5f * size, 3.5f * size); m.startColor = new Color(0.85f, 0.9f, 0.95f, 0.55f); m.gravityModifier = 0.9f; m.maxParticles = 300;
+                    var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 28f; sh.radius = 3f * size; sh.rotation = new Vector3(-90f, 0f, 0f);
+                    var col = ps.colorOverLifetime; col.enabled = true;
+                    var gr = new Gradient();
+                    gr.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.6f, 0.5f), new GradientAlphaKey(0f, 1f) });
+                    col.color = gr;
+                    var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.7f, 1f, 2f));
+                    var em = ps.emission; em.rateOverTime = 0f;
+                    em.SetBursts(new[] { new ParticleSystem.Burst(R(0f, 2f), (short)60, (short)90, 999, R(3.2f, 4.8f)) });
+                    ps.Play();
+                }
+
+                var concrete = GorillaBackdrop.FloorTexture(GorillaBackdrop.Ground.Concrete).albedo;
+                dock.Make(transform, "Dock", CityMat(concrete, Solid("black", Color.black), new Color(0.36f, 0.37f, 0.4f), Color.black));
+                rocks.Make(transform, "Breakwater rocks", CityMat(GorillaBackdrop.FloorTexture(GorillaBackdrop.Ground.Rock).albedo, Solid("black", Color.black), new Color(0.4f, 0.4f, 0.42f), Color.black));
+                white.Make(transform, "Painted white", CityMat(Solid("white", Color.white), Solid("black", Color.black), new Color(0.85f, 0.85f, 0.85f), Color.black));
+                red.Make(transform, "Painted red", CityMat(Solid("white", Color.white), Solid("black", Color.black), new Color(0.7f, 0.16f, 0.12f), Color.black));
+                var seaMat = new Material(Resources.Load<Shader>("Stages/StageSea"));
+                sea.Make(transform, "Sea", seaMat);
+                foreach (var m in new[] { roofM, metalM, rustM }) m.SetColor("_Ambient", new Color(0.36f, 0.4f, 0.46f));
+            }
+
             Transform highway = null; const float hwTop = 3f;
             if (layout == Layout.Rooftop)
             {
@@ -994,6 +1122,7 @@ namespace Bubba.Gorilla
 
             }
             else if (layout == Layout.Alley) Alley();
+            else if (layout == Layout.Harbor) Harbor();
             else Hall(layout);
 
             // Streets far below (mostly lost in the haze).
@@ -1025,6 +1154,16 @@ namespace Bubba.Gorilla
 
             if (highway != null) Traffic(highway, hwTop);
             Sky(fog);
+            if (layout == Layout.Harbor)
+            {
+                // A storm: no moon or stars, low grey clouds, a pale band where the light breaks through.
+                skyMat.SetFloat("_Moon", 0f);
+                skyMat.SetFloat("_Clouds", 1f);
+                skyMat.SetColor("_Zenith", new Color(0.12f, 0.15f, 0.19f));
+                skyMat.SetColor("_Horizon", new Color(0.42f, 0.48f, 0.53f));
+                skyMat.SetColor("_CloudColor", new Color(0.3f, 0.34f, 0.38f));
+            }
+            else if (layout != Layout.Rooftop && layout != Layout.Alley) skyMat.SetFloat("_Moon", 0f);
         }
 
         /// Car lights streaking along the highway: white headlights one way, red tail lights the other.
@@ -1064,7 +1203,7 @@ namespace Bubba.Gorilla
             s.transform.SetParent(transform, false);
             s.transform.localScale = Vector3.one * 80f;
             var r = s.GetComponent<MeshRenderer>();
-            var m = new Material(Resources.Load<Shader>("Stages/StageSky"));
+            var m = skyMat = new Material(Resources.Load<Shader>("Stages/StageSky"));
             m.SetColor("_Horizon", new Color(0.32f, 0.21f, 0.2f)); // city light glowing on the haze
             m.SetColor("_Below", fog);
             r.sharedMaterial = m;
@@ -1078,6 +1217,7 @@ namespace Bubba.Gorilla
             var cam = Camera.main;
             if (cam == null) return;
             Follow(cam);
+            if (lighthouseBeam != null) lighthouseBeam.localRotation = Quaternion.Euler(0f, Time.time * 40f, 0f);
             if (beacon != null)
             {
                 float blink = Mathf.Repeat(Time.time, 1.8f) < 0.3f ? 1.6f : 0.12f;

@@ -327,11 +327,19 @@ namespace Bubba.Gorilla
         private void Harbor()
         {
             Half = 6f;
-            Backdrop("harbor", 0.4f, new Color(0.3f, 0.38f, 0.45f, 0.45f), 24f);
+            if (PaintedHalls) Backdrop("harbor", 0.4f, new Color(0.3f, 0.38f, 0.45f, 0.45f), 24f);
+            else
+            {
+                // A real 3D harbor (GorillaCity): rolling sea, breakwater with bursting waves, lighthouse, cranes and a ship.
+                sky = new Color(0.28f, 0.34f, 0.4f);
+                GorillaCity.Build(transform, sky, GorillaCity.Layout.Harbor);
+                RenderSettings.reflectionIntensity = 0.5f;
+            }
             Ambient(0.32f, 0.37f, 0.44f);
             Sun(40f, 190f, 0.75f, new Color(0.8f, 0.88f, 1f), true); // light breaking through the storm
             Sun(30f, 20f, 0.3f, new Color(0.7f, 0.85f, 0.9f), false);
-            Fog(new Color(0.28f, 0.34f, 0.4f), 18f, 65f);
+            if (PaintedHalls) Fog(new Color(0.28f, 0.34f, 0.4f), 18f, 65f);
+            else Fog(new Color(0.3f, 0.36f, 0.42f), 25f, 520f); // sea spray and rain haze, the far shore fading
             Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.34f, 0.36f, 0.38f), 0.5f); // wet dock
             Weather(new Color(0.8f, 0.9f, 1f, 0.5f), 140f, 1.2f, new Vector3(-1f, -9f, 0f), new Vector2(0.015f, 0.03f), false, true); // rain
         }
@@ -446,7 +454,7 @@ namespace Bubba.Gorilla
         public static bool PaintedRooftop;
         /// The same for the Street Fight alley.
         public static bool PaintedStreet;
-        /// The same for the indoor arenas (Fight Pit, Steel Foundry, Robot Factory).
+        /// The same for the indoor arenas (Fight Pit, Steel Foundry, Robot Factory) and the Harbor.
         public static bool PaintedHalls;
 
         private void Rooftop()
