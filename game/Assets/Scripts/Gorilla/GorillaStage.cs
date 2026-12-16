@@ -569,15 +569,16 @@ namespace Bubba.Gorilla
                 GorillaCity.Build(transform, sky, GorillaCity.Layout.Shrine);
                 RenderSettings.reflectionIntensity = 0.35f;
             }
-            Ambient(0.28f, 0.32f, 0.44f);
+            // 3D: the buildings face away from the moon, so more sky light and a stronger front fill keep them readable.
+            if (PaintedOutdoor) Ambient(0.28f, 0.32f, 0.44f); else Ambient(0.42f, 0.46f, 0.6f);
             Sun(35f, 190f, 0.75f, new Color(0.7f, 0.8f, 1f), true); // the full moon behind the shrine
-            Sun(35f, 20f, 0.3f, new Color(0.65f, 0.7f, 0.9f), false);
+            Sun(30f, 20f, PaintedOutdoor ? 0.3f : 0.6f, new Color(0.7f, 0.74f, 0.95f), false);
             Lamp(new Vector3(-6.5f, 1.6f, 4f), new Color(1f, 0.65f, 0.3f), 9f, 1.4f); // stone lanterns
             Lamp(new Vector3(6.5f, 1.6f, 4f), new Color(1f, 0.65f, 0.3f), 9f, 1.4f);
             if (PaintedOutdoor) Fog(new Color(0.2f, 0.24f, 0.34f), 20f, 70f);
             else Fog(new Color(0.16f, 0.2f, 0.3f), 35f, 600f);
             if (PaintedOutdoor) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.StoneTiles, new Color(0.46f, 0.47f, 0.52f), 0.4f);
-            else Slab(GorillaBackdrop.Ground.StoneTiles, new Color(0.34f, 0.35f, 0.42f), 0.25f, -60f, 60f, -40f, 16f, "ground-shrine-stone", 6f);
+            else Slab(GorillaBackdrop.Ground.StoneTiles, new Color(0.24f, 0.25f, 0.32f), 0.25f, -60f, 60f, -40f, 16f, "ground-shrine-stone", 6f);
             Weather(new Color(1f, 0.72f, 0.85f, 0.9f), 22f, 8f, new Vector3(0.6f, -0.5f, 0f), new Vector2(0.05f, 0.09f), false, false, 0.3f); // cherry blossom petals
         }
 

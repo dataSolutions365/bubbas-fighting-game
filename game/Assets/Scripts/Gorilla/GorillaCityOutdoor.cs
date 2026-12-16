@@ -556,7 +556,7 @@ namespace Bubba.Gorilla
             void Shrine()
             {
                 Color red = new Color(0.72f, 0.16f, 0.1f), blossom = new Color(1f, 0.66f, 0.82f), stoneC = new Color(0.62f, 0.64f, 0.7f);
-                foreach (var m in all) Lights(m, new Color(0.3f, 0.34f, 0.48f), new Color(0.26f, 0.3f, 0.42f), new Vector3(-0.35f, 0.6f, -0.5f));
+                foreach (var m in all) Lights(m, new Color(0.44f, 0.48f, 0.64f), new Color(0.34f, 0.38f, 0.52f), new Vector3(-0.35f, 0.6f, -0.5f));
 
                 var tiles = GorillaBackdrop.FloorTexture(GorillaBackdrop.Ground.StoneTiles).albedo;
                 Material courtM = CityMat(tiles, black, Color.white, Color.black);
