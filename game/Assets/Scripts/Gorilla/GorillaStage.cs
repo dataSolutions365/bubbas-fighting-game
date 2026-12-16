@@ -113,9 +113,11 @@ namespace Bubba.Gorilla
             // A ground texture Preston made (Resources/ArenaTextures) takes the place of the generated one.
             var own = texture != null ? Resources.Load<Texture2D>("ArenaTextures/" + texture) : null;
             // A photo already carries its own colour, so the tint only dims it slightly.
-            if (own != null) { albedo = own; albedo.wrapMode = TextureWrapMode.Repeat; tint = new Color(0.82f, 0.82f, 0.82f, tint.a); }
+            if (own != null) { albedo = own; albedo.wrapMode = TextureWrapMode.Repeat; tint = Color.Lerp(tint, Color.white, 0.5f); }
             var slab = Box("Floor slab", new Vector3((x0 + x1) * 0.5f, -0.15f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.3f, z1 - z0), tint, albedo, 1f, shine);
             slab.material.mainTextureScale = new Vector2(x1 - x0, z1 - z0) / (own != null ? tileM : 4f);
+            // Keep the photo's repeat seam away from the middle of the screen.
+            if (own != null) slab.material.mainTextureOffset = new Vector2(0.37f, 0.21f);
             slab.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
@@ -575,7 +577,7 @@ namespace Bubba.Gorilla
             if (PaintedOutdoor) Fog(new Color(0.2f, 0.24f, 0.34f), 20f, 70f);
             else Fog(new Color(0.16f, 0.2f, 0.3f), 35f, 600f);
             if (PaintedOutdoor) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.StoneTiles, new Color(0.46f, 0.47f, 0.52f), 0.4f);
-            else Slab(GorillaBackdrop.Ground.StoneTiles, new Color(0.34f, 0.35f, 0.42f), 0.45f, -60f, 60f, -40f, 16f, "ground-shrine-stone", 6f);
+            else Slab(GorillaBackdrop.Ground.StoneTiles, new Color(0.34f, 0.35f, 0.42f), 0.25f, -60f, 60f, -40f, 16f, "ground-shrine-stone", 6f);
             Weather(new Color(1f, 0.72f, 0.85f, 0.9f), 22f, 8f, new Vector3(0.6f, -0.5f, 0f), new Vector2(0.05f, 0.09f), false, false, 0.3f); // cherry blossom petals
         }
 
