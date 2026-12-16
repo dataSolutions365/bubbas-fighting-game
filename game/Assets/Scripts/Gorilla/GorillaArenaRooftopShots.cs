@@ -27,7 +27,8 @@ namespace Bubba.Gorilla
             LeaveHomeScene();
             onHome = false;
             cpuVsCpu = true;
-            arenaPick = ArenaKind.Rooftop;
+            // Which arena: BUBBA_ARENA3D names one (Rooftop, Street); Rooftop if not set.
+            arenaPick = System.Enum.TryParse(System.Environment.GetEnvironmentVariable("BUBBA_ARENA3D") ?? "", out ArenaKind pick) ? pick : ArenaKind.Rooftop;
             playerPick = 0;
             rivalPick = 1 % roster.Length;
             var stats = new System.Text.StringBuilder();
@@ -36,10 +37,10 @@ namespace Bubba.Gorilla
             foreach (bool painted in new[] { true, false })
             {
                 string tag = painted ? "before" : "after";
-                GorillaStage.PaintedRooftop = painted;
+                GorillaStage.PaintedRooftop = GorillaStage.PaintedStreet = painted;
                 Random.InitState(7);
                 testDriver = f => GorillaCommand.None;
-                if (stage != null) stage.kind = ArenaKind.BoxingRing; // StartFight only rebuilds when the arena changes
+                if (stage != null) stage.kind = arenaPick == ArenaKind.BoxingRing ? ArenaKind.Cliff : ArenaKind.BoxingRing; // StartFight only rebuilds when the arena changes
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 StartFight();
                 sw.Stop();
@@ -61,7 +62,7 @@ namespace Bubba.Gorilla
             }
 
             // Then the fight itself in the 3D city, the player walking left and right so the camera follows.
-            GorillaStage.PaintedRooftop = false;
+            GorillaStage.PaintedRooftop = GorillaStage.PaintedStreet = false;
             Random.InitState(7);
             testDriver = f =>
             {
@@ -71,7 +72,7 @@ namespace Bubba.Gorilla
                 else if (t < 4.2f) c.worldMove = Vector3.right;
                 return c;
             };
-            if (stage != null) stage.kind = ArenaKind.BoxingRing;
+            if (stage != null) stage.kind = arenaPick == ArenaKind.BoxingRing ? ArenaKind.Cliff : ArenaKind.BoxingRing;
             StartFight();
             yield return new WaitForSeconds(0.5f);
             t0 = Time.time;

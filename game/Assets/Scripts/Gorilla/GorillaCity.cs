@@ -297,15 +297,20 @@ namespace Bubba.Gorilla
 
         // ------------------------------------------------------------ the city
 
-        public static GorillaCity Build(Transform parent, Color fog)
+        public enum Layout { Rooftop, Alley }
+
+        public static GorillaCity Build(Transform parent, Color fog, Layout layout = Layout.Rooftop)
         {
             var city = new GameObject("City").AddComponent<GorillaCity>();
             city.transform.SetParent(parent, false);
-            city.Make(fog);
+            city.Make(fog, layout);
             return city;
         }
 
-        private void Make(Color fog)
+        /// The Street Fight alley: brick walls this far either side of the middle.
+        public const float AlleyHalf = 9.5f;
+
+        private void Make(Color fog, Layout layout)
         {
             var rng = new System.Random(20261216);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -342,7 +347,7 @@ namespace Bubba.Gorilla
             Pack glass = new Pack(), office = new Pack(), brick = new Pack(), roofs = new Pack(), metal = new Pack(), rust = new Pack(), lamps = new Pack(), beacons = new Pack(), boards = new Pack(), ground = new Pack();
             Pack nearOffice = new Pack(), nearBrick = new Pack(), nearRoofs = new Pack();
 
-            void Building(Pack p, Facade f, Pack roof, float x, float z, float w, float d, float top, float bottom = -60f, bool escapes = false)
+            void Building(Pack p, Facade f, Pack roof, float x, float z, float w, float d, float top, float bottom = -60f, bool escapes = false, int escapeFace = 0)
             {
                 // Each building its own shade, so a row of them doesn't read as one block.
                 float shade = R(0.7f, 1.15f);
@@ -367,14 +372,31 @@ namespace Bubba.Gorilla
                 }
                 if (rng.NextDouble() < 0.25) metal.Box(new Vector3(x + R(-0.3f, 0.3f) * w, top + 3.5f, z + R(-0.3f, 0.3f) * d), new Vector3(0.12f, 6f, 0.12f), new Vector2(4f, 4f), 0f);
                 if (!escapes) return;
-                // Fire escapes down the front: a landing every other floor with a rail and the ladder between.
-                float fx = x + R(-0.25f, 0.25f) * w, fz = z - d * 0.5f - 0.6f;
-                for (float y = top - 3f; y > Mathf.Max(bottom, top - 40f); y -= 6.4f)
+                // Fire escapes down the front (or the side facing the alley): a landing every other floor with a rail and the ladder between.
+                float low = Mathf.Max(bottom, top - 40f, escapeFace != 0 ? 3.2f : -999f);
+                if (escapeFace == 0)
                 {
-                    metal.Box(new Vector3(fx, y, fz), new Vector3(3.6f, 0.1f, 1.2f), new Vector2(4f, 4f), 0f);
-                    metal.Box(new Vector3(fx, y + 0.5f, fz - 0.6f), new Vector3(3.6f, 0.05f, 0.05f), new Vector2(4f, 4f), 0f);
-                    metal.Box(new Vector3(fx, y + 0.95f, fz - 0.6f), new Vector3(3.6f, 0.06f, 0.06f), new Vector2(4f, 4f), 0f);
-                    metal.Box(new Vector3(fx + R(-1.2f, 1.2f), y - 3.2f, fz - 0.2f), new Vector3(0.5f, 6.4f, 0.08f), new Vector2(4f, 4f), 0f);
+                    float fx = x + R(-0.25f, 0.25f) * w, fz = z - d * 0.5f - 0.6f;
+                    for (float y = top - 3f; y > low; y -= 6.4f)
+                    {
+                        metal.Box(new Vector3(fx, y, fz), new Vector3(3.6f, 0.1f, 1.2f), new Vector2(4f, 4f), 0f);
+                        metal.Box(new Vector3(fx, y + 0.5f, fz - 0.6f), new Vector3(3.6f, 0.05f, 0.05f), new Vector2(4f, 4f), 0f);
+                        metal.Box(new Vector3(fx, y + 0.95f, fz - 0.6f), new Vector3(3.6f, 0.06f, 0.06f), new Vector2(4f, 4f), 0f);
+                        metal.Box(new Vector3(fx + R(-1.2f, 1.2f), y - 3.2f, fz - 0.2f), new Vector3(0.5f, 6.4f, 0.08f), new Vector2(4f, 4f), 0f);
+                    }
+                }
+                else
+                {
+                    float fz = z + R(-0.25f, 0.25f) * d, fx = x + escapeFace * (w * 0.5f + 0.6f), o = escapeFace * 0.6f;
+                    for (float y = top - 3f; y > low; y -= 3.1f)
+                    {
+                        metal.Box(new Vector3(fx, y, fz), new Vector3(1.2f, 0.1f, 3.6f), new Vector2(4f, 4f), 0f);
+                        metal.Box(new Vector3(fx + o, y + 0.5f, fz), new Vector3(0.05f, 0.05f, 3.6f), new Vector2(4f, 4f), 0f);
+                        metal.Box(new Vector3(fx + o, y + 0.95f, fz), new Vector3(0.06f, 0.06f, 3.6f), new Vector2(4f, 4f), 0f);
+                        for (int k = -1; k <= 1; k += 2) metal.Box(new Vector3(fx + o, y + 0.5f, fz + k * 1.8f), new Vector3(0.06f, 1f, 0.06f), new Vector2(4f, 4f), 0f);
+                        // A stair running down to the landing below.
+                        metal.Beam(new Vector3(fx, y, fz - 1.6f), new Vector3(fx, y - 3.1f, fz + 1.6f), 0.12f);
+                    }
                 }
             }
 
@@ -417,175 +439,289 @@ namespace Bubba.Gorilla
                 metal.Box(c - N * 0.4f - U * (h * 0.5f + 2f) + side * w * 0.3f, new Vector3(0.35f, 4f, 0.35f), new Vector2(4f, 4f), 0f);
             }
 
-            // ---- the roof you fight on: the building under it and a concrete parapet along the front and sides.
-            nearOffice.Box(new Vector3(0f, -30.15f, (RoofFront + RoofBack) * 0.5f), new Vector3(RoofHalf * 2f, 60f, RoofFront - RoofBack), Tile(officeF), 0f, null, false);
-            nearRoofs.Box(new Vector3(0f, 0.35f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f + 0.8f, 0.7f, 0.4f), new Vector2(4f, 4f), 0f);
-            nearRoofs.Box(new Vector3(0f, 0.76f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f + 1f, 0.12f, 0.6f), new Vector2(4f, 4f), 0f); // coping
-            nearRoofs.Box(new Vector3(-RoofHalf - 0.2f, 0.35f, (RoofFront + RoofBack) * 0.5f), new Vector3(0.4f, 0.7f, RoofFront - RoofBack), new Vector2(4f, 4f), 0f);
-            nearRoofs.Box(new Vector3(RoofHalf + 0.2f, 0.35f, (RoofFront + RoofBack) * 0.5f), new Vector3(0.4f, 0.7f, RoofFront - RoofBack), new Vector2(4f, 4f), 0f);
-            // A safety rail on the parapet and a roof-access ladder hoop, like the picture.
-            for (float x = -RoofHalf; x <= RoofHalf; x += 3f) metal.Box(new Vector3(x, 1.2f, RoofFront + 0.2f), new Vector3(0.07f, 0.9f, 0.07f), new Vector2(4f, 4f), 0f);
-            metal.Box(new Vector3(0f, 1.62f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.07f, 0.07f), new Vector2(4f, 4f), 0f);
-            metal.Box(new Vector3(0f, 1.2f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.05f, 0.05f), new Vector2(4f, 4f), 0f);
-
-            // ---- next-door roofs, just past the parapet: the closest layer, so they slide the most.
-            // Kept below eye level so the highway and the skyline show over them.
-            Building(nearBrick, brickF, nearRoofs, -20f, 18f, 16f, 10f, 0.4f, -60f, true);
-            Building(nearOffice, officeF, nearRoofs, -4f, 17.5f, 12f, 9f, -3f);
-            Building(nearBrick, brickF, nearRoofs, 9f, 19f, 13f, 10f, -1.2f, -60f, true);
-            Building(nearOffice, officeF, nearRoofs, 23f, 17f, 12f, 9f, 1.2f);
-            Building(nearBrick, brickF, nearRoofs, -42f, -4f, 18f, 30f, 4f, -60f, true);
-            Building(nearOffice, officeF, nearRoofs, 44f, -14f, 20f, 28f, -3f);
-            Building(nearOffice, officeF, nearRoofs, -40f, 22f, 12f, 14f, 8f);
-            Building(nearBrick, brickF, nearRoofs, 42f, 8f, 12f, 8f, 5f, -60f, true);
-            WaterTower(-22f, 18.5f, 0.4f, 1f);
-            WaterTower(25f, 16.5f, 1.2f, 1f);
-            WaterTower(-38f, 20f, 8f, 0.9f);
-            Billboard(-17f, 4.6f, 14.5f, 7f, 0, 8f);
-            Billboard(41f, 11f, 4.5f, 9f, 1, -10f);
-
-            // ---- the elevated highway: it comes in big on the right, behind the next-door roofs, and runs off into the
-            // city on the left, so you see its deck, lamps and traffic in perspective. Built along its own x axis, then turned.
-            var highway = new GameObject("Highway").transform;
-            highway.SetParent(transform, false);
-            highway.localPosition = new Vector3(0f, 0f, HighwayZ);
-            highway.localRotation = Quaternion.Euler(0f, HighwayYaw, 0f);
-            Pack hwRoad = new Pack(), hwMetal = new Pack(), hwLamps = new Pack(), hwHalo = new Pack();
-            const float hwTop = 3f, hwW = 9f, hwLen = 1100f;
-            hwRoad.Box(new Vector3(0f, hwTop - 0.9f, 0f), new Vector3(hwLen, 1.8f, hwW), new Vector2(4f, 4f), 0f);
-            hwRoad.Box(new Vector3(0f, hwTop + 0.27f, -hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.55f, 0.4f), new Vector2(4f, 4f), 0f);
-            hwRoad.Box(new Vector3(0f, hwTop + 0.27f, hwW * 0.5f - 0.2f), new Vector3(hwLen, 0.55f, 0.4f), new Vector2(4f, 4f), 0f);
-            hwMetal.Box(new Vector3(0f, hwTop + 0.85f, -hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.08f, 0.08f), new Vector2(4f, 4f), 0f);
-            var halo = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { mainTexture = GorillaStage.Soft() };
-            halo.SetColor("_TintColor", new Color(1f, 0.7f, 0.4f, 0.35f));
-            for (float x = -hwLen * 0.5f + 15f; x < hwLen * 0.5f; x += 30f)
+            // ---- the Street Fight alley: brick walls close on both sides running off into the rain, fire escapes,
+            // neon signs, wires overhead, and the lit cross street at the far end.
+            void Alley()
             {
-                hwRoad.Box(new Vector3(x, (hwTop - 1.8f - 60f) * 0.5f, 0f), new Vector3(2.4f, hwTop - 1.8f + 60f, 3.2f), new Vector2(4f, 4f), 0f, null, false);
-                // Street lamps on both sides, leaning over the lanes, each with a soft glow round it.
+                var neonColors = new[] { new Color(1f, 0.25f, 0.7f), new Color(0.25f, 0.65f, 1f), new Color(0.3f, 1f, 0.9f), new Color(1f, 0.55f, 0.2f) };
+                var neon = new Pack[neonColors.Length];
+                var neonHalo = new Pack[neonColors.Length];
+                for (int i = 0; i < neon.Length; i++) { neon[i] = new Pack(); neonHalo[i] = new Pack(); }
+                Pack street = new Pack(), doorGlow = new Pack();
+
+                // The street and its kerbs, on past the end of the round 3D floor.
+                street.Quad(new Vector3(-AlleyHalf, -0.03f, -30f), new Vector3(AlleyHalf, -0.03f, -30f), new Vector3(AlleyHalf, -0.03f, 190f), new Vector3(-AlleyHalf, -0.03f, 190f), Vector3.up,
+                            new Vector2(-AlleyHalf, -30f) * 0.25f, new Vector2(AlleyHalf, -30f) * 0.25f, new Vector2(AlleyHalf, 190f) * 0.25f, new Vector2(-AlleyHalf, 190f) * 0.25f);
+                for (int side = -1; side <= 1; side += 2)
+                    roofs.Box(new Vector3(side * (AlleyHalf - 0.9f), 0.08f, 80f), new Vector3(1.8f, 0.16f, 220f), new Vector2(4f, 4f), 0f);
+
+                // The walls: a row of buildings each side, different heights and kinds, fire escapes on the alley side.
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    float lx = x + (side < 0 ? 0f : 15f), lz = side * (hwW * 0.5f - 0.3f);
-                    hwMetal.Box(new Vector3(lx, hwTop + 4f, lz), new Vector3(0.18f, 8f, 0.18f), new Vector2(4f, 4f), 0f);
-                    hwMetal.Box(new Vector3(lx, hwTop + 7.9f, lz - side * 0.9f), new Vector3(0.14f, 0.14f, 1.9f), new Vector2(4f, 4f), 0f);
-                    Vector3 head = new Vector3(lx, hwTop + 7.75f, lz - side * 1.8f);
-                    hwLamps.Box(head, new Vector3(0.6f, 0.2f, 0.8f), new Vector2(4f, 4f), 0f);
-                    const float g = 2.2f;
-                    hwHalo.Quad(head + new Vector3(-g, -g, -0.6f), head + new Vector3(g, -g, -0.6f), head + new Vector3(g, g, -0.6f), head + new Vector3(-g, g, -0.6f), Vector3.back,
-                                Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
-                }
-            }
-            // Amber lights along the outside of the deck, so the highway reads as a lit line of road even edge-on.
-            for (float x = -hwLen * 0.5f; x < hwLen * 0.5f; x += 7f)
-                hwLamps.Box(new Vector3(x, hwTop - 0.35f, -hwW * 0.5f - 0.05f), new Vector3(0.9f, 0.14f, 0.1f), new Vector2(4f, 4f), 0f);
-            // Sign gantries over the lanes.
-            foreach (float gx in new[] { -150f, -40f, 75f })
-            {
-                hwMetal.Box(new Vector3(gx, hwTop + 3.5f, -hwW * 0.5f), new Vector3(0.35f, 7f, 0.35f), new Vector2(4f, 4f), 0f);
-                hwMetal.Box(new Vector3(gx, hwTop + 3.5f, hwW * 0.5f), new Vector3(0.35f, 7f, 0.35f), new Vector2(4f, 4f), 0f);
-                hwMetal.Box(new Vector3(gx, hwTop + 6.8f, 0f), new Vector3(0.5f, 0.6f, hwW + 0.6f), new Vector2(4f, 4f), 0f);
-                hwMetal.Box(new Vector3(gx, hwTop + 6f, -1.5f), new Vector3(5f, 1.8f, 0.15f), new Vector2(4f, 4f), 0f);
-            }
-            hwRoad.Make(highway, "Highway deck", roofM);
-            hwMetal.Make(highway, "Highway steel", metalM);
-            hwLamps.Make(highway, "Highway lamps", lampM);
-            hwHalo.Make(highway, "Lamp glow", halo);
-
-            // ---- rows of low buildings behind the highway. Heights are set by how high they look from the fight
-            // camera (a few degrees over the eye line), so they make a skyline instead of a wall.
-            for (int i = 0; i < 120; i++)
-            {
-                float z = R(46f, 230f), spread = 70f + z * 1.1f, x = R(-spread, spread);
-                float top = Above(x, z, R(-2f, 3.5f));
-                bool isBrick = top < 22f && rng.NextDouble() < 0.65;
-                float w = R(10f, 22f) * (1f + z / 300f), d = R(10f, 20f);
-                if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f) || OnRiver(x, z, Mathf.Max(w, d) * 0.6f)) continue;
-                if (isBrick) Building(brick, brickF, roofs, x, z, w, d, top, -60f, z < 120f);
-                else Building(office, officeF, roofs, x, z, w, d, top);
-                if (isBrick && rng.NextDouble() < 0.3) WaterTower(x + R(-w, w) * 0.25f, z + R(-d, d) * 0.2f, top, 0.9f);
-                if (i % 13 == 0) Billboard(x, top + 5f, z - d * 0.5f, R(9f, 13f), i % 4);
-            }
-
-            // ---- downtown: tall towers far off, tallest in the middle, most of them inside the frame.
-            var tallest = new List<Vector3>();
-            for (int i = 0; i < 80; i++)
-            {
-                float z = R(220f, 480f), spread = z * 1.2f, x = R(-spread, spread);
-                float center = Mathf.Exp(-(x * x) / (2f * (0.3f * z) * (0.3f * z)));
-                float top = Above(x, z, R(2.5f, 6f) + R(3f, 9.5f) * center);
-                bool isGlass = rng.NextDouble() < 0.6;
-                var p = isGlass ? glass : office; var f = isGlass ? glassF : officeF;
-                float scale = z / 300f, w = R(16f, 30f) * scale, d = R(16f, 30f) * scale;
-                if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f) || OnRiver(x, z, Mathf.Max(w, d) * 0.6f)) continue;
-                if (top > 90f && rng.NextDouble() < 0.75)
-                {
-                    // Set back near the top, the way real towers step in.
-                    float step = top * R(0.6f, 0.75f);
-                    Building(p, f, roofs, x, z, w, d, step);
-                    Building(p, f, roofs, x, z, w * 0.7f, d * 0.7f, top, step);
-                }
-                else Building(p, f, roofs, x, z, w, d, top);
-                tallest.Add(new Vector3(x, top, z));
-            }
-            tallest.Sort((a, b) => b.y.CompareTo(a.y));
-            for (int i = 0; i < 7 && i < tallest.Count; i++)
-            {
-                var t = tallest[i];
-                float mast = R(14f, 34f);
-                metal.Box(new Vector3(t.x, t.y + mast * 0.5f, t.z), new Vector3(1f, mast, 1f), new Vector2(4f, 4f), 0f);
-                beacons.Box(new Vector3(t.x, t.y + mast + 0.8f, t.z), new Vector3(2.2f, 1.6f, 2.2f), new Vector2(4f, 4f), 0f);
-            }
-
-            // ---- a suspension bridge over the river, off to the left behind the first rows, lights strung along its cables.
-            {
-                const float deck = 1f, towerTop = 62f, zc = RiverZ;
-                float[] towers = { -250f, -70f };
-                float x0 = RiverX0 + 10f, x1 = RiverX1 - 10f;
-                roofs.Box(new Vector3((x0 + x1) * 0.5f, deck - 0.8f, zc), new Vector3(x1 - x0, 1.6f, 14f), new Vector2(4f, 4f), 0f);
-                foreach (float tx in towers)
-                {
-                    for (int side = -1; side <= 1; side += 2)
-                        roofs.Box(new Vector3(tx, (towerTop - 40f) * 0.5f, zc + side * 6.5f), new Vector3(3f, towerTop + 40f, 3f), new Vector2(4f, 4f), 0f);
-                    roofs.Box(new Vector3(tx, towerTop - 4f, zc), new Vector3(2.6f, 2.5f, 16f), new Vector2(4f, 4f), 0f);
-                    roofs.Box(new Vector3(tx, towerTop * 0.55f, zc), new Vector3(2.6f, 2.5f, 16f), new Vector2(4f, 4f), 0f);
-                    beacons.Box(new Vector3(tx, towerTop + 1f, zc), new Vector3(2f, 1.4f, 2f), new Vector2(4f, 4f), 0f);
-                }
-                // Main cables: down from each tower top to the deck ends and sagging between the towers.
-                Vector3 Cable(float x, float side)
-                {
-                    float t0 = towers[0], t1 = towers[1], y;
-                    if (x < t0) y = Mathf.Lerp(deck + 2f, towerTop, Mathf.Pow((x - x0) / (t0 - x0), 1.6f));
-                    else if (x > t1) y = Mathf.Lerp(towerTop, deck + 2f, 1f - Mathf.Pow(1f - (x - t1) / (x1 - t1), 1.6f));
-                    else { float k = (x - (t0 + t1) * 0.5f) / ((t1 - t0) * 0.5f); y = deck + 4f + (towerTop - deck - 4f) * k * k; }
-                    return new Vector3(x, y, zc + side * 6.5f);
-                }
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    const int segs = 44;
-                    for (int i = 0; i < segs; i++)
+                    float z = -30f;
+                    int n = 0;
+                    while (z < 175f)
                     {
-                        float xa = Mathf.Lerp(x0, x1, (float)i / segs), xb = Mathf.Lerp(x0, x1, (float)(i + 1) / segs);
-                        Vector3 a = Cable(xa, side), b = Cable(xb, side);
-                        metal.Beam(a, b, 0.7f);
-                        if (i % 2 == 0) lamps.Box(a + Vector3.up * 0.5f, Vector3.one * 0.9f, new Vector2(4f, 4f), 0f);
-                        if (a.y > deck + 3f) metal.Box(new Vector3(xa, (a.y + deck) * 0.5f, a.z), new Vector3(0.15f, a.y - deck, 0.15f), new Vector2(4f, 4f), 0f);
+                        float len = R(12f, 24f), depth = 16f, top = R(12f, 26f);
+                        bool isBrick = rng.NextDouble() < 0.75;
+                        float cx = side * (AlleyHalf + depth * 0.5f), cz = z + len * 0.5f;
+                        if (isBrick) Building(brick, brickF, roofs, cx, cz, depth, len, top, -2f, z > -10f && rng.NextDouble() < 0.7, -side);
+                        else Building(office, officeF, roofs, cx, cz, depth, len, top, -2f);
+                        float face = side * AlleyHalf;
+                        // A doorway with a lamp over it, a drainpipe, an air-conditioner or two.
+                        if (n % 2 == 0)
+                        {
+                            float dz = cz + R(-len, len) * 0.3f;
+                            roofs.Box(new Vector3(face - side * 0.05f, 1.2f, dz), new Vector3(0.12f, 2.4f, 1.4f), new Vector2(4f, 4f), 0f);
+                            lamps.Box(new Vector3(face - side * 0.25f, 2.8f, dz), new Vector3(0.35f, 0.2f, 0.35f), new Vector2(4f, 4f), 0f);
+                            const float g = 1.6f; Vector3 c = new Vector3(face - side * 0.5f, 2.6f, dz);
+                            doorGlow.Quad(c + new Vector3(0f, -g, -g), c + new Vector3(0f, -g, g), c + new Vector3(0f, g, g), c + new Vector3(0f, g, -g), Vector3.left * side,
+                                          Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                        }
+                        metal.Box(new Vector3(face - side * 0.15f, top * 0.5f, z + 0.6f), new Vector3(0.18f, top, 0.18f), new Vector2(4f, 4f), 0f);
+                        for (int k = 0; k < 2; k++)
+                            metal.Box(new Vector3(face - side * 0.35f, R(4f, top - 2f), cz + R(-len, len) * 0.35f), new Vector3(0.7f, 0.55f, 0.9f), new Vector2(4f, 4f), 0f);
+                        // A neon sign sticking out from the wall, facing down the alley, with its glow.
+                        if (z > -8f && rng.NextDouble() < 0.7)
+                        {
+                            int ci = rng.Next(neonColors.Length);
+                            float sy = R(4f, 9f), sh = R(1.6f, 3.2f), sz = cz + R(-len, len) * 0.3f, sx = face - side * 0.9f;
+                            metal.Box(new Vector3(face - side * 0.45f, sy + sh * 0.5f, sz), new Vector3(0.9f, 0.1f, 0.1f), new Vector2(4f, 4f), 0f);
+                            neon[ci].Box(new Vector3(sx, sy, sz), new Vector3(0.9f, sh, 0.18f), new Vector2(4f, 4f), 0f);
+                            float g = sh * 0.9f; Vector3 c = new Vector3(sx, sy, sz - 0.3f);
+                            neonHalo[ci].Quad(c + new Vector3(-g, -g, 0f), c + new Vector3(g, -g, 0f), c + new Vector3(g, g, 0f), c + new Vector3(-g, g, 0f), Vector3.back,
+                                              Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                        }
+                        z += len + R(0f, 2.5f);
+                        n++;
                     }
-                    for (float x = x0; x < x1; x += 14f) lamps.Box(new Vector3(x, deck + 0.6f, zc + side * 7.2f), new Vector3(0.6f, 0.6f, 0.3f), new Vector2(4f, 4f), 0f);
+                }
+
+                // Wires and washing lines zig-zagging overhead.
+                for (float z = 4f; z < 170f; z += R(6f, 14f))
+                {
+                    float ya = R(7f, 12f), yb = R(7f, 12f);
+                    metal.Beam(new Vector3(-AlleyHalf, ya, z), new Vector3(0f, Mathf.Min(ya, yb) - 0.8f, z + 1.5f), 0.05f);
+                    metal.Beam(new Vector3(0f, Mathf.Min(ya, yb) - 0.8f, z + 1.5f), new Vector3(AlleyHalf, yb, z + 3f), 0.05f);
+                }
+
+                // Dumpsters, crates and parked cars further down, getting lost in the rain.
+                for (float z = 14f; z < 150f; z += R(9f, 20f))
+                {
+                    float side = rng.NextDouble() < 0.5 ? -1f : 1f, x = side * (AlleyHalf - 1.6f);
+                    if (rng.NextDouble() < 0.6)
+                    {
+                        metal.tint = new Color(0.3f, 0.5f, 0.32f);
+                        metal.Box(new Vector3(x, 0.65f, z), new Vector3(1.4f, 1.3f, 2.3f), new Vector2(4f, 4f), 0f);
+                        metal.Box(new Vector3(x, 1.35f, z), new Vector3(1.5f, 0.1f, 2.4f), new Vector2(4f, 4f), 0f);
+                        metal.tint = Color.white;
+                    }
+                    else roofs.Box(new Vector3(x + R(-0.3f, 0.3f), 0.45f, z), new Vector3(0.9f, 0.9f, 0.9f), new Vector2(4f, 4f), 0f);
+                }
+
+                // The cross street at the end: a lit row of shopfronts and taller buildings over it, a street lamp.
+                Building(office, officeF, roofs, -30f, 196f, 50f, 14f, 34f, -2f);
+                Building(brick, brickF, roofs, 22f, 196f, 36f, 14f, 22f, -2f, true);
+                Building(glass, glassF, roofs, 5f, 260f, 30f, 30f, 95f, -2f);
+                Building(glass, glassF, roofs, -40f, 300f, 34f, 30f, 140f, -2f);
+                Building(office, officeF, roofs, 45f, 280f, 30f, 30f, 70f, -2f);
+                for (int i = -1; i <= 1; i++)
+                {
+                    lamps.Box(new Vector3(i * 14f, 3f, 188.8f), new Vector3(9f, 2.6f, 0.2f), new Vector2(4f, 4f), 0f); // lit shop windows
+                    metal.Box(new Vector3(i * 14f + 6f, 3.5f, 186f), new Vector3(0.2f, 7f, 0.2f), new Vector2(4f, 4f), 0f);
+                    lamps.Box(new Vector3(i * 14f + 6f, 7.1f, 185.5f), new Vector3(0.6f, 0.2f, 0.9f), new Vector2(4f, 4f), 0f);
+                }
+                roofs.Box(new Vector3(0f, 0.02f, 182f), new Vector3(120f, 0.05f, 12f), new Vector2(4f, 4f), 0f, null, true);
+
+                var asphalt = GorillaBackdrop.FloorTexture(GorillaBackdrop.Ground.Asphalt).albedo;
+                street.Make(transform, "Alley street", CityMat(asphalt, Solid("black", Color.black), new Color(0.16f, 0.16f, 0.19f), Color.black));
+                var halo = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { mainTexture = GorillaStage.Soft() };
+                halo.SetColor("_TintColor", new Color(1f, 0.75f, 0.45f, 0.3f));
+                doorGlow.Make(transform, "Door lamp glow", halo);
+                for (int i = 0; i < neon.Length; i++)
+                {
+                    neon[i].Make(transform, "Neon " + i, CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, neonColors[i] * 1.6f));
+                    var h = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { mainTexture = GorillaStage.Soft() };
+                    h.SetColor("_TintColor", new Color(neonColors[i].r, neonColors[i].g, neonColors[i].b, 0.35f));
+                    neonHalo[i].Make(transform, "Neon glow " + i, h);
                 }
             }
 
-            // ---- the rest of the city all round, for the replays and finishers that look the other way.
-            for (int i = 0; i < 70; i++)
+            Transform highway = null; const float hwTop = 3f;
+            if (layout == Layout.Rooftop)
             {
-                float a = R(0f, Mathf.PI * 2f), r = R(90f, 320f);
-                float x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r;
-                if (z > 40f && Mathf.Abs(x) < 70f + z) continue; // the view ahead is already full
-                if (Mathf.Abs(x) < 48f && z > -60f) continue;    // keep clear of our roof and the next-door ones
-                if (OnHighway(x, z, 22f)) continue;
-                float top = Above(x, z, R(1f, 8f));
-                bool isBrick = top < 28f;
-                if (isBrick) Building(brick, brickF, roofs, x, z, R(12f, 24f), R(12f, 24f), top);
-                else Building(office, officeF, roofs, x, z, R(14f, 28f), R(14f, 28f), top);
+                // ---- the roof you fight on: the building under it and a concrete parapet along the front and sides.
+                nearOffice.Box(new Vector3(0f, -30.15f, (RoofFront + RoofBack) * 0.5f), new Vector3(RoofHalf * 2f, 60f, RoofFront - RoofBack), Tile(officeF), 0f, null, false);
+                nearRoofs.Box(new Vector3(0f, 0.35f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f + 0.8f, 0.7f, 0.4f), new Vector2(4f, 4f), 0f);
+                nearRoofs.Box(new Vector3(0f, 0.76f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f + 1f, 0.12f, 0.6f), new Vector2(4f, 4f), 0f); // coping
+                nearRoofs.Box(new Vector3(-RoofHalf - 0.2f, 0.35f, (RoofFront + RoofBack) * 0.5f), new Vector3(0.4f, 0.7f, RoofFront - RoofBack), new Vector2(4f, 4f), 0f);
+                nearRoofs.Box(new Vector3(RoofHalf + 0.2f, 0.35f, (RoofFront + RoofBack) * 0.5f), new Vector3(0.4f, 0.7f, RoofFront - RoofBack), new Vector2(4f, 4f), 0f);
+                // A safety rail on the parapet and a roof-access ladder hoop, like the picture.
+                for (float x = -RoofHalf; x <= RoofHalf; x += 3f) metal.Box(new Vector3(x, 1.2f, RoofFront + 0.2f), new Vector3(0.07f, 0.9f, 0.07f), new Vector2(4f, 4f), 0f);
+                metal.Box(new Vector3(0f, 1.62f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.07f, 0.07f), new Vector2(4f, 4f), 0f);
+                metal.Box(new Vector3(0f, 1.2f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.05f, 0.05f), new Vector2(4f, 4f), 0f);
+
+                // ---- next-door roofs, just past the parapet: the closest layer, so they slide the most.
+                // Kept below eye level so the highway and the skyline show over them.
+                Building(nearBrick, brickF, nearRoofs, -20f, 18f, 16f, 10f, 0.4f, -60f, true);
+                Building(nearOffice, officeF, nearRoofs, -4f, 17.5f, 12f, 9f, -3f);
+                Building(nearBrick, brickF, nearRoofs, 9f, 19f, 13f, 10f, -1.2f, -60f, true);
+                Building(nearOffice, officeF, nearRoofs, 23f, 17f, 12f, 9f, 1.2f);
+                Building(nearBrick, brickF, nearRoofs, -42f, -4f, 18f, 30f, 4f, -60f, true);
+                Building(nearOffice, officeF, nearRoofs, 44f, -14f, 20f, 28f, -3f);
+                Building(nearOffice, officeF, nearRoofs, -40f, 22f, 12f, 14f, 8f);
+                Building(nearBrick, brickF, nearRoofs, 42f, 8f, 12f, 8f, 5f, -60f, true);
+                WaterTower(-22f, 18.5f, 0.4f, 1f);
+                WaterTower(25f, 16.5f, 1.2f, 1f);
+                WaterTower(-38f, 20f, 8f, 0.9f);
+                Billboard(-17f, 4.6f, 14.5f, 7f, 0, 8f);
+                Billboard(41f, 11f, 4.5f, 9f, 1, -10f);
+
+                // ---- the elevated highway: it comes in big on the right, behind the next-door roofs, and runs off into the
+                // city on the left, so you see its deck, lamps and traffic in perspective. Built along its own x axis, then turned.
+                highway = new GameObject("Highway").transform;
+                highway.SetParent(transform, false);
+                highway.localPosition = new Vector3(0f, 0f, HighwayZ);
+                highway.localRotation = Quaternion.Euler(0f, HighwayYaw, 0f);
+                Pack hwRoad = new Pack(), hwMetal = new Pack(), hwLamps = new Pack(), hwHalo = new Pack();
+                const float hwW = 9f, hwLen = 1100f;
+                hwRoad.Box(new Vector3(0f, hwTop - 0.9f, 0f), new Vector3(hwLen, 1.8f, hwW), new Vector2(4f, 4f), 0f);
+                hwRoad.Box(new Vector3(0f, hwTop + 0.27f, -hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.55f, 0.4f), new Vector2(4f, 4f), 0f);
+                hwRoad.Box(new Vector3(0f, hwTop + 0.27f, hwW * 0.5f - 0.2f), new Vector3(hwLen, 0.55f, 0.4f), new Vector2(4f, 4f), 0f);
+                hwMetal.Box(new Vector3(0f, hwTop + 0.85f, -hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.08f, 0.08f), new Vector2(4f, 4f), 0f);
+                var halo = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { mainTexture = GorillaStage.Soft() };
+                halo.SetColor("_TintColor", new Color(1f, 0.7f, 0.4f, 0.35f));
+                for (float x = -hwLen * 0.5f + 15f; x < hwLen * 0.5f; x += 30f)
+                {
+                    hwRoad.Box(new Vector3(x, (hwTop - 1.8f - 60f) * 0.5f, 0f), new Vector3(2.4f, hwTop - 1.8f + 60f, 3.2f), new Vector2(4f, 4f), 0f, null, false);
+                    // Street lamps on both sides, leaning over the lanes, each with a soft glow round it.
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float lx = x + (side < 0 ? 0f : 15f), lz = side * (hwW * 0.5f - 0.3f);
+                        hwMetal.Box(new Vector3(lx, hwTop + 4f, lz), new Vector3(0.18f, 8f, 0.18f), new Vector2(4f, 4f), 0f);
+                        hwMetal.Box(new Vector3(lx, hwTop + 7.9f, lz - side * 0.9f), new Vector3(0.14f, 0.14f, 1.9f), new Vector2(4f, 4f), 0f);
+                        Vector3 head = new Vector3(lx, hwTop + 7.75f, lz - side * 1.8f);
+                        hwLamps.Box(head, new Vector3(0.6f, 0.2f, 0.8f), new Vector2(4f, 4f), 0f);
+                        const float g = 2.2f;
+                        hwHalo.Quad(head + new Vector3(-g, -g, -0.6f), head + new Vector3(g, -g, -0.6f), head + new Vector3(g, g, -0.6f), head + new Vector3(-g, g, -0.6f), Vector3.back,
+                                    Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                    }
+                }
+                // Amber lights along the outside of the deck, so the highway reads as a lit line of road even edge-on.
+                for (float x = -hwLen * 0.5f; x < hwLen * 0.5f; x += 7f)
+                    hwLamps.Box(new Vector3(x, hwTop - 0.35f, -hwW * 0.5f - 0.05f), new Vector3(0.9f, 0.14f, 0.1f), new Vector2(4f, 4f), 0f);
+                // Sign gantries over the lanes.
+                foreach (float gx in new[] { -150f, -40f, 75f })
+                {
+                    hwMetal.Box(new Vector3(gx, hwTop + 3.5f, -hwW * 0.5f), new Vector3(0.35f, 7f, 0.35f), new Vector2(4f, 4f), 0f);
+                    hwMetal.Box(new Vector3(gx, hwTop + 3.5f, hwW * 0.5f), new Vector3(0.35f, 7f, 0.35f), new Vector2(4f, 4f), 0f);
+                    hwMetal.Box(new Vector3(gx, hwTop + 6.8f, 0f), new Vector3(0.5f, 0.6f, hwW + 0.6f), new Vector2(4f, 4f), 0f);
+                    hwMetal.Box(new Vector3(gx, hwTop + 6f, -1.5f), new Vector3(5f, 1.8f, 0.15f), new Vector2(4f, 4f), 0f);
+                }
+                hwRoad.Make(highway, "Highway deck", roofM);
+                hwMetal.Make(highway, "Highway steel", metalM);
+                hwLamps.Make(highway, "Highway lamps", lampM);
+                hwHalo.Make(highway, "Lamp glow", halo);
+
+                // ---- rows of low buildings behind the highway. Heights are set by how high they look from the fight
+                // camera (a few degrees over the eye line), so they make a skyline instead of a wall.
+                for (int i = 0; i < 120; i++)
+                {
+                    float z = R(46f, 230f), spread = 70f + z * 1.1f, x = R(-spread, spread);
+                    float top = Above(x, z, R(-2f, 3.5f));
+                    bool isBrick = top < 22f && rng.NextDouble() < 0.65;
+                    float w = R(10f, 22f) * (1f + z / 300f), d = R(10f, 20f);
+                    if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f) || OnRiver(x, z, Mathf.Max(w, d) * 0.6f)) continue;
+                    if (isBrick) Building(brick, brickF, roofs, x, z, w, d, top, -60f, z < 120f);
+                    else Building(office, officeF, roofs, x, z, w, d, top);
+                    if (isBrick && rng.NextDouble() < 0.3) WaterTower(x + R(-w, w) * 0.25f, z + R(-d, d) * 0.2f, top, 0.9f);
+                    if (i % 13 == 0) Billboard(x, top + 5f, z - d * 0.5f, R(9f, 13f), i % 4);
+                }
+
+                // ---- downtown: tall towers far off, tallest in the middle, most of them inside the frame.
+                var tallest = new List<Vector3>();
+                for (int i = 0; i < 80; i++)
+                {
+                    float z = R(220f, 480f), spread = z * 1.2f, x = R(-spread, spread);
+                    float center = Mathf.Exp(-(x * x) / (2f * (0.3f * z) * (0.3f * z)));
+                    float top = Above(x, z, R(2.5f, 6f) + R(3f, 9.5f) * center);
+                    bool isGlass = rng.NextDouble() < 0.6;
+                    var p = isGlass ? glass : office; var f = isGlass ? glassF : officeF;
+                    float scale = z / 300f, w = R(16f, 30f) * scale, d = R(16f, 30f) * scale;
+                    if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f) || OnRiver(x, z, Mathf.Max(w, d) * 0.6f)) continue;
+                    if (top > 90f && rng.NextDouble() < 0.75)
+                    {
+                        // Set back near the top, the way real towers step in.
+                        float step = top * R(0.6f, 0.75f);
+                        Building(p, f, roofs, x, z, w, d, step);
+                        Building(p, f, roofs, x, z, w * 0.7f, d * 0.7f, top, step);
+                    }
+                    else Building(p, f, roofs, x, z, w, d, top);
+                    tallest.Add(new Vector3(x, top, z));
+                }
+                tallest.Sort((a, b) => b.y.CompareTo(a.y));
+                for (int i = 0; i < 7 && i < tallest.Count; i++)
+                {
+                    var t = tallest[i];
+                    float mast = R(14f, 34f);
+                    metal.Box(new Vector3(t.x, t.y + mast * 0.5f, t.z), new Vector3(1f, mast, 1f), new Vector2(4f, 4f), 0f);
+                    beacons.Box(new Vector3(t.x, t.y + mast + 0.8f, t.z), new Vector3(2.2f, 1.6f, 2.2f), new Vector2(4f, 4f), 0f);
+                }
+
+                // ---- a suspension bridge over the river, off to the left behind the first rows, lights strung along its cables.
+                {
+                    const float deck = 1f, towerTop = 62f, zc = RiverZ;
+                    float[] towers = { -250f, -70f };
+                    float x0 = RiverX0 + 10f, x1 = RiverX1 - 10f;
+                    roofs.Box(new Vector3((x0 + x1) * 0.5f, deck - 0.8f, zc), new Vector3(x1 - x0, 1.6f, 14f), new Vector2(4f, 4f), 0f);
+                    foreach (float tx in towers)
+                    {
+                        for (int side = -1; side <= 1; side += 2)
+                            roofs.Box(new Vector3(tx, (towerTop - 40f) * 0.5f, zc + side * 6.5f), new Vector3(3f, towerTop + 40f, 3f), new Vector2(4f, 4f), 0f);
+                        roofs.Box(new Vector3(tx, towerTop - 4f, zc), new Vector3(2.6f, 2.5f, 16f), new Vector2(4f, 4f), 0f);
+                        roofs.Box(new Vector3(tx, towerTop * 0.55f, zc), new Vector3(2.6f, 2.5f, 16f), new Vector2(4f, 4f), 0f);
+                        beacons.Box(new Vector3(tx, towerTop + 1f, zc), new Vector3(2f, 1.4f, 2f), new Vector2(4f, 4f), 0f);
+                    }
+                    // Main cables: down from each tower top to the deck ends and sagging between the towers.
+                    Vector3 Cable(float x, float side)
+                    {
+                        float t0 = towers[0], t1 = towers[1], y;
+                        if (x < t0) y = Mathf.Lerp(deck + 2f, towerTop, Mathf.Pow((x - x0) / (t0 - x0), 1.6f));
+                        else if (x > t1) y = Mathf.Lerp(towerTop, deck + 2f, 1f - Mathf.Pow(1f - (x - t1) / (x1 - t1), 1.6f));
+                        else { float k = (x - (t0 + t1) * 0.5f) / ((t1 - t0) * 0.5f); y = deck + 4f + (towerTop - deck - 4f) * k * k; }
+                        return new Vector3(x, y, zc + side * 6.5f);
+                    }
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        const int segs = 44;
+                        for (int i = 0; i < segs; i++)
+                        {
+                            float xa = Mathf.Lerp(x0, x1, (float)i / segs), xb = Mathf.Lerp(x0, x1, (float)(i + 1) / segs);
+                            Vector3 a = Cable(xa, side), b = Cable(xb, side);
+                            metal.Beam(a, b, 0.7f);
+                            if (i % 2 == 0) lamps.Box(a + Vector3.up * 0.5f, Vector3.one * 0.9f, new Vector2(4f, 4f), 0f);
+                            if (a.y > deck + 3f) metal.Box(new Vector3(xa, (a.y + deck) * 0.5f, a.z), new Vector3(0.15f, a.y - deck, 0.15f), new Vector2(4f, 4f), 0f);
+                        }
+                        for (float x = x0; x < x1; x += 14f) lamps.Box(new Vector3(x, deck + 0.6f, zc + side * 7.2f), new Vector3(0.6f, 0.6f, 0.3f), new Vector2(4f, 4f), 0f);
+                    }
+                }
+
+                // ---- the rest of the city all round, for the replays and finishers that look the other way.
+                for (int i = 0; i < 70; i++)
+                {
+                    float a = R(0f, Mathf.PI * 2f), r = R(90f, 320f);
+                    float x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r;
+                    if (z > 40f && Mathf.Abs(x) < 70f + z) continue; // the view ahead is already full
+                    if (Mathf.Abs(x) < 48f && z > -60f) continue;    // keep clear of our roof and the next-door ones
+                    if (OnHighway(x, z, 22f)) continue;
+                    float top = Above(x, z, R(1f, 8f));
+                    bool isBrick = top < 28f;
+                    if (isBrick) Building(brick, brickF, roofs, x, z, R(12f, 24f), R(12f, 24f), top);
+                    else Building(office, officeF, roofs, x, z, R(14f, 28f), R(14f, 28f), top);
+                }
+
             }
+            else Alley();
 
             // Streets far below (mostly lost in the haze).
             ground.Quad(new Vector3(-1000f, -40f, -1000f), new Vector3(1000f, -40f, -1000f), new Vector3(1000f, -40f, 1000f), new Vector3(-1000f, -40f, 1000f), Vector3.up,
@@ -605,7 +741,7 @@ namespace Bubba.Gorilla
             boards.Make(transform, "Billboards", boardM);
             ground.Make(transform, "Streets below", groundM);
 
-            Traffic(highway, hwTop);
+            if (highway != null) Traffic(highway, hwTop);
             Sky(fog);
         }
 

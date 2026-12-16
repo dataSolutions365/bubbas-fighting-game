@@ -147,12 +147,14 @@ public static class StageShots
     }
 
     /// The Rooftop arena, painted picture against the 3D city: stills, camera sweeps and a fight clip.
-    ///   Unity -batchmode -projectPath game -executeMethod StageShots.RooftopFromCommandLine [-rooftopOut <folder>]
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.RooftopFromCommandLine [-rooftopOut <folder>] [-arena Street]
     public static void RooftopFromCommandLine()
     {
         string folder = Path.GetFullPath("Recordings/rooftop");
         var args = Environment.GetCommandLineArgs();
-        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-rooftopOut") folder = args[i + 1];
+        string arena = "Rooftop";
+        for (int i = 0; i < args.Length - 1; i++) { if (args[i] == "-rooftopOut") folder = args[i + 1]; if (args[i] == "-arena") arena = args[i + 1]; }
+        Environment.SetEnvironmentVariable("BUBBA_ARENA3D", arena);
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
         Directory.CreateDirectory(folder);
         EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");

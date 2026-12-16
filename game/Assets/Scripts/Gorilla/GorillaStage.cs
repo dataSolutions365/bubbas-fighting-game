@@ -162,14 +162,26 @@ namespace Bubba.Gorilla
         private void Street()
         {
             Half = 6f;
-            var picture = Backdrop("alley", 0.47f, new Color(0.13f, 0.11f, 0.18f, 0.5f), 24f);
-            // The alley's walls, dumpsters and cans are painted only a street's width away, so the picture
-            // slides along with the camera much like the 3D street does, instead of sitting still behind it.
-            picture.seemsFar = 42f;
-            picture.slideRoom = 5f;
+            if (PaintedStreet)
+            {
+                var picture = Backdrop("alley", 0.47f, new Color(0.13f, 0.11f, 0.18f, 0.5f), 24f);
+                // The alley's walls, dumpsters and cans are painted only a street's width away, so the picture
+                // slides along with the camera much like the 3D street does, instead of sitting still behind it.
+                picture.seemsFar = 42f;
+                picture.slideRoom = 5f;
+                Fog(new Color(0.1f, 0.09f, 0.15f), 16f, 60f);
+            }
+            else
+            {
+                // A real 3D alley (GorillaCity): walls, fire escapes, neon and the cross street at the end, all at their real distances.
+                var haze = new Color(0.1f, 0.09f, 0.15f);
+                sky = haze;
+                Fog(haze, 14f, 190f);
+                GorillaCity.Build(transform, haze, GorillaCity.Layout.Alley);
+                RenderSettings.reflectionIntensity = 0.35f;
+            }
             Ambient(0.25f, 0.24f, 0.36f);
             Sun(50f, 25f, 0.45f, new Color(0.65f, 0.72f, 1f), true);
-            Fog(new Color(0.1f, 0.09f, 0.15f), 16f, 60f);
             var asphalt = Noise(0.55f, 1f, 90f);
             // Wet asphalt, shiny where the neon hits it.
             Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Asphalt, new Color(0.15f, 0.15f, 0.18f), 0.72f);
@@ -417,6 +429,8 @@ namespace Bubba.Gorilla
 
         /// Show the Rooftop arena with its old painted picture instead of the 3D city (for before/after shots).
         public static bool PaintedRooftop;
+        /// The same for the Street Fight alley.
+        public static bool PaintedStreet;
 
         private void Rooftop()
         {
