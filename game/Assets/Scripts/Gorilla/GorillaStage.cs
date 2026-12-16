@@ -453,11 +453,24 @@ namespace Bubba.Gorilla
             GorillaCity.Build(transform, haze);
             // The default sky reflection is a bright day sky; at night it made the roof look pale and chalky.
             RenderSettings.reflectionIntensity = 0.2f;
-            // The roof itself: a flat concrete slab out to the parapet (no round fade: the city is real now).
-            var (albedo, _) = GorillaBackdrop.FloorTexture(GorillaBackdrop.Ground.Concrete);
+            // The roof itself: big concrete slabs with dark seams, stains and damp patches, like the painted one.
+            var roofTex = Make("roofslabs", 512, (u, v) =>
+            {
+                const float slabs = 4f; // 4 x 4 slabs per 12 m tile
+                float su = u * slabs, sv = v * slabs; int iu = Mathf.FloorToInt(su), iv = Mathf.FloorToInt(sv);
+                float edge = Mathf.Min(Mathf.Min(su - iu, 1f - (su - iu)), Mathf.Min(sv - iv, 1f - (sv - iv)));
+                float seam = Mathf.Clamp01(1f - edge / 0.012f);
+                float tone = Mathf.Lerp(0.82f, 1.08f, Mathf.PerlinNoise(iu * 3.7f + 0.3f, iv * 5.1f + 0.7f));
+                float grit = 0.9f + 0.1f * Mathf.PerlinNoise(u * 260f, v * 260f);
+                float stain = Mathf.Clamp01((Mathf.PerlinNoise(u * 6f + 4f, v * 6f) - 0.45f) * 2.2f);
+                float damp = Mathf.Clamp01((Mathf.PerlinNoise(u * 3f + 11f, v * 3f + 2f) - 0.6f) * 5f);
+                float c = tone * grit * Mathf.Lerp(1f, 0.6f, stain) * Mathf.Lerp(1f, 0.45f, damp) * Mathf.Lerp(1f, 0.35f, seam);
+                return new Color(c, c * 0.98f, c * 0.95f);
+            });
+            Vector2 roofSize = new Vector2(GorillaCity.RoofHalf * 2f, GorillaCity.RoofFront - GorillaCity.RoofBack);
             var slab = Box("Roof", new Vector3(0f, -0.15f, (GorillaCity.RoofFront + GorillaCity.RoofBack) * 0.5f),
-                new Vector3(GorillaCity.RoofHalf * 2f, 0.3f, GorillaCity.RoofFront - GorillaCity.RoofBack), new Color(0.17f, 0.17f, 0.18f), albedo, 1f, 0.2f); // dark, like the night around it
-            slab.material.mainTextureScale = new Vector2(GorillaCity.RoofHalf * 2f, GorillaCity.RoofFront - GorillaCity.RoofBack) / 9f; // big slabs, so the pattern doesn't repeat every few steps
+                new Vector3(roofSize.x, 0.3f, roofSize.y), new Color(0.26f, 0.26f, 0.27f), roofTex, 1f, 0.25f);
+            slab.material.mainTextureScale = roofSize / 12f;
             slab.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var metal = Noise(0.6f, 1f, 30f);
             edges.Add(Box("Air conditioner", new Vector3(-4.5f, 0.45f, 7.5f), new Vector3(1.4f, 0.9f, 1f), new Color(0.5f, 0.5f, 0.52f), metal, 1f, 0.3f));

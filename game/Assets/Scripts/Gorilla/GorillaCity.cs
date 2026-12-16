@@ -391,14 +391,14 @@ namespace Bubba.Gorilla
 
             // ---- the roof you fight on: the building under it and a concrete parapet along the front and sides.
             nearOffice.Box(new Vector3(0f, -30.15f, (RoofFront + RoofBack) * 0.5f), new Vector3(RoofHalf * 2f, 60f, RoofFront - RoofBack), Tile(officeF), 0f, null, false);
-            nearRoofs.Box(new Vector3(0f, 0.55f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f + 0.8f, 1.1f, 0.4f), new Vector2(4f, 4f), 0f);
-            nearRoofs.Box(new Vector3(0f, 1.16f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f + 1f, 0.12f, 0.6f), new Vector2(4f, 4f), 0f); // coping
-            nearRoofs.Box(new Vector3(-RoofHalf - 0.2f, 0.55f, (RoofFront + RoofBack) * 0.5f), new Vector3(0.4f, 1.1f, RoofFront - RoofBack), new Vector2(4f, 4f), 0f);
-            nearRoofs.Box(new Vector3(RoofHalf + 0.2f, 0.55f, (RoofFront + RoofBack) * 0.5f), new Vector3(0.4f, 1.1f, RoofFront - RoofBack), new Vector2(4f, 4f), 0f);
+            nearRoofs.Box(new Vector3(0f, 0.35f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f + 0.8f, 0.7f, 0.4f), new Vector2(4f, 4f), 0f);
+            nearRoofs.Box(new Vector3(0f, 0.76f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f + 1f, 0.12f, 0.6f), new Vector2(4f, 4f), 0f); // coping
+            nearRoofs.Box(new Vector3(-RoofHalf - 0.2f, 0.35f, (RoofFront + RoofBack) * 0.5f), new Vector3(0.4f, 0.7f, RoofFront - RoofBack), new Vector2(4f, 4f), 0f);
+            nearRoofs.Box(new Vector3(RoofHalf + 0.2f, 0.35f, (RoofFront + RoofBack) * 0.5f), new Vector3(0.4f, 0.7f, RoofFront - RoofBack), new Vector2(4f, 4f), 0f);
             // A safety rail on the parapet and a roof-access ladder hoop, like the picture.
-            for (float x = -RoofHalf; x <= RoofHalf; x += 3f) metal.Box(new Vector3(x, 1.75f, RoofFront + 0.2f), new Vector3(0.07f, 1.1f, 0.07f), new Vector2(4f, 4f), 0f);
-            metal.Box(new Vector3(0f, 2.3f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.07f, 0.07f), new Vector2(4f, 4f), 0f);
-            metal.Box(new Vector3(0f, 1.75f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.05f, 0.05f), new Vector2(4f, 4f), 0f);
+            for (float x = -RoofHalf; x <= RoofHalf; x += 3f) metal.Box(new Vector3(x, 1.2f, RoofFront + 0.2f), new Vector3(0.07f, 0.9f, 0.07f), new Vector2(4f, 4f), 0f);
+            metal.Box(new Vector3(0f, 1.62f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.07f, 0.07f), new Vector2(4f, 4f), 0f);
+            metal.Box(new Vector3(0f, 1.2f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.05f, 0.05f), new Vector2(4f, 4f), 0f);
 
             // ---- next-door roofs, just past the parapet: the closest layer, so they slide the most.
             // Kept below eye level so the highway and the skyline show over them.
@@ -446,6 +446,9 @@ namespace Bubba.Gorilla
                                 Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                 }
             }
+            // Amber lights along the outside of the deck, so the highway reads as a lit line of road even edge-on.
+            for (float x = -hwLen * 0.5f; x < hwLen * 0.5f; x += 7f)
+                hwLamps.Box(new Vector3(x, hwTop - 0.35f, -hwW * 0.5f - 0.05f), new Vector3(0.9f, 0.14f, 0.1f), new Vector2(4f, 4f), 0f);
             // Sign gantries over the lanes.
             foreach (float gx in new[] { -150f, -40f, 75f })
             {
