@@ -19,6 +19,11 @@ namespace Bubba.Gorilla
         /// The highway's centre line crosses x = 0 at this z, turned this many degrees (its right end comes nearer).
         private const float HighwayZ = 36f, HighwayYaw = 15f;
 
+        /// The river the bridge crosses: a clear strip, no buildings.
+        private const float RiverZ = 200f, RiverHalf = 16f, RiverX0 = -380f, RiverX1 = 60f;
+        private static bool OnRiver(float x, float z, float margin) =>
+            x > RiverX0 - margin && x < RiverX1 + margin && Mathf.Abs(z - RiverZ) < RiverHalf + margin;
+
         /// Whether a building at (x, z) reaching <paramref name="margin"/> metres out would stand on the highway.
         private static bool OnHighway(float x, float z, float margin)
         {
@@ -59,7 +64,7 @@ namespace Bubba.Gorilla
 
             /// The four walls of a box (and its top, into <paramref name="roof"/> if given, else into this pack).
             /// Wall UVs are in metres / tile, with v from the world height so window rows line up.
-            public void Box(Vector3 center, Vector3 size, Vector2 tile, float uOffset, Pack roof = null, bool top = true)
+            public void Box(Vector3 center, Vector3 size, Vector2 tile, float uOffset, Pack roof = null, bool top = true, float vOffset = 0f)
             {
                 Vector3 h = size * 0.5f;
                 float y0 = center.y - h.y, y1 = center.y + h.y;
@@ -72,7 +77,7 @@ namespace Bubba.Gorilla
                     Vector3 c = new Vector3(center.x, 0f, center.z) + N * hd;
                     Vector3 bl = c - R * hw + Vector3.up * y0, br = c + R * hw + Vector3.up * y0;
                     Vector3 tr = c + R * hw + Vector3.up * y1, tl = c - R * hw + Vector3.up * y1;
-                    float u0 = along / tile.x, u1 = (along + hw * 2f) / tile.x, v0 = y0 / tile.y, v1 = y1 / tile.y;
+                    float u0 = along / tile.x, u1 = (along + hw * 2f) / tile.x, v0 = y0 / tile.y + vOffset, v1 = y1 / tile.y + vOffset;
                     Quad(bl, br, tr, tl, N, new Vector2(u0, v0), new Vector2(u1, v0), new Vector2(u1, v1), new Vector2(u0, v1));
                     along += hw * 2f;
                 }
@@ -101,6 +106,23 @@ namespace Bubba.Gorilla
                         for (int j = 0; j < 3; j++) { n.Add(Vector3.up); uv.Add(Vector2.zero); col.Add(tint); }
                         t.Add(k); t.Add(k + 1); t.Add(k + 2);
                     }
+                }
+            }
+
+            /// A square beam from a to b (cables, braces): any angle, unlike Box.
+            public void Beam(Vector3 a, Vector3 b, float thick)
+            {
+                Vector3 dir = (b - a).normalized;
+                Vector3 s1 = Vector3.Cross(dir, Mathf.Abs(dir.y) > 0.9f ? Vector3.right : Vector3.up).normalized * thick * 0.5f;
+                Vector3 s2 = Vector3.Cross(dir, s1).normalized * thick * 0.5f;
+                Vector3[] side = { s1 + s2, s1 - s2, -s1 - s2, -s1 + s2 };
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 p0 = side[i], p1 = side[(i + 1) % 4];
+                    Vector3 nrm = (p0 + p1).normalized;
+                    // Wound so the face points out along nrm.
+                    if (Vector3.Dot(Vector3.Cross(p1 - p0, dir), nrm) < 0f) { var t0 = p0; p0 = p1; p1 = t0; }
+                    Quad(a + p0, a + p1, b + p1, b + p0, nrm, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                 }
             }
 
@@ -216,26 +238,30 @@ namespace Bubba.Gorilla
         /// Billboards: four bright swirling designs in one 2 x 2 picture.
         private static Texture2D Billboards()
         {
+            // Four night-time ads: a dark panel with one bright shape and a stripe of "text", not a full rainbow,
+            // so they glow like real signs without being the brightest thing behind the fight.
             const int W = 256;
             var px = new Color32[W * W];
-            Color[][] sets =
-            {
-                new[] { new Color(1f, 0.25f, 0.7f), new Color(0.3f, 0.6f, 1f), new Color(1f, 0.85f, 0.4f) },
-                new[] { new Color(0.2f, 0.9f, 0.9f), new Color(0.6f, 0.3f, 1f), new Color(1f, 0.5f, 0.3f) },
-                new[] { new Color(1f, 0.55f, 0.15f), new Color(1f, 0.2f, 0.35f), new Color(0.9f, 0.9f, 1f) },
-                new[] { new Color(0.4f, 1f, 0.5f), new Color(0.2f, 0.5f, 1f), new Color(1f, 0.3f, 0.8f) },
-            };
+            Color[] accent = { new Color(1f, 0.3f, 0.6f), new Color(0.3f, 0.85f, 1f), new Color(1f, 0.6f, 0.2f), new Color(0.5f, 1f, 0.55f) };
+            Color[] panel = { new Color(0.12f, 0.05f, 0.18f), new Color(0.03f, 0.08f, 0.16f), new Color(0.15f, 0.06f, 0.03f), new Color(0.03f, 0.12f, 0.08f) };
             for (int y = 0; y < W; y++)
                 for (int x = 0; x < W; x++)
                 {
                     int q = (x * 2 / W) + (y * 2 / W) * 2;
                     float u = (x % (W / 2)) / (W / 2f), v = (y % (W / 2)) / (W / 2f);
-                    var s = sets[q];
-                    float w1 = 0.5f + 0.5f * Mathf.Sin(u * 7f + Mathf.Sin(v * 5f + q) * 2.2f + q * 1.7f);
-                    float w2 = 0.5f + 0.5f * Mathf.Sin(v * 9f - u * 4f + q * 2.3f);
-                    Color c = Color.Lerp(Color.Lerp(s[0], s[1], w1), s[2], w2 * w2 * 0.8f);
-                    bool border = u < 0.03f || u > 0.97f || v < 0.05f || v > 0.95f;
-                    px[y * W + x] = (Color32)(border ? c * 0.2f : c);
+                    Color c = Color.Lerp(panel[q], panel[q] * 2.2f, v);
+                    // The shape: a ring, a disc, a slash or a star-ish burst on the left third.
+                    float dx = (u - 0.25f) * 2f, dy = (v - 0.5f) * 1f, r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float shape = q == 0 ? Mathf.Clamp01(1f - Mathf.Abs(r - 0.28f) * 18f)
+                                : q == 1 ? Mathf.Clamp01((0.3f - r) * 14f)
+                                : q == 2 ? Mathf.Clamp01(1f - Mathf.Abs(dx + dy * 1.4f) * 9f) * (r < 0.4f ? 1f : 0f)
+                                : Mathf.Clamp01((0.18f + 0.12f * Mathf.Cos(Mathf.Atan2(dy, dx) * 5f) - r) * 12f);
+                    c = Color.Lerp(c, accent[q], shape);
+                    // Two lines of "lettering" on the right.
+                    bool line = u > 0.5f && u < 0.92f && ((v > 0.55f && v < 0.68f) || (v > 0.34f && v < 0.42f && u < 0.8f));
+                    if (line && Mathf.Repeat(u * 34f, 1f) < 0.75f) c = Color.Lerp(c, Color.white * 0.9f, 0.85f);
+                    bool border = u < 0.02f || u > 0.98f || v < 0.04f || v > 0.96f;
+                    px[y * W + x] = (Color32)(border ? new Color(0.05f, 0.05f, 0.06f) : c);
                 }
             var t = new Texture2D(W, W, TextureFormat.RGBA32, true) { name = "billboards", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
             t.SetPixels32(px);
@@ -309,7 +335,7 @@ namespace Bubba.Gorilla
             }), Solid("black", Color.black), Color.white, Color.black);
             var lampM = CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(1f, 0.78f, 0.45f) * 1.4f);
             beacon = CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(1f, 0.1f, 0.08f));
-            var boardM = CityMat(Solid("black", Color.black), Billboards(), Color.black, Color.white * 0.5f);
+            var boardM = CityMat(Solid("black", Color.black), Billboards(), Color.black, Color.white * 0.9f);
             var groundM = CityMat(Solid("ground", new Color(0.3f, 0.3f, 0.32f)), Solid("black", Color.black), Color.white, Color.black);
 
             // Near things (inside about 40 m) and far things go in separate packs, so the far meshes' bounds stay small enough to be skipped when the camera turns away.
@@ -320,8 +346,10 @@ namespace Bubba.Gorilla
             {
                 // Each building its own shade, so a row of them doesn't read as one block.
                 float shade = R(0.7f, 1.15f);
-                p.tint = new Color(shade * R(0.9f, 1.1f), shade, shade * R(0.9f, 1.1f));
-                p.Box(new Vector3(x, (top + bottom) * 0.5f, z), new Vector3(w, top - bottom, d), Tile(f), R(0f, 40f), roof);
+                // Alpha is how many of its lights are on: some buildings are mostly asleep, some lit up.
+                p.tint = new Color(shade * R(0.9f, 1.1f), shade, shade * R(0.9f, 1.1f), rng.NextDouble() < 0.2 ? R(0.25f, 0.5f) : R(0.75f, 1.3f));
+                // A random start in the window pattern (whole floors, so the rows stay level) so no two look alike.
+                p.Box(new Vector3(x, (top + bottom) * 0.5f, z), new Vector3(w, top - bottom, d), Tile(f), R(0f, 200f), roof, true, Mathf.Floor(R(0f, Cells)) / Cells);
                 p.tint = Color.white;
                 if (top - bottom < 8f) return;
                 // A cornice round the top and a ledge lower down, so the walls aren't flat slabs.
@@ -470,7 +498,7 @@ namespace Bubba.Gorilla
                 float top = Above(x, z, R(-2f, 3.5f));
                 bool isBrick = top < 22f && rng.NextDouble() < 0.65;
                 float w = R(10f, 22f) * (1f + z / 300f), d = R(10f, 20f);
-                if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f)) continue;
+                if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f) || OnRiver(x, z, Mathf.Max(w, d) * 0.6f)) continue;
                 if (isBrick) Building(brick, brickF, roofs, x, z, w, d, top, -60f, z < 120f);
                 else Building(office, officeF, roofs, x, z, w, d, top);
                 if (isBrick && rng.NextDouble() < 0.3) WaterTower(x + R(-w, w) * 0.25f, z + R(-d, d) * 0.2f, top, 0.9f);
@@ -487,7 +515,7 @@ namespace Bubba.Gorilla
                 bool isGlass = rng.NextDouble() < 0.6;
                 var p = isGlass ? glass : office; var f = isGlass ? glassF : officeF;
                 float scale = z / 300f, w = R(16f, 30f) * scale, d = R(16f, 30f) * scale;
-                if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f)) continue;
+                if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f) || OnRiver(x, z, Mathf.Max(w, d) * 0.6f)) continue;
                 if (top > 90f && rng.NextDouble() < 0.75)
                 {
                     // Set back near the top, the way real towers step in.
@@ -505,6 +533,44 @@ namespace Bubba.Gorilla
                 float mast = R(14f, 34f);
                 metal.Box(new Vector3(t.x, t.y + mast * 0.5f, t.z), new Vector3(1f, mast, 1f), new Vector2(4f, 4f), 0f);
                 beacons.Box(new Vector3(t.x, t.y + mast + 0.8f, t.z), new Vector3(2.2f, 1.6f, 2.2f), new Vector2(4f, 4f), 0f);
+            }
+
+            // ---- a suspension bridge over the river, off to the left behind the first rows, lights strung along its cables.
+            {
+                const float deck = 1f, towerTop = 62f, zc = RiverZ;
+                float[] towers = { -250f, -70f };
+                float x0 = RiverX0 + 10f, x1 = RiverX1 - 10f;
+                roofs.Box(new Vector3((x0 + x1) * 0.5f, deck - 0.8f, zc), new Vector3(x1 - x0, 1.6f, 14f), new Vector2(4f, 4f), 0f);
+                foreach (float tx in towers)
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                        roofs.Box(new Vector3(tx, (towerTop - 40f) * 0.5f, zc + side * 6.5f), new Vector3(3f, towerTop + 40f, 3f), new Vector2(4f, 4f), 0f);
+                    roofs.Box(new Vector3(tx, towerTop - 4f, zc), new Vector3(2.6f, 2.5f, 16f), new Vector2(4f, 4f), 0f);
+                    roofs.Box(new Vector3(tx, towerTop * 0.55f, zc), new Vector3(2.6f, 2.5f, 16f), new Vector2(4f, 4f), 0f);
+                    beacons.Box(new Vector3(tx, towerTop + 1f, zc), new Vector3(2f, 1.4f, 2f), new Vector2(4f, 4f), 0f);
+                }
+                // Main cables: down from each tower top to the deck ends and sagging between the towers.
+                Vector3 Cable(float x, float side)
+                {
+                    float t0 = towers[0], t1 = towers[1], y;
+                    if (x < t0) y = Mathf.Lerp(deck + 2f, towerTop, Mathf.Pow((x - x0) / (t0 - x0), 1.6f));
+                    else if (x > t1) y = Mathf.Lerp(towerTop, deck + 2f, 1f - Mathf.Pow(1f - (x - t1) / (x1 - t1), 1.6f));
+                    else { float k = (x - (t0 + t1) * 0.5f) / ((t1 - t0) * 0.5f); y = deck + 4f + (towerTop - deck - 4f) * k * k; }
+                    return new Vector3(x, y, zc + side * 6.5f);
+                }
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    const int segs = 44;
+                    for (int i = 0; i < segs; i++)
+                    {
+                        float xa = Mathf.Lerp(x0, x1, (float)i / segs), xb = Mathf.Lerp(x0, x1, (float)(i + 1) / segs);
+                        Vector3 a = Cable(xa, side), b = Cable(xb, side);
+                        metal.Beam(a, b, 0.7f);
+                        if (i % 2 == 0) lamps.Box(a + Vector3.up * 0.5f, Vector3.one * 0.9f, new Vector2(4f, 4f), 0f);
+                        if (a.y > deck + 3f) metal.Box(new Vector3(xa, (a.y + deck) * 0.5f, a.z), new Vector3(0.15f, a.y - deck, 0.15f), new Vector2(4f, 4f), 0f);
+                    }
+                    for (float x = x0; x < x1; x += 14f) lamps.Box(new Vector3(x, deck + 0.6f, zc + side * 7.2f), new Vector3(0.6f, 0.6f, 0.3f), new Vector2(4f, 4f), 0f);
+                }
             }
 
             // ---- the rest of the city all round, for the replays and finishers that look the other way.
