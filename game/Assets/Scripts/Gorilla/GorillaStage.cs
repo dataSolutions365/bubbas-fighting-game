@@ -112,7 +112,8 @@ namespace Bubba.Gorilla
             var (albedo, _) = GorillaBackdrop.FloorTexture(ground);
             // A ground texture Preston made (Resources/ArenaTextures) takes the place of the generated one.
             var own = texture != null ? Resources.Load<Texture2D>("ArenaTextures/" + texture) : null;
-            if (own != null) { albedo = own; albedo.wrapMode = TextureWrapMode.Repeat; }
+            // A photo already carries its own colour, so the tint only dims it slightly.
+            if (own != null) { albedo = own; albedo.wrapMode = TextureWrapMode.Repeat; tint = new Color(0.82f, 0.82f, 0.82f, tint.a); }
             var slab = Box("Floor slab", new Vector3((x0 + x1) * 0.5f, -0.15f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.3f, z1 - z0), tint, albedo, 1f, shine);
             slab.material.mainTextureScale = new Vector2(x1 - x0, z1 - z0) / (own != null ? tileM : 4f);
             slab.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
