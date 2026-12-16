@@ -39,6 +39,7 @@ namespace Bubba.Gorilla
                 GorillaStage.PaintedRooftop = painted;
                 Random.InitState(7);
                 testDriver = f => GorillaCommand.None;
+                if (stage != null) stage.kind = ArenaKind.BoxingRing; // StartFight only rebuilds when the arena changes
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 StartFight();
                 sw.Stop();
@@ -70,6 +71,7 @@ namespace Bubba.Gorilla
                 else if (t < 4.2f) c.worldMove = Vector3.right;
                 return c;
             };
+            if (stage != null) stage.kind = ArenaKind.BoxingRing;
             StartFight();
             yield return new WaitForSeconds(0.5f);
             t0 = Time.time;
