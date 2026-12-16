@@ -454,7 +454,7 @@ namespace Bubba.Gorilla
 
                 // Giant trees framing the court, vines hanging from the branches.
                 bool treeModel = GorillaGlb.Has("jungle-tree");
-                foreach (var (tx, ty, tz, th, yaw) in new[] { (-34f, 0f, 24f, 30f, 0f), (36f, 0f, 20f, 32f, 70f), (-56f, 0f, 50f, 28f, 150f), (58f, 0f, 56f, 28f, 220f), (0f, 2.4f, 70f, 30f, 300f) })
+                foreach (var (tx, ty, tz, th, yaw) in new[] { (-34f, 0f, 24f, 30f, 0f), (36f, 0f, 20f, 32f, 70f), (0f, 2.4f, 70f, 30f, 300f) })
                     if (!Model("jungle-tree", new Vector3(tx, ty, tz), th, yaw)) Tree(new Vector3(tx, ty, tz), th, th / 16f, new Color(0.3f, 0.42f, 0.18f), th / 3.2f, 8, true);
                 leaf.tint = new Color(0.22f, 0.32f, 0.14f);
                 foreach (var (vx, vz, vy) in treeModel ? new (float, float, float)[0] : new[] { (-34f, 24f, 22f), (36f, 20f, 23f), (0f, 70f, 24f) })
@@ -655,10 +655,6 @@ namespace Bubba.Gorilla
                 Cherry(new Vector3(-30f, 2.2f, 26f), 10f, 7f);
                 Cherry(new Vector3(30f, 2.2f, 24f), 11f, 7.5f);
                 Cherry(new Vector3(-1f, 2.2f, 46f), 9f, 6f);
-                Cherry(new Vector3(-46f, 2.2f, 38f), 10f, 7f);
-                Cherry(new Vector3(48f, 2.2f, 44f), 10f, 7f);
-                Cherry(new Vector3(-60f, 0f, 8f), 10f, 7f);
-                Cherry(new Vector3(62f, 0f, 6f), 10f, 7f);
                 var bloomM = CityMat(Leaves(), Leaves(), Color.white, new Color(0.32f, 0.12f, 0.2f));
                 Lights(bloomM, new Color(0.42f, 0.4f, 0.55f), new Color(0.3f, 0.3f, 0.42f), new Vector3(-0.35f, 0.6f, -0.5f));
                 bloom.Make(transform, "Cherry blossom", bloomM);
