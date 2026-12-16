@@ -190,6 +190,74 @@ def fix_fighter_materials(objs, folder):
             try: b.inputs["Specular IOR Level"].default_value = 0.5
             except Exception: pass
             if folder == "PhantomMask": phantom_cloth(m, b)
+            if not os.environ.get("FILM_NODETAIL"):
+                hd_textures(m); micro_detail(m, b, folder)
+
+
+# --- film-only detail: sharper textures and fine surface relief -----------------------------------------------
+HD_DIR = os.path.join(ROOT, ".film_cache", "tex2x")
+MICRO = {   # folder: (bump from the colour map, procedural relief, its scale across the UV square, kind)
+    "Dino": (0.45, 0.35, 260.0, "scales"), "JackeNelson2": (0.35, 0.3, 700.0, "fur"), "ArmoredGorilla": (0.35, 0.3, 700.0, "fur"),
+    "Megaton": (0.3, 0.2, 500.0, "skin"), "SpeedZinc": (0.3, 0.25, 650.0, "fur"), "PhantomMask": (0.35, 0.25, 900.0, "weave"),
+    "IceQueen": (0.2, 0.15, 900.0, "weave"), "FireKing": (0.3, 0.2, 500.0, "skin"), "ChromeSea": (0.2, 0.12, 600.0, "skin"),
+    "MetalZinc": (0.15, 0.1, 400.0, "metal"), "SirAurelius": (0.15, 0.1, 400.0, "metal"),
+}
+
+
+def _hd_path(path, normal):
+    """A 2x copy of a texture: Lanczos up, then a light unsharp mask on colour maps so the painted detail stays
+    crisp (normal maps are only resampled, so their vectors stay valid). Made once, kept in .film_cache."""
+    import subprocess
+    os.makedirs(HD_DIR, exist_ok=True)
+    out = os.path.join(HD_DIR, os.path.basename(os.path.dirname(path)) + "_" + os.path.basename(path))
+    if not os.path.exists(out):
+        vf = "scale=iw*2:ih*2:flags=lanczos" + ("" if normal else ",unsharp=5:5:0.55:5:5:0.0")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-vf", vf, out], check=False)
+    return out if os.path.exists(out) else path
+
+
+def hd_textures(m):
+    for n in m.node_tree.nodes:
+        if n.type != "TEX_IMAGE" or not n.image or n.image.get("hd"): continue
+        src = bpy.path.abspath(n.image.filepath)
+        if not os.path.exists(src) or max(n.image.size) > 2048: continue
+        hd = _hd_path(src, "normal" in os.path.basename(src).lower())
+        if hd != src:
+            n.image.filepath = hd; n.image.reload(); n.image["hd"] = True
+
+
+def micro_detail(m, b, folder):
+    """Fine relief the game can't afford: a bump from the colour map's own painted detail plus a procedural
+    pattern by material kind (scales, fur strands, skin pores, cloth weave, brushed metal), on top of the
+    model's normal map."""
+    if folder not in MICRO or m.get("micro"): return
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    col = next((n for n in N if n.type == "TEX_IMAGE" and n.image and "color" in n.image.name.lower()), None)
+    k_col, k_pat, scale, kind = MICRO[folder]
+    uv = N.new("ShaderNodeTexCoord")
+    vec = N.new("ShaderNodeMapping"); vec.inputs["Scale"].default_value = (scale, scale, scale)
+    L.new(uv.outputs["UV"], vec.inputs["Vector"])
+    if kind == "scales":
+        p = N.new("ShaderNodeTexVoronoi"); p.feature = "DISTANCE_TO_EDGE"; L.new(vec.outputs[0], p.inputs["Vector"]); pat = p.outputs["Distance"]
+    elif kind == "fur":
+        p = N.new("ShaderNodeTexWave"); p.wave_type = "BANDS"; p.inputs["Distortion"].default_value = 6; p.inputs["Detail"].default_value = 8
+        L.new(vec.outputs[0], p.inputs["Vector"]); pat = p.outputs["Fac"]
+    elif kind == "weave":
+        p = N.new("ShaderNodeTexBrick"); p.inputs["Mortar Size"].default_value = 0.08; L.new(vec.outputs[0], p.inputs["Vector"]); pat = p.outputs["Fac"]
+    else:
+        p = N.new("ShaderNodeTexNoise"); p.inputs["Detail"].default_value = 12; p.inputs["Roughness"].default_value = 0.65
+        L.new(vec.outputs[0], p.inputs["Vector"]); pat = p.outputs["Fac"]
+    mix = N.new("ShaderNodeMath"); mix.operation = "MULTIPLY_ADD"; mix.inputs[1].default_value = k_pat / max(k_col, 1e-3)
+    L.new(pat, mix.inputs[0])
+    if col: L.new(col.outputs["Color"], mix.inputs[2])
+    else: mix.inputs[2].default_value = 0.5
+    bump = N.new("ShaderNodeBump"); bump.inputs["Strength"].default_value = k_col
+    try: bump.inputs["Distance"].default_value = 0.004
+    except Exception: pass
+    L.new(mix.outputs[0], bump.inputs["Height"])
+    if b.inputs["Normal"].is_linked: L.new(b.inputs["Normal"].links[0].from_socket, bump.inputs["Normal"])
+    L.new(bump.outputs["Normal"], b.inputs["Normal"])
+    m["micro"] = True
 
 
 def phantom_cloth(m, b):

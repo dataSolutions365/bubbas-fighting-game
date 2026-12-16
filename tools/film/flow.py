@@ -339,38 +339,40 @@ def hover_in(f, f0, f1, p0, p1, base="FightIdle", height=0.42):
 
 # ------------------------------------------------------------------ the beats
 
+HANDS = ["RightHand", "LeftHand"]
+FEET = ["RightFoot", "RightToe", "RightLeg", "LeftFoot", "LeftToe", "LeftLeg"]
+SAWS = ["Hand", "Arm"]
+
+
 def beat_alley(e, q):
-    """0:00 neon alley in the rain. Speed Zinc sprints at the camera, slides under the Phantom's blade, then
-    they trade; the Phantom's kick sends him through a metal shutter."""
+    """0:00 neon alley in the rain. Speed Zinc sprints at the camera and slides under Metal Zinc's saw-arm, they
+    trade, and Metal Zinc's kick sends him through a metal shutter into the factory."""
     reset(e, q); build_set("alley", exposure=0.9)
     rain_anim(center=(0, 4))
     sz = Fighter("speedzinc", (0.3, 7.6, 0), 0)
-    ph = Fighter("phantom", (0.0, 3.0, 0), 180); ph.sword()
-    # 1-32 the sprint at the camera; Phantom waits on guard with his back to us
+    mz = Fighter("metalzinc", (0.0, 3.0, 0), 180)
+    # 1-32 the sprint at the camera; Metal Zinc waits with his back to us
     sz.walk("GorillaRun", 1, 32, (0.3, 7.6, 0), (0.3, 4.4, 0), 1.25)
-    ph.play("SwordGuard", 1, repeat=2)
-    # 30 the cut; 32-50 the slide under it, out the near side
-    ph.play("SwordOutward", 28)
+    mz.play("FightIdle", 1, repeat=2)
+    # 26 the saw-arm hook; 32-50 Speed Zinc slides under it and out the near side
+    mz.play("Hook", 26)
     sz.play("Sweep", 32, 1.2, part=(0.0, 0.8)); sz.key_loc(33, (0.3, 4.4, 0), "LINEAR"); sz.key_loc(50, (0.0, 1.9, 0))
-    # 50-62 both turn to face across the alley (along X)
     sz.play("FightIdle", 52); sz.turn(48, 60, 0, 90); sz.key_loc(62, (-0.7, 2.4, 0))
-    ph.play("SwordGuard", 46); ph.turn(44, 60, 180, 270); ph.key_loc(44, (0.0, 3.0, 0)); ph.key_loc(62, (0.7, 2.5, 0))
-    # 64 Speed Zinc's uppercut lands (freeze 78); the Phantom reels
-    H.hit("uppercut", sz, ["RightHand", "LeftHand"], ph, 74, sz.play("Uppercut", 64)); ph.play("HitHead", 74, part=(0, 0.7))
+    mz.play("FightIdle", 46); mz.turn(44, 60, 180, 270); mz.key_loc(44, (0.0, 3.0, 0)); mz.key_loc(62, (0.7, 2.5, 0))
+    # 64 Speed Zinc's uppercut lands (freeze 78: SPEED ZINC)
+    H.hit("uppercut", sz, HANDS, mz, 74, sz.play("Uppercut", 64), "metal"); mz.play("HitHead", 74, part=(0, 0.7))
     sz.play("FightIdle", 92)
-    # 96 the Phantom flips back and comes over in the FlipSlash (freeze 128); Speed Zinc ducks back
-    ph.play("Backflip", 92); ph.key_loc(92, (0.7, 2.5, 0)); ph.key_loc(110, (1.5, 2.5, 0))
-    fs = ph.play("FlipSlash", 110, part=(0.0, 0.85)); ph.key_loc(140, (0.6, 2.5, 0))
-    H.hit("flipslash", ph, ["sword"], sz, 136, fs, "metal", lead=1)
-    sz.play("GuardBlock", 126, part=(0, 0.7)); sz.play("HitBody", 136, part=(0, 0.6))
-    # 146-180 fast trades
-    # (the spin kick starts at its wind-up, so the foot comes round at ~179, inside the shot)
-    for i, (fz, fp, part, rd) in enumerate((("Jab", "GuardBlock", (0, 1), 2), ("Cross", "SwordChop", (0, 1), 2), ("SpinKick", "GuardBlock", (0.35, 1), 4))):
+    # 100 Metal Zinc comes back: a power punch into his guard, a hook to the body
+    H.hit("mz_power", mz, SAWS, sz, 112, mz.play("PowerPunch", 100), "metal", lead=5); sz.play("GuardBlock", 112, part=(0, 0.7))
+    H.hit("mz_hook", mz, SAWS, sz, 136, mz.play("Hook", 126), "metal", lead=1); sz.play("HitBody", 136, part=(0, 0.6))
+    # 146-180 fast trades (the spin kick starts at its wind-up, so the foot comes round inside the shot)
+    for i, (fz, fp, part, rd) in enumerate((("Jab", "GuardBlock", (0, 1), 2), ("Cross", "HitHead", (0, 1), 2), ("SpinKick", "GuardBlock", (0.35, 1), 4))):
         t = 148 + i * 11
-        a_ = sz.play(fz, t, part=part); ph.play(fp, t + rd, part=(0, 0.7))
-        H.hit("trade_" + fz.lower(), sz, ["RightFoot", "RightToe", "RightLeg", "LeftFoot", "LeftToe", "LeftLeg"] if fz == "SpinKick" else ["RightHand", "LeftHand"], ph, t + rd, a_, lead=4 if fz != "SpinKick" else 5)
-    # 184 the kick: Speed Zinc thrown back through the shutter at 192
-    H.hit("kick_front", ph, ["RightFoot", "RightToe", "RightLeg", "LeftFoot", "LeftToe", "LeftLeg"], sz, 188, ph.play("KickFront", 182, part=(0.3, 1.0)), "heavy", lead=1); sz.play("Thrown", 188, part=(0.1, 0.9))
+        a_ = sz.play(fz, t, part=part); mz.play(fp, t + rd, part=(0, 0.7))
+        H.hit("trade_" + fz.lower(), sz, FEET if fz == "SpinKick" else HANDS, mz, t + rd, a_, "metal",
+              lead=(4 if fp == "GuardBlock" else 1) if fz != "SpinKick" else 5)
+    # 182 the kick: Speed Zinc thrown back through the shutter at 192
+    H.hit("kick_front", mz, FEET, sz, 188, mz.play("KickFront", 182, part=(0.3, 1.0)), "heavy", lead=1); sz.play("Thrown", 188, part=(0.1, 0.9))
     sz.key_loc(188, (-0.7, 2.4, 0), "LINEAR"); sz.key_loc(194, (-2.9, 2.4, 0.9), "LINEAR"); sz.key_loc(210, (-5.5, 2.4, 0.3))
     shutter((-3.2, 2.4, 0), 90, 2.6, 2.6, 194, (-4.5, 0, 0.5))
     spark_burst("shutter_sparks", (-3.2, 2.4, 1.0), 194, 400)
@@ -378,28 +380,28 @@ def beat_alley(e, q):
     area_light("street_rim", (0, 12, 4), (0, 3, 1.5), 3000, (1.0, 0.35, 0.8), 3)
     area_light("cyan", (-4, 3, 3), (0, 3, 1.5), 700, (0.3, 0.8, 1.0), 2)
     area_light("warm", (3.5, 6, 2.5), (0, 3, 1.2), 500, (1.0, 0.6, 0.3), 1.5)
-    area_light("front", (0, -3, 2.5), (0, 3, 1.2), 250, (0.8, 0.85, 1.0), 3)
+    area_light("front", (0, -3, 2.5), (0, 3, 1.2), 400, (0.8, 0.85, 1.0), 3)
     cam = Cam(24, 2.8)
     cam.key(1, (0.75, 1.0, 0.9), (0.3, 7.0, 0.9), 40)
     cam.key(30, (0.35, -0.2, 0.3), (0.3, 4.0, 0.8))
     cam.key(50, (-0.6, -0.6, 0.6), (0.0, 2.4, 0.9), 22)
     cam.key(70, (-0.2, -1.2, 0.8), (0.0, 2.5, 1.2), 26)
-    cam.key(110, (0.3, -1.3, 0.9), (0.9, 2.5, 1.3), 24)
+    cam.key(78, (-0.6, 0.4, 0.9), (-0.2, 2.45, 1.15), 34)   # the freeze: in close on the uppercut
+    cam.key(96, (0.3, -1.3, 0.9), (0.4, 2.5, 1.2), 24)
     cam.key(150, (0.0, -1.4, 0.9), (0.0, 2.5, 1.1), 24)
     cam.key(186, (-0.4, -1.2, 0.8), (-0.6, 2.4, 1.0), 22)
     cam.key(210, (-1.9, -0.6, 0.8), (-3.6, 2.4, 0.8), 20)
     cam.shake(1, 210, 0.012, 0.1); cam.shake(194, 204, 0.08, 0.12)
     slam(cam, 78, "SPEED ZINC", (0.6, 1.0, 0.6))
-    slam(cam, 128, "PHANTOM WARRIOR", (0.8, 0.8, 0.92), side="RIGHT")
     glare(0.3, 1.5)
     H.solve("alley")
-    readable(ph, 1, 210, rim_cols=((1.0, 0.4, 0.85), (0.35, 0.8, 1.0)))
-    return 1, 210, [78, 128]
+    return 1, 210, [78]
 
 
 def beat_factory(e, q):
-    """0:09 the robot factory. Speed Zinc crashes in at Metal Zinc's feet with the shutter slats; Metal Zinc
-    swings his saws in showers of sparks, Speed Zinc dodges and lands a combo; a saw strike explodes into sparks."""
+    """0:09 the robot factory, straight on from the alley. Speed Zinc crashes in with the shutter slats and Metal
+    Zinc leaps in after him through the hole; Metal Zinc swings his saws in showers of sparks, Speed Zinc dodges
+    and lands a combo; a saw strike explodes into sparks."""
     reset(e, q); build_set("factory", exposure=0.8)
     sz = Fighter("speedzinc", (-6.0, 1.8, 0.8), 90)
     mz = Fighter("metalzinc", (0.9, 1.8, 0), -90)
@@ -407,7 +409,10 @@ def beat_factory(e, q):
     sz.play("Thrown", 1, part=(0.45, 1.0)); sz.key_loc(1, (-6.0, 1.8, 1.0), "LINEAR"); sz.key_loc(12, (-0.9, 1.8, 0.0)); sz.key_loc(18, (-0.1, 1.8, 0.0))
     sz.play("GroundRise", 26, 1.2)
     shards("slats_in", (-6.0, 1.8, 1.0), 1, 6, (0.5, 0.03, 0.08), (12, 0, -1), 0.8, _metal("slat_in"), life=22)
-    mz.play("FightIdle", 1, repeat=2)
+    # Metal Zinc out of the alley after him: hidden until 12, then a leap over him to land at 36
+    mz.key_loc(1, (-7.0, 1.8, -10.0), "CONSTANT"); mz.key_loc(11, (-7.0, 1.8, -10.0), "CONSTANT")
+    mz.key_loc(12, (-6.4, 1.8, 1.4), "LINEAR"); mz.key_loc(24, (-2.4, 1.8, 2.0)); mz.key_loc(31, (-0.3, 1.8, 1.6)); mz.key_loc(36, (0.9, 1.8, 0.0))
+    mz.play("JumpAttack", 6, part=(0.3, 0.8)); mz.play("FightIdle", 38)
     # 44 Metal Zinc swings: Hook (freeze 54), Cross, PowerPunch; Speed Zinc backflips and rolls clear
     sz.key_loc(40, (-0.1, 1.8, 0)); sz.play("Backflip", 46); sz.key_loc(64, (-1.4, 1.8, 0))
     mz.play("Hook", 44); mz.play("Cross", 70); mz.play("PowerPunch", 92)
@@ -511,8 +516,9 @@ def beat_castle(e, q):
     ph = Fighter("phantom", (0.9, 0, 0), -90); ph.sword()
     st = steam_burst((0.2, 0.6, 1.2), -40, 3.0, 2.2, 56, "clearing")   # thin drifts already up as the shot opens, gone by 16
     H.hit("ph_chop", ph, ["sword"], sa, 6, ph.play("SwordChop", 1), "metal", lead=5); sa.play("GuardBlock", 6, part=(0, 0.7))
-    H.hit("ph_heavy", ph, ["sword"], sa, 26, ph.play("SwordHeavy", 26), "metal", lead=8); sa.play("SwordGuard", 26)
-    H.hit("sa_outward", sa, ["sword"], ph, 40, sa.play("SwordOutward", 34, part=(0, 0.8)), "metal", lead=5); ph.play("GuardBlock", 40, part=(0, 0.7))
+    # 18 the Phantom's flip slash comes down on Aurelius' guard (freeze 46: PHANTOM WARRIOR)
+    H.hit("ph_flipslash", ph, ["sword"], sa, 44, ph.play("FlipSlash", 18, part=(0.0, 0.85)), "metal", lead=2); sa.play("GuardBlock", 44, part=(0, 0.7))
+    ph.play("SwordGuard", 52); sa.play("SwordGuard", 52)
     # 60-130 Aurelius drives him back across the yard, blow after blow
     for i, (a, p) in enumerate((("SwordChop", "GuardBlock"), ("SwordHeavy", "HitBody"), ("SwordOutward", "GuardBlock"))):
         t = 60 + i * 22
@@ -529,151 +535,196 @@ def beat_castle(e, q):
     sun("sun", (40, 0, 200), 3.5, (1, 0.88, 0.7), 1.0)
     area_light("fill", (0, -5, 2), (0, 0, 1.2), 300, (0.8, 0.85, 1.0), 4)
     cam = Cam(24, 2.8)
-    cam.key(1, (-0.3, -2.4, 1.0), (0, 0, 1.3)); cam.key(60, (-0.6, -2.6, 0.7), (0.2, 0, 1.3), 26)
+    cam.key(1, (-0.3, -2.4, 1.0), (0, 0, 1.3)); cam.key(40, (0.9, -1.9, 1.0), (0.3, 0, 1.45), 30); cam.key(52, (0.9, -1.9, 1.0), (0.3, 0, 1.45), 30)
+    cam.key(64, (-0.6, -2.6, 0.7), (0.2, 0, 1.3), 26)
     cam.key(128, (1.0, -2.6, 0.5), (1.4, 0, 1.4), 26); cam.key(150, (3.4, -3.0, 0.9), (4.6, 0.6, 1.3), 24); cam.key(170, (4.2, -3.4, 1.1), (5.6, 1.0, 1.2), 26)   # stays inside the backdrop
     cam.shake(1, 170, 0.01, 0.1); cam.shake(130, 140, 0.05, 0.12)
+    slam(cam, 46, "PHANTOM WARRIOR", (0.8, 0.8, 0.92), side="RIGHT")
     slam(cam, 140, "SIR AURELIUS", (1.0, 0.8, 0.35))
     H.solve("castle")
     readable(ph, 1, 170, key=6, rim=35, rim_cols=((1.0, 0.8, 0.55), (0.7, 0.75, 1.0)))
     FX.cloth_banner((4.7, 0, 0), 90, 1.6, 3.0, 150, (4, 0, 0.5), 172)   # last: it runs its simulation over the whole shot
     glare(0.25, 1.8)
-    return 1, 170, [140]
+    return 1, 170, [46, 140]
 
 
 def beat_temple(e, q):
-    """0:36 the jungle temple: Chrome Sea floats in on her telekinesis; the Phantom comes tumbling in. She lifts him
-    off the ground on streams of real water and hurls him away; the camera tilts up to smoke on the horizon."""
-    reset(e, q); build_set("temple", exposure=0.9)
-    ph = Fighter("phantom", (-6.0, 1.0, 1.5), 90)
-    cs = Fighter("chromesea", (4.6, 1.2, 0), -90)
-    ph.play("Thrown", 1, part=(0.45, 1.0)); ph.key_loc(1, (-6.0, 1.0, 1.6), "LINEAR"); ph.key_loc(12, (-0.8, 1.0, 0.0))
-    ph.play("KnockDown", 12, part=(0.5, 1.0)); ph.play("GroundRise", 34)
+    """0:36 the jungle temple: Chrome Sea floats in and meets Intaragias stomping out of the jungle. She hits him
+    with streams of real water that burst off his hide; he roars through it, charges and his tail swats her water
+    aside; he stomps off toward the smoke of the volcano on the horizon and the ground shakes."""
+    reset(e, q); build_set("temple", exposure=0.95)
+    dn = Fighter("dino", (-6.5, 1.0, 0), 90)
+    cs = Fighter("chromesea", (4.8, 1.2, 0), -90)
+    # 1-40 he walks in from the jungle, 40 a stomp that shakes the stones
+    dn.walk("Walk", 1, 40, (-6.5, 1.0, 0), (-2.6, 1.0, 0)); dn.play("FootStomp", 40)
+    FX.ground_impact((-2.2, 1.0, 0.05), 52, 4.0, 0.6, (0.3, 0.3, 0.22), "stomp1", seed=3)
     cs.play("FightIdle", 1, 0.5, repeat=2)
-    cs.play("ChokeLift", 58, 0.6, part=(0.2, 0.5))
-    cs.play("ThrowA", 100, 1.0, part=(0.3, 0.85))
-    cs.play("FightIdle", 140, 0.5, blend=12, repeat=2)
     cs.float_legs(1, 400, upright=True)
-    cs.hover(1, 56, (4.6, 1.2, 0), (1.7, 1.2, 0)); cs.hover(56, 180, (1.7, 1.2, 0), (1.5, 1.2, 0))
-    ph.play("Dizzy", 60, 0.6)
-    ph.key_loc(60, (-0.8, 1.0, 0.0)); ph.key_loc(98, (-0.5, 1.0, 1.4))
-    ph.play("Thrown", 104, 0.8, part=(0.1, 0.8)); ph.key_loc(104, (-0.5, 1.0, 1.4), "LINEAR"); ph.key_loc(128, (-9.0, 9.0, 2.5))
-    def tgt(t): return ph.chest(t)
+    cs.hover(1, 50, (4.8, 1.2, 0), (2.2, 1.2, 0)); cs.hover(50, 150, (2.2, 1.2, 0), (2.0, 1.2, 0)); cs.hover(150, 172, (2.0, 1.2, 0), (3.4, 1.4, 0))
+    # 60-104 her telekinesis: water streams into his chest; he staggers under them (freeze 84: CHROME SEA)
+    cs.play("ChokeLift", 58, 0.7, part=(0.2, 0.5)); cs.play("ThrowA", 88, 1.0, part=(0.3, 0.85))
+    dn.play("HitRib", 70, part=(0, 0.8)); dn.play("HitStomach", 92, part=(0, 0.8))
+    dn.key_loc(66, (-2.6, 1.0, 0)); dn.key_loc(100, (-3.3, 1.0, 0))
+    def tgt(t): return dn.chest(t)
     FX.telekinesis(cs, tgt, 60, 104, every=5)
-    FX.palm_knot(cs, ((1, 0.25), (56, 0.3), (60, 0.8), (98, 0.9), (104, 1.3), (116, 0.5), (180, 0.25)))
-    FX.ground_spray(cs, ((24, 0.4), (62, 0.9), (82, 0.7), (104, 1.4)), 0.0)
-    FX.contact_shadow(cs, 1, 180)
-    FX.mist_aura(cs, 1, 180)
-    burst((-0.8, 1.0, 0.1), 13, 2.0, (0.3, 0.28, 0.2), 0.5)
+    for i, t in enumerate((72, 82, 94, 102)):
+        FX.splash("hide_splash%d" % i, dn.chest(t), t, 60, 2.4, (-1, 0, 0.5), 0.8, 1.2, seed=i)
+    FX.palm_knot(cs, ((1, 0.25), (56, 0.3), (60, 0.8), (98, 1.0), (108, 0.6), (150, 0.9), (172, 0.3)))
+    FX.ground_spray(cs, ((24, 0.4), (62, 0.9), (82, 0.7), (100, 1.2)), 0.0)
+    FX.contact_shadow(cs, 1, 200); FX.mist_aura(cs, 1, 200)
+    # 108 he roars through the water (freeze 120: INTARAGIAS, BOSS)
+    dn.play("RoarMutant", 106, part=(0.0, 0.75))
+    # 140 he charges; the tail swats her last stream aside (152); she is blown back across the stones
+    dn.walk("Walk", 140, 152, (-3.3, 1.0, 0), (-0.6, 1.0, 0), 1.6); dn.play("TailSmack", 146)
+    FX.telekinesis(cs, lambda t: dn.bone_world("Tail", t) if dn.find_bone("Tail") else dn.chest(t), 144, 156, every=4)
+    tail = next((n for n in ("Tail2", "Tail1", "Tail") if dn.find_bone(n)), None)
+    bpy.context.scene.frame_set(158); p = dn.bone_world(tail, 158) if tail else dn.chest(158)
+    FX.splash("swat", p, 158, 160, 4.5, (1, -0.3, 0.6), 0.7, 1.4, seed=9, life=28)
+    cs.play("HitBody", 160, part=(0, 0.7)); cs.play("FightIdle", 176, 0.5, blend=10, repeat=2)
+    # 178-210 he turns away and stomps off toward the volcano; each step shakes the ground
+    dn.turn(172, 190, 90, 150); dn.walk("Walk", 182, 230, (-0.6, 1.0, 0), (-3.0, 5.5, 0)); dn.play("FootStomp", 196)
+    FX.ground_impact((-1.6, 3.2, 0.05), 208, 4.5, 0.7, (0.3, 0.3, 0.22), "stomp2", seed=5)
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
-    sun("sun", (50, 0, 140), 3, (1, 0.92, 0.75), 2)
+    sun("sun", (50, 0, 140), 3.2, (1, 0.92, 0.75), 2)
     area_light("rim", (2, 4, 3), (0, 1, 1), 1500, (0.4, 0.8, 1.0), 2)
-    area_light("front", (1, -4, 2.5), (1, 1, 1.2), 300, (0.9, 0.95, 1.0), 3)
-    cam = Cam(24, 2.8)
-    # opens on her already floating in (the Phantom crashes down off to the left)
-    cam.key(1, (2.6, -2.6, 0.75), (4.3, 1.2, 1.0), 30); cam.key(30, (1.0, -3.6, 0.9), (2.4, 1.2, 1.2), 26)
-    cam.key(60, (0.6, -2.8, 0.7), (0.5, 1.1, 1.2), 24); cam.key(96, (1.9, -1.4, 0.85), (0.6, 1.1, 1.25), 22)
-    # the freeze: both in shot, her on the right, him lifted on the left, the name low on the left
-    cam.key(106, (0.3, -3.6, 1.0), (0.2, 1.1, 1.15), 24); cam.key(114, (0.3, -3.7, 1.0), (0.1, 1.1, 1.2), 24)
-    cam.key(124, (1.2, -2.2, 0.8), (-3.0, 4.0, 1.8), 24); cam.key(144, (1.0, -2.6, 1.0), (-6.0, 20, 4.0), 26); cam.key(180, (1.0, -2.8, 1.1), (-9, 20, 6.0), 28)
-    cam.shake(1, 180, 0.01, 0.1); cam.shake(130, 178, 0.05, 0.2)
-    slam(cam, 110, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
-    readable(ph, 1, 128, key=8, rim=40, rim_cols=((1.0, 0.85, 0.6), (0.4, 0.85, 1.0)))
+    area_light("front", (0, -5, 3), (0, 1, 1.5), 700, (0.95, 0.95, 1.0), 5)
+    area_light("dino_rim", (-5, 5, 4), (-2.5, 1, 1.6), 2500, (1.0, 0.8, 0.55), 3)
+    cam = Cam(24, 3.0)
+    cam.key(1, (2.4, -3.2, 0.8), (3.8, 1.2, 1.1), 28); cam.key(30, (0.0, -5.2, 1.0), (-0.6, 1.1, 1.4), 24)
+    cam.key(60, (0.0, -5.2, 0.9), (0.0, 1.1, 1.3), 24)
+    cam.key(80, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30); cam.key(90, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30)   # in on her for her freeze
+    cam.key(110, (-1.0, -2.6, 0.5), (-3.2, 1.0, 1.9), 26); cam.key(124, (-1.3, -2.2, 0.4), (-3.3, 1.0, 2.0), 28)   # low on his roar
+    cam.key(150, (0.6, -4.2, 0.8), (0.4, 1.1, 1.3), 22); cam.key(166, (1.0, -4.4, 0.9), (1.2, 1.1, 1.3), 22)
+    cam.key(190, (0.6, -3.8, 0.9), (-1.2, 3.0, 1.6), 24); cam.key(230, (0.8, -4.0, 1.1), (-9, 20, 6.0), 26)
+    cam.shake(1, 230, 0.01, 0.1)
+    for fr in (52, 108, 208): cam.shake(fr, fr + 12, 0.08, 0.14)
+    slam(cam, 84, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
+    slam(cam, 120, "INTARAGIAS", (0.6, 1.0, 0.5), "BOSS", side="RIGHT")
     glare(0.3, 1.5)
-    return 1, 180, [110]
+    return 1, 230, [84, 120]
+
+
+def _boss_lights(at, warm=(1, 0.5, 0.2)):
+    area_light("boss_key", Vector(at) + Vector((1.5, -4.5, 3.0)), at, 900, (1.0, 0.92, 0.85), 4)
+    area_light("boss_rimA", Vector(at) + Vector((-4, 4, 3.2)), at, 3200, warm, 3)
+    area_light("boss_rimB", Vector(at) + Vector((4, 4, 2.6)), at, 2400, (0.6, 0.7, 1.0), 3)
 
 
 def beat_volcano(e, q):
-    """0:43 the volcano: Intaragias stomps in and his tail smashes a rock; Jacke drops from above with the
-    hammer; the bosses clash; a shockwave, and everything goes dark."""
-    reset(e, q); build_set("volcano", exposure=0.8, tall=2.6)
-    dn = Fighter("dino", (5.0, 2.0, 0), -90)
-    dn.walk("Walk", 1, 40, (5.0, 2.0, 0), (1.8, 1.8, 0)); dn.play("FootStomp", 40)
-    dn.play("TailSmack", 66); dn.play("Idle", 112, repeat=2)
-    rock_m = mat_principled("rock", (0.02, 0.018, 0.016), 0.9, 0)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.6, location=(3.0, 3.0, 0.5)); rock = bpy.context.object; rock.data.materials.append(rock_m)
-    dsp = rock.modifiers.new("rough", "DISPLACE"); tx = bpy.data.textures.new("rockn", "CLOUDS"); tx.noise_scale = 0.35; dsp.texture = tx; dsp.strength = 0.25
-    rock.scale = (1.3, 1.0, 0.8)
-    rock.hide_render = False; rock.keyframe_insert("hide_render", frame=79); rock.hide_render = True; rock.keyframe_insert("hide_render", frame=80)
-    shards("rock", (3.0, 3.0, 0.5), 80, 14, (0.18, 0.15, 0.14), (3, 2, 2.5), 1.5, rock_m, life=36, shape="ico")
-    burst((3.0, 3.0, 0.3), 80, 2.2, (0.3, 0.25, 0.22), 0.6)
-    # Jacke out of the sky (from 112), lands on the hammer (freeze 140)
-    jk = Fighter("jacke", (-1.4, 1.0, 0), 25)
-    jk.key_loc(1, (-1.4, 1.0, 9.0), "CONSTANT"); jk.key_loc(111, (-1.4, 1.0, 9.0), "CONSTANT"); jk.key_loc(112, (-1.4, 1.0, 0.0), "CONSTANT")
-    jk.play("JumpAttack", 112, part=(0.30, 0.75)); jk.play("HammerSmash", 132)
-    burst((-1.2, 0.8, 0.1), 140, 3.0, (0.3, 0.25, 0.22), 0.7)
-    # 160-230 the bosses clash
-    dn.turn(150, 162, -90, -150); jk.turn(150, 160, 25, 40)
-    jk.walk("GorillaRun", 158, 172, (-1.4, 1.0, 0), (0.6, 1.6, 0)); dn.key_loc(158, (1.8, 1.8, 0))
-    for i, (a, b, ra, rb) in enumerate((("HammerSide", "ClawSwipe", "HitHead", "HitHead"), ("PowerPunch", "TailSmack", "HitRib", "HitBody"))):
-        t = 176 + i * 26
-        sa_ = jk.play(a, t); dn.play(rb, t + 6, part=(0, 0.6)); sb_ = dn.play(b, t + 12); jk.play(ra, t + 20, part=(0, 0.6))
-        H.hit("jacke_" + a.lower(), jk, ["obj:WarHammer"] if a.startswith("Hammer") else ["RightHand", "LeftHand"], dn, t + 6, sa_, "heavy", lead=1)
-        H.hit("dino_" + b.lower(), dn, ["Tail"] if b == "TailSmack" else ["RightHand", "LeftHand"], jk, t + 20, sb_, "heavy", lead=1,
-              min_z=None if b == "TailSmack" else 1.2)   # the claw rakes his head and shoulders
-    # 232 both at once: a shockwave, then dark and silent (240)
-    jk.play("HammerSmash", 230); dn.play("JumpSlam", 226)
-    FX.ground_impact((1.2, 1.7, 0.05), 238, 8.0, 1.2, (0.22, 0.18, 0.16), "boss_clash")
-    spark_burst("clash_flash", (1.2, 1.7, 1.2), 238, 800, (1, 0.6, 0.25), 7.0)
+    """0:44 the volcano: Jacke drops out of the sky onto his hammer; Megaton crashes down to meet him. Jacke's
+    hammer, Megaton's guard and fists, then a clinch and Megaton hurls him away across the lava."""
+    reset(e, q); build_set("volcano", exposure=0.9, tall=2.6)
+    jk = Fighter("jacke", (-1.0, 1.2, 0), 90)
+    mg = Fighter("megaton", (1.4, 1.4, 0), -90)
+    # 1-42 Jacke out of the sky onto the hammer (freeze 44: JACKE NELSON)
+    jk.key_loc(1, (-1.0, 1.2, 9.0), "CONSTANT"); jk.key_loc(13, (-1.0, 1.2, 9.0), "CONSTANT"); jk.key_loc(14, (-1.0, 1.2, 0.0), "CONSTANT")
+    jk.play("JumpAttack", 14, part=(0.30, 0.75)); jk.play("HammerSmash", 34)
+    FX.ground_impact((-0.4, 1.2, 0.05), 48, 5.0, 0.9, (0.25, 0.2, 0.18), "jacke_land", seed=2)
+    jk.play("FightIdle", 60, repeat=3)
+    # 64-112 a shadow, then Megaton crashes down to meet him (the shockwave at 110: the one dip in the music)
+    mg.key_loc(1, (1.4, 1.4, 14.0), "CONSTANT"); mg.key_loc(63, (1.4, 1.4, 14.0), "CONSTANT"); mg.key_loc(64, (1.4, 1.4, 0.0), "CONSTANT")
+    mg.play("MegaDrop", 64, 1.1, part=(0.0, 0.62))
+    FX.ground_impact((1.3, 1.4, 0.05), 110, 8.0, 1.2, (0.25, 0.2, 0.18), "mega_land", seed=4)
+    spark_burst("land_flash", (1.3, 1.4, 0.6), 110, 600, (1, 0.6, 0.25), 6.0)
+    jk.play("GuardBlock", 110, part=(0, 0.7)); jk.key_loc(110, (-1.0, 1.2, 0)); jk.key_loc(120, (-1.4, 1.2, 0))
+    mg.play("FightIdle", 112, 1.2, repeat=2)
+    MARKS["dip"] = 110
+    # 128-200 the exchange
+    jk.key_loc(126, (-1.4, 1.2, 0)); jk.key_loc(134, (-0.6, 1.2, 0))
+    H.hit("v_hammer_side", jk, ["obj:WarHammer"], mg, 140, jk.play("HammerSide", 130), "heavy", lead=1)
+    mg.play("HitHead", 140, part=(0, 0.35)); mg.play("Taunt", 150, 1.6, part=(0.0, 0.35))   # eats it and shrugs it off
+    H.hit("v_hammer_smash", jk, ["obj:WarHammer"], mg, 176, jk.play("HammerSmash", 166), "metal", lead=4)
+    mg.play("GuardBlock", 172, 1.2, part=(0, 0.8))   # blocks it on his forearms
+    H.hit("v_mega_power", mg, ["RightHand", "LeftHand"], jk, 200, mg.play("PowerPunch", 188, 1.3), "heavy", lead=1); jk.play("HitHead", 200, part=(0, 0.6))
+    H.hit("v_mega_hook", mg, ["RightHand", "LeftHand"], jk, 222, mg.play("Hook", 214, 1.2), "heavy", lead=1); jk.play("HitRib", 222, part=(0, 0.6))
+    # 232 the clinch: he grabs Jacke and hurls him away over the lava (250)
+    mg.play("Grab", 234, 1.0); mg.play("ThrowA", 244, 1.3, part=(0.15, 0.9))
+    jk.play("HitBody", 236, part=(0, 0.4)); jk.play("Thrown", 252, part=(0.1, 0.9))
+    jk.key_loc(250, (-0.6, 1.2, 0.2), "LINEAR"); jk.key_loc(262, (-4.0, 0.0, 2.6), "LINEAR"); jk.key_loc(276, (-8.0, -1.4, 3.0))
     smoke((0, 15, 0.8), (16, 4, 1.4), 0.12, (0.25, 0.16, 0.12))
     embers((0.5, 3.0, 0.05), (14, 10), 1400)
     lights = [area_light("lava_under", (0.5, 3.5, 0.3), (1, 1.5, 1.8), 700, (1, 0.3, 0.05), 5),
               area_light("rim_a", (-3, 5, 4), (0, 1, 2), 3000, (1, 0.45, 0.15), 3),
               area_light("rim_b", (4, 5, 3), (1.5, 1.6, 2), 2600, (1, 0.5, 0.2), 3)]
-    area_light("key", (2, -5, 4), (0, 1, 2), 180, (0.8, 0.8, 1.0), 4)
+    _boss_lights((0.2, 1.3, 1.4))
     floor = bpy.data.objects.get("volcano_floor")
     if floor:
         nolit = bpy.data.collections.new("not_floor"); nolit.objects.link(floor)
         for L_ in lights: L_.light_linking.receiver_collection = nolit
         for co in nolit.collection_objects: co.light_linking.link_state = "EXCLUDE"
-    cam = Cam(20, 4.0)
-    cam.key(1, (2.6, -1.4, 0.3), (4.0, 2.0, 1.4), 22); cam.key(40, (2.0, -1.5, 0.35), (2.0, 1.8, 1.8), 20)
-    cam.key(70, (1.9, -1.4, 0.4), (2.4, 2.4, 1.6), 20); cam.key(100, (1.2, -2.4, 0.4), (0.6, 1.6, 2.4), 20)
-    cam.key(118, (0.2, -3.6, 0.5), (-1.0, 1.0, 2.6), 20); cam.key(140, (-0.2, -3.2, 0.45), (-1.0, 1.0, 1.5), 22)
-    cam.key(176, (0.6, -3.6, 0.6), (1.0, 1.6, 1.8), 22); cam.key(240, (1.0, -4.6, 0.8), (1.2, 1.7, 1.6), 20)
-    cam.shake(40, 50, 0.06, 0.15); cam.shake(80, 90, 0.07, 0.15); cam.shake(140, 152, 0.09, 0.15); cam.shake(238, 246, 0.12, 0.12)
-    slam(cam, 74, "INTARAGIAS", (0.6, 1.0, 0.5), "BOSS", side="RIGHT")
-    slam(cam, 140, "JACKE NELSON", (1, 0.8, 0.5), "BOSS")
-    fade_plane(cam, ((1, 0), (239, 0), (240, 1.0)), (0, 0, 0), "dark")
+    cam = Cam(22, 3.4)
+    cam.key(1, (0.4, -5.2, 0.6), (-0.6, 1.4, 3.2), 20); cam.key(30, (0.0, -4.4, 0.5), (-0.8, 1.2, 1.4), 22)
+    cam.key(44, (0.6, -2.6, 0.6), (-0.6, 1.2, 1.3), 28); cam.key(56, (0.6, -2.6, 0.6), (-0.6, 1.2, 1.3), 28)   # in close for his name
+    cam.key(70, (0.6, -4.6, 0.5), (0.8, 1.4, 3.0), 20); cam.key(108, (0.4, -5.0, 0.6), (0.6, 1.3, 1.6), 20)
+    cam.key(130, (0.2, -3.6, 0.8), (0.0, 1.3, 1.5), 24); cam.key(176, (-0.4, -3.2, 0.9), (0.2, 1.3, 1.5), 26)
+    cam.key(222, (0.4, -3.2, 0.8), (0.0, 1.3, 1.5), 26); cam.key(250, (0.0, -3.8, 0.8), (-0.8, 1.2, 1.6), 24)
+    cam.key(276, (-1.0, -4.4, 1.2), (-6.0, -0.6, 2.6), 22)
+    cam.shake(1, 276, 0.012, 0.1); cam.shake(48, 58, 0.09, 0.15); cam.shake(110, 124, 0.14, 0.12)
+    for fr in (140, 176, 200, 222): cam.shake(fr, fr + 6, 0.06, 0.12)
+    slam(cam, 50, "JACKE NELSON", (1, 0.8, 0.5), "BOSS", side="LEFT")
+    # he flies at the lens into his own dust: a warm whiteout carries the cut into the pit
+    fade_plane(cam, ((1, 0), (266, 0), (272, 0.7), (276, 1.0)), (0.55, 0.42, 0.32), "dust_out")
     glare(0.3, 1.5)
     H.solve("volcano")
-    return 1, 252, [74, 140]
+    return 1, 276, [50]
 
 
 def beat_pit(e, q):
-    """0:54 the Fight Pit at night: Jacke alone under the lamps; a shadow falls over him, Megaton crashes down
-    and drives a shoulder into him; the floor cracks; MEGATON in the hanging dust."""
-    reset(e, q); build_set("pit", exposure=0.5)
-    jk = Fighter("jacke", (0.4, 1.2, 0), -90)
-    mg = Fighter("megaton", (-1.6, 1.2, 0), 90)
-    jk.play("FightIdle", 1, repeat=3); jk.turn(30, 50, -90, -60)
-    # Megaton out of the dark above: the drop at 70, the shoulder lands at ~118
-    mg.key_loc(1, (-1.6, 1.2, 12.0), "CONSTANT"); mg.key_loc(69, (-1.6, 1.2, 12.0), "CONSTANT"); mg.key_loc(70, (-1.6, 1.2, 0.0), "CONSTANT")
-    md = mg.play("MegaDrop", 70)
-    mg.key_loc(70, (-1.6, 1.2, 0), "LINEAR"); mg.key_loc(118, (-0.4, 1.2, 0))
-    jk.play("Thrown", 116, part=(0.1, 0.9)); jk.key_loc(116, (0.4, 1.2, 0), "LINEAR"); jk.key_loc(124, (2.0, 1.4, 0.6), "LINEAR"); jk.key_loc(140, (3.6, 1.6, 0))
-    jk.play("KnockDown", 136, part=(0.5, 1.0))
-    H.hit("shoulder", mg, ["Shoulder", "Arm", "Spine2"], jk, 116, md, "heavy", lead=1, window=(100, 124))
-    mg.play("Flex", 172, part=(0.0, 0.5))
-    cracks((-0.2, 1.2, 0), 120, 11, 2.6)
-    burst((-0.2, 1.2, 0.1), 120, 3.4, (0.5, 0.45, 0.4), 0.9, 90)
-    burst((0.8, 1.6, 0.1), 124, 2.0, (0.5, 0.45, 0.4), 0.6, 80)
-    # light: two lamps on Jacke; a shadow crosses them as Megaton falls (a dark disc dropping through the lamps)
+    """0:54 the Fight Pit, straight on: Jacke crashes down through the dust onto the pit floor and Megaton lands
+    after him. Hammer against fists until Megaton takes over, knocks him flat and drops a shoulder into him; the
+    floor cracks and the dust hangs."""
+    reset(e, q); build_set("pit", exposure=0.65)
+    jk = Fighter("jacke", (1.4, 1.2, 0), -90)
+    mg = Fighter("megaton", (-1.0, 1.2, 0), 90)
+    # 1-14 Jacke comes down out of the dust and slams onto the floor
+    jk.play("Thrown", 1, part=(0.5, 1.0)); jk.key_loc(1, (3.0, 0.4, 3.0), "LINEAR"); jk.key_loc(12, (1.4, 1.2, 0.0))
+    jk.play("KnockDown", 10, part=(0.55, 1.0)); burst((1.4, 1.2, 0.1), 12, 2.6, (0.5, 0.45, 0.4), 0.7)
+    # Megaton lands after him (30)
+    mg.key_loc(1, (-1.0, 1.2, 10.0), "CONSTANT"); mg.key_loc(17, (-1.0, 1.2, 10.0), "CONSTANT"); mg.key_loc(18, (-1.0, 1.2, 0.0), "CONSTANT")
+    mg.play("JumpAttack", 14, 1.2, part=(0.45, 0.8)); mg.play("FightIdle", 40, 1.2, repeat=3)
+    FX.ground_impact((-1.0, 1.2, 0.05), 30, 5.0, 0.8, (0.45, 0.4, 0.35), "mg_land", seed=6)
+    jk.play("GroundRise", 34, 1.2); jk.play("FightIdle", 60, repeat=2)
+    # 64-110 Jacke swings: Megaton blocks the first, eats the second
+    jk.key_loc(62, (1.4, 1.2, 0)); jk.key_loc(70, (0.6, 1.2, 0))
+    H.hit("p_hammer_side", jk, ["obj:WarHammer"], mg, 78, jk.play("HammerSide", 68), "metal", lead=4); mg.play("GuardBlock", 74, 1.2, part=(0, 0.8))
+    H.hit("p_hammer_smash", jk, ["obj:WarHammer"], mg, 104, jk.play("HammerSmash", 94), "heavy", lead=1)
+    mg.play("HitHead", 104, part=(0, 0.35)); mg.play("Taunt", 114, 1.6, part=(0.0, 0.3))
+    # 124-170 Megaton takes over: a shove, then power punches (freeze 150: MEGATON, FINAL BOSS)
+    H.hit("p_shove", mg, ["RightHand", "LeftHand"], jk, 132, mg.play("Fling", 124, 1.2, part=(0.0, 0.8)), "heavy", lead=1)
+    jk.play("HitBody", 132, part=(0, 0.5)); jk.key_loc(132, (0.6, 1.2, 0)); jk.key_loc(140, (1.2, 1.2, 0))
+    H.hit("p_power1", mg, ["RightHand", "LeftHand"], jk, 150, mg.play("PowerPunch", 140, 1.3), "heavy", lead=1); jk.play("HitStomach", 150, part=(0, 0.6))
+    H.hit("p_uppercut", mg, ["RightHand", "LeftHand"], jk, 176, mg.play("Uppercut", 168, 1.2), "heavy", lead=1); jk.play("HitHead", 176, part=(0, 0.6))
+    # 186 the kick knocks him flat
+    H.hit("p_kick", mg, ["RightFoot", "RightToe", "RightLeg", "LeftFoot", "LeftToe", "LeftLeg"], jk, 200,
+          mg.play("KickFront", 192, 1.1, part=(0.2, 1.0)), "heavy", lead=1, min_z=0.45)
+    jk.play("KnockDown", 200); jk.key_loc(200, (1.2, 1.2, 0)); jk.key_loc(214, (1.9, 1.2, 0))
+    # 220 the finish: Megaton drops a shoulder into him on the floor (~266); the floor cracks, the dust hangs
+    md = mg.play("MegaDrop", 220, 1.1)
+    mg.key_loc(220, (-0.2, 1.2, 0), "LINEAR"); mg.key_loc(262, (1.0, 1.2, 0))
+    jk.play("Dying", 228, part=(0.6, 1.0)); jk.key_loc(228, (1.9, 1.2, 0))
+    H.hit("p_shoulder", mg, ["Shoulder", "Arm", "Spine2"], jk, 264, md, "heavy", lead=1, window=(252, 278))
+    cracks((1.5, 1.2, 0), 268, 13, 2.8)
+    burst((1.5, 1.2, 0.1), 268, 3.8, (0.5, 0.45, 0.4), 0.9, 110)
+    burst((2.4, 1.6, 0.1), 271, 2.2, (0.5, 0.45, 0.4), 0.6, 100)
     for i, x in enumerate((-3, 3)):
-        L = spot_light("pit%d" % i, (x, 1.2, 8), (0, 1.2, 0), 2200, (1, 0.85, 0.65), 38, 0.5, 0.2)
-        light_key(L, ((1, 2200), (44, 2200), (60, 300), (68, 120), (118, 120), (121, 2600), (126, 2200)))   # his shadow falls over the lamps
+        spot_light("pit%d" % i, (x, 1.2, 8), (0, 1.2, 0), 2600, (1, 0.85, 0.65), 40, 0.5, 0.2)
     area_light("behind", (0, 9, 2.5), (0, 1.2, 1.8), 4000, (1, 0.55, 0.25), 4)
-    area_light("under", (0, -1.0, 0.3), (0, 1.2, 2.0), 120, (1, 0.6, 0.35), 1)
-    cam = Cam(22, 3.2)
-    cam.key(1, (0.0, -2.6, 0.5), (0.3, 1.2, 1.5)); cam.key(60, (0.2, -2.6, 0.6), (0.3, 1.2, 1.9), 22)
-    cam.key(100, (0.2, -3.8, 0.7), (-0.6, 1.2, 1.9), 22)   # kept under the backdrop top; cam.key(122, (0.6, -3.8, 0.4), (0.2, 1.2, 1.4), 20)
-    cam.key(150, (-0.6, -3.0, 0.35), (-0.4, 1.2, 1.6), 22); cam.key(240, (-0.9, -2.6, 0.3), (-0.4, 1.2, 1.8), 24)
-    cam.shake(118, 134, 0.14, 0.12)
-    slam(cam, 156, "MEGATON", (1.0, 0.75, 0.45), "FINAL BOSS")
-    fade_plane(cam, ((1, 1.0), (6, 1.0), (14, 0)), (0, 0, 0), "from_dark")
+    _boss_lights((0.2, 1.2, 1.3), (1, 0.55, 0.25))
+    cam = Cam(22, 3.0)
+    cam.key(1, (0.6, -4.2, 1.2), (1.6, 1.2, 1.0), 22); cam.key(30, (0.2, -4.4, 0.8), (0.2, 1.2, 1.4), 22)
+    cam.key(70, (0.4, -3.6, 0.8), (0.4, 1.2, 1.4), 24); cam.key(110, (-0.4, -3.4, 0.7), (0.0, 1.2, 1.5), 26)
+    cam.key(144, (-0.3, -2.4, 1.3), (-0.4, 1.2, 1.75), 28); cam.key(156, (-0.3, -2.4, 1.3), (-0.4, 1.2, 1.75), 28)   # in on Megaton's face
+    cam.key(190, (0.4, -3.8, 0.7), (0.8, 1.2, 1.3), 24); cam.key(240, (0.6, -4.0, 1.2), (1.0, 1.2, 0.8), 24)
+    cam.key(268, (0.2, -3.2, 0.5), (1.2, 1.2, 0.9), 22); cam.key(310, (-0.4, -4.4, 0.4), (1.0, 1.2, 1.2), 22)
+    cam.shake(1, 310, 0.01, 0.1); cam.shake(12, 20, 0.08, 0.12); cam.shake(30, 42, 0.1, 0.12); cam.shake(266, 282, 0.15, 0.12)
+    for fr in (78, 104, 132, 150, 176, 200): cam.shake(fr, fr + 6, 0.06, 0.12)
+    slam(cam, 150, "MEGATON", (1.0, 0.75, 0.45), "FINAL BOSS", side="LEFT")
+    fade_plane(cam, ((1, 1.0), (3, 0.7), (9, 0)), (0.55, 0.42, 0.32), "dust_in")
+    dust_motes((0.8, 1.2, 1.6), (8, 6, 3), 900)
     glare(0.35, 1.3)
     H.solve("pit")
-    return 1, 200, [156]
+    return 1, 310, [150]
 
 
 def beat_finale(e, q):
@@ -726,9 +777,12 @@ BEATS = [("alley", beat_alley), ("factory", beat_factory), ("shrine", beat_shrin
          ("temple", beat_temple), ("volcano", beat_volcano), ("pit", beat_pit), ("finale", beat_finale)]
 
 
+MARKS = {}
+
+
 def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1):
     fn = dict(BEATS)[name]
-    H.clear()
+    H.clear(); MARKS.clear()
     f0, f1, freezes = fn(engine, quality)
     pauses = set(H.PAUSES) - set(freezes)
     sc = bpy.context.scene; sc.render.resolution_percentage = pct
@@ -743,6 +797,9 @@ def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1
         if fr in freezes:
             seq.extend((fr, k / FREEZE) for k in range(1, FREEZE))
     print("FLOW", name, "frames", len(seq), "freezes", freezes, flush=True)
+    import json
+    with open(os.path.join(out, "marks.json"), "w") as fh:   # source frame -> output index, for the music
+        json.dump({k: next(i for i, (fr, _) in enumerate(seq, 1) if fr == v) for k, v in MARKS.items()}, fh)
     for i, (fr, sub) in enumerate(seq, 1):
         if first and i < first: continue
         if last and i > last: break

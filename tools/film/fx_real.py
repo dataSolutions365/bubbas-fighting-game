@@ -500,3 +500,15 @@ def cloth_banner(loc, yaw, w, h, f_hit, push, f_end, name="banner"):
     for fr in range(1, f_end + 1): sc.frame_set(fr)   # run the simulation once so every frame is cached
     sc.frame_set(keep)
     return halves
+
+
+def splash(name, loc, f, n=70, speed=2.6, direction=None, spread=0.9, size=1.2, seed=0, life=22):
+    """Water bursting off a body or swatted aside: droplets thrown along `direction` (or all round)."""
+    rnd = random.Random(seed); loc = Vector(loc); d0 = Vector(direction).normalized() if direction else None
+    starts = []
+    for i in range(n):
+        v = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0.4, 0.8)))
+        if d0 is not None: v = d0 * 1.2 + v * spread
+        v = v.normalized() * speed * rnd.uniform(0.5, 1.3)
+        starts.append((rnd.randint(0, 3), loc + Vector((rnd.gauss(0, 0.06), rnd.gauss(0, 0.06), rnd.gauss(0, 0.06))), v))
+    return drops(name, starts, f, life, size, seed)

@@ -1,5 +1,5 @@
-# Join the beats' rendered frames into one video with the music; the music drops out for the blackout after
-# the volcano shockwave and comes back when Megaton lands.
+# Join the beats' rendered frames into one video with the music. The music never stops: one half-second dip
+# on the shockwave of Megaton's landing in the volcano (volcano/marks.json "dip"), and a fade at the very end.
 #   blender -b -P tools/film/preview_flow.py -- <beats root> <out.mp4> <music> [width] [kbps]
 import bpy, sys, os
 a = sys.argv[sys.argv.index("--") + 1:]
@@ -21,10 +21,14 @@ for b in ORDER:
     start += len(files)
 sc.frame_start, sc.frame_end = 1, start - 1
 snd = coll.new_sound("music", music, 2, 1)
-v0, n0 = marks["volcano"]; p0, _ = marks["pit"]
-dark = v0 + n0 - 12          # the blackout at the end of the volcano
-land = p0 + 116              # Megaton's shoulder lands
-for f, v in ((1, 1.0), (dark - 2, 1.0), (dark, 0.0), (land - 1, 0.0), (land, 1.0), (start - 30, 1.0), (start - 1, 0.0)):
+import json
+v0, _ = marks["volcano"]
+try: dip = v0 - 1 + json.load(open(os.path.join(root, "volcano", "marks.json")))["dip"]
+except Exception: dip = None
+keys = [(1, 1.0)]
+if dip: keys += [(dip - 1, 1.0), (dip + 2, 0.45), (dip + 15, 1.0)]
+keys += [(start - 30, 1.0), (start - 1, 0.0)]
+for f, v in keys:
     snd.volume = v; snd.keyframe_insert("volume", frame=f)
 try: sc.render.image_settings.media_type = "VIDEO"
 except Exception: pass
