@@ -48,7 +48,7 @@ namespace Bubba.Gorilla
                 long tris = 0; int meshes = 0;
                 foreach (var mf in stage.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh != null) { meshes++; tris += mf.sharedMesh.triangles.Length / 3; }
                 stats.AppendLine($"{tag}: arena meshes {meshes}, arena triangles {tris}");
-                stats.AppendLine($"{tag}: build {sw.ElapsedMilliseconds} ms, draw calls {UnityEditor.UnityStats.drawCalls}, batches {UnityEditor.UnityStats.batches}, triangles {UnityEditor.UnityStats.triangles}, vertices {UnityEditor.UnityStats.vertices}, renderers {FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
+                stats.AppendLine($"{tag}: build {sw.ElapsedMilliseconds} ms, draw calls {UnityEditor.UnityStats.drawCalls}, triangles {UnityEditor.UnityStats.triangles}, vertices {UnityEditor.UnityStats.vertices}, renderers {stage.GetComponentsInChildren<Renderer>().Length}");
 
                 // The camera sweep: across the roof from left to right, rising a little, looking at the fight.
                 yield return Record(folder, tag + "_sweep", 150, n =>
