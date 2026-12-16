@@ -146,6 +146,22 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// Best of three, the announcer and the QUIT button, recorded with the HUD showing (see GorillaArenaRoundsClip.cs).
+    /// Run it WITHOUT -batchmode: the HUD is drawn by the Game view, which batch mode doesn't have.
+    ///   Unity -projectPath game -executeMethod StageShots.RoundsClipFromCommandLine -roundsOut <folder>
+    public static void RoundsClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/rounds");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-roundsOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_ROUNDS_CLIP", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     [InitializeOnLoadMethod]
     private static void Hook()
     {
@@ -159,6 +175,7 @@ public static class StageShots
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_MEGATON_CLIP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_DIZZY_PROBE", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ALLEY", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ROUNDS_CLIP", null);
         };
     }
 }

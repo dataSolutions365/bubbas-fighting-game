@@ -453,9 +453,12 @@ namespace Bubba.Gorilla
             cardRewards.Clear();
             banner = FightBanner;
             bannerUntil = Time.time + 1.5f;
+            // The next round of a best of three keeps the match record it already has.
+            bool keep = keepMatch;
+            if (!keep) ResetRounds();
             BeginReady();
             matchReported = false;
-            matchId = null;
+            if (!keep) matchId = null;
             int round = ++roundSerial;
             var me = player;
             var def = PlayerDef;
@@ -491,7 +494,8 @@ namespace Bubba.Gorilla
                 mate.gear = mateWeapon?.gear ?? "";
                 mate.gearBoost = mateWeapon?.boost ?? 1f;
             }
-            matchId = await session.StartMatch(me.fighterId, rival.fighterId);
+            // One match record for the whole best of three: opened at round 1, reported once it's won.
+            if (!keep || string.IsNullOrEmpty(matchId)) matchId = await session.StartMatch(me.fighterId, rival.fighterId);
         }
 
         /// Every fighter keeps its own two specials: put away the last fighter's and bring out this one's.
@@ -1016,18 +1020,20 @@ namespace Bubba.Gorilla
             }
             if (player == null || rival == null) return;
 
+            if (QuitTick()) return; // QUIT asked: the fight is paused until they answer
             touch.tagLabel = TagButtonText();
             touch.tagReady = CanTag(true);
-            touch.Tick(player, FightOver, ItemInReach(player));
+            touch.Tick(player, MatchDecided, ItemInReach(player));
             if (Key(KeyCode.C, true) || touch.Pressed("Menu"))
             {
+                ResetRounds();
                 selecting = true;
                 EndSlowMotion();
                 if (arenaPick != homeArena) GoToArena(homeArena);
                 return;
             }
             touch.rematchLabel = RematchLabel;
-            if (Key(KeyCode.R, true) || touch.Pressed("Rematch")) Rematch();
+            if ((Key(KeyCode.R, true) || touch.Pressed("Rematch")) && !RoundBreak) Rematch(); // not between rounds: that's no win yet
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
 #if UNITY_EDITOR
             if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing, in the Unity editor only: F9 knocks out the rival
@@ -1041,7 +1047,7 @@ namespace Bubba.Gorilla
 
             var keys = testDriver != null ? testDriver(player) : cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
             FinishThemTick(ref keys);
-            if (Readying) keys = GorillaCommand.None; // READY...: nobody moves until FIGHT!
+            if (Readying || RoundBreak) keys = GorillaCommand.None; // READY...: nobody moves until FIGHT! (nor between rounds)
             player.Tick(keys);
             if (Readying) rival.Tick(GorillaCommand.None);
             else if (!player.IsKO) rival.Tick(testDriver != null ? (testRivalDriver != null ? testRivalDriver(rival) : GorillaCommand.None) : cpu.Decide(rival, pickupAt));
@@ -1052,13 +1058,15 @@ namespace Bubba.Gorilla
             TagTick(Key(KeyCode.P, true) || touch.Pressed("Tag") || touch.TagZoneTapped || partnerClicked);
             partnerClicked = false;
 
+            // Best of three: a round's knockout leads to the next round; only the match's last one ends it.
+            RoundsTick();
             // Let the knockout's slow-motion fall play out before the K.O. banner and the shop cover it.
-            if (FightOver && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
+            if (MatchDecided && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
             {
                 banner = "K.O.!";
                 bannerUntil = Time.time + 999f;
             }
-            if (FightOver && slowMo == null && !matchReported)
+            if (MatchDecided && slowMo == null && !matchReported)
                 ReportMatch(PlayerBeaten ? MatchResult.Loss : MatchResult.Win);
 
             UpdateFlashes();
@@ -1347,6 +1355,7 @@ namespace Bubba.Gorilla
             DrawGui();
             SuperGui();
             DrawLightsOut();
+            if (!selecting) DrawRoundFade();
             if (Time.time >= whiteUntil || selecting) return;
             // A white flash while one arena is swapped for another.
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((whiteUntil - Time.time) / 0.35f));
@@ -1390,6 +1399,7 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(20 * s, 48 * s, 300 * s, 30 * s), "YOU  " + player.displayName, small);
             var right = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
             GUI.Label(new Rect(w - 320 * s, 48 * s, 300 * s, 30 * s), rival.displayName + "  CPU", right);
+            RoundDots(w, s);
             if (TagFight)
             {
                 // The partners resting outside the ring, at the inner end of each health bar.
@@ -1450,7 +1460,7 @@ namespace Bubba.Gorilla
             if (Time.time < bannerUntil)
             {
                 // One line, shrunk to fit the screen (ladder team names can be long).
-                string text = Readying ? "READY..." : banner == "K.O.!" ? KnockoutText() : banner;
+                string text = Readying ? ReadyText : banner == "K.O.!" ? KnockoutText() : banner;
                 var style = new GUIStyle(big) { fontSize = (int)(54 * s), wordWrap = false, clipping = TextClipping.Overflow };
                 float wide = style.CalcSize(new GUIContent(text)).x;
                 if (wide > w - 40 * s) style.fontSize = Mathf.Max(10, (int)(style.fontSize * (w - 40 * s) / wide));
@@ -1461,7 +1471,8 @@ namespace Bubba.Gorilla
 
             // Fighter cards: the XP each of your fighters earned shows first, then the shop.
             if (CardRewardShowing) CardRewardPanel(s);
-            else if (FightOver && slowMo == null && session != null && session.Ready) Shop(session, s);
+            else if (MatchDecided && slowMo == null && session != null && session.Ready) Shop(session, s);
+            QuitGui(w, s);
         }
 
         /// After a fight: spend points on new specials and weapons, and pick which two specials
