@@ -14,6 +14,8 @@ namespace Bubba.Backend
         public List<string> equippedWeapons = new List<string>();
         /// The username when signed in to an account, empty for a guest.
         public string account = "";
+        /// The Firebase user ID of whoever is signed in (guests too), empty offline.
+        public string uid = "";
         public HashSet<string> ownedAbilities = new HashSet<string>();
         /// Trophies won, e.g. "ladder-gorilla" (beat the Ladder with that fighter) or
         /// "tag-dino+gorilla" (beat the Tag Team Ladder with that pair).

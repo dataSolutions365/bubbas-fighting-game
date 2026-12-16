@@ -24,6 +24,12 @@
 
   var SDK = "https://www.gstatic.com/firebasejs/12.19.0/";
 
+  // Firebase App Check: proves requests come from this game's web page, so a
+  // script can't make thousands of guest accounts. Off while blank. To turn it
+  // on, make a reCAPTCHA Enterprise key in Firebase console > App Check and
+  // paste its site key here (docs/app-check.md has the steps).
+  var APP_CHECK_SITE_KEY = "";
+
   // Must match firebase/firestore.rules.
   var ECONOMY = {
     startingCoins: 100,
@@ -33,8 +39,11 @@
     premiumMultiplier: 1.5,
     dailyCap: 1000,
     premiumDailyCap: 2000,
-    // A little inside the rules' 20 seconds / 30 minutes, for clock differences.
+    // A little inside the rules' 20 seconds (40 for a win) / 30 minutes, for clock differences.
     minMatchMs: 21000,
+    minWinMs: 41000,
+    // Fighters everyone can play; the rest need "fighter-<id>" in owned.
+    freeFighters: ["gorilla", "hedgehog"],
     maxMatchMs: 29 * 60 * 1000,
     // Fighter cards (FighterCards.cs): XP per fighter per fight, and star prices.
     maxXpPerFight: 60,
@@ -102,7 +111,7 @@
             displayName: "Fighter",
             fightPoints: ECONOMY.startingCoins,
             isPremium: false,
-            selectedFighter: fighter || "gorilla",
+            selectedFighter: ECONOMY.freeFighters.indexOf(fighter) >= 0 ? fighter : "gorilla",
             equippedAbilities: ECONOMY.starterLoadout.slice(),
             equippedWeapons: [],
             owned: ECONOMY.starterItems.slice(),
@@ -193,8 +202,11 @@
         });
       },
 
-      start: function (matchId) {
-        return fs.updateDoc(ref, { match: { id: matchId, startedAt: fs.serverTimestamp(), open: true } })
+      /// Opens a match. The rules check that fighter is unlocked.
+      start: function (matchId, fighter, opponent) {
+        var match = { id: matchId, startedAt: fs.serverTimestamp(), open: true,
+                      fighter: fighter || "gorilla", opponent: opponent || "cpu" };
+        return fs.updateDoc(ref, { match: match })
           .then(function () { return { matchId: matchId }; });
       },
 
@@ -217,12 +229,13 @@
               var base = ECONOMY.matchCoins[result] || 0;
               var full = premium ? Math.floor(base * ECONOMY.premiumMultiplier) : base;
               var reason = "ok", award = full;
-              if (elapsed < ECONOMY.minMatchMs) { award = 0; reason = "too-short"; }
+              var minMs = result === "win" ? ECONOMY.minWinMs : ECONOMY.minMatchMs;
+              if (elapsed < minMs) { award = 0; reason = "too-short"; }
               else if (elapsed > ECONOMY.maxMatchMs) { award = 0; reason = "abandoned"; }
               else if (earned + full > cap) { award = Math.max(0, cap - earned); reason = "daily-cap"; }
               if (!allowCoins && award > 0) { award = 0; reason = "not-saved"; }
               var change = {
-                match: { id: m.id, startedAt: m.startedAt, open: false },
+                match: Object.assign({}, m, { open: false }),
                 fightPoints: p.fightPoints + award,
                 dailyDay: day,
                 dailyEarned: earned + award,
@@ -230,7 +243,7 @@
               };
               // XP only for a real fight (the rules check the same 20 seconds).
               var ids = [], gained = [], total = [];
-              if (allowCoins && allowXp && reason !== "too-short" && reason !== "abandoned") {
+              if (allowCoins && allowXp && elapsed >= ECONOMY.minMatchMs && reason !== "abandoned") {
                 var cards = Object.assign({}, p.xp || {});
                 Object.keys(xp || {}).slice(0, 2).forEach(function (id) {
                   var add = Math.max(0, Math.min(ECONOMY.maxXpPerFight, Math.floor(xp[id]) || 0));
@@ -302,6 +315,7 @@
 
   function withAccount(profile) {
     profile.account = accountName();
+    profile.uid = (fb && fb.auth.currentUser && fb.auth.currentUser.uid) || "";
     return profile;
   }
 
@@ -312,9 +326,17 @@
 
   function connect(fighter) {
     if (!starting) {
-      starting = Promise.all([load("firebase-app.js"), load("firebase-auth.js"), load("firebase-firestore.js")])
+      var appCheck = APP_CHECK_SITE_KEY ? load("firebase-app-check.js") : Promise.resolve(null);
+      starting = Promise.all([load("firebase-app.js"), load("firebase-auth.js"), load("firebase-firestore.js"), appCheck])
         .then(function (mods) {
           var app = mods[0].initializeApp(FIREBASE_CONFIG);
+          // Must start before sign-in and Firestore send anything.
+          if (mods[3]) {
+            mods[3].initializeAppCheck(app, {
+              provider: new mods[3].ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+              isTokenAutoRefreshEnabled: true,
+            });
+          }
           fb = { authMod: mods[1], auth: mods[1].getAuth(app), fsMod: mods[2], db: mods[2].getFirestore(app) };
           return new Promise(function (resolve, reject) {
             var stop = mods[1].onAuthStateChanged(fb.auth, function (user) {
@@ -451,7 +473,7 @@
     }
     else if (req.action === "buy") work = store.buy(a.itemId, a.price).then(withAccount);
     else if (req.action === "trophy") work = store.trophy(a.itemId).then(withAccount);
-    else if (req.action === "start") work = store.start(a.matchId);
+    else if (req.action === "start") work = store.start(a.matchId, a.fighter, a.opponent);
     else if (req.action === "finish") {
       var xp = {};
       (a.fields || []).forEach(function (id, i) { xp[id] = (a.amounts || [])[i] || 0; });

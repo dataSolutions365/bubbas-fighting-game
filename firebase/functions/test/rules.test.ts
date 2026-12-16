@@ -18,6 +18,8 @@ const require = createRequire(import.meta.url);
 const bridge = require(join(__dirname, "..", "..", "..", "game", "Web", "bubba-firebase.js"));
 
 const emulator = process.env.FIRESTORE_EMULATOR_HOST;
+// The real owner's user ID is swapped for this one in the test copy of the rules.
+const OWNER = "owner-test-uid";
 let env: RulesTestEnvironment;
 
 describe.skipIf(!emulator)("firestore.rules", () => {
@@ -28,7 +30,8 @@ describe.skipIf(!emulator)("firestore.rules", () => {
       firestore: {
         host,
         port: Number(port),
-        rules: readFileSync(join(__dirname, "..", "..", "firestore.rules"), "utf8"),
+        rules: readFileSync(join(__dirname, "..", "..", "firestore.rules"), "utf8")
+          .replace(/function ownerUids\(\) \{\s*return \[[^\]]*\];/, `function ownerUids() { return ['${OWNER}'];`),
       },
     });
   });
@@ -88,7 +91,7 @@ describe.skipIf(!emulator)("firestore.rules", () => {
 
   it("saves fighter and loadout, but only with items you own", async () => {
     await store("alice").ensure();
-    await assertSucceeds(store("alice").settings({ selectedFighter: "dino", equippedAbilities: ["quake-slam", "roar"] }));
+    await assertSucceeds(store("alice").settings({ selectedFighter: "hedgehog", equippedAbilities: ["punch-flurry", "roar"] }));
     await assertFails(updateDoc(ref("alice"), { equippedAbilities: ["frenzy"] }));
     await assertFails(updateDoc(ref("alice"), { equippedWeapons: ["iron-hammer"] }));
     await assertFails(updateDoc(ref("alice"), { equippedAbilities: ["roar", "pounce", "whirlwind"] }));
@@ -138,14 +141,61 @@ describe.skipIf(!emulator)("firestore.rules", () => {
     await assertFails(updateDoc(ref("alice"), { fightPoints: 770, owned: ["thick-hide"], lastBuy: "thick-hide" }));
   });
 
-  it("pays 100 coins for a win once the match has run 20 seconds", async () => {
+  it("won't pick or fight as a fighter you haven't unlocked", async () => {
     await store("alice").ensure();
-    await store("alice").start("m1");
-    await backdateMatch("alice", 30);
+    await assertFails(store("alice").settings({ selectedFighter: "dino" }));
+    await assertFails(store("alice").settings({ selectedFighter: "megaton" }));
+    await assertFails(store("alice").start("m1", "dino", "gorilla"));
+    await assertFails(store("alice").start("m1", "not-a-fighter", "gorilla"));
+    // A match record has to say who is fighting.
+    await assertFails(updateDoc(ref("alice"), { match: { id: "m1", startedAt: fs.serverTimestamp(), open: true } }));
+    await assertSucceeds(store("alice").start("m1", "hedgehog", "dino"));
+
+    // A brand-new save can't start on a locked fighter either; the game falls back to the gorilla.
+    expect((await store("bob").ensure("warrior")).selectedFighter).toBe("gorilla");
+
+    await setCoins("alice", { fightPoints: 450 });
+    await store("alice").buy("fighter-dino", 400);
+    await assertSucceeds(store("alice").settings({ selectedFighter: "dino" }));
+    await assertSucceeds(store("alice").start("m2", "dino", "gorilla"));
+  });
+
+  it("lets an old save keep a fighter it picked before the check", async () => {
+    await store("alice").ensure();
+    await setCoins("alice", { selectedFighter: "dino" });
+    await assertSucceeds(store("alice").settings({ displayName: "Bubba" }));
+  });
+
+  it("pays 100 coins for a win once the match has run 40 seconds", async () => {
+    await store("alice").ensure();
+    await store("alice").start("m1", "gorilla", "hedgehog");
+    await backdateMatch("alice", 45);
     const r = await store("alice").finish("win");
     expect(r).toMatchObject({ pointsAwarded: 100, fightPoints: 200, reason: "ok" });
     // The same match can't pay twice.
     await expect(store("alice").finish("win")).rejects.toThrow();
+    // The record keeps who fought.
+    expect((await getDoc(ref("alice"))).get("match")).toMatchObject({ fighter: "gorilla", opponent: "hedgehog", open: false });
+  });
+
+  it("needs 40 seconds for a win but 20 for a loss", async () => {
+    await store("alice").ensure();
+    await store("alice").start("m1", "gorilla", "hedgehog");
+    await backdateMatch("alice", 30);
+    expect(await store("alice").finish("win")).toMatchObject({ pointsAwarded: 0, reason: "too-short" });
+
+    await store("alice").start("m2", "gorilla", "hedgehog");
+    await backdateMatch("alice", 30);
+    const m = (await getDoc(ref("alice"))).get("match");
+    const day = bridge.utcDay(Date.now());
+    await assertFails(updateDoc(ref("alice"), {
+      match: { ...m, open: false }, fightPoints: 200, dailyDay: day, dailyEarned: 100, lastResult: "win",
+    }));
+    // Changing who fought while closing it is refused too.
+    await assertFails(updateDoc(ref("alice"), {
+      match: { ...m, open: false, fighter: "dino" }, fightPoints: 125, dailyDay: day, dailyEarned: 25, lastResult: "loss",
+    }));
+    expect(await store("alice").finish("loss")).toMatchObject({ pointsAwarded: 25, reason: "ok" });
   });
 
   it("pays nothing for a match that was too short, and can't be forced to", async () => {
@@ -179,7 +229,7 @@ describe.skipIf(!emulator)("firestore.rules", () => {
     await store("alice").ensure();
     await setCoins("alice", { dailyDay: bridge.utcDay(Date.now()), dailyEarned: 960 });
     await store("alice").start("m1");
-    await backdateMatch("alice", 30);
+    await backdateMatch("alice", 45);
     const r = await store("alice").finish("win");
     expect(r).toMatchObject({ pointsAwarded: 40, reason: "daily-cap" });
   });
@@ -193,9 +243,9 @@ describe.skipIf(!emulator)("firestore.rules", () => {
     expect((await getDoc(ref("alice"))).get("match.open")).toBe(false);
   });
 
-  it("unlocks everything for the owner's account (megaton) and nobody else", async () => {
-    const meg = env.authenticatedContext("meg", { email: "megaton@players.bubba.game" }).firestore();
-    const megStore = bridge.createStore(fs, meg, "meg");
+  it("unlocks everything for the owner's user ID and nobody else", async () => {
+    const meg = env.authenticatedContext(OWNER).firestore();
+    const megStore = bridge.createStore(fs, meg, OWNER);
     await megStore.ensure();
     const p = await megStore.grant(["fighter-dino", "fighter-warrior", "frenzy", "iron-hammer"]);
     expect(p.owned).toContain("fighter-warrior");
@@ -203,7 +253,8 @@ describe.skipIf(!emulator)("firestore.rules", () => {
 
     await store("alice").ensure();
     await assertFails(store("alice").grant(["fighter-dino"]));
-    const faker = env.authenticatedContext("bob", { email: "megaton2@players.bubba.game" }).firestore();
+    // Signing up with the username "megaton" no longer unlocks anything.
+    const faker = env.authenticatedContext("bob", { email: "megaton@players.bubba.game" }).firestore();
     await bridge.createStore(fs, faker, "bob").ensure();
     await assertFails(bridge.createStore(fs, faker, "bob").grant(["fighter-dino"]));
   });
