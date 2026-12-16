@@ -37,7 +37,7 @@ namespace Bubba.Gorilla
             foreach (bool painted in new[] { true, false })
             {
                 string tag = painted ? "before" : "after";
-                GorillaStage.PaintedRooftop = GorillaStage.PaintedStreet = painted;
+                GorillaStage.PaintedRooftop = GorillaStage.PaintedStreet = GorillaStage.PaintedHalls = painted;
                 Random.InitState(7);
                 testDriver = f => GorillaCommand.None;
                 if (stage != null) stage.kind = arenaPick == ArenaKind.BoxingRing ? ArenaKind.Cliff : ArenaKind.BoxingRing; // StartFight only rebuilds when the arena changes
@@ -62,7 +62,7 @@ namespace Bubba.Gorilla
             }
 
             // Then the fight itself in the 3D city, the player walking left and right so the camera follows.
-            GorillaStage.PaintedRooftop = GorillaStage.PaintedStreet = false;
+            GorillaStage.PaintedRooftop = GorillaStage.PaintedStreet = GorillaStage.PaintedHalls = false;
             Random.InitState(7);
             testDriver = f =>
             {

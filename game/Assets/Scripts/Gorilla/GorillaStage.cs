@@ -184,7 +184,8 @@ namespace Bubba.Gorilla
             Sun(50f, 25f, 0.45f, new Color(0.65f, 0.72f, 1f), true);
             var asphalt = Noise(0.55f, 1f, 90f);
             // Wet asphalt, shiny where the neon hits it.
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Asphalt, new Color(0.15f, 0.15f, 0.18f), 0.72f);
+            // In the 3D alley the street needs to show (and the fighters' shadows on it); the painting had its own.
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Asphalt, PaintedStreet ? new Color(0.15f, 0.15f, 0.18f) : new Color(0.38f, 0.37f, 0.42f), 0.72f);
             // Neon from the signs in the picture: pink on the left, blue on the right.
             Lamp(new Vector3(-7f, 3.2f, 4f), new Color(1f, 0.3f, 0.75f), 13f, 1.6f);
             Lamp(new Vector3(7f, 3.2f, 4f), new Color(0.3f, 0.6f, 1f), 13f, 1.5f);
@@ -292,7 +293,14 @@ namespace Bubba.Gorilla
         private void Foundry()
         {
             Half = 6f;
-            Backdrop("foundry", 0.43f, new Color(0.3f, 0.18f, 0.1f, 0.45f), 24f);
+            if (PaintedHalls) Backdrop("foundry", 0.43f, new Color(0.3f, 0.18f, 0.1f, 0.45f), 24f);
+            else
+            {
+                // A real 3D hall (GorillaCity): walls, trusses, hanging lights and their beams.
+                sky = new Color(0.2f, 0.14f, 0.1f);
+                GorillaCity.Build(transform, sky, GorillaCity.Layout.Foundry);
+                RenderSettings.reflectionIntensity = 0.3f;
+            }
             Ambient(0.28f, 0.24f, 0.22f);
             Sun(60f, 10f, 0.8f, new Color(0.85f, 0.9f, 1f), true);   // the work lights up in the rafters
             Sun(25f, 180f, 0.6f, new Color(1f, 0.55f, 0.2f), false); // the glow of the molten steel behind
@@ -346,7 +354,14 @@ namespace Bubba.Gorilla
         private void RobotFactory()
         {
             Half = 6f;
-            Backdrop("robot_factory", 0.37f, new Color(0.18f, 0.18f, 0.26f, 0.45f), 24f);
+            if (PaintedHalls) Backdrop("robot_factory", 0.37f, new Color(0.18f, 0.18f, 0.26f, 0.45f), 24f);
+            else
+            {
+                // A real 3D hall (GorillaCity): walls, trusses, hanging lights and their beams.
+                sky = new Color(0.14f, 0.14f, 0.2f);
+                GorillaCity.Build(transform, sky, GorillaCity.Layout.Factory);
+                RenderSettings.reflectionIntensity = 0.3f;
+            }
             Ambient(0.26f, 0.26f, 0.32f);
             Sun(60f, 10f, 0.8f, new Color(0.8f, 0.8f, 1f), true);    // the strip lights overhead
             Sun(25f, 180f, 0.4f, new Color(0.75f, 0.45f, 1f), false); // purple glow from the line
@@ -431,6 +446,8 @@ namespace Bubba.Gorilla
         public static bool PaintedRooftop;
         /// The same for the Street Fight alley.
         public static bool PaintedStreet;
+        /// The same for the indoor arenas (Fight Pit, Steel Foundry, Robot Factory).
+        public static bool PaintedHalls;
 
         private void Rooftop()
         {
@@ -510,7 +527,14 @@ namespace Bubba.Gorilla
         private void Pit()
         {
             Half = 6f;
-            Backdrop("fight_pit", 0.38f, new Color(0.26f, 0.24f, 0.21f, 0.5f), 24f);
+            if (PaintedHalls) Backdrop("fight_pit", 0.38f, new Color(0.26f, 0.24f, 0.21f, 0.5f), 24f);
+            else
+            {
+                // A real 3D hall (GorillaCity): walls, trusses, hanging lights and their beams.
+                sky = new Color(0.2f, 0.18f, 0.16f);
+                GorillaCity.Build(transform, sky, GorillaCity.Layout.Pit);
+                RenderSettings.reflectionIntensity = 0.3f;
+            }
             Ambient(0.25f, 0.24f, 0.23f);
             Sun(70f, 10f, 0.95f, new Color(0.95f, 0.95f, 1f), true); // the work lights hanging over the pit
             Sun(25f, 180f, 0.3f, new Color(1f, 0.8f, 0.55f), false);
