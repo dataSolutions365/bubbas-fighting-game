@@ -414,9 +414,13 @@ namespace Bubba.Gorilla
             Weather(new Color(1f, 0.9f, 0.6f, 0.35f), 25f, 8f, new Vector3(0.15f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the sunbeams
         }
 
+        /// Show the Rooftop arena with its old painted picture instead of the 3D city (for before/after shots).
+        public static bool PaintedRooftop;
+
         private void Rooftop()
         {
             Half = 6f;
+            if (!PaintedRooftop) { RooftopCity(); return; }
             Backdrop("rooftop", 0.55f, new Color(0.16f, 0.15f, 0.2f, 0.45f), 24f);
             Ambient(0.26f, 0.26f, 0.34f);
             Sun(45f, 30f, 0.5f, new Color(1f, 0.82f, 0.6f), true); // warm street light from below the roof edge
@@ -430,6 +434,33 @@ namespace Bubba.Gorilla
             edges.Add(Box("Air conditioner", new Vector3(-4.5f, 0.45f, 7.5f), new Vector3(1.4f, 0.9f, 1f), new Color(0.5f, 0.5f, 0.52f), metal, 1f, 0.3f));
             edges.Add(Box("Vent", new Vector3(3.8f, 0.3f, 7f), new Vector3(0.5f, 0.6f, 0.5f), new Color(0.42f, 0.42f, 0.44f), metal, 1f, 0.3f));
             edges.Add(Box("Vent", new Vector3(6.5f, 0.3f, 8.5f), new Vector3(0.5f, 0.6f, 0.5f), new Color(0.42f, 0.42f, 0.44f), metal, 1f, 0.3f));
+        }
+
+        /// The Rooftop as a real 3D city (GorillaCity): next-door roofs with water towers, an elevated highway
+        /// with traffic, and the skyline behind, every building at its real distance so they shift as the camera moves.
+        private void RooftopCity()
+        {
+            var haze = new Color(0.15f, 0.13f, 0.18f);
+            sky = haze;
+            Ambient(0.26f, 0.26f, 0.34f);
+            Sun(45f, 30f, 0.5f, new Color(1f, 0.82f, 0.6f), true); // warm street light from below the roof edge
+            Sun(25f, 190f, 0.45f, new Color(0.55f, 0.65f, 1f), false); // the city glow behind
+            Lamp(new Vector3(-8f, 3f, 5f), new Color(1f, 0.35f, 0.8f), 12f, 1.1f); // billboards
+            Lamp(new Vector3(8f, 3f, 5f), new Color(0.35f, 0.8f, 1f), 12f, 1.1f);
+            // Haze thickening with distance: the far towers fade into the city glow, which is what makes it read as deep.
+            Fog(haze, 30f, 420f);
+            GorillaCity.Build(transform, haze);
+            // The roof itself: a flat concrete slab out to the parapet (no round fade: the city is real now).
+            var (albedo, _) = GorillaBackdrop.FloorTexture(GorillaBackdrop.Ground.Concrete);
+            var slab = Box("Roof", new Vector3(0f, -0.15f, (GorillaCity.RoofFront + GorillaCity.RoofBack) * 0.5f),
+                new Vector3(GorillaCity.RoofHalf * 2f, 0.3f, GorillaCity.RoofFront - GorillaCity.RoofBack), new Color(0.4f, 0.4f, 0.42f), albedo, 1f, 0.35f);
+            slab.material.mainTextureScale = new Vector2(GorillaCity.RoofHalf * 2f, GorillaCity.RoofFront - GorillaCity.RoofBack) * 0.25f;
+            slab.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var metal = Noise(0.6f, 1f, 30f);
+            edges.Add(Box("Air conditioner", new Vector3(-4.5f, 0.45f, 7.5f), new Vector3(1.4f, 0.9f, 1f), new Color(0.5f, 0.5f, 0.52f), metal, 1f, 0.3f));
+            edges.Add(Box("Vent", new Vector3(3.8f, 0.3f, 7f), new Vector3(0.5f, 0.6f, 0.5f), new Color(0.42f, 0.42f, 0.44f), metal, 1f, 0.3f));
+            edges.Add(Box("Vent", new Vector3(6.5f, 0.3f, 8.5f), new Vector3(0.5f, 0.6f, 0.5f), new Color(0.42f, 0.42f, 0.44f), metal, 1f, 0.3f));
+            Weather(new Color(1f, 0.9f, 0.75f, 0.25f), 18f, 8f, new Vector3(0.2f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the street light
         }
 
         private void Shrine()

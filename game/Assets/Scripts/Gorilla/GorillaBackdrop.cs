@@ -188,7 +188,7 @@ namespace Bubba.Gorilla
         }
 
         /// Ground textures made in code (no art files): grey-ish detail tinted by the material colour.
-        private static (Texture2D albedo, Texture2D glow) FloorTexture(Ground g)
+        internal static (Texture2D albedo, Texture2D glow) FloorTexture(Ground g)
         {
             string key = "floor" + g;
             var glowTex = g == Ground.LavaRock ? GorillaStage.Make("floorglow", 512, (u, v) =>
