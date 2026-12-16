@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsMegatonSig(s);
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s);
 
         private static bool IsNewcomerSuper(Signature s) =>
             s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || IsRound2Super(s) || s == Signature.OverclockBarrage;
@@ -121,6 +121,9 @@ namespace Bubba.Gorilla
                 case Signature.SawDash: case Signature.BuzzSaw: case Signature.JavelinThrow: case Signature.GoldenLance:
                     StartRound2();
                     break;
+                case Signature.SawFrenzy: case Signature.FrisbeeSaws: case Signature.GatlingArms: case Signature.MagnetPull: case Signature.RocketStomp:
+                    StartZinc();
+                    break;
                 case Signature.SparkPlug: case Signature.RocketFist:
                     StartMegaton();
                     break;
@@ -152,6 +155,7 @@ namespace Bubba.Gorilla
                 case Signature.Fireball: RunFireball(); break;
                 case Signature.GlacierSpikes: RunEruption(); break; // the same line of bursts, in ice
                 case Signature.SawDash: case Signature.BuzzSaw: case Signature.JavelinThrow: case Signature.GoldenLance: RunRound2(); break;
+                case Signature.SawFrenzy: case Signature.FrisbeeSaws: case Signature.GatlingArms: case Signature.MagnetPull: case Signature.RocketStomp: RunZinc(); break;
                 case Signature.SparkPlug: case Signature.RocketFist: RunMegaton(); break;
                 default: RunMegatonDrop(); break;
             }

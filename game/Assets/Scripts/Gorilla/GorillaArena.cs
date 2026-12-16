@@ -135,9 +135,9 @@ namespace Bubba.Gorilla
             new FighterDef { displayName = "Metal Zinc", folder = "MetalZinc", fighterId = "metalzinc", height = 1.89f, legLength = 1f,
                              maxHealth = 115f, walkSpeed = 1.55f, hasHammer = false, power = 1.1f, signature = GorillaFighter.Signature.SawDash, ultimate = GorillaFighter.Signature.BuzzSaw, superMove = GorillaFighter.Signature.SawStorm,
                              tough = false, impact = 1.2f, weapons = "Saw blades", needsModel = true, human = true, // a machine: no roars
-                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             abilities = new[] { "saw-frenzy", "frisbee-saws", "gatling-arms", "magnet-pull", "rocket-stomp" },
                              role = "MACHINE", statPower = 7, statSpeed = 8, statToughness = 6, statReach = 6,
-                             blurb = "A chrome robot hedgehog with spinning saw blades for hands. He rips straight through you, throws buzz saws across the ring, and when he wins he grows into a giant." },
+                             blurb = "A chrome robot hedgehog with spinning saw blades for hands. He rips straight through you, throws buzz saws, sprays bullets from his arms, and when he wins he grows into a giant." },
             new FighterDef { displayName = "Sir Aurelius", folder = "SirAurelius", fighterId = "siraurelius", height = 1.95f, legLength = 1f,
                              maxHealth = 120f, walkSpeed = 1.45f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.JavelinThrow, ultimate = GorillaFighter.Signature.GoldenLance, superMove = GorillaFighter.Signature.RoyalJoust,
                              tough = true, impact = 1.3f, weapons = "Javelin sword", swordProp = "SirAurelius/SirAureliusSword", needsModel = true, human = true,
@@ -326,6 +326,7 @@ namespace Bubba.Gorilla
                     if (who.tough) { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.25f; shakeSize = 0.08f; }
                 };
                 f.Travelled += OnTravelled;
+                f.Laughed += who => impact.RobotLaugh();
                 HookSuper(f);
                 f.WildHit += (at, n) =>
                 {
