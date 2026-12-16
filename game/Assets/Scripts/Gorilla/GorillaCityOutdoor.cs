@@ -539,7 +539,7 @@ namespace Bubba.Gorilla
                 // Stone lanterns along the front and up on the terrace.
                 void Lantern(Vector3 at, float s)
                 {
-                    if (Model("stone-lantern", at, 2.6f * s)) { Halo(halos, at + new Vector3(0f, 1.9f, 0f) * s, 1.6f * s); return; }
+                    if (Model("stone-lantern", at, 2.6f * s)) { Halo(halos, at + new Vector3(0f, 1.65f, 0f) * s, 1.4f * s); return; }
                     stone.tint = stoneC * 0.9f;
                     stone.Box(at + new Vector3(0f, 0.15f, 0f) * s, new Vector3(1.1f, 0.3f, 1.1f) * s, new Vector2(4f, 2f), 0f);
                     stone.Cylinder(at + new Vector3(0f, 0.3f, 0f) * s, 0.22f * s, 1.1f * s, 8, new Vector2(4f, 2f));
@@ -576,7 +576,7 @@ namespace Bubba.Gorilla
                 }
 
                 // The shrine hall on a stone base: red posts, lit paper doors, a two-tier sweeping roof.
-                if (!Model("shrine-hall", new Vector3(14f, 2.2f, 38f), 16f))
+                if (!Model("shrine-hall", new Vector3(14f, 2.2f, 38f), 11f))
                 {
                     float hx = 14f, hz = 38f, y0 = 2.2f;
                     stone.tint = stoneC * 0.85f;
