@@ -38,6 +38,12 @@ namespace Bubba.Gorilla
         private Transform lighthouseBeam;
         private Material beacon;
         private Camera lastCam;
+        private Layout builtLayout;
+        /// The film look for the 3D arenas (the intro's post-processing, gentler): bloom on lamps and windows, a grade, a vignette.
+        private Bubba.Intro.IntroPost post;
+        private bool addedPost;
+        /// Off for a quick comparison or on a weak phone.
+        public static bool FilmLook = true;
         private float lastFar;
 
         // ------------------------------------------------------------ mesh building
@@ -441,6 +447,7 @@ namespace Bubba.Gorilla
 
         private void Make(Color fog, Layout layout)
         {
+            builtLayout = layout;
             if (layout >= Layout.Castle) { Outdoor(fog, layout); return; }
             var rng = new System.Random(20261216);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -1355,6 +1362,23 @@ namespace Bubba.Gorilla
             if (sky != null) sky.position = cam.transform.position;
             if (cam != lastCam) { RestoreFar(); lastCam = cam; lastFar = cam.farClipPlane; }
             if (cam.farClipPlane < 1100f) cam.farClipPlane = 1100f;
+            if (FilmLook && post == null)
+            {
+                post = cam.GetComponent<Bubba.Intro.IntroPost>();
+                if (post == null) { post = cam.gameObject.AddComponent<Bubba.Intro.IntroPost>(); addedPost = true; }
+                Grade(post, builtLayout);
+            }
+        }
+
+        private static void Grade(Bubba.Intro.IntroPost p, Layout l)
+        {
+            p.motion = 0f; p.dof = 0f; p.chroma = 0f; p.grain = 0.012f;
+            p.bloomThreshold = 0.85f; p.bloomKnee = 0.5f; p.bloomIntensity = 0.55f;
+            p.exposure = 1.05f; p.contrast = 1.07f; p.saturation = 1.06f; p.vignette = 0.24f;
+            bool warm = l == Layout.Castle || l == Layout.Temple || l == Layout.Foundry;
+            p.shadowTint = warm ? new Color(0.45f, 0.45f, 0.6f, 0.25f) : new Color(0.36f, 0.5f, 0.72f, 0.3f);
+            p.highlightTint = warm ? new Color(0.7f, 0.55f, 0.38f, 0.3f) : new Color(0.62f, 0.5f, 0.4f, 0.22f);
+            if (l == Layout.Castle || l == Layout.Temple) { p.bloomThreshold = 0.92f; p.bloomIntensity = 0.4f; }
         }
 
         private void RestoreFar()
@@ -1362,6 +1386,10 @@ namespace Bubba.Gorilla
             if (lastCam != null) lastCam.farClipPlane = lastFar;
         }
 
-        private void OnDestroy() => RestoreFar();
+        private void OnDestroy()
+        {
+            RestoreFar();
+            if (addedPost && post != null) Destroy(post);
+        }
     }
 }

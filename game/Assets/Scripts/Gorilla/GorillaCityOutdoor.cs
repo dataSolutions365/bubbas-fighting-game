@@ -111,6 +111,10 @@ namespace Bubba.Gorilla
             Material shaftM = Additive(new Color(1f, 0.85f, 0.55f, 0.13f));
             var all = new[] { stoneM, woodM, leafM, barkM, clothM, paintM, turfM, farM, fartherM };
 
+            // Preston's Hyper3D models (Resources/ArenaModels) take the place of the code-built shapes when they're there.
+            // They face the camera (models are made facing +z, the camera looks along +z, so turn them round).
+            bool Model(string name, Vector3 at, float height, float yaw = 0f) => GorillaGlb.Place(transform, name, at, height, 180f + yaw) != null;
+
             /// A tree: a trunk leaning a little, a few branches, a canopy of clumps.
             void Tree(Vector3 at, float height, float trunkR, Color leafC, float spread, int clumps, bool buttress = false)
             {
@@ -163,7 +167,9 @@ namespace Bubba.Gorilla
 
                 // The tilt barrier: striped posts, a rail, pennants hanging off a rope.
                 const float barZ = 11f;
-                for (float x = -22f; x <= 22f; x += 4f)
+                bool barModel = GorillaGlb.Has("tilt-barrier");
+                if (barModel) for (float x = -21f; x <= 21f; x += 7f) Model("tilt-barrier", new Vector3(x, 0f, barZ), 1.7f);
+                for (float x = -22f; x <= 22f && !barModel; x += 4f)
                 {
                     for (int s = 0; s < 6; s++)
                     {
@@ -174,10 +180,10 @@ namespace Bubba.Gorilla
                     paint.Beam(new Vector3(x + 0.5f, 0f, barZ), new Vector3(x, 0.8f, barZ), 0.12f);
                 }
                 paint.tint = cream;
-                paint.Beam(new Vector3(-22f, 1.2f, barZ), new Vector3(22f, 1.2f, barZ), 0.14f);
+                if (!barModel) paint.Beam(new Vector3(-22f, 1.2f, barZ), new Vector3(22f, 1.2f, barZ), 0.14f);
                 paint.tint = new Color(0.5f, 0.45f, 0.4f);
-                paint.Beam(new Vector3(-22f, 1.5f, barZ), new Vector3(22f, 1.5f, barZ), 0.03f);
-                for (float x = -22f; x < 22f; x += 0.8f)
+                if (!barModel) paint.Beam(new Vector3(-22f, 1.5f, barZ), new Vector3(22f, 1.5f, barZ), 0.03f);
+                for (float x = -22f; x < 22f && !barModel; x += 0.8f)
                 {
                     cloth.tint = Mathf.RoundToInt(x / 0.8f) % 2 == 0 ? purple : gold;
                     float sag = 0.12f * Mathf.Sin(Mathf.Repeat(x + 22f, 4f) / 4f * Mathf.PI);
@@ -225,8 +231,8 @@ namespace Bubba.Gorilla
                     }
                     cloth.tint = Color.white;
                 }
-                Stand(-34f, -12f, 24f);
-                Stand(8f, 34f, 22f);
+                if (!Model("grandstand", new Vector3(-23f, 0f, 28f), 10f, 0f)) Stand(-34f, -12f, 24f);
+                if (!Model("grandstand", new Vector3(21f, 0f, 26f), 10f, 0f)) Stand(8f, 34f, 22f);
 
                 // Tents off to the left, striped, with a pennant on top.
                 foreach (var (tx, tz) in new[] { (-44f, 16f), (-52f, 26f), (-38f, 34f), (44f, 34f) })
@@ -274,6 +280,7 @@ namespace Bubba.Gorilla
                 Merlons(-75f, 75f, wallH, wallZ - 2f);
                 void Tower(float x, float z, float r, float h)
                 {
+                    if (Model("castle-tower", new Vector3(x, 0f, z), h + 3f)) return;
                     stone.Cylinder(new Vector3(x, 0f, z), r, h, 18, new Vector2(6f, 3f));
                     stone.Cylinder(new Vector3(x, h, z), r + 0.6f, 1f, 18, new Vector2(6f, 3f));
                     for (int k = 0; k < 12; k++)
@@ -386,8 +393,8 @@ namespace Bubba.Gorilla
                     }
                     stone.tint = Color.white; paint.tint = Color.white;
                 }
-                TempleTop(-24f, 40f, 22f);
-                TempleTop(22f, 46f, 20f);
+                if (!Model("temple-ruin", new Vector3(-24f, 2.4f, 42f), 15f)) TempleTop(-24f, 40f, 22f);
+                if (!Model("temple-ruin", new Vector3(22f, 2.4f, 48f), 14f, 8f)) TempleTop(22f, 46f, 20f);
 
                 // The stone gorilla guardians, sitting on plinths in front of each temple.
                 void Guardian(float x, float z, float s, float turn)
@@ -415,8 +422,8 @@ namespace Bubba.Gorilla
                     for (int k = 0; k < 5; k++) leaf.Blob(o + new Vector3(R(-2.5f, 2.5f) * s, R(-1.6f, -0.6f), R(-2f, 2f) * s), Vector3.one * R(0.6f, 1.1f), 3, 6, 1f);
                     leaf.tint = Color.white;
                 }
-                Guardian(-13f, 30f, 1.25f, 12f);
-                Guardian(12f, 32f, 1.25f, -12f);
+                if (!Model("gorilla-statue", new Vector3(-13f, 2.4f, 30f), 9f, 12f)) Guardian(-13f, 30f, 1.25f, 12f);
+                if (!Model("gorilla-statue", new Vector3(12f, 2.4f, 32f), 9f, -12f)) Guardian(12f, 32f, 1.25f, -12f);
 
                 // Broken pillars round the court, a few fallen ones.
                 foreach (float side in new[] { -1f, 1f })
@@ -446,13 +453,11 @@ namespace Bubba.Gorilla
                 stone.tint = Color.white;
 
                 // Giant trees framing the court, vines hanging from the branches.
-                Tree(new Vector3(-34f, 0f, 24f), 30f, 1.8f, new Color(0.3f, 0.42f, 0.18f), 9f, 8, true);
-                Tree(new Vector3(36f, 0f, 20f), 32f, 2f, new Color(0.28f, 0.4f, 0.16f), 10f, 8, true);
-                Tree(new Vector3(-56f, 0f, 50f), 28f, 1.6f, new Color(0.32f, 0.45f, 0.2f), 9f, 7, true);
-                Tree(new Vector3(58f, 0f, 56f), 28f, 1.6f, new Color(0.3f, 0.43f, 0.2f), 9f, 7, true);
-                Tree(new Vector3(0f, 2.4f, 70f), 30f, 1.8f, new Color(0.3f, 0.42f, 0.2f), 11f, 8, true);
+                bool treeModel = GorillaGlb.Has("jungle-tree");
+                foreach (var (tx, ty, tz, th, yaw) in new[] { (-34f, 0f, 24f, 30f, 0f), (36f, 0f, 20f, 32f, 70f), (-56f, 0f, 50f, 28f, 150f), (58f, 0f, 56f, 28f, 220f), (0f, 2.4f, 70f, 30f, 300f) })
+                    if (!Model("jungle-tree", new Vector3(tx, ty, tz), th, yaw)) Tree(new Vector3(tx, ty, tz), th, th / 16f, new Color(0.3f, 0.42f, 0.18f), th / 3.2f, 8, true);
                 leaf.tint = new Color(0.22f, 0.32f, 0.14f);
-                foreach (var (vx, vz, vy) in new[] { (-34f, 24f, 22f), (36f, 20f, 23f), (0f, 70f, 24f) })
+                foreach (var (vx, vz, vy) in treeModel ? new (float, float, float)[0] : new[] { (-34f, 24f, 22f), (36f, 20f, 23f), (0f, 70f, 24f) })
                     for (int k = 0; k < 9; k++)
                     {
                         Vector3 a = new Vector3(vx + R(-8f, 8f), vy + R(-1f, 3f), vz + R(-5f, 2f));
@@ -534,6 +539,7 @@ namespace Bubba.Gorilla
                 // Stone lanterns along the front and up on the terrace.
                 void Lantern(Vector3 at, float s)
                 {
+                    if (Model("stone-lantern", at, 2.6f * s)) { Halo(halos, at + new Vector3(0f, 1.9f, 0f) * s, 1.6f * s); return; }
                     stone.tint = stoneC * 0.9f;
                     stone.Box(at + new Vector3(0f, 0.15f, 0f) * s, new Vector3(1.1f, 0.3f, 1.1f) * s, new Vector2(4f, 2f), 0f);
                     stone.Cylinder(at + new Vector3(0f, 0.3f, 0f) * s, 0.22f * s, 1.1f * s, 8, new Vector2(4f, 2f));
@@ -548,6 +554,7 @@ namespace Bubba.Gorilla
                 foreach (float x in new[] { -16f, -8f, 5f, 13f }) Lantern(new Vector3(x, 2.2f, 21f), 1.1f);
 
                 // The torii gate over the left stairs.
+                if (!Model("torii-gate", new Vector3(-12f, 2.2f, 26f), 8.6f))
                 {
                     float gx = -12f, gz = 26f, y0 = 2.2f;
                     paint.tint = red;
@@ -569,6 +576,7 @@ namespace Bubba.Gorilla
                 }
 
                 // The shrine hall on a stone base: red posts, lit paper doors, a two-tier sweeping roof.
+                if (!Model("shrine-hall", new Vector3(14f, 2.2f, 38f), 16f))
                 {
                     float hx = 14f, hz = 38f, y0 = 2.2f;
                     stone.tint = stoneC * 0.85f;
@@ -598,6 +606,9 @@ namespace Bubba.Gorilla
                         paint.Beam(new Vector3(hx + k * 7.5f, y0 + 10.4f, hz - 5f), new Vector3(hx + k * 8.5f, y0 + 11.1f, hz - 5.6f), 0.35f);
                     }
                     paint.tint = Color.white; wood.tint = Color.white;
+                }
+                {
+                    float y0 = 2.2f;
                     // Smaller halls off to the left and behind.
                     foreach (var (sx, sz, sw) in new[] { (-34f, 48f, 12f), (-52f, 60f, 10f), (42f, 62f, 10f) })
                     {
@@ -623,6 +634,7 @@ namespace Bubba.Gorilla
                 Pack bloom = new Pack();
                 void Cherry(Vector3 at, float h, float spread)
                 {
+                    if (Model("cherry-tree", at, h * 1.1f, R(0f, 360f))) return;
                     bark.tint = new Color(0.3f, 0.24f, 0.24f);
                     Vector3 mid = at + new Vector3(R(-1f, 1f), h * 0.45f, R(-0.5f, 0.5f));
                     bark.Beam(at + Vector3.down * 0.3f, mid, h * 0.06f);
