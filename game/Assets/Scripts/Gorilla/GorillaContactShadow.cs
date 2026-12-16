@@ -21,7 +21,7 @@ namespace Bubba.Gorilla
         void Start()
         {
             hips = f.Bone("Hips");
-            size = f.height * 0.42f;
+            size = f.height * 0.5f;
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             q.name = "Contact shadow";
             Destroy(q.GetComponent<Collider>());
@@ -43,7 +43,7 @@ namespace Bubba.Gorilla
             float s = size * Mathf.Lerp(1f, 0.6f, lift);
             patch.position = new Vector3(at.x, 0.015f, at.z);
             patch.localScale = new Vector3(s * 1.25f, s, 1f);
-            mat.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.55f, 0.1f, lift));
+            mat.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.75f, 0.15f, lift));
             patch.gameObject.SetActive(f.isActiveAndEnabled && f.gameObject.activeInHierarchy);
         }
 
