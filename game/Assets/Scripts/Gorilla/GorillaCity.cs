@@ -16,6 +16,17 @@ namespace Bubba.Gorilla
     {
         /// The roof you fight on: x from -RoofHalf to +RoofHalf, z from RoofBack to RoofFront (the parapet).
         public const float RoofHalf = 30f, RoofFront = 10.5f, RoofBack = -40f;
+        /// The highway's centre line crosses x = 0 at this z, turned this many degrees (its right end comes nearer).
+        private const float HighwayZ = 36f, HighwayYaw = 15f;
+
+        /// Whether a building at (x, z) reaching <paramref name="margin"/> metres out would stand on the highway.
+        private static bool OnHighway(float x, float z, float margin)
+        {
+            float a = HighwayYaw * Mathf.Deg2Rad;
+            // Distance from the centre line, which runs along (cos a, 0, -sin a) through (0, 0, HighwayZ).
+            float across = (x * Mathf.Sin(a) + (z - HighwayZ) * Mathf.Cos(a));
+            return Mathf.Abs(across) < 4.5f + margin + 2f;
+        }
 
         private Transform sky;
         private Material beacon;
@@ -138,9 +149,9 @@ namespace Bubba.Gorilla
             public Vector2 cell; // metres per window
         }
 
-        private const int Cells = 8, Px = 256;
+        private const int Cells = 16, Px = 512;
 
-        /// A facade tile of 8 x 8 windows: the wall colour (albedo) and the lit windows (glow), from the same random draw.
+        /// A facade tile of 16 x 16 windows: the wall colour (albedo) and the lit windows (glow), from the same random draw.
         private static (Texture2D albedo, Texture2D glow) Windows(Facade f, int seed)
         {
             var a = new Color32[Px * Px];
@@ -274,9 +285,9 @@ namespace Bubba.Gorilla
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
             // Three kinds of building, each its own window pattern.
-            var glassF = new Facade { key = "glass", frame = new Color(0.16f, 0.2f, 0.26f), glass = new Color(0.1f, 0.13f, 0.2f), warm = new Color(1f, 0.85f, 0.6f), cool = new Color(0.75f, 0.88f, 1f), insetX = 0.06f, insetY = 0.14f, lit = 0.42f, coolShare = 0.7f, darkFloors = 0.15f, cell = new Vector2(3f, 3.8f) };
-            var officeF = new Facade { key = "office", frame = new Color(0.42f, 0.4f, 0.38f), glass = new Color(0.12f, 0.12f, 0.14f), warm = new Color(1f, 0.82f, 0.52f), cool = new Color(0.85f, 0.92f, 1f), insetX = 0.2f, insetY = 0.22f, lit = 0.38f, coolShare = 0.35f, darkFloors = 0.12f, cell = new Vector2(3.2f, 3.6f) };
-            var brickF = new Facade { key = "brick", frame = new Color(0.42f, 0.24f, 0.18f), glass = new Color(0.1f, 0.09f, 0.09f), warm = new Color(1f, 0.72f, 0.38f), cool = new Color(0.7f, 0.85f, 1f), insetX = 0.28f, insetY = 0.2f, lit = 0.32f, coolShare = 0.2f, darkFloors = 0.05f, cell = new Vector2(3.4f, 3.2f) };
+            var glassF = new Facade { key = "glass", frame = new Color(0.16f, 0.2f, 0.26f), glass = new Color(0.1f, 0.13f, 0.2f), warm = new Color(1f, 0.85f, 0.6f), cool = new Color(0.75f, 0.88f, 1f), insetX = 0.06f, insetY = 0.14f, lit = 0.42f, coolShare = 0.7f, darkFloors = 0.15f, cell = new Vector2(2.4f, 3.6f) };
+            var officeF = new Facade { key = "office", frame = new Color(0.42f, 0.4f, 0.38f), glass = new Color(0.12f, 0.12f, 0.14f), warm = new Color(1f, 0.82f, 0.52f), cool = new Color(0.85f, 0.92f, 1f), insetX = 0.2f, insetY = 0.22f, lit = 0.38f, coolShare = 0.35f, darkFloors = 0.12f, cell = new Vector2(2.6f, 3.4f) };
+            var brickF = new Facade { key = "brick", frame = new Color(0.42f, 0.24f, 0.18f), glass = new Color(0.1f, 0.09f, 0.09f), warm = new Color(1f, 0.72f, 0.38f), cool = new Color(0.7f, 0.85f, 1f), insetX = 0.28f, insetY = 0.2f, lit = 0.32f, coolShare = 0.2f, darkFloors = 0.05f, cell = new Vector2(2.8f, 3.1f) };
             var (ga, gg) = Windows(glassF, 11);
             var (oa, og) = Windows(officeF, 23);
             var (ba, bg) = Windows(brickF, 37);
@@ -298,7 +309,7 @@ namespace Bubba.Gorilla
             }), Solid("black", Color.black), Color.white, Color.black);
             var lampM = CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(1f, 0.78f, 0.45f) * 1.4f);
             beacon = CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(1f, 0.1f, 0.08f));
-            var boardM = CityMat(Solid("black", Color.black), Billboards(), Color.black, Color.white * 0.7f);
+            var boardM = CityMat(Solid("black", Color.black), Billboards(), Color.black, Color.white * 0.5f);
             var groundM = CityMat(Solid("ground", new Color(0.3f, 0.3f, 0.32f)), Solid("black", Color.black), Color.white, Color.black);
 
             // Near things (inside about 40 m) and far things go in separate packs, so the far meshes' bounds stay small enough to be skipped when the camera turns away.
@@ -396,37 +407,57 @@ namespace Bubba.Gorilla
             Building(nearBrick, brickF, nearRoofs, 9f, 19f, 13f, 10f, -1.2f, -60f, true);
             Building(nearOffice, officeF, nearRoofs, 23f, 17f, 12f, 9f, 1.2f);
             Building(nearBrick, brickF, nearRoofs, -42f, -4f, 18f, 30f, 4f, -60f, true);
-            Building(nearOffice, officeF, nearRoofs, 44f, -8f, 20f, 28f, -3f);
+            Building(nearOffice, officeF, nearRoofs, 44f, -14f, 20f, 28f, -3f);
             Building(nearOffice, officeF, nearRoofs, -40f, 22f, 12f, 14f, 8f);
-            Building(nearBrick, brickF, nearRoofs, 41f, 20f, 14f, 12f, 5f, -60f, true);
+            Building(nearBrick, brickF, nearRoofs, 42f, 8f, 12f, 8f, 5f, -60f, true);
             WaterTower(-22f, 18.5f, 0.4f, 1f);
             WaterTower(25f, 16.5f, 1.2f, 1f);
             WaterTower(-38f, 20f, 8f, 0.9f);
             Billboard(-17f, 4.6f, 14.5f, 7f, 0, 8f);
-            Billboard(40f, 11f, 15f, 10f, 1, -10f);
+            Billboard(41f, 11f, 4.5f, 9f, 1, -10f);
 
-            // ---- the elevated highway, running left to right behind the next-door roofs, just under eye level.
-            const float hwZ = 31f, hwTop = 1.2f, hwW = 9f, hwLen = 900f;
-            roofs.Box(new Vector3(0f, hwTop - 0.9f, hwZ), new Vector3(hwLen, 1.8f, hwW), new Vector2(4f, 4f), 0f);
-            roofs.Box(new Vector3(0f, hwTop + 0.4f, hwZ - hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.8f, 0.4f), new Vector2(4f, 4f), 0f);
-            roofs.Box(new Vector3(0f, hwTop + 0.4f, hwZ + hwW * 0.5f - 0.2f), new Vector3(hwLen, 0.8f, 0.4f), new Vector2(4f, 4f), 0f);
+            // ---- the elevated highway: it comes in big on the right, behind the next-door roofs, and runs off into the
+            // city on the left, so you see its deck, lamps and traffic in perspective. Built along its own x axis, then turned.
+            var highway = new GameObject("Highway").transform;
+            highway.SetParent(transform, false);
+            highway.localPosition = new Vector3(0f, 0f, HighwayZ);
+            highway.localRotation = Quaternion.Euler(0f, HighwayYaw, 0f);
+            Pack hwRoad = new Pack(), hwMetal = new Pack(), hwLamps = new Pack(), hwHalo = new Pack();
+            const float hwTop = 3f, hwW = 9f, hwLen = 1100f;
+            hwRoad.Box(new Vector3(0f, hwTop - 0.9f, 0f), new Vector3(hwLen, 1.8f, hwW), new Vector2(4f, 4f), 0f);
+            hwRoad.Box(new Vector3(0f, hwTop + 0.27f, -hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.55f, 0.4f), new Vector2(4f, 4f), 0f);
+            hwRoad.Box(new Vector3(0f, hwTop + 0.27f, hwW * 0.5f - 0.2f), new Vector3(hwLen, 0.55f, 0.4f), new Vector2(4f, 4f), 0f);
+            hwMetal.Box(new Vector3(0f, hwTop + 0.85f, -hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.08f, 0.08f), new Vector2(4f, 4f), 0f);
+            var halo = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { mainTexture = GorillaStage.Soft() };
+            halo.SetColor("_TintColor", new Color(1f, 0.7f, 0.4f, 0.35f));
             for (float x = -hwLen * 0.5f + 15f; x < hwLen * 0.5f; x += 30f)
             {
-                roofs.Box(new Vector3(x, (hwTop - 1.8f - 60f) * 0.5f, hwZ), new Vector3(2.2f, hwTop - 1.8f + 60f, 3f), new Vector2(4f, 4f), 0f, null, false);
-                // Street lamps on the far side, leaning over the lanes.
-                float lx = x + 15f;
-                metal.Box(new Vector3(lx, hwTop + 4f, hwZ + hwW * 0.5f - 0.3f), new Vector3(0.18f, 8f, 0.18f), new Vector2(4f, 4f), 0f);
-                metal.Box(new Vector3(lx, hwTop + 7.9f, hwZ + hwW * 0.5f - 1.2f), new Vector3(0.14f, 0.14f, 1.9f), new Vector2(4f, 4f), 0f);
-                lamps.Box(new Vector3(lx, hwTop + 7.75f, hwZ + hwW * 0.5f - 2.1f), new Vector3(0.5f, 0.18f, 0.7f), new Vector2(4f, 4f), 0f);
+                hwRoad.Box(new Vector3(x, (hwTop - 1.8f - 60f) * 0.5f, 0f), new Vector3(2.4f, hwTop - 1.8f + 60f, 3.2f), new Vector2(4f, 4f), 0f, null, false);
+                // Street lamps on both sides, leaning over the lanes, each with a soft glow round it.
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float lx = x + (side < 0 ? 0f : 15f), lz = side * (hwW * 0.5f - 0.3f);
+                    hwMetal.Box(new Vector3(lx, hwTop + 4f, lz), new Vector3(0.18f, 8f, 0.18f), new Vector2(4f, 4f), 0f);
+                    hwMetal.Box(new Vector3(lx, hwTop + 7.9f, lz - side * 0.9f), new Vector3(0.14f, 0.14f, 1.9f), new Vector2(4f, 4f), 0f);
+                    Vector3 head = new Vector3(lx, hwTop + 7.75f, lz - side * 1.8f);
+                    hwLamps.Box(head, new Vector3(0.6f, 0.2f, 0.8f), new Vector2(4f, 4f), 0f);
+                    const float g = 2.2f;
+                    hwHalo.Quad(head + new Vector3(-g, -g, -0.6f), head + new Vector3(g, -g, -0.6f), head + new Vector3(g, g, -0.6f), head + new Vector3(-g, g, -0.6f), Vector3.back,
+                                Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                }
             }
             // Sign gantries over the lanes.
-            foreach (float gx in new[] { -70f, 55f, 190f })
+            foreach (float gx in new[] { -150f, -40f, 75f })
             {
-                metal.Box(new Vector3(gx, hwTop + 3.5f, hwZ - hwW * 0.5f), new Vector3(0.35f, 7f, 0.35f), new Vector2(4f, 4f), 0f);
-                metal.Box(new Vector3(gx, hwTop + 3.5f, hwZ + hwW * 0.5f), new Vector3(0.35f, 7f, 0.35f), new Vector2(4f, 4f), 0f);
-                metal.Box(new Vector3(gx, hwTop + 6.8f, hwZ), new Vector3(0.5f, 0.6f, hwW + 0.6f), new Vector2(4f, 4f), 0f);
-                metal.Box(new Vector3(gx, hwTop + 6f, hwZ - 1.5f), new Vector3(5f, 1.8f, 0.15f), new Vector2(4f, 4f), 0f);
+                hwMetal.Box(new Vector3(gx, hwTop + 3.5f, -hwW * 0.5f), new Vector3(0.35f, 7f, 0.35f), new Vector2(4f, 4f), 0f);
+                hwMetal.Box(new Vector3(gx, hwTop + 3.5f, hwW * 0.5f), new Vector3(0.35f, 7f, 0.35f), new Vector2(4f, 4f), 0f);
+                hwMetal.Box(new Vector3(gx, hwTop + 6.8f, 0f), new Vector3(0.5f, 0.6f, hwW + 0.6f), new Vector2(4f, 4f), 0f);
+                hwMetal.Box(new Vector3(gx, hwTop + 6f, -1.5f), new Vector3(5f, 1.8f, 0.15f), new Vector2(4f, 4f), 0f);
             }
+            hwRoad.Make(highway, "Highway deck", roofM);
+            hwMetal.Make(highway, "Highway steel", metalM);
+            hwLamps.Make(highway, "Highway lamps", lampM);
+            hwHalo.Make(highway, "Lamp glow", halo);
 
             // ---- rows of low buildings behind the highway. Heights are set by how high they look from the fight
             // camera (a few degrees over the eye line), so they make a skyline instead of a wall.
@@ -436,6 +467,7 @@ namespace Bubba.Gorilla
                 float top = Above(x, z, R(-2f, 3.5f));
                 bool isBrick = top < 22f && rng.NextDouble() < 0.65;
                 float w = R(10f, 22f) * (1f + z / 300f), d = R(10f, 20f);
+                if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f)) continue;
                 if (isBrick) Building(brick, brickF, roofs, x, z, w, d, top, -60f, z < 120f);
                 else Building(office, officeF, roofs, x, z, w, d, top);
                 if (isBrick && rng.NextDouble() < 0.3) WaterTower(x + R(-w, w) * 0.25f, z + R(-d, d) * 0.2f, top, 0.9f);
@@ -446,12 +478,13 @@ namespace Bubba.Gorilla
             var tallest = new List<Vector3>();
             for (int i = 0; i < 80; i++)
             {
-                float z = R(260f, 620f), spread = z * 1.2f, x = R(-spread, spread);
+                float z = R(220f, 480f), spread = z * 1.2f, x = R(-spread, spread);
                 float center = Mathf.Exp(-(x * x) / (2f * (0.3f * z) * (0.3f * z)));
                 float top = Above(x, z, R(2.5f, 6f) + R(3f, 9.5f) * center);
                 bool isGlass = rng.NextDouble() < 0.6;
                 var p = isGlass ? glass : office; var f = isGlass ? glassF : officeF;
                 float scale = z / 300f, w = R(16f, 30f) * scale, d = R(16f, 30f) * scale;
+                if (OnHighway(x, z, Mathf.Max(w, d) * 0.75f)) continue;
                 if (top > 90f && rng.NextDouble() < 0.75)
                 {
                     // Set back near the top, the way real towers step in.
@@ -478,6 +511,7 @@ namespace Bubba.Gorilla
                 float x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r;
                 if (z > 40f && Mathf.Abs(x) < 70f + z) continue; // the view ahead is already full
                 if (Mathf.Abs(x) < 48f && z > -60f) continue;    // keep clear of our roof and the next-door ones
+                if (OnHighway(x, z, 22f)) continue;
                 float top = Above(x, z, R(1f, 8f));
                 bool isBrick = top < 28f;
                 if (isBrick) Building(brick, brickF, roofs, x, z, R(12f, 24f), R(12f, 24f), top);
@@ -502,33 +536,35 @@ namespace Bubba.Gorilla
             boards.Make(transform, "Billboards", boardM);
             ground.Make(transform, "Streets below", groundM);
 
-            Traffic(hwZ, hwTop);
+            Traffic(highway, hwTop);
             Sky(fog);
         }
 
         /// Car lights streaking along the highway: white headlights one way, red tail lights the other.
-        private void Traffic(float z, float deck)
+        private void Traffic(Transform road, float deck)
         {
             for (int lane = 0; lane < 2; lane++)
             {
                 bool toward = lane == 0;
-                var ps = GorillaStage.Particles(transform, new Vector3(0f, deck + 0.7f, z + (toward ? -1.8f : 1.8f)), GorillaStage.Soft(), true);
+                var ps = GorillaStage.Particles(road, new Vector3(0f, deck + 0.75f, toward ? -1.8f : 1.8f), GorillaStage.Soft(), true);
+                ps.transform.localRotation = Quaternion.identity;
                 var m = ps.main;
                 m.loop = true; m.prewarm = true;
-                m.startLifetime = 26f; m.startSpeed = 0f;
-                m.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.5f);
-                m.startColor = toward ? new Color(1f, 0.95f, 0.85f, 0.9f) : new Color(1f, 0.15f, 0.1f, 0.9f);
-                m.maxParticles = 160;
-                var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
-                float speed = toward ? -26f : 24f;
+                m.simulationSpace = ParticleSystemSimulationSpace.Local;
+                m.startLifetime = 34f; m.startSpeed = 0f;
+                m.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1f);
+                m.startColor = toward ? new Color(1f, 0.93f, 0.8f, 1f) : new Color(1f, 0.15f, 0.08f, 1f);
+                m.maxParticles = 300;
+                var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local;
+                float speed = toward ? -30f : 27f;
                 v.x = new ParticleSystem.MinMaxCurve(speed * 0.85f, speed * 1.15f);
                 v.y = new ParticleSystem.MinMaxCurve(0f, 0f);
                 v.z = new ParticleSystem.MinMaxCurve(0f, 0f);
-                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(10f, 0.1f, 1.2f);
-                sh.position = new Vector3(toward ? 330f : -330f, 0f, 0f);
-                var em = ps.emission; em.rateOverTime = 4.5f;
+                var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(10f, 0.1f, 1.5f);
+                sh.position = new Vector3(toward ? 500f : -500f, 0f, 0f);
+                var em = ps.emission; em.rateOverTime = 7f;
                 var look = ps.GetComponent<ParticleSystemRenderer>();
-                look.renderMode = ParticleSystemRenderMode.Stretch; look.lengthScale = 2f; look.velocityScale = 0.12f;
+                look.renderMode = ParticleSystemRenderMode.Stretch; look.lengthScale = 3f; look.velocityScale = 0.15f;
                 ps.Play();
             }
         }
@@ -542,7 +578,7 @@ namespace Bubba.Gorilla
             s.transform.localScale = Vector3.one * 80f;
             var r = s.GetComponent<MeshRenderer>();
             var m = new Material(Resources.Load<Shader>("Stages/StageSky"));
-            m.SetColor("_Horizon", fog * 1.25f);
+            m.SetColor("_Horizon", new Color(0.32f, 0.21f, 0.2f)); // city light glowing on the haze
             m.SetColor("_Below", fog);
             r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

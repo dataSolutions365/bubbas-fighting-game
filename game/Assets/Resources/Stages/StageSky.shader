@@ -35,8 +35,8 @@ Shader "Bubba/StageSky"
                 c += step(0.9975, s) * saturate((up - 0.12) * 4.0) * 0.55 * frac(s * 91.7);
                 // Moon with a soft halo.
                 float m = dot(d, normalize(_MoonDir.xyz));
-                c += smoothstep(0.99955, 0.9997, m) * float3(0.95, 0.93, 0.85);
-                c += pow(saturate(m), 400.0) * float3(0.18, 0.17, 0.2);
+                c += smoothstep(0.99975, 0.99984, m) * float3(0.95, 0.93, 0.85);
+                c += pow(saturate(m), 900.0) * float3(0.12, 0.115, 0.14);
                 return fixed4(c, 1);
             }
             ENDCG
