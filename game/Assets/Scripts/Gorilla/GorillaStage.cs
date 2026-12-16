@@ -448,13 +448,13 @@ namespace Bubba.Gorilla
             Lamp(new Vector3(-8f, 3f, 5f), new Color(1f, 0.35f, 0.8f), 12f, 1.1f); // billboards
             Lamp(new Vector3(8f, 3f, 5f), new Color(0.35f, 0.8f, 1f), 12f, 1.1f);
             // Haze thickening with distance: the far towers fade into the city glow, which is what makes it read as deep.
-            Fog(haze, 30f, 420f);
+            Fog(haze, 40f, 1000f);
             GorillaCity.Build(transform, haze);
             // The roof itself: a flat concrete slab out to the parapet (no round fade: the city is real now).
             var (albedo, _) = GorillaBackdrop.FloorTexture(GorillaBackdrop.Ground.Concrete);
             var slab = Box("Roof", new Vector3(0f, -0.15f, (GorillaCity.RoofFront + GorillaCity.RoofBack) * 0.5f),
-                new Vector3(GorillaCity.RoofHalf * 2f, 0.3f, GorillaCity.RoofFront - GorillaCity.RoofBack), new Color(0.4f, 0.4f, 0.42f), albedo, 1f, 0.35f);
-            slab.material.mainTextureScale = new Vector2(GorillaCity.RoofHalf * 2f, GorillaCity.RoofFront - GorillaCity.RoofBack) * 0.25f;
+                new Vector3(GorillaCity.RoofHalf * 2f, 0.3f, GorillaCity.RoofFront - GorillaCity.RoofBack), new Color(0.2f, 0.2f, 0.21f), albedo, 1f, 0.55f); // dark and damp, like the night around it
+            slab.material.mainTextureScale = new Vector2(GorillaCity.RoofHalf * 2f, GorillaCity.RoofFront - GorillaCity.RoofBack) / 9f; // big slabs, so the pattern doesn't repeat every few steps
             slab.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var metal = Noise(0.6f, 1f, 30f);
             edges.Add(Box("Air conditioner", new Vector3(-4.5f, 0.45f, 7.5f), new Vector3(1.4f, 0.9f, 1f), new Color(0.5f, 0.5f, 0.52f), metal, 1f, 0.3f));

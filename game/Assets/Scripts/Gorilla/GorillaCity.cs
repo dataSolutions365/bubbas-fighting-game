@@ -30,6 +30,9 @@ namespace Bubba.Gorilla
             public readonly List<Vector3> v = new List<Vector3>();
             public readonly List<Vector3> n = new List<Vector3>();
             public readonly List<Vector2> uv = new List<Vector2>();
+            public readonly List<Color> col = new List<Color>();
+            /// Colour multiplied into the facade of whatever is added next, so buildings of one kind differ.
+            public Color tint = Color.white;
             public readonly List<int> t = new List<int>();
 
             public void Quad(Vector3 bl, Vector3 br, Vector3 tr, Vector3 tl, Vector3 normal, Vector2 ubl, Vector2 ubr, Vector2 utr, Vector2 utl)
@@ -38,6 +41,7 @@ namespace Bubba.Gorilla
                 v.Add(bl); v.Add(br); v.Add(tr); v.Add(tl);
                 for (int k = 0; k < 4; k++) n.Add(normal);
                 uv.Add(ubl); uv.Add(ubr); uv.Add(utr); uv.Add(utl);
+                for (int k = 0; k < 4; k++) col.Add(tint);
                 t.Add(i); t.Add(i + 3); t.Add(i + 2);
                 t.Add(i); t.Add(i + 2); t.Add(i + 1);
             }
@@ -83,7 +87,7 @@ namespace Bubba.Gorilla
                         Vector3 top = bottom + Vector3.up * height;
                         int k = v.Count;
                         v.Add(top); v.Add(top + d1 * radius); v.Add(top + d0 * radius);
-                        for (int j = 0; j < 3; j++) { n.Add(Vector3.up); uv.Add(Vector2.zero); }
+                        for (int j = 0; j < 3; j++) { n.Add(Vector3.up); uv.Add(Vector2.zero); col.Add(tint); }
                         t.Add(k); t.Add(k + 1); t.Add(k + 2);
                     }
                 }
@@ -99,7 +103,7 @@ namespace Bubba.Gorilla
                     Vector3 nrm = ((d0 + d1).normalized * height + Vector3.up * radius).normalized;
                     int k = v.Count;
                     v.Add(bottom + d0 * radius); v.Add(apex); v.Add(bottom + d1 * radius);
-                    for (int j = 0; j < 3; j++) n.Add(nrm);
+                    for (int j = 0; j < 3; j++) { n.Add(nrm); col.Add(tint); }
                     uv.Add(Vector2.zero); uv.Add(new Vector2(0.5f, 1f)); uv.Add(Vector2.right);
                     t.Add(k); t.Add(k + 1); t.Add(k + 2);
                 }
@@ -111,7 +115,7 @@ namespace Bubba.Gorilla
                 go.transform.SetParent(parent, false);
                 if (v.Count == 0) return go;
                 var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetTriangles(t, 0);
+                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetColors(col); mesh.SetTriangles(t, 0);
                 mesh.RecalculateBounds();
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
@@ -294,23 +298,49 @@ namespace Bubba.Gorilla
             }), Solid("black", Color.black), Color.white, Color.black);
             var lampM = CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(1f, 0.78f, 0.45f) * 1.4f);
             beacon = CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(1f, 0.1f, 0.08f));
-            var boardM = CityMat(Solid("black", Color.black), Billboards(), Color.black, Color.white * 1.15f);
+            var boardM = CityMat(Solid("black", Color.black), Billboards(), Color.black, Color.white * 0.7f);
             var groundM = CityMat(Solid("ground", new Color(0.3f, 0.3f, 0.32f)), Solid("black", Color.black), Color.white, Color.black);
 
             // Near things (inside about 40 m) and far things go in separate packs, so the far meshes' bounds stay small enough to be skipped when the camera turns away.
             Pack glass = new Pack(), office = new Pack(), brick = new Pack(), roofs = new Pack(), metal = new Pack(), rust = new Pack(), lamps = new Pack(), beacons = new Pack(), boards = new Pack(), ground = new Pack();
             Pack nearOffice = new Pack(), nearBrick = new Pack(), nearRoofs = new Pack();
 
-            void Building(Pack p, Facade f, Pack roof, float x, float z, float w, float d, float top, float bottom = -60f)
+            void Building(Pack p, Facade f, Pack roof, float x, float z, float w, float d, float top, float bottom = -60f, bool escapes = false)
             {
+                // Each building its own shade, so a row of them doesn't read as one block.
+                float shade = R(0.7f, 1.15f);
+                p.tint = new Color(shade * R(0.9f, 1.1f), shade, shade * R(0.9f, 1.1f));
                 p.Box(new Vector3(x, (top + bottom) * 0.5f, z), new Vector3(w, top - bottom, d), Tile(f), R(0f, 40f), roof);
-                // A little parapet lip and a box or two on the roof, so the tops aren't flat slabs.
-                if (top - bottom > 8f)
+                p.tint = Color.white;
+                if (top - bottom < 8f) return;
+                // A cornice round the top and a ledge lower down, so the walls aren't flat slabs.
+                roof.tint = new Color(shade * 0.8f, shade * 0.8f, shade * 0.82f);
+                roof.Box(new Vector3(x, top + 0.3f, z), new Vector3(w + 0.7f, 0.6f, d + 0.7f), new Vector2(4f, 4f), 0f);
+                float ledge = top - R(4f, 9f);
+                if (ledge > bottom + 4f) roof.Box(new Vector3(x, ledge, z), new Vector3(w + 0.35f, 0.3f, d + 0.35f), new Vector2(4f, 4f), 0f, null, false);
+                roof.tint = Color.white;
+                // Roof clutter: stair huts, air-conditioners, an antenna now and then.
+                int boxes = rng.Next(1, 4);
+                for (int k = 0; k < boxes; k++)
                 {
-                    roof.Box(new Vector3(x, top + 0.4f, z - d * 0.5f + 0.2f), new Vector3(w, 0.8f, 0.4f), new Vector2(4f, 4f), 0f);
-                    if (rng.NextDouble() < 0.6) roof.Box(new Vector3(x + R(-w, w) * 0.25f, top + 1.2f, z + R(-d, d) * 0.25f), new Vector3(R(2f, 4f), 2.4f, R(2f, 4f)), new Vector2(4f, 4f), 0f);
+                    float bw = R(1.5f, Mathf.Min(5f, w * 0.35f)), bh = R(1.2f, 3f);
+                    roof.Box(new Vector3(x + R(-0.3f, 0.3f) * w, top + 0.6f + bh * 0.5f, z + R(-0.3f, 0.3f) * d), new Vector3(bw, bh, R(1.5f, Mathf.Min(5f, d * 0.35f))), new Vector2(4f, 4f), 0f);
+                }
+                if (rng.NextDouble() < 0.25) metal.Box(new Vector3(x + R(-0.3f, 0.3f) * w, top + 3.5f, z + R(-0.3f, 0.3f) * d), new Vector3(0.12f, 6f, 0.12f), new Vector2(4f, 4f), 0f);
+                if (!escapes) return;
+                // Fire escapes down the front: a landing every other floor with a rail and the ladder between.
+                float fx = x + R(-0.25f, 0.25f) * w, fz = z - d * 0.5f - 0.6f;
+                for (float y = top - 3f; y > Mathf.Max(bottom, top - 40f); y -= 6.4f)
+                {
+                    metal.Box(new Vector3(fx, y, fz), new Vector3(3.6f, 0.1f, 1.2f), new Vector2(4f, 4f), 0f);
+                    metal.Box(new Vector3(fx, y + 0.5f, fz - 0.6f), new Vector3(3.6f, 0.05f, 0.05f), new Vector2(4f, 4f), 0f);
+                    metal.Box(new Vector3(fx, y + 0.95f, fz - 0.6f), new Vector3(3.6f, 0.06f, 0.06f), new Vector2(4f, 4f), 0f);
+                    metal.Box(new Vector3(fx + R(-1.2f, 1.2f), y - 3.2f, fz - 0.2f), new Vector3(0.5f, 6.4f, 0.08f), new Vector2(4f, 4f), 0f);
                 }
             }
+
+            // How tall a building at (x, z) must be for its top to stand <paramref name="degrees"/> above the fight camera's eye line.
+            float Above(float x, float z, float degrees) => 2.4f + Mathf.Sqrt(x * x + (z + 13f) * (z + 13f)) * Mathf.Tan(degrees * Mathf.Deg2Rad);
 
             void WaterTower(float x, float z, float baseY, float scale)
             {
@@ -360,25 +390,26 @@ namespace Bubba.Gorilla
             metal.Box(new Vector3(0f, 1.75f, RoofFront + 0.2f), new Vector3(RoofHalf * 2f, 0.05f, 0.05f), new Vector2(4f, 4f), 0f);
 
             // ---- next-door roofs, just past the parapet: the closest layer, so they slide the most.
-            Building(nearBrick, brickF, nearRoofs, -20f, 18f, 16f, 10f, 3.2f);
-            Building(nearOffice, officeF, nearRoofs, -4f, 17.5f, 12f, 9f, -2.5f);
-            Building(nearBrick, brickF, nearRoofs, 9f, 19f, 13f, 10f, 0.8f);
-            Building(nearOffice, officeF, nearRoofs, 23f, 17f, 12f, 9f, 5.5f);
-            Building(nearBrick, brickF, nearRoofs, -42f, -4f, 18f, 30f, 7f);
+            // Kept below eye level so the highway and the skyline show over them.
+            Building(nearBrick, brickF, nearRoofs, -20f, 18f, 16f, 10f, 0.4f, -60f, true);
+            Building(nearOffice, officeF, nearRoofs, -4f, 17.5f, 12f, 9f, -3f);
+            Building(nearBrick, brickF, nearRoofs, 9f, 19f, 13f, 10f, -1.2f, -60f, true);
+            Building(nearOffice, officeF, nearRoofs, 23f, 17f, 12f, 9f, 1.2f);
+            Building(nearBrick, brickF, nearRoofs, -42f, -4f, 18f, 30f, 4f, -60f, true);
             Building(nearOffice, officeF, nearRoofs, 44f, -8f, 20f, 28f, -3f);
-            Building(nearOffice, officeF, nearRoofs, -40f, 22f, 12f, 14f, 14f);
-            Building(nearBrick, brickF, nearRoofs, 41f, 20f, 14f, 12f, 9f);
-            WaterTower(-22f, 18.5f, 3.2f, 1f);
-            WaterTower(25f, 16.5f, 5.5f, 1f);
-            WaterTower(-38f, 20f, 14f, 0.9f);
-            Billboard(-4f, 5.5f, 19.5f, 9f, 0);
-            Billboard(40f, 16f, 18f, 11f, 1, -10f);
+            Building(nearOffice, officeF, nearRoofs, -40f, 22f, 12f, 14f, 8f);
+            Building(nearBrick, brickF, nearRoofs, 41f, 20f, 14f, 12f, 5f, -60f, true);
+            WaterTower(-22f, 18.5f, 0.4f, 1f);
+            WaterTower(25f, 16.5f, 1.2f, 1f);
+            WaterTower(-38f, 20f, 8f, 0.9f);
+            Billboard(-17f, 4.6f, 14.5f, 7f, 0, 8f);
+            Billboard(40f, 11f, 15f, 10f, 1, -10f);
 
-            // ---- the elevated highway, running left to right behind the next-door roofs.
-            const float hwZ = 31f, hwTop = 2f, hwW = 9f, hwLen = 900f;
+            // ---- the elevated highway, running left to right behind the next-door roofs, just under eye level.
+            const float hwZ = 31f, hwTop = 1.2f, hwW = 9f, hwLen = 900f;
             roofs.Box(new Vector3(0f, hwTop - 0.9f, hwZ), new Vector3(hwLen, 1.8f, hwW), new Vector2(4f, 4f), 0f);
-            roofs.Box(new Vector3(0f, hwTop + 0.45f, hwZ - hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.9f, 0.4f), new Vector2(4f, 4f), 0f);
-            roofs.Box(new Vector3(0f, hwTop + 0.45f, hwZ + hwW * 0.5f - 0.2f), new Vector3(hwLen, 0.9f, 0.4f), new Vector2(4f, 4f), 0f);
+            roofs.Box(new Vector3(0f, hwTop + 0.4f, hwZ - hwW * 0.5f + 0.2f), new Vector3(hwLen, 0.8f, 0.4f), new Vector2(4f, 4f), 0f);
+            roofs.Box(new Vector3(0f, hwTop + 0.4f, hwZ + hwW * 0.5f - 0.2f), new Vector3(hwLen, 0.8f, 0.4f), new Vector2(4f, 4f), 0f);
             for (float x = -hwLen * 0.5f + 15f; x < hwLen * 0.5f; x += 30f)
             {
                 roofs.Box(new Vector3(x, (hwTop - 1.8f - 60f) * 0.5f, hwZ), new Vector3(2.2f, hwTop - 1.8f + 60f, 3f), new Vector2(4f, 4f), 0f, null, false);
@@ -397,29 +428,31 @@ namespace Bubba.Gorilla
                 metal.Box(new Vector3(gx, hwTop + 6f, hwZ - 1.5f), new Vector3(5f, 1.8f, 0.15f), new Vector2(4f, 4f), 0f);
             }
 
-            // ---- rows of buildings behind the highway, getting taller further back.
-            for (int i = 0; i < 80; i++)
+            // ---- rows of low buildings behind the highway. Heights are set by how high they look from the fight
+            // camera (a few degrees over the eye line), so they make a skyline instead of a wall.
+            for (int i = 0; i < 120; i++)
             {
-                float z = R(46f, 140f), spread = 70f + z * 1.1f, x = R(-spread, spread);
-                float top = R(6f, 16f + z * 0.32f);
-                bool isBrick = top < 26f && rng.NextDouble() < 0.6;
-                float w = R(10f, 22f), d = R(10f, 20f);
-                if (isBrick) Building(brick, brickF, roofs, x, z, w, d, top); else Building(office, officeF, roofs, x, z, w, d, top);
-                if (isBrick && rng.NextDouble() < 0.25) WaterTower(x + R(-w, w) * 0.25f, z + R(-d, d) * 0.2f, top, 0.9f);
-                if (i % 9 == 0) Billboard(x, top + 5f, z - d * 0.5f, R(9f, 13f), i % 4);
+                float z = R(46f, 230f), spread = 70f + z * 1.1f, x = R(-spread, spread);
+                float top = Above(x, z, R(-2f, 3.5f));
+                bool isBrick = top < 22f && rng.NextDouble() < 0.65;
+                float w = R(10f, 22f) * (1f + z / 300f), d = R(10f, 20f);
+                if (isBrick) Building(brick, brickF, roofs, x, z, w, d, top, -60f, z < 120f);
+                else Building(office, officeF, roofs, x, z, w, d, top);
+                if (isBrick && rng.NextDouble() < 0.3) WaterTower(x + R(-w, w) * 0.25f, z + R(-d, d) * 0.2f, top, 0.9f);
+                if (i % 13 == 0) Billboard(x, top + 5f, z - d * 0.5f, R(9f, 13f), i % 4);
             }
 
-            // ---- downtown: tall towers far off, tallest in the middle.
+            // ---- downtown: tall towers far off, tallest in the middle, most of them inside the frame.
             var tallest = new List<Vector3>();
-            for (int i = 0; i < 75; i++)
+            for (int i = 0; i < 80; i++)
             {
-                float z = R(150f, 360f), spread = z * 1.25f, x = R(-spread, spread);
-                float center = Mathf.Exp(-(x * x) / (2f * 140f * 140f));
-                float top = R(45f, 70f) + R(40f, 190f) * center;
+                float z = R(260f, 620f), spread = z * 1.2f, x = R(-spread, spread);
+                float center = Mathf.Exp(-(x * x) / (2f * (0.3f * z) * (0.3f * z)));
+                float top = Above(x, z, R(2.5f, 6f) + R(3f, 9.5f) * center);
                 bool isGlass = rng.NextDouble() < 0.6;
                 var p = isGlass ? glass : office; var f = isGlass ? glassF : officeF;
-                float w = R(18f, 34f), d = R(18f, 32f);
-                if (top > 110f && rng.NextDouble() < 0.75)
+                float scale = z / 300f, w = R(16f, 30f) * scale, d = R(16f, 30f) * scale;
+                if (top > 90f && rng.NextDouble() < 0.75)
                 {
                     // Set back near the top, the way real towers step in.
                     float step = top * R(0.6f, 0.75f);
@@ -433,9 +466,9 @@ namespace Bubba.Gorilla
             for (int i = 0; i < 7 && i < tallest.Count; i++)
             {
                 var t = tallest[i];
-                float mast = R(12f, 30f);
-                metal.Box(new Vector3(t.x, t.y + mast * 0.5f, t.z), new Vector3(0.8f, mast, 0.8f), new Vector2(4f, 4f), 0f);
-                beacons.Box(new Vector3(t.x, t.y + mast + 0.6f, t.z), new Vector3(1.6f, 1.2f, 1.6f), new Vector2(4f, 4f), 0f);
+                float mast = R(14f, 34f);
+                metal.Box(new Vector3(t.x, t.y + mast * 0.5f, t.z), new Vector3(1f, mast, 1f), new Vector2(4f, 4f), 0f);
+                beacons.Box(new Vector3(t.x, t.y + mast + 0.8f, t.z), new Vector3(2.2f, 1.6f, 2.2f), new Vector2(4f, 4f), 0f);
             }
 
             // ---- the rest of the city all round, for the replays and finishers that look the other way.
@@ -445,14 +478,14 @@ namespace Bubba.Gorilla
                 float x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r;
                 if (z > 40f && Mathf.Abs(x) < 70f + z) continue; // the view ahead is already full
                 if (Mathf.Abs(x) < 48f && z > -60f) continue;    // keep clear of our roof and the next-door ones
-                float top = R(10f, 35f) + R(0f, 70f) * Mathf.Clamp01(r / 300f);
+                float top = Above(x, z, R(1f, 8f));
                 bool isBrick = top < 28f;
                 if (isBrick) Building(brick, brickF, roofs, x, z, R(12f, 24f), R(12f, 24f), top);
                 else Building(office, officeF, roofs, x, z, R(14f, 28f), R(14f, 28f), top);
             }
 
             // Streets far below (mostly lost in the haze).
-            ground.Quad(new Vector3(-700f, -40f, -700f), new Vector3(700f, -40f, -700f), new Vector3(700f, -40f, 700f), new Vector3(-700f, -40f, 700f), Vector3.up,
+            ground.Quad(new Vector3(-1000f, -40f, -1000f), new Vector3(1000f, -40f, -1000f), new Vector3(1000f, -40f, 1000f), new Vector3(-1000f, -40f, 1000f), Vector3.up,
                         Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
 
             nearOffice.Make(transform, "Next door (office)", officeM);
@@ -534,7 +567,7 @@ namespace Bubba.Gorilla
         {
             if (sky != null) sky.position = cam.transform.position;
             if (cam != lastCam) { RestoreFar(); lastCam = cam; lastFar = cam.farClipPlane; }
-            if (cam.farClipPlane < 700f) cam.farClipPlane = 700f;
+            if (cam.farClipPlane < 1100f) cam.farClipPlane = 1100f;
         }
 
         private void RestoreFar()
