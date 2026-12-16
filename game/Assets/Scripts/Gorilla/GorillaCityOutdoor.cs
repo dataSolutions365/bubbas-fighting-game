@@ -491,7 +491,7 @@ namespace Bubba.Gorilla
                     }
                 leaf.tint = Color.white;
                 // The far jungle, cliffs and waterfall come from the painting itself; a thinner band of code trees in front of it.
-                PaintedFar("jungle_temple", 190f, 44f, 0.5f, 2.4f, 0.56f, 0.66f, new Color(0.95f, 0.95f, 0.9f));
+                PaintedFar("jungle_temple", 190f, 44f, 0.5f, 2.4f, 0.66f, 0.76f, new Color(0.95f, 0.95f, 0.9f));
                 for (int k = 0; k < 14; k++)
                 {
                     float x = R(-120f, 120f), z = R(85f, 120f);
@@ -513,7 +513,7 @@ namespace Bubba.Gorilla
                 farther.tint = new Color(0.62f, 0.66f, 0.6f);
                 Ridge(farther, 520f, 60f, 160f, 0.05f, 9.1f);
                 Pack falls = new Pack();
-                foreach (var (fx, fw) in new[] { (60f, 7f), (-42f, 4f) })
+                foreach (var (fx, fw) in new (float, float)[0]) // the painting has the waterfall now
                 {
                     float fz = 260f * Mathf.Cos(Mathf.Asin(fx / 260f)) - 3f;
                     falls.QuadTo(new Vector3(fx - fw, -2f, fz), new Vector3(fx + fw, -2f, fz), new Vector3(fx + fw * 0.6f, 75f, fz), new Vector3(fx - fw * 0.6f, 75f, fz), Vector3.back, new Vector2(1f, 1f));
@@ -687,7 +687,7 @@ namespace Bubba.Gorilla
                 Lights(bloomM, new Color(0.42f, 0.4f, 0.55f), new Color(0.3f, 0.3f, 0.42f), new Vector3(-0.35f, 0.6f, -0.5f));
                 bloom.Make(transform, "Cherry blossom", bloomM);
                 // Pines on the hillside behind.
-                for (int k = 0; k < 60; k++)
+                for (int k = 0; k < 0; k++) // the painting has the hills and pines now
                 {
                     float x = R(-200f, 200f), z = R(75f, 160f), h = R(8f, 18f);
                     leaf.tint = new Color(0.14f, 0.2f, 0.2f) * R(0.8f, 1.2f);
@@ -696,7 +696,6 @@ namespace Bubba.Gorilla
                 leaf.tint = Color.white;
                 PaintedFar("shrine", 230f, 44f, 0.42f, 2.2f, 0.5f, 0.62f, new Color(0.9f, 0.92f, 1f));
                 far.tint = new Color(0.22f, 0.26f, 0.34f);
-                Ridge(far, 300f, 30f, 110f, 0.11f, 2.2f);
                 farther.tint = new Color(0.3f, 0.34f, 0.44f);
                 Ridge(farther, 600f, 70f, 210f, 0.06f, 6.4f);
             }
