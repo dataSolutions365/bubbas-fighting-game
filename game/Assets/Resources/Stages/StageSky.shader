@@ -10,6 +10,9 @@ Shader "Bubba/StageSky"
         _MoonDir ("Moon direction", Vector) = (-0.34,0.18,0.92,0)
         _Moon ("Moon and stars (0 to hide)", Float) = 1
         _Clouds ("Storm clouds", Float) = 0
+        _Stars ("Stars", Float) = 1
+        _MoonSize ("Moon size (cosine of its radius)", Float) = 0.99975
+        _MoonColor ("Moon or sun colour", Color) = (0.95,0.93,0.85,1)
         _CloudColor ("Cloud colour", Color) = (0.3,0.34,0.38,1)
     }
     SubShader
@@ -22,7 +25,7 @@ Shader "Bubba/StageSky"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            fixed4 _Zenith, _Horizon, _Below, _CloudColor; float4 _MoonDir; float _Moon, _Clouds;
+            fixed4 _Zenith, _Horizon, _Below, _CloudColor; float4 _MoonDir; float _Moon, _Clouds, _Stars, _MoonSize; fixed4 _MoonColor;
             float noise(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f);
                 float a = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453), b = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453);
                 float c = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453), d = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453);
@@ -40,10 +43,10 @@ Shader "Bubba/StageSky"
                 // Stars, faint through the city glow.
                 float3 cell = floor(d * 260.0);
                 float s = hash(cell);
-                c += step(0.9975, s) * saturate((up - 0.12) * 4.0) * 0.55 * frac(s * 91.7) * _Moon;
+                c += step(0.9975, s) * saturate((up - 0.12) * 4.0) * 0.55 * frac(s * 91.7) * _Moon * _Stars;
                 // Moon with a soft halo.
                 float m = dot(d, normalize(_MoonDir.xyz));
-                c += (smoothstep(0.99975, 0.99984, m) * float3(0.95, 0.93, 0.85) + pow(saturate(m), 900.0) * float3(0.12, 0.115, 0.14)) * _Moon;
+                c += (smoothstep(_MoonSize, _MoonSize + (1.0 - _MoonSize) * 0.36, m) * _MoonColor.rgb + pow(saturate(m), 900.0) * float3(0.12, 0.115, 0.14) + pow(saturate(m), 60.0) * _MoonColor.rgb * 0.08) * _Moon;
                 // Storm clouds rolling slowly overhead, flattened toward the horizon.
                 if (_Clouds > 0)
                 {

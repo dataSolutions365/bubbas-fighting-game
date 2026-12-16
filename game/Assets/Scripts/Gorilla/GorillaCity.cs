@@ -12,7 +12,7 @@ namespace Bubba.Gorilla
     /// Built for phones: all the buildings of one kind are merged into one mesh (about 15 draw calls for
     /// the whole city), they use a one-pass shader with no real lights (Bubba/StageCity), cast no shadows,
     /// and the window textures are made in code at 256 px (no art files to download).
-    public class GorillaCity : MonoBehaviour
+    public partial class GorillaCity : MonoBehaviour
     {
         /// The roof you fight on: x from -RoofHalf to +RoofHalf, z from RoofBack to RoofFront (the parapet).
         public const float RoofHalf = 30f, RoofFront = 10.5f, RoofBack = -40f;
@@ -142,6 +142,66 @@ namespace Bubba.Gorilla
                     uv.Add(Vector2.zero); uv.Add(new Vector2(0.5f, 1f)); uv.Add(Vector2.right);
                     t.Add(k); t.Add(k + 1); t.Add(k + 2);
                 }
+            }
+
+            /// A quad turned so its front faces <paramref name="facing"/>, whatever order the corners came in.
+            public void QuadTo(Vector3 bl, Vector3 br, Vector3 tr, Vector3 tl, Vector3 facing, Vector2 uvScale = default)
+            {
+                Vector3 nrm = Vector3.Cross(tl - bl, br - bl).normalized;
+                if (Vector3.Dot(nrm, facing) < 0f) { (bl, br) = (br, bl); (tl, tr) = (tr, tl); nrm = -nrm; }
+                Vector2 s = uvScale == default ? Vector2.one : uvScale;
+                Quad(bl, br, tr, tl, nrm, Vector2.zero, new Vector2(s.x, 0f), s, new Vector2(0f, s.y));
+            }
+
+            /// A triangle seen from both sides (flags, bunting, cloth).
+            public void Tri2(Vector3 a, Vector3 b, Vector3 c)
+            {
+                Vector3 nrm = Vector3.Cross(b - a, c - a).normalized;
+                int k = v.Count;
+                v.Add(a); v.Add(b); v.Add(c); v.Add(a); v.Add(c); v.Add(b);
+                for (int j = 0; j < 3; j++) n.Add(nrm);
+                for (int j = 0; j < 3; j++) n.Add(-nrm);
+                uv.Add(Vector2.zero); uv.Add(Vector2.right); uv.Add(Vector2.up); uv.Add(Vector2.zero); uv.Add(Vector2.up); uv.Add(Vector2.right);
+                for (int j = 0; j < 6; j++) col.Add(tint);
+                for (int j = 0; j < 6; j++) t.Add(k + j);
+            }
+
+            /// A squashed low-poly sphere: tree canopies, bushes, boulders, statue parts.
+            public void Blob(Vector3 c, Vector3 radius, int lat = 5, int lon = 8, float tileU = 1f)
+            {
+                for (int i = 0; i < lat; i++)
+                    for (int j = 0; j < lon; j++)
+                    {
+                        Vector3 P(int a, int b)
+                        {
+                            float th = Mathf.PI * a / lat, ph = Mathf.PI * 2f * b / lon;
+                            return new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), -Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
+                        }
+                        Vector3 p00 = P(i, j), p01 = P(i, j + 1), p10 = P(i + 1, j), p11 = P(i + 1, j + 1);
+                        Vector3 mid = (p00 + p01 + p10 + p11).normalized;
+                        Vector3 S(Vector3 q) => c + Vector3.Scale(q, radius);
+                        Vector3 nrm = new Vector3(mid.x / radius.x, mid.y / radius.y, mid.z / radius.z).normalized;
+                        int k = v.Count;
+                        v.Add(S(p00)); v.Add(S(p01)); v.Add(S(p11)); v.Add(S(p10));
+                        for (int q = 0; q < 4; q++) { n.Add(nrm); col.Add(tint); }
+                        float u0 = (float)j / lon * tileU, u1 = (float)(j + 1) / lon * tileU, v0 = (float)i / lat, v1 = (float)(i + 1) / lat;
+                        uv.Add(new Vector2(u0, v0)); uv.Add(new Vector2(u1, v0)); uv.Add(new Vector2(u1, v1)); uv.Add(new Vector2(u0, v1));
+                        // Outward: seen from outside, p00 -> p10 -> p11 runs clockwise.
+                        t.Add(k); t.Add(k + 3); t.Add(k + 2); t.Add(k); t.Add(k + 2); t.Add(k + 1);
+                    }
+            }
+
+            /// A hipped roof over a w x d base at height y: ridge along x, eaves sticking out, a flat underside.
+            public void Roof(Vector3 baseC, float w, float d, float h, float ridge = 0.45f)
+            {
+                float hw = w * 0.5f, hd = d * 0.5f, hr = w * ridge * 0.5f;
+                Vector3 a = baseC + new Vector3(-hw, 0f, -hd), b = baseC + new Vector3(hw, 0f, -hd), c = baseC + new Vector3(hw, 0f, hd), e = baseC + new Vector3(-hw, 0f, hd);
+                Vector3 r0 = baseC + new Vector3(-hr, h, 0f), r1 = baseC + new Vector3(hr, h, 0f);
+                QuadTo(a, b, r1, r0, new Vector3(0f, 1f, -1f), new Vector2(w * 0.5f, d * 0.4f));
+                QuadTo(c, e, r0, r1, new Vector3(0f, 1f, 1f), new Vector2(w * 0.5f, d * 0.4f));
+                QuadTo(b, c, r1, r1, new Vector3(1f, 1f, 0f), new Vector2(d * 0.5f, d * 0.4f));
+                QuadTo(e, a, r0, r0, new Vector3(-1f, 1f, 0f), new Vector2(d * 0.5f, d * 0.4f));
+                QuadTo(a, b, c, e, Vector3.down);
             }
 
             /// A cone of light hanging down from <paramref name="apex"/>: bright at the top, fading to nothing at the floor (for an additive material).
@@ -366,7 +426,7 @@ namespace Bubba.Gorilla
 
         // ------------------------------------------------------------ the city
 
-        public enum Layout { Rooftop, Alley, Pit, Foundry, Factory, Harbor }
+        public enum Layout { Rooftop, Alley, Pit, Foundry, Factory, Harbor, Castle, Temple, Shrine }
 
         public static GorillaCity Build(Transform parent, Color fog, Layout layout = Layout.Rooftop)
         {
@@ -381,6 +441,7 @@ namespace Bubba.Gorilla
 
         private void Make(Color fog, Layout layout)
         {
+            if (layout >= Layout.Castle) { Outdoor(fog, layout); return; }
             var rng = new System.Random(20261216);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 

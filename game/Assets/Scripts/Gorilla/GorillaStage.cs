@@ -397,12 +397,21 @@ namespace Bubba.Gorilla
         private void Castle()
         {
             Half = 6f;
-            Backdrop("castle_tournament", 0.45f, new Color(0.75f, 0.62f, 0.48f, 0.35f), 24f);
+            if (PaintedOutdoor) Backdrop("castle_tournament", 0.45f, new Color(0.75f, 0.62f, 0.48f, 0.35f), 24f);
+            else
+            {
+                // Real 3D scenery (GorillaCity): tilt barrier, grandstands, tents, the castle and hills behind.
+                sky = new Color(0.66f, 0.58f, 0.5f);
+                GorillaCity.Build(transform, sky, GorillaCity.Layout.Castle);
+                RenderSettings.reflectionIntensity = 0.3f;
+            }
             Ambient(0.46f, 0.42f, 0.38f);
             Sun(25f, 200f, 1f, new Color(1f, 0.82f, 0.58f), true);   // the low evening sun behind the castle
             Sun(30f, 20f, 0.4f, new Color(0.75f, 0.75f, 0.9f), false);
-            Fog(new Color(0.68f, 0.58f, 0.48f), 28f, 110f);
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.55f, 0.45f, 0.34f), 0.08f); // packed dirt
+            if (PaintedOutdoor) Fog(new Color(0.68f, 0.58f, 0.48f), 28f, 110f);
+            else Fog(new Color(0.66f, 0.58f, 0.5f), 45f, 750f);
+            if (PaintedOutdoor) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.55f, 0.45f, 0.34f), 0.08f); // packed dirt
+            else Slab(GorillaBackdrop.Ground.Rock, new Color(0.48f, 0.39f, 0.29f), 0.06f, -60f, 60f, -40f, 16f);
             Weather(new Color(1f, 0.92f, 0.78f, 0.3f), 18f, 7f, new Vector3(0.6f, 0.1f, 0f), new Vector2(0.02f, 0.05f), true); // dust kicked up
         }
 
@@ -455,12 +464,21 @@ namespace Bubba.Gorilla
         private void Temple()
         {
             Half = 6f;
-            Backdrop("jungle_temple", 0.4f, new Color(0.55f, 0.52f, 0.38f, 0.45f), 24f);
+            if (PaintedOutdoor) Backdrop("jungle_temple", 0.4f, new Color(0.55f, 0.52f, 0.38f, 0.45f), 24f);
+            else
+            {
+                // Real 3D scenery (GorillaCity): steps, temples, stone gorilla guardians, giant trees, cliffs and a waterfall.
+                sky = new Color(0.6f, 0.6f, 0.46f);
+                GorillaCity.Build(transform, sky, GorillaCity.Layout.Temple);
+                RenderSettings.reflectionIntensity = 0.3f;
+            }
             Ambient(0.42f, 0.42f, 0.32f);
             Sun(25f, 180f, 1f, new Color(1f, 0.82f, 0.5f), true); // gold sunlight through the trees behind
             Sun(35f, 25f, 0.4f, new Color(0.8f, 0.9f, 0.7f), false);
-            Fog(new Color(0.45f, 0.43f, 0.32f), 22f, 80f);
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.MossyStone, new Color(0.6f, 0.55f, 0.42f), 0.12f);
+            if (PaintedOutdoor) Fog(new Color(0.45f, 0.43f, 0.32f), 22f, 80f);
+            else Fog(new Color(0.6f, 0.6f, 0.46f), 35f, 520f);
+            if (PaintedOutdoor) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.MossyStone, new Color(0.6f, 0.55f, 0.42f), 0.12f);
+            else Slab(GorillaBackdrop.Ground.MossyStone, new Color(0.46f, 0.44f, 0.34f), 0.1f, -60f, 60f, -40f, 16f);
             Weather(new Color(1f, 0.9f, 0.6f, 0.35f), 25f, 8f, new Vector3(0.15f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the sunbeams
         }
 
@@ -470,6 +488,8 @@ namespace Bubba.Gorilla
         public static bool PaintedStreet;
         /// The same for the indoor arenas (Fight Pit, Steel Foundry, Robot Factory) and the Harbor.
         public static bool PaintedHalls;
+        /// The same for the outdoor arenas built in 3D so far (Castle, Jungle Temple, Moonlit Shrine).
+        public static bool PaintedOutdoor;
 
         private void Rooftop()
         {
@@ -535,14 +555,23 @@ namespace Bubba.Gorilla
         private void Shrine()
         {
             Half = 6f;
-            Backdrop("shrine", 0.36f, new Color(0.25f, 0.3f, 0.42f, 0.5f), 24f);
+            if (PaintedOutdoor) Backdrop("shrine", 0.36f, new Color(0.25f, 0.3f, 0.42f, 0.5f), 24f);
+            else
+            {
+                // Real 3D scenery (GorillaCity): balustrade and lanterns, torii gate, shrine hall, cherry trees, mountains under the moon.
+                sky = new Color(0.16f, 0.2f, 0.3f);
+                GorillaCity.Build(transform, sky, GorillaCity.Layout.Shrine);
+                RenderSettings.reflectionIntensity = 0.35f;
+            }
             Ambient(0.28f, 0.32f, 0.44f);
             Sun(35f, 190f, 0.75f, new Color(0.7f, 0.8f, 1f), true); // the full moon behind the shrine
             Sun(35f, 20f, 0.3f, new Color(0.65f, 0.7f, 0.9f), false);
             Lamp(new Vector3(-6.5f, 1.6f, 4f), new Color(1f, 0.65f, 0.3f), 9f, 1.4f); // stone lanterns
             Lamp(new Vector3(6.5f, 1.6f, 4f), new Color(1f, 0.65f, 0.3f), 9f, 1.4f);
-            Fog(new Color(0.2f, 0.24f, 0.34f), 20f, 70f);
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.StoneTiles, new Color(0.46f, 0.47f, 0.52f), 0.4f);
+            if (PaintedOutdoor) Fog(new Color(0.2f, 0.24f, 0.34f), 20f, 70f);
+            else Fog(new Color(0.16f, 0.2f, 0.3f), 35f, 600f);
+            if (PaintedOutdoor) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.StoneTiles, new Color(0.46f, 0.47f, 0.52f), 0.4f);
+            else Slab(GorillaBackdrop.Ground.StoneTiles, new Color(0.34f, 0.35f, 0.42f), 0.45f, -60f, 60f, -40f, 16f);
             Weather(new Color(1f, 0.72f, 0.85f, 0.9f), 22f, 8f, new Vector3(0.6f, -0.5f, 0f), new Vector2(0.05f, 0.09f), false, false, 0.3f); // cherry blossom petals
         }
 
