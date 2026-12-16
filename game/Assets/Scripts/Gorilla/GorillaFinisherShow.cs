@@ -513,6 +513,7 @@ namespace Bubba.Gorilla
                     float r = debrisRadius[i] * (0.6f + 0.4f * Mathf.Clamp01(t * 2f)) * Mathf.Lerp(1f, 3f, Mathf.Clamp01((t - 2.8f) / 0.5f));
                     float y = debrisHeight[i] * (0.35f + 0.65f * Mathf.Clamp01(t * 1.5f)) + Mathf.Sin(t * 2f + i) * 0.3f;
                     d.position = spot + Quaternion.Euler(0f, debrisAngle[i], 0f) * Vector3.forward * r + Vector3.up * y;
+                    d.position = ClearOfView(d.position, d.lossyScale.x * 0.6f); // never between the camera and Speed Zinc
                     d.Rotate(new Vector3(200f, 300f, 120f) * (0.5f + 0.25f * (i % 5)) * Time.deltaTime, Space.Self); // each its own spin
                 }
             }
