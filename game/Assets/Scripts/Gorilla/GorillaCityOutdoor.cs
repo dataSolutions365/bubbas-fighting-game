@@ -79,6 +79,31 @@ namespace Bubba.Gorilla
             p.Quad(c + new Vector3(-r, -r, -0.3f), c + new Vector3(r, -r, -0.3f), c + new Vector3(r, r, -0.3f), c + new Vector3(-r, r, -0.3f), Vector3.back,
                    Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
 
+        /// The top of Preston's painting as the far distance: a curved band <paramref name="radius"/> metres out, the picture's
+        /// v from <paramref name="v0"/> (at the ground) upward, faded in between fadeFrom and fadeTo so the painted foreground never shows.
+        private void PaintedFar(string painting, float radius, float halfAngle, float v0, float groundY, float fadeFrom, float fadeTo, Color tint)
+        {
+            var tex = Resources.Load<Texture2D>("Backdrops/" + painting);
+            var shader = Resources.Load<Shader>("Stages/StageFar");
+            if (tex == null || shader == null) return;
+            float width = radius * halfAngle * 2f * Mathf.Deg2Rad, fullH = width * tex.height / tex.width;
+            float y0 = groundY - v0 * fullH;
+            var p = new Pack();
+            const int seg = 40;
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = Mathf.Lerp(-halfAngle, halfAngle, (float)i / seg) * Mathf.Deg2Rad, a1 = Mathf.Lerp(-halfAngle, halfAngle, (float)(i + 1) / seg) * Mathf.Deg2Rad;
+                Vector3 d0 = new Vector3(Mathf.Sin(a0), 0f, Mathf.Cos(a0)) * radius, d1 = new Vector3(Mathf.Sin(a1), 0f, Mathf.Cos(a1)) * radius;
+                float u0 = (float)i / seg, u1 = (float)(i + 1) / seg;
+                p.Quad(d0 + Vector3.up * (y0 + fadeFrom * fullH), d1 + Vector3.up * (y0 + fadeFrom * fullH), d1 + Vector3.up * (y0 + fullH), d0 + Vector3.up * (y0 + fullH), Vector3.back,
+                       new Vector2(u0, fadeFrom), new Vector2(u1, fadeFrom), new Vector2(u1, 1f), new Vector2(u0, 1f));
+            }
+            var m = new Material(shader) { mainTexture = tex };
+            m.SetColor("_Tint", tint);
+            m.SetVector("_Fade", new Vector4(fadeFrom, fadeTo, 0f, 0f));
+            p.Make(transform, "Painted distance", m);
+        }
+
         private static void Lights(Material m, Color ambient, Color key, Vector3 keyDir)
         {
             m.SetColor("_Ambient", ambient);
@@ -97,7 +122,8 @@ namespace Bubba.Gorilla
             Pack stone = new Pack(), wood = new Pack(), leaf = new Pack(), bark = new Pack(), cloth = new Pack(), paint = new Pack(),
                  turf = new Pack(), far = new Pack(), farther = new Pack(), lamps = new Pack(), halos = new Pack(), shafts = new Pack(), crowd = new Pack();
 
-            Material stoneM = CityMat(StoneBlocks(), black, Color.white, Color.black);
+            var ownStone = Resources.Load<Texture2D>("ArenaTextures/castle-stone");
+            Material stoneM = CityMat(ownStone != null && layout == Layout.Castle ? ownStone : StoneBlocks(), black, Color.white, Color.black);
             Material woodM = CityMat(Planks(), black, Color.white, Color.black);
             Material leafM = CityMat(Leaves(), black, Color.white, Color.black);
             Material barkM = CityMat(Bark(), black, Color.white, Color.black);
@@ -168,7 +194,7 @@ namespace Bubba.Gorilla
                 // The tilt barrier: striped posts, a rail, pennants hanging off a rope.
                 const float barZ = 11f;
                 bool barModel = GorillaGlb.Has("tilt-barrier");
-                if (barModel) for (float x = -21f; x <= 21f; x += 7f) Model("tilt-barrier", new Vector3(x, 0f, barZ), 1.7f);
+                if (barModel) for (float x = -19.8f; x <= 20f; x += 4.35f) Model("tilt-barrier", new Vector3(x, 0f, barZ), 2f); // each section about 4.4 m long
                 for (float x = -22f; x <= 22f && !barModel; x += 4f)
                 {
                     for (int s = 0; s < 6; s++)
@@ -464,10 +490,12 @@ namespace Bubba.Gorilla
                         leaf.Beam(a, a + new Vector3(R(-0.5f, 0.5f), -R(6f, 15f), 0f), 0.09f);
                     }
                 leaf.tint = Color.white;
-                // The jungle wall behind: many trees fading into the haze.
-                for (int k = 0; k < 60; k++)
+                // The far jungle, cliffs and waterfall come from the painting itself; a thinner band of code trees in front of it.
+                PaintedFar("jungle_temple", 190f, 44f, 0.5f, 2.4f, 0.56f, 0.66f, new Color(0.95f, 0.95f, 0.9f));
+                for (int k = 0; k < 14; k++)
                 {
-                    float x = R(-220f, 220f), z = R(85f, 170f);
+                    float x = R(-120f, 120f), z = R(85f, 120f);
+                    if (Mathf.Abs(x) < 40f) continue;
                     Tree(new Vector3(x, 2.4f, z), R(18f, 32f), R(0.6f, 1.2f), new Color(0.28f, 0.4f, 0.2f) * R(0.85f, 1.1f), R(6f, 10f), 4);
                 }
                 // Bushes and ferns along the edges of the court.
@@ -666,6 +694,7 @@ namespace Bubba.Gorilla
                     leaf.Cone(new Vector3(x, 2.2f + (z - 75f) * 0.25f, z), h * 0.3f, h, 7);
                 }
                 leaf.tint = Color.white;
+                PaintedFar("shrine", 230f, 44f, 0.42f, 2.2f, 0.5f, 0.62f, new Color(0.9f, 0.92f, 1f));
                 far.tint = new Color(0.22f, 0.26f, 0.34f);
                 Ridge(far, 300f, 30f, 110f, 0.11f, 2.2f);
                 farther.tint = new Color(0.3f, 0.34f, 0.44f);

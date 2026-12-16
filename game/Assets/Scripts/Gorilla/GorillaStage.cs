@@ -107,11 +107,14 @@ namespace Bubba.Gorilla
 
         /// A flat lit floor for the 3D arenas (it takes the fighters' shadows): a slab covering where the camera looks.
         /// The painted arenas use Floor(), whose disk only shows from below, so their painted ground shows through.
-        private void Slab(GorillaBackdrop.Ground ground, Color tint, float shine, float x0 = -40f, float x1 = 40f, float z0 = -40f, float z1 = 14f)
+        private void Slab(GorillaBackdrop.Ground ground, Color tint, float shine, float x0 = -40f, float x1 = 40f, float z0 = -40f, float z1 = 14f, string texture = null, float tileM = 4f)
         {
             var (albedo, _) = GorillaBackdrop.FloorTexture(ground);
+            // A ground texture Preston made (Resources/ArenaTextures) takes the place of the generated one.
+            var own = texture != null ? Resources.Load<Texture2D>("ArenaTextures/" + texture) : null;
+            if (own != null) { albedo = own; albedo.wrapMode = TextureWrapMode.Repeat; }
             var slab = Box("Floor slab", new Vector3((x0 + x1) * 0.5f, -0.15f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.3f, z1 - z0), tint, albedo, 1f, shine);
-            slab.material.mainTextureScale = new Vector2(x1 - x0, z1 - z0) * 0.25f;
+            slab.material.mainTextureScale = new Vector2(x1 - x0, z1 - z0) / (own != null ? tileM : 4f);
             slab.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
@@ -411,7 +414,7 @@ namespace Bubba.Gorilla
             if (PaintedOutdoor) Fog(new Color(0.68f, 0.58f, 0.48f), 28f, 110f);
             else Fog(new Color(0.66f, 0.58f, 0.5f), 45f, 750f);
             if (PaintedOutdoor) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.55f, 0.45f, 0.34f), 0.08f); // packed dirt
-            else Slab(GorillaBackdrop.Ground.Rock, new Color(0.48f, 0.39f, 0.29f), 0.06f, -60f, 60f, -40f, 16f);
+            else Slab(GorillaBackdrop.Ground.Rock, new Color(0.48f, 0.39f, 0.29f), 0.06f, -60f, 60f, -40f, 16f, "ground-dirt", 6f);
             Weather(new Color(1f, 0.92f, 0.78f, 0.3f), 18f, 7f, new Vector3(0.6f, 0.1f, 0f), new Vector2(0.02f, 0.05f), true); // dust kicked up
         }
 
@@ -478,7 +481,7 @@ namespace Bubba.Gorilla
             if (PaintedOutdoor) Fog(new Color(0.45f, 0.43f, 0.32f), 22f, 80f);
             else Fog(new Color(0.6f, 0.6f, 0.46f), 35f, 520f);
             if (PaintedOutdoor) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.MossyStone, new Color(0.6f, 0.55f, 0.42f), 0.12f);
-            else Slab(GorillaBackdrop.Ground.MossyStone, new Color(0.46f, 0.44f, 0.34f), 0.1f, -60f, 60f, -40f, 16f);
+            else Slab(GorillaBackdrop.Ground.MossyStone, new Color(0.46f, 0.44f, 0.34f), 0.1f, -60f, 60f, -40f, 16f, "ground-mossy-stone", 6f);
             Weather(new Color(1f, 0.9f, 0.6f, 0.35f), 25f, 8f, new Vector3(0.15f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the sunbeams
         }
 
@@ -571,7 +574,7 @@ namespace Bubba.Gorilla
             if (PaintedOutdoor) Fog(new Color(0.2f, 0.24f, 0.34f), 20f, 70f);
             else Fog(new Color(0.16f, 0.2f, 0.3f), 35f, 600f);
             if (PaintedOutdoor) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.StoneTiles, new Color(0.46f, 0.47f, 0.52f), 0.4f);
-            else Slab(GorillaBackdrop.Ground.StoneTiles, new Color(0.34f, 0.35f, 0.42f), 0.45f, -60f, 60f, -40f, 16f);
+            else Slab(GorillaBackdrop.Ground.StoneTiles, new Color(0.34f, 0.35f, 0.42f), 0.45f, -60f, 60f, -40f, 16f, "ground-shrine-stone", 6f);
             Weather(new Color(1f, 0.72f, 0.85f, 0.9f), 22f, 8f, new Vector3(0.6f, -0.5f, 0f), new Vector2(0.05f, 0.09f), false, false, 0.3f); // cherry blossom petals
         }
 
