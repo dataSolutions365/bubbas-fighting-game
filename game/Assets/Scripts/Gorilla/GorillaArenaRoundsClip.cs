@@ -78,7 +78,18 @@ namespace Bubba.Gorilla
             IEnumerator Wait(float seconds) { float until = Time.time + seconds; while (Time.time < until) yield return null; }
             IEnumerator WaitFor(System.Func<bool> done, float limit) { float until = Time.time + limit; while (!done() && Time.time < until) yield return null; }
             IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; } // counts frames, also while paused
-            void KnockOut(GorillaFighter who) { if (!who.IsKO) who.TakeHit(9999f, true, 0f, who.opponent.transform.position); }
+            // The knockout blow. A fighter in the middle of a grab or a special can't be hit, so keep trying
+            // for up to 4 seconds (it lands as soon as they're hittable).
+            IEnumerator KnockOut(GorillaFighter who)
+            {
+                float until = Time.time + 4f;
+                while (!who.IsKO && !who.Spared && Time.time < until)
+                {
+                    who.TakeHit(9999f, true, 0f, who.opponent.transform.position);
+                    if (who.IsKO || who.Spared) break;
+                    yield return null;
+                }
+            }
 
             LeaveHomeScene();
             onHome = false;
@@ -96,7 +107,7 @@ namespace Bubba.Gorilla
             yield return WaitFor(() => !Readying, 5f);
             Note("FIGHT!");
             yield return Wait(3.5f);
-            KnockOut(rival);
+            yield return KnockOut(rival);
             Note("round 1 knockout (rival)");
             yield return WaitFor(() => roundNo == 2, 12f);
             Note($"round 2 set up; ready text '{ReadyText}', rival getting up: {rival.IsDown}");
@@ -112,7 +123,7 @@ namespace Bubba.Gorilla
             KeepFighting();
             Note("KEEP FIGHTING");
             yield return Wait(2.5f);
-            KnockOut(player);
+            yield return KnockOut(player);
             Note("round 2 knockout (player)");
             yield return WaitFor(() => roundNo == 3, 12f);
             Note($"round 3 set up; ready text '{ReadyText}'");
@@ -121,7 +132,7 @@ namespace Bubba.Gorilla
             yield return WaitFor(() => !Readying, 5f);
             Note("FIGHT!");
             yield return Wait(3f);
-            KnockOut(rival); // the match point: they're left standing, dazed, for the finisher
+            yield return KnockOut(rival); // the match point: they're left standing, dazed, for the finisher
             Note($"match knockout; finisher state {finishState}, match decided {MatchDecided}");
             yield return WaitFor(() => MatchDecided && slowMo == null && finishState != 1, 25f);
             Note("match over");
