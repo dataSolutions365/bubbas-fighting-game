@@ -738,6 +738,7 @@ namespace Bubba.Gorilla
             if (!string.IsNullOrEmpty(def.swordProp))
                 GorillaHeldSword.Add(f, Resources.Load<GameObject>(def.swordProp), model.transform, scale, def.lavaSword);
             if (def.hovers) GorillaHover.Add(f, model.transform);
+            GorillaContactShadow.Add(f);
             f.ResetFighter(start);
             return f;
         }

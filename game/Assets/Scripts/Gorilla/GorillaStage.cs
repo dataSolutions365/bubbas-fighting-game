@@ -722,6 +722,8 @@ namespace Bubba.Gorilla
             l.transform.SetParent(transform);
             l.type = LightType.Directional; l.intensity = power; l.color = c;
             l.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            // Small bias so shadows start at the feet instead of a hand's width away (fighters looked like they floated).
+            l.shadowBias = 0.015f; l.shadowNormalBias = 0.12f;
             l.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
         }
 
