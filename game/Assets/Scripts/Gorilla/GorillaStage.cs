@@ -152,24 +152,27 @@ namespace Bubba.Gorilla
         private void Ring()
         {
             Half = 6.3f;
-            Backdrop("boxing_arena", 0.4f, new Color(0.3f, 0.27f, 0.23f, 0.18f), 26f);
+            if (PaintedWild) Backdrop("boxing_arena", 0.4f, new Color(0.3f, 0.27f, 0.23f, 0.18f), 26f);
+            else { sky = new Color(0.12f, 0.11f, 0.1f); GorillaCity.Build(transform, sky, GorillaCity.Layout.Boxing); RenderSettings.reflectionIntensity = 0.3f; }
             Ambient(0.3f, 0.28f, 0.26f);
             Sun(62f, -30f, 0.9f, new Color(1f, 0.93f, 0.8f), true); // the big spotlights over the ring
             Sun(28f, 160f, 0.4f, new Color(1f, 0.85f, 0.65f), false); // warm light from the stands behind
             Sun(28f, 215f, 0.2f, new Color(0.65f, 0.78f, 1f), false);
-            Fog(new Color(0.22f, 0.2f, 0.17f), 22f, 70f);
+            if (PaintedWild) Fog(new Color(0.22f, 0.2f, 0.17f), 22f, 70f); else Fog(new Color(0.16f, 0.14f, 0.12f), 30f, 160f);
             float edge = Half + 0.4f;
+            // 3D: styled like Preston's ring model, white ropes and red and blue corner pads.
+            Color rope = PaintedWild ? new Color(0.85f, 0.1f, 0.1f) : new Color(0.9f, 0.9f, 0.88f);
             Floor(-0.52f, 20f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.42f, 0.38f, 0.32f), 0.12f);
             Box("Ring floor", new Vector3(0f, -0.26f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.1f, 0.1f, 0.12f));
             Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.23f, 0.24f, 0.28f), Noise(0.92f, 1f, 40f), 6f);
             for (int i = -1; i <= 1; i += 2)
             {
-                for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, 0.8f, edge * j), new Vector3(0.3f, 2.1f, 0.3f), new Color(0.75f, 0.75f, 0.78f)));
+                for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, 0.8f, edge * j), new Vector3(0.3f, 2.1f, 0.3f), PaintedWild ? new Color(0.75f, 0.75f, 0.78f) : i * j > 0 ? new Color(0.75f, 0.1f, 0.1f) : i < 0 ? new Color(0.12f, 0.25f, 0.75f) : new Color(0.85f, 0.85f, 0.85f)));
                 for (int h = 0; h < 3; h++)
                 {
                     float y = 0.6f + h * 0.5f;
-                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f, 0.06f, 0.06f), new Color(0.85f, 0.1f, 0.1f)));
-                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), new Color(0.85f, 0.1f, 0.1f)));
+                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f, 0.06f, 0.06f), rope));
+                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), rope));
                 }
             }
             Weather(new Color(1f, 0.95f, 0.85f, 0.25f), 25f, 8f, new Vector3(0.05f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the spotlights
@@ -277,11 +280,12 @@ namespace Bubba.Gorilla
         private void Cliff()
         {
             Half = 4.6f;
-            Backdrop("cliff", 0.58f, new Color(0.78f, 0.62f, 0.5f, 0.35f), Half + 4f);
+            if (PaintedWild) Backdrop("cliff", 0.58f, new Color(0.78f, 0.62f, 0.5f, 0.35f), Half + 4f);
+            else { sky = new Color(0.7f, 0.58f, 0.5f); GorillaCity.Build(transform, sky, GorillaCity.Layout.Cliff); RenderSettings.reflectionIntensity = 0.3f; }
             Ambient(0.46f, 0.4f, 0.38f);
             Sun(20f, 200f, 1.05f, new Color(1f, 0.8f, 0.55f), true); // the low sun in the picture, behind the fight
             Sun(30f, 20f, 0.45f, new Color(0.75f, 0.72f, 0.85f), false); // soft sky light on the faces
-            Fog(new Color(0.7f, 0.58f, 0.5f), 30f, 120f);
+            if (PaintedWild) Fog(new Color(0.7f, 0.58f, 0.5f), 30f, 120f); else Fog(new Color(0.7f, 0.58f, 0.5f), 40f, 520f);
             var rock = Noise(0.5f, 1f, 14f);
             Box("Cliff top", new Vector3(0f, -0.4f, 0f), new Vector3(Half * 2f + 0.5f, 0.8f, Half * 2f + 0.5f), new Color(0.58f, 0.48f, 0.37f), rock, 2f);
             var rng = new System.Random(4);
@@ -332,12 +336,14 @@ namespace Bubba.Gorilla
         private void DinoValley()
         {
             Half = 6f;
-            Backdrop("dino_valley", 0.39f, new Color(0.45f, 0.48f, 0.38f, 0.45f), 24f);
+            if (PaintedWild) Backdrop("dino_valley", 0.39f, new Color(0.45f, 0.48f, 0.38f, 0.45f), 24f);
+            else { sky = new Color(0.55f, 0.58f, 0.48f); GorillaCity.Build(transform, sky, GorillaCity.Layout.Dino); RenderSettings.reflectionIntensity = 0.3f; }
             Ambient(0.38f, 0.4f, 0.33f);
             Sun(35f, 190f, 0.9f, new Color(1f, 0.85f, 0.6f), true); // hazy sun behind the ferns
             Sun(30f, 20f, 0.35f, new Color(0.75f, 0.9f, 0.75f), false);
-            Fog(new Color(0.42f, 0.45f, 0.36f), 20f, 70f);
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.42f, 0.38f, 0.3f), 0.12f);
+            if (PaintedWild) Fog(new Color(0.42f, 0.45f, 0.36f), 20f, 70f); else Fog(new Color(0.55f, 0.58f, 0.48f), 35f, 480f);
+            if (PaintedWild) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.42f, 0.38f, 0.3f), 0.12f);
+            else Slab(GorillaBackdrop.Ground.Rock, new Color(0.42f, 0.38f, 0.3f), 0.1f, -60f, 60f, -40f, 8f, "ground-jungle-dirt", 6f);
             Weather(new Color(0.95f, 1f, 0.9f, 0.25f), 20f, 9f, new Vector3(0.3f, 0.3f, 0f), new Vector2(0.15f, 0.4f), false); // steam drifting
         }
 
@@ -367,12 +373,14 @@ namespace Bubba.Gorilla
         private void FrozenPalace()
         {
             Half = 6.3f;
-            Backdrop("frozen_palace", 0.38f, new Color(0.5f, 0.6f, 0.72f, 0.4f), 26f);
+            if (PaintedWild) Backdrop("frozen_palace", 0.38f, new Color(0.5f, 0.6f, 0.72f, 0.4f), 26f);
+            else { sky = new Color(0.3f, 0.4f, 0.52f); GorillaCity.Build(transform, sky, GorillaCity.Layout.Palace); RenderSettings.reflectionIntensity = 0.5f; }
             Ambient(0.38f, 0.44f, 0.54f);
             Sun(55f, 190f, 0.7f, new Color(0.8f, 0.9f, 1f), true);   // the ice chandeliers
             Sun(30f, 20f, 0.35f, new Color(0.65f, 0.9f, 1f), false);
-            Fog(new Color(0.36f, 0.44f, 0.54f), 20f, 75f);
-            Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.52f, 0.62f, 0.72f), 0.7f);
+            if (PaintedWild) Fog(new Color(0.36f, 0.44f, 0.54f), 20f, 75f); else Fog(new Color(0.3f, 0.4f, 0.52f), 30f, 220f);
+            if (PaintedWild) Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.52f, 0.62f, 0.72f), 0.7f);
+            else Slab(GorillaBackdrop.Ground.Snow, new Color(0.55f, 0.65f, 0.76f), 0.7f, -40f, 40f, -40f, 60f, "ground-ice-floor", 4f);
             // No ice slab on top: the painted ice floor shows through, as in the other painted arenas.
             Weather(new Color(0.85f, 0.95f, 1f, 0.6f), 30f, 8f, new Vector3(0.1f, -0.2f, 0f), new Vector2(0.02f, 0.05f), true); // ice glitter in the air
         }
@@ -424,13 +432,15 @@ namespace Bubba.Gorilla
         private void Fire()
         {
             Half = 5.2f;
-            Backdrop("volcano", 0.6f, new Color(0.35f, 0.14f, 0.07f, 0.45f), 22f);
+            if (PaintedWild) Backdrop("volcano", 0.6f, new Color(0.35f, 0.14f, 0.07f, 0.45f), 22f);
+            else { sky = new Color(0.3f, 0.13f, 0.08f); GorillaCity.Build(transform, sky, GorillaCity.Layout.Fire); RenderSettings.reflectionIntensity = 0.3f; }
             Ambient(0.34f, 0.22f, 0.18f);
             Sun(35f, 170f, 0.8f, new Color(1f, 0.55f, 0.3f), true); // the eruption behind the fight
             Sun(40f, 20f, 0.35f, new Color(1f, 0.75f, 0.6f), false);
-            Fog(new Color(0.22f, 0.09f, 0.05f), 16f, 55f);
+            if (PaintedWild) Fog(new Color(0.22f, 0.09f, 0.05f), 16f, 55f); else Fog(new Color(0.3f, 0.13f, 0.08f), 30f, 420f);
             var rock = Noise(0.35f, 1f, 18f);
-            Floor(0f, 16f, 26f, GorillaBackdrop.Ground.LavaRock, new Color(0.22f, 0.18f, 0.16f), 0.15f, new Color(1f, 0.35f, 0.08f) * 1.1f);
+            if (PaintedWild) Floor(0f, 16f, 26f, GorillaBackdrop.Ground.LavaRock, new Color(0.22f, 0.18f, 0.16f), 0.15f, new Color(1f, 0.35f, 0.08f) * 1.1f);
+            else Slab(GorillaBackdrop.Ground.LavaRock, new Color(0.3f, 0.25f, 0.22f), 0.15f, -60f, 60f, -40f, 8f, "ground-lava-rock", 5f);
             float e = Half + 0.35f;
             for (int i = -1; i <= 1; i += 2)
             {
@@ -448,14 +458,16 @@ namespace Bubba.Gorilla
         private void Ice()
         {
             Half = 6.3f;
-            Backdrop("ice_lake", 0.4f, new Color(0.45f, 0.55f, 0.66f, 0.45f), 26f);
+            if (PaintedWild) Backdrop("ice_lake", 0.4f, new Color(0.45f, 0.55f, 0.66f, 0.45f), 26f);
+            else { sky = new Color(0.3f, 0.38f, 0.48f); GorillaCity.Build(transform, sky, GorillaCity.Layout.IceLake); RenderSettings.reflectionIntensity = 0.5f; }
             Ambient(0.34f, 0.4f, 0.5f);
             Sun(30f, 190f, 0.7f, new Color(0.75f, 0.85f, 1f), true); // moonlight off the mountains behind
             Sun(30f, 20f, 0.35f, new Color(0.7f, 1f, 0.85f), false); // a touch of green from the northern lights
-            Fog(new Color(0.32f, 0.4f, 0.5f), 20f, 75f);
+            if (PaintedWild) Fog(new Color(0.32f, 0.4f, 0.5f), 20f, 75f); else Fog(new Color(0.3f, 0.38f, 0.48f), 35f, 480f);
             var snow = Noise(0.86f, 1f, 24f);
-            Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.5f, 0.6f, 0.68f), 0.55f);
-            Box("Ice", new Vector3(0f, -0.05f, 0f), new Vector3(Half * 2f + 0.6f, 0.1f, Half * 2f + 0.6f), new Color(0.38f, 0.5f, 0.6f), Cracks(), 1f, 0.85f);
+            if (PaintedWild) Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.5f, 0.6f, 0.68f), 0.55f);
+            else Slab(GorillaBackdrop.Ground.Snow, new Color(0.5f, 0.6f, 0.68f), 0.55f, -60f, 60f, -40f, 30f, "ground-lake-ice", 6f);
+            if (PaintedWild) Box("Ice", new Vector3(0f, -0.05f, 0f), new Vector3(Half * 2f + 0.6f, 0.1f, Half * 2f + 0.6f), new Color(0.38f, 0.5f, 0.6f), Cracks(), 1f, 0.85f);
             var rng = new System.Random(9);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             for (int i = 0; i < 56; i++)
@@ -495,6 +507,8 @@ namespace Bubba.Gorilla
         /// The same for the indoor arenas (Fight Pit, Steel Foundry, Robot Factory) and the Harbor.
         public static bool PaintedHalls;
         /// The same for the outdoor arenas built in 3D so far (Castle, Jungle Temple, Moonlit Shrine).
+        /// True brings back the painted pictures for Fire, Cliff, Ice Lake, Frozen Palace, Dino Valley and the Boxing Ring.
+        public static bool PaintedWild;
         public static bool PaintedOutdoor;
 
         private void Rooftop()

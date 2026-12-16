@@ -1,0 +1,146 @@
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// The other painted arenas as 3D scenery: Ring of Fire, Cliff, Ice Lake, Frozen Palace, Dino Valley and the Boxing Ring.
+    /// Each one is Preston's Hyper3D models in front of the top of his own painting (PaintedFar), on a ground that runs out to it.
+    /// A model that isn't in Resources/ArenaModels is simply left out.
+    public partial class GorillaCity
+    {
+        private void Wild(Color fog, Layout layout)
+        {
+            var rng = new System.Random(7000 + (int)layout);
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            var black = Solid("black", Color.black);
+            Pack ground = new Pack(), rock = new Pack(), far = new Pack();
+            Material groundM = CityMat(Turf(), black, Color.white, Color.black);
+            Material rockM = CityMat(StoneBlocks(), black, Color.white, Color.black);
+            Material farM = CityMat(Turf(), black, Color.white, Color.black);
+
+            bool Model(string name, Vector3 at, float height, float yaw = 0f) => GorillaGlb.Place(transform, name, at, height, 180f + yaw) != null;
+            void Ground(Color c, float y, float z1)
+            {
+                ground.tint = c;
+                ground.Quad(new Vector3(-400f, y, -40f), new Vector3(400f, y, -40f), new Vector3(400f, y, z1), new Vector3(-400f, y, z1), Vector3.up,
+                            Vector2.zero, new Vector2(80f, 0f), new Vector2(80f, 30f), new Vector2(0f, 30f));
+                ground.tint = Color.white;
+            }
+
+            Sky(fog);
+            skyMat.SetFloat("_Stars", 0f);
+            skyMat.SetFloat("_Moon", 0f);
+            switch (layout)
+            {
+                case Layout.Fire:
+                {
+                    // Cracked black rock, lava rock spires, fern palms and the fossil, the erupting volcano painted behind.
+                    Ground(new Color(0.2f, 0.16f, 0.15f), -0.04f, 160f);
+                    Model("dino-skeleton", new Vector3(-12f, 0f, 15f), 3.2f, 100f);
+                    Model("lava-rock", new Vector3(-20f, 0f, 22f), 11f, 20f);
+                    Model("lava-rock", new Vector3(18f, 0f, 20f), 9f, 140f);
+                    Model("lava-rock", new Vector3(34f, 0f, 38f), 15f, 70f);
+                    Model("lava-rock", new Vector3(-38f, 0f, 44f), 17f, 250f);
+                    Model("fern-palm", new Vector3(-27f, 0f, 12f), 9f, 30f);
+                    Model("fern-palm", new Vector3(26f, 0f, 9f), 8f, 200f);
+                    Model("fern-palm", new Vector3(40f, 0f, 22f), 11f, 110f);
+                    PaintedFar("volcano", 170f, 46f, 0.42f, 0f, 0.46f, 0.56f, new Color(1f, 0.95f, 0.9f));
+                    far.tint = new Color(0.16f, 0.1f, 0.09f);
+                    Ridge(far, 160f, 6f, 20f, 0.08f, 2.2f);
+                    skyMat.SetColor("_Zenith", new Color(0.12f, 0.06f, 0.06f));
+                    skyMat.SetColor("_Horizon", new Color(0.55f, 0.22f, 0.1f));
+                    skyMat.SetFloat("_Clouds", 0.6f);
+                    skyMat.SetColor("_CloudColor", new Color(0.3f, 0.14f, 0.1f));
+                    break;
+                }
+                case Layout.Cliff:
+                {
+                    // High on a rock pillar: other sandstone stacks and a dead tree round it, the canyon painted behind and below.
+                    Model("dead-tree", new Vector3(-9f, -1.2f, 9f), 8f, 40f);
+                    foreach (var (x, y, z, h, yaw) in new[] { (-20f, -14f, 22f, 16f, 0f), (22f, -12f, 26f, 14f, 120f), (-36f, -22f, 46f, 24f, 60f), (40f, -26f, 52f, 26f, 200f), (6f, -30f, 70f, 22f, 300f) })
+                        Model("cliff-boulder", new Vector3(x, y, z), h, yaw);
+                    PaintedFar("cliff", 210f, 48f, 0.62f, -40f, 0.52f, 0.62f, new Color(1f, 0.97f, 0.94f));
+                    far.tint = new Color(0.62f, 0.5f, 0.42f);
+                    Ridge(far, 200f, -40f, -10f, 0.05f, 4.4f);
+                    skyMat.SetColor("_Zenith", new Color(0.42f, 0.5f, 0.66f));
+                    skyMat.SetColor("_Horizon", new Color(1f, 0.78f, 0.55f));
+                    skyMat.SetFloat("_Clouds", 0.4f);
+                    skyMat.SetColor("_CloudColor", new Color(1f, 0.85f, 0.7f));
+                    break;
+                }
+                case Layout.IceLake:
+                {
+                    // The frozen lake running back to a frozen waterfall, snowy pines along the shore, mountains and aurora painted behind.
+                    Ground(new Color(0.52f, 0.62f, 0.72f), -0.06f, 40f);
+                    Ground(new Color(0.82f, 0.86f, 0.92f), -0.05f, 160f);
+                    Model("frozen-waterfall", new Vector3(-6f, 0f, 46f), 20f, 0f);
+                    foreach (var (x, z, h) in new[] { (-24f, 30f, 18f), (-32f, 40f, 22f), (22f, 34f, 20f), (30f, 26f, 16f), (16f, 50f, 24f), (-44f, 22f, 20f) })
+                        Model("snowy-pine", new Vector3(x, 0f, z), h, R(0f, 360f));
+                    PaintedFar("ice_lake", 180f, 46f, 0.44f, 0f, 0.5f, 0.6f, new Color(0.95f, 0.97f, 1f));
+                    far.tint = new Color(0.7f, 0.76f, 0.86f);
+                    Ridge(far, 170f, 4f, 16f, 0.06f, 3.3f);
+                    skyMat.SetFloat("_Stars", 1f);
+                    skyMat.SetColor("_Zenith", new Color(0.05f, 0.08f, 0.18f));
+                    skyMat.SetColor("_Horizon", new Color(0.3f, 0.45f, 0.55f));
+                    skyMat.SetFloat("_Clouds", 0.2f);
+                    skyMat.SetColor("_CloudColor", new Color(0.3f, 0.5f, 0.45f));
+                    break;
+                }
+                case Layout.Palace:
+                {
+                    // A hall of ice: rows of ice pillars, chandeliers overhead, the throne on its steps at the far end.
+                    Ground(new Color(0.55f, 0.66f, 0.78f), -0.06f, 120f);
+                    Model("ice-throne", new Vector3(0f, 0f, 30f), 10f, 0f);
+                    for (int k = 0; k < 4; k++)
+                        foreach (float side in new[] { -1f, 1f })
+                            Model("ice-pillar", new Vector3(side * 12f, 0f, 10f + k * 9f), 15f, side * 90f);
+                    Model("ice-chandelier", new Vector3(0f, 10f, 14f), 4.5f, 0f);
+                    Model("ice-chandelier", new Vector3(0f, 12f, 26f), 4.5f, 0f);
+                    PaintedFar("frozen_palace", 90f, 50f, 0.36f, 0f, 0.44f, 0.52f, new Color(0.9f, 0.95f, 1f));
+                    far.tint = new Color(0.36f, 0.46f, 0.58f);
+                    Ridge(far, 85f, 8f, 10f, 0.01f, 1f);
+                    skyMat.SetColor("_Zenith", new Color(0.08f, 0.12f, 0.2f));
+                    skyMat.SetColor("_Horizon", new Color(0.3f, 0.42f, 0.55f));
+                    break;
+                }
+                case Layout.Dino:
+                {
+                    // Prehistoric valley: giant redwoods, fern palms, fallen mossy logs, the waterfall and volcano painted behind.
+                    Ground(new Color(0.42f, 0.4f, 0.28f), -0.04f, 160f);
+                    Model("giant-redwood", new Vector3(-24f, 0f, 30f), 40f, 30f);
+                    Model("giant-redwood", new Vector3(28f, 0f, 36f), 46f, 200f);
+                    Model("giant-redwood", new Vector3(-46f, 0f, 52f), 44f, 120f);
+                    foreach (var (x, z, h) in new[] { (-16f, 12f, 8f), (18f, 10f, 9f), (-34f, 18f, 11f), (38f, 20f, 10f), (8f, 28f, 9f) })
+                        Model("fern-palm", new Vector3(x, 0f, z), h, R(0f, 360f));
+                    Model("fallen-log", new Vector3(12f, 0f, 16f), 1.8f, 75f);
+                    Model("fallen-log", new Vector3(-22f, 0f, 24f), 2.2f, 110f);
+                    Model("fern-bush", new Vector3(-10f, 0f, 9f), 1.8f, 40f);
+                    Model("fern-bush", new Vector3(11f, 0f, 9f), 1.6f, 160f);
+                    PaintedFar("dino_valley", 170f, 46f, 0.36f, 0f, 0.44f, 0.54f, new Color(1f, 1f, 0.95f));
+                    far.tint = new Color(0.3f, 0.36f, 0.22f);
+                    Ridge(far, 160f, 6f, 18f, 0.08f, 5.5f);
+                    skyMat.SetColor("_Zenith", new Color(0.5f, 0.62f, 0.72f));
+                    skyMat.SetColor("_Horizon", new Color(1f, 0.92f, 0.75f));
+                    skyMat.SetFloat("_Clouds", 0.4f);
+                    skyMat.SetColor("_CloudColor", new Color(1f, 0.96f, 0.88f));
+                    break;
+                }
+                default: // Boxing
+                {
+                    // The packed arena painted all round, light rigs hanging over the ring.
+                    Ground(new Color(0.24f, 0.22f, 0.2f), -0.53f, 60f);
+                    foreach (var (x, z) in new[] { (-5f, -3f), (5f, -3f), (-5f, 7f), (5f, 7f) })
+                        Model("light-rig", new Vector3(x, 9f, z), 1.6f, 0f);
+                    PaintedFar("boxing_arena", 46f, 60f, 0.12f, -0.53f, 0.16f, 0.22f, new Color(1f, 0.97f, 0.92f));
+                    skyMat.SetColor("_Zenith", new Color(0.04f, 0.04f, 0.05f));
+                    skyMat.SetColor("_Horizon", new Color(0.18f, 0.16f, 0.14f));
+                    break;
+                }
+            }
+            foreach (var m in new[] { groundM, rockM, farM })
+                Lights(m, new Color(0.45f, 0.42f, 0.42f), new Color(0.5f, 0.45f, 0.4f), new Vector3(-0.4f, 0.7f, -0.4f));
+            ground.Make(transform, "Ground", groundM);
+            rock.Make(transform, "Rock", rockM);
+            far.Make(transform, "Hills", farM);
+        }
+    }
+}
