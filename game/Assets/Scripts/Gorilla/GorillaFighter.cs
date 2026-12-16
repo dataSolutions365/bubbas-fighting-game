@@ -206,10 +206,49 @@ namespace Bubba.Gorilla
         public string fighterId = "gorilla";
         public float height = 1.9f;
 
-        public float Health { get; private set; }
+        private float health;
+        public float Health
+        {
+            get => health;
+            private set
+            {
+                // The last one standing at the end isn't knocked out yet: they're left dazed for the winner to finish.
+                if (value <= 0f && spareAtZero && health > 0f) { value = 0.01f; Spared = true; }
+                health = value;
+            }
+        }
+        /// Set by the arena: a knockout blow leaves this fighter standing, dazed (see FINISH THEM).
+        [System.NonSerialized] public bool spareAtZero;
+        public bool Spared { get; private set; }
+
+        /// Dazed on their feet, waiting to be finished.
+        public void Daze(float seconds)
+        {
+            Current = null;
+            IsBlocking = false;
+            stunnedUntil = Time.time + seconds;
+        }
+
+        /// The real knockout after FINISH THEM (or when nobody finishes them).
+        public void KnockOut(bool fall = true)
+        {
+            spareAtZero = false;
+            Spared = false;
+            Health = 0f;
+            if (fall) Collapse();
+        }
+
+        /// Starts the fall again from the top (a finisher that froze them mid-fall and lets them drop now).
+        public void FallFromTop() => Collapse();
+
+        /// Down now, if they're still on their feet (a finisher that lets them stand until it hits them).
+        public void FallNow()
+        {
+            if (Current != moves.dying) Collapse();
+        }
         public float Special { get; private set; }
         /// At least one bar of the meter is full, so some special can be used.
-        public bool SpecialReady => Bars >= 1;
+        public bool SpecialReady => Bars >= 1 && !Overheated;
         public bool IsKO => Health <= 0f;
         public bool IsBlocking { get; private set; }
         /// Crouched down: high punches and kicks go over the head.
@@ -278,7 +317,29 @@ namespace Bubba.Gorilla
         private float moveElapsed;
         private bool hitDone;
         private Vector3 moveDir = Vector3.forward;
-        private float stunnedUntil;
+        private float stunUntilRaw;
+        private float stunnedUntil
+        {
+            get => stunUntilRaw;
+            set
+            {
+#if UNITY_EDITOR
+                // Checks: every change, with who made it.
+                if (StunLog != null && Mathf.Abs(value - stunUntilRaw) > 0.001f)
+                {
+                    var frames = new System.Diagnostics.StackTrace(1, false).GetFrames();
+                    var who = new System.Text.StringBuilder();
+                    for (int i = 0; frames != null && i < frames.Length && i < 5; i++) who.Append(i > 0 ? " < " : "").Append(frames[i].GetMethod()?.Name ?? "?");
+                    StunLog.Add($"t={Time.time:0.00} {name}: until {stunUntilRaw:0.00} -> {value:0.00} by {who}");
+                }
+#endif
+                stunUntilRaw = value;
+            }
+        }
+#if UNITY_EDITOR
+        public string StunCutBy { get; set; } = "";
+        public static System.Collections.Generic.List<string> StunLog;
+#endif
         private readonly System.Collections.Generic.Dictionary<GorillaMove, float> readyAt = new System.Collections.Generic.Dictionary<GorillaMove, float>();
         // Combos: pressing the same button again during or just after a combo move does the next one.
         private GorillaMove lastMove;
@@ -305,7 +366,8 @@ namespace Bubba.Gorilla
         public enum Signature { None, SkyPound, DizzyDash, FootSlam, WorldRun, Flurry, SpikyBall, ArenaSmash, SpeedKick, HornCharge, HornBeam, QuakeSlam, TailWhirl, ShadowStep, BladeStorm, Whirlwind, SkyCutter, Shuriken, HurricaneKick, CanopyCrash, MeteorStomp, TwisterRide, HundredShadows,
             MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm,
             FrostBolt, GlacierSpikes, AbsoluteZero, Fireball,
-            SawDash, BuzzSaw, SawStorm, JavelinThrow, GoldenLance, RoyalJoust, FireTornado }
+            SawDash, BuzzSaw, SawStorm, JavelinThrow, GoldenLance, RoyalJoust, FireTornado,
+            SparkPlug, RocketFist, OverclockBarrage }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
@@ -349,7 +411,7 @@ namespace Bubba.Gorilla
         public bool GuardBroken { get; private set; }
         /// Using a special right now. The other fighter can't start one until it's over.
         public bool InSpecial => Current != null && (sigActive || Current.special);
-        private bool SpecialLocked => opponent != null && opponent.InSpecial;
+        private bool SpecialLocked => (opponent != null && opponent.InSpecial) || Overheated;
         public event Action<GorillaFighter> GuardBroke;
         private bool lastBlocked;   // the last hit taken was blocked
         private bool dizzyTried;
@@ -391,12 +453,13 @@ namespace Bubba.Gorilla
         private Vector3 sigStart, sigTarget;
         private float sigAngle;
         private float spinUntil, spinSpeed;
+        private bool dizzyGuarded;
         private GameObject stars;
 
         private void UseSignature(Signature which)
         {
             turnLockUntil = 0f;
-            Spend();
+            Spend(BarsFor(which));
             activeSig = which;
             UsedSpecial?.Invoke(this, SignatureName(which));
             sigActive = true;
@@ -422,6 +485,9 @@ namespace Bubba.Gorilla
                 Vector3 from = transform.position - (opponent != null ? opponent.transform.position : transform.position);
                 sigAngle = Mathf.Atan2(from.z, from.x);
                 dizzyTried = false;
+                // Only a guard that was already up when he set off counts: nobody can see a blur coming
+                // and get a block up in time.
+                dizzyGuarded = opponent != null && opponent.IsBlocking;
             }
         }
 
@@ -451,7 +517,7 @@ namespace Bubba.Gorilla
                     if (opponent != null && !opponent.IsKO && Distance <= 2.6f * scale)
                     {
                         float dealt = opponent.TakeHit(20f * Strength * power, true, 1f, transform.position, special: true);
-                        AddSpecial(dealt * 1f);
+                        GainForHit(opponent, dealt, 0.5f);
                         Hitstop(0.18f);
                         opponent.Hitstop(0.18f);
                     }
@@ -474,17 +540,25 @@ namespace Bubba.Gorilla
                 float metres = lapSpeed * r, loop = Mathf.Max(0.1f, moves.runLoopDistance * scale);
                 anim.Speed = Mathf.Clamp(metres / loop * anim.Length(Current.clip), 1f, 3.5f); // faster and the run cycle strobes
                 // After the first lap the spin takes hold, unless the other fighter has its guard up by then.
-                if (!dizzyTried && p >= 0.35f)
+                // If they can't be spun this very frame (finishing a throw, say), it keeps trying every frame.
+                if (!dizzyTried && p >= 0.35f && !opponent.IsKO)
                 {
-                    dizzyTried = true;
-                    if (opponent.IsBlocking && opponent.Current == null)
+                    if (dizzyGuarded && opponent.IsBlocking && opponent.Current == null)
                     {
                         // Guarded: no spin, just a bit of chip. The run still carries on to the end, so they can't
                         // stop it dead next to them and grab.
+                        dizzyTried = true;
+                        DizzyNote = "blocked";
                         opponent.TakeHit(10f * Strength * power, false, 0f, transform.position, special: true);
                         sigHit = true;
                     }
-                    else if (!opponent.IsKO) opponent.MakeDizzy(moveDuration * (1f - p) + dizzySeconds, 720f);
+                    else
+                    {
+                        float spell = moveDuration * (1f - p) + dizzySeconds;
+                        opponent.MakeDizzy(spell, 720f);
+                        dizzyTried = opponent.IsDizzy;
+                        DizzyNote = dizzyTried ? $"dizzy for {spell:0.0}s (dash {moveDuration:0.0}s at {p:0.00}, dizzySeconds {dizzySeconds:0.0})" : "refused: " + opponent.DizzyBlocker;
+                    }
                 }
                 // A few quick hits while running past.
                 else if (!sigHit && p > 0.5f && !opponent.IsKO)
@@ -506,6 +580,12 @@ namespace Bubba.Gorilla
         }
 
         /// Spins this fighter around (dizzy) and leaves it dazed with stars over its head.
+        /// What happened to the last Dizzy Dash (for checks): dizzy, blocked, or why it couldn't spin them.
+        public string DizzyNote { get; private set; } = "";
+        /// Why this fighter can't be made dizzy right now ("" = it can).
+        public string DizzyBlocker => IsKO ? "knocked out" : IsGrappling ? "grappling" : Untouchable ? "in its own special" : heldBy != null ? "held"
+            : falling ? "falling" : onCar != null ? "on a car" : flung ? "flung" : "";
+
         public void MakeDizzy(float seconds, float degreesPerSecond)
         {
             if (IsKO || Untouchable || Helpless) return;
@@ -586,6 +666,9 @@ namespace Bubba.Gorilla
 
         public void ResetFighter(Vector3 position)
         {
+            spareAtZero = Spared = false;
+            overheatUntil = 0f;
+            if (arms != null) { arms.Relock(false); arms.Cool(); }
             Health = moves.maxHealth;
             Special = 0f;
             readyAt.Clear();
@@ -980,7 +1063,7 @@ namespace Bubba.Gorilla
                     if (opponent != null && !opponent.IsKO && opponent.IsDown && opponent.heldBy == null && reach)
                     {
                         float dealt = GroundHit(opponent, Current.damage * Strength * power);
-                        AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt);
+                        GainForHit(opponent, dealt);
                         Hitstop(0.08f);
                         opponent.Hitstop(0.08f);
                     }
@@ -992,7 +1075,7 @@ namespace Bubba.Gorilla
                     // A power punch knocks down at the end of a combo, or when the other fighter is worn out.
                     bool big = Current.bigHit || (Current == moves.power && (impact > 1.5f || chain >= 2 || opponent.Health < opponent.moves.maxHealth * 0.3f));
                     float dealt = opponent.TakeHit(Current.damage * Strength * power * GearBoost(Current), big, Current.disarmChance, transform.position, Current.aimAt == "Head", Current.damage * power, Current.special);
-                    AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt); // strength doesn't fill the meter faster
+                    GainForHit(opponent, dealt);
                     if (dealt > 0f && !opponent.lastBlocked && !Current.special) LandedHit();
                     if (IsClampMove(Current) && dealt > 0f && !opponent.lastBlocked && !opponent.IsKO) StartClamp();
                     float stop = HitstopFor(Current, big);
@@ -1049,7 +1132,7 @@ namespace Bubba.Gorilla
                     // It still shows: the body rocks back, but the move goes on.
                     if (feel != null) feel.Recoil(transform.position - from, big ? 0.6f : 0.35f, toHead);
                     Health -= through;
-                    AddSpecial(through * moves.specialPerDamageTaken);
+                    GainForHurt(through);
                     AddRage(through * ragePerDamageTaken);
                     GotHit?.Invoke(this, through, false);
                     return through;
@@ -1069,7 +1152,7 @@ namespace Bubba.Gorilla
             lastBlocked = blocked;
             float taken = damage * damageTakenMul * (blocked ? (special ? moves.blockedSpecialDamage : moves.blockedDamage) : 1f) * (fromBehind ? backHitMultiplier * (opponent != null ? opponent.backstab : 1f) : 1f);
             Health = Mathf.Max(0f, Health - taken);
-            AddSpecial(taken * moves.specialPerDamageTaken);
+            GainForHurt(taken);
             AddRage(taken * ragePerDamageTaken);
             if (!blocked) Streak = big || special ? 0 : Mathf.Max(0, Streak - 2);
             if (!blocked && InSpecial && !SpecialLanded) Refund(); // stopped before it did anything: half of what it cost comes back
@@ -1149,7 +1232,7 @@ namespace Bubba.Gorilla
                 if (sig != Signature.None) UseSignature(sig);
                 return;
             }
-            Spend();
+            Spend(BarsFor(a));
             UsedSpecial?.Invoke(this, a.displayName);
             switch (a.effect)
             {

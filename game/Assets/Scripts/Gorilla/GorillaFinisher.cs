@@ -6,17 +6,19 @@ namespace Bubba.Gorilla
     /// The knockout finishers. Played on the fighter who was just knocked out, when the fight is over.
     ///   Underworld (Fire King): they burst into flames, a glowing lava pit opens under them and they
     ///                           sink down into it, then it closes.
-    ///   Shatter (Ice Queen):    they freeze solid in a block of ice where they stand, it cracks,
-    ///                           and the whole thing bursts into ice shards.
+    ///   Shatter (Ice Queen):    frost creeps over them until they're an ice statue of themselves (their own
+    ///                           body turns to ice, needles of ice burst up round their feet), she sends a
+    ///                           frosty kiss their way, cracks of light run through them and the statue
+    ///                           bursts into ice shards.
     /// Nothing gory: only fire, lava, ice and light. Everything comes back as it was when they're
     /// no longer knocked out (a rematch, the next round).
     [DefaultExecutionOrder(200)] // after GorillaBody has put the body on the floor
     public partial class GorillaFinisher : MonoBehaviour
     {
-        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush, BigDaddy, F5, MindTide, TommyGun, GiantZinc, RoyalDecree }
+        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush, BigDaddy, F5, MindTide, TommyGun, GiantZinc, RoyalDecree, MeteorDrop, DragonForm, HydraulicSlam, CriticalMass }
 
         /// How long the finisher runs (game seconds). The arena waits this long before the K.O. banner.
-        public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? 2.2f : MoreLength(k);
+        public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? 2.8f : MoreLength(k);
 
         private static readonly Color Lava = new Color(1f, 0.4f, 0.05f);
         private static readonly Color Ice = new Color(0.6f, 0.9f, 1f);
@@ -41,7 +43,7 @@ namespace Bubba.Gorilla
         public static Kind? For(GorillaFighter winner)
         {
             if (winner == null) return null;
-            if (winner.fighterId == "fireking") return Kind.Underworld;
+            if (winner.fighterId == "fireking") return Kind.DragonForm;
             if (winner.fighterId == "icequeen") return Kind.Shatter;
             return MoreFor(winner.fighterId);
         }
@@ -140,25 +142,16 @@ namespace Bubba.Gorilla
             {
                 // Frozen solid where they stand, mid-fall.
                 victim.HoldPose(true);
-                // The ice fits round everything: arms, weapon and all.
+                // An invisible box round everything (arms, weapon and all): where the ice and the shards come from.
                 var fit = BodyBounds();
                 block = Shape(PrimitiveType.Cube, "Finisher ice", new Color(0.62f, 0.9f, 1f, 0f));
                 Vector3 size = fit.size + Vector3.one * 0.18f * S;
                 size.y = Mathf.Max(size.y, 0.6f * S);
                 block.position = new Vector3(fit.center.x, Mathf.Max(fit.center.y, size.y * 0.5f), fit.center.z);
                 block.localScale = size;
-                // Jagged crystals jutting up round the bottom, so it reads as ice and not a glass box.
-                for (int i = 0; i < 7; i++)
-                {
-                    var c = Shape(PrimitiveType.Cube, "Ice crystal", new Color(0.75f, 0.95f, 1f, 0.55f));
-                    float a = i * 51f + Random.Range(-15f, 15f);
-                    Vector3 o = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
-                    float h = Random.Range(0.35f, 0.8f) * size.y;
-                    c.position = new Vector3(block.position.x, 0f, block.position.z) + Vector3.Scale(o, size * 0.5f) + Vector3.up * h * 0.4f;
-                    c.rotation = Quaternion.LookRotation(o) * Quaternion.Euler(Random.Range(10f, 25f), 0f, Random.Range(-15f, 15f)) * Quaternion.Euler(0f, 45f, 0f);
-                    c.localScale = new Vector3(0.16f * S, h, 0.16f * S);
-                }
-
+                block.GetComponent<Renderer>().enabled = false;
+                FreezeBody();
+                GorillaIce.Spikes(spot, 0.75f * S, StatueBurst + 0.1f);
                 Frost(block.position, 40);
                 winner?.Announce("FROZEN SOLID!");
             }
@@ -198,6 +191,7 @@ namespace Bubba.Gorilla
                 if (spin != 0f) victim.transform.rotation *= Quaternion.Euler(0f, spin, 0f);
                 victim.transform.position += shift;
                 if (IsShow(kind)) LateShow(t);
+                else if (kind == Kind.ShadowCut) ShadowShot(t);
             }
         }
 
@@ -205,6 +199,7 @@ namespace Bubba.Gorilla
         /// (GorillaFinisherUndo calls this first thing). LateUpdate sinks it again once the frame is posed.
         public void Unsink()
         {
+            UnturnVictim();
             if (victim != null)
             {
                 if (sink != 0f) victim.transform.position += Vector3.up * sink;
@@ -264,49 +259,104 @@ namespace Bubba.Gorilla
             }
         }
 
+        private const float StatueKiss = 0.6f, StatueCrack = 1.35f, StatueBurst = 1.75f;
+        private readonly List<Renderer> iced = new List<Renderer>();
+        private readonly List<Material[]> icedFrom = new List<Material[]>();
+        private readonly List<Material> iceMats = new List<Material>();
+        private readonly List<Color> iceBase = new List<Color>();
+        private float kissPuff;
+
+        /// Gives every part of them its own copy of its materials, so the frost can creep over them (put back in Restore).
+        private void FreezeBody()
+        {
+            foreach (var r in victim.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || made.Contains(r.gameObject)) continue;
+                var from = r.sharedMaterials;
+                var copies = new Material[from.Length];
+                for (int i = 0; i < from.Length; i++)
+                {
+                    if (from[i] == null) continue;
+                    copies[i] = new Material(from[i]);
+                    mats.Add(copies[i]);
+                    iceMats.Add(copies[i]);
+                    iceBase.Add(copies[i].HasProperty("_BaseColor") ? copies[i].GetColor("_BaseColor") : copies[i].HasProperty("_Color") ? copies[i].GetColor("_Color") : Color.white);
+                    if (copies[i].HasProperty("_EmissionColor")) copies[i].EnableKeyword("_EMISSION");
+                }
+                iced.Add(r);
+                icedFrom.Add(from);
+                r.sharedMaterials = copies;
+            }
+        }
+
+        /// How frozen they look: 0 as they were, 1 pale glossy ice with a cold glow.
+        private void IceOver(float k)
+        {
+            Color ice = new Color(0.62f, 0.88f, 1f);
+            for (int i = 0; i < iceMats.Count; i++)
+            {
+                var m = iceMats[i];
+                if (m == null) continue;
+                Color c = Color.Lerp(iceBase[i], ice, k * 0.8f);
+                c.a = iceBase[i].a;
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+                if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", new Color(0.25f, 0.45f, 0.6f) * k);
+                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", Mathf.Lerp(0.3f, 0.9f, k));
+                if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", Mathf.Lerp(0.3f, 0.9f, k));
+            }
+        }
+
+        private void Thaw()
+        {
+            for (int i = 0; i < iced.Count; i++) if (iced[i] != null) iced[i].sharedMaterials = icedFrom[i];
+            iced.Clear(); icedFrom.Clear(); iceMats.Clear(); iceBase.Clear();
+        }
+
+        private Vector3 OnStatue() => block != null
+            ? block.position + Vector3.Scale(new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.4f, 0.4f), Random.Range(-0.35f, 0.35f)), block.localScale)
+            : spot + Vector3.up * victim.height * 0.5f;
+
         private void Shatter(float t)
         {
-            // The ice grows over them (0 to 0.3 s) and gets cloudier.
-            if (block != null)
+            // Frost creeps over them (0 to 0.5 s): an ice statue of themselves.
+            if (!burst) IceOver(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.5f)));
+            if (lamp != null) lamp.intensity = burst ? Mathf.Max(0f, 3f - (t - StatueBurst) * 4f) : 1.5f * Mathf.Clamp01(t / 0.3f) + (cracked ? 1f : 0f);
+            if (step == 0 && t > StatueKiss)
             {
-                float a = Mathf.Clamp01(t / 0.3f) * 0.42f;
-                block.GetComponent<Renderer>().sharedMaterial.color = new Color(0.62f, 0.9f, 1f, a);
+                step = 1;
+                winner?.FinisherMove(1f, "Taunt", "Flex", "Victory");
+                winner?.Announce("A KISS GOODBYE...");
             }
-            if (lamp != null) lamp.intensity = burst ? Mathf.Max(0f, 3f - (t - 1.15f) * 4f) : 1.5f * Mathf.Clamp01(t / 0.3f);
-            if (!cracked && t > 0.8f)
+            // Her frosty kiss drifts across to them: a trail of cold mist from her to the statue.
+            if (step == 1 && t > StatueKiss + 0.25f && t < StatueCrack && winner != null && Time.time > kissPuff)
+            {
+                kissPuff = Time.time + 0.04f;
+                var head = winner.Bone("Head");
+                Vector3 a = head != null ? head.position : winner.transform.position + Vector3.up * winner.height * 0.85f;
+                Vector3 b = block != null ? block.position : spot + Vector3.up;
+                float k = Mathf.Clamp01((t - StatueKiss - 0.25f) / (StatueCrack - StatueKiss - 0.3f));
+                Vector3 p = Vector3.Lerp(a, b, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.3f;
+                GorillaSuperFx.Puff(p, new Color(0.85f, 0.95f, 1f, 0.6f), 0.35f * S, 0.5f);
+                GorillaSuperFx.Flash(p, new Color(0.7f, 0.9f, 1f), 0.15f * S, 0.2f);
+            }
+            if (!cracked && t > StatueCrack)
             {
                 cracked = true;
-                // Cracks run across the ice.
-                // Cracks zig-zag out from where she hit it: short jagged segments, thin and bright.
-                for (int side = -1; side <= 1; side += 2)
-                    for (int line = 0; line < 4; line++)
-                    {
-                        Vector2 at = new Vector2(Random.Range(-0.1f, 0.1f), Random.Range(-0.05f, 0.15f));
-                        float ang = line * 90f + Random.Range(-35f, 35f);
-                        for (int seg = 0; seg < 4; seg++)
-                        {
-                            float len = Random.Range(0.08f, 0.16f);
-                            Vector2 dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
-                            var c = Shape(PrimitiveType.Cube, "Crack", new Color(1f, 1f, 1f, 0.85f));
-                            c.SetParent(block, false);
-                            Vector2 m = at + dir * len * 0.5f;
-                            c.localPosition = new Vector3(m.x, m.y, 0.505f * side);
-                            c.localRotation = Quaternion.Euler(0f, 0f, ang);
-                            c.localScale = new Vector3(len, 0.009f, 0.002f);
-                            at += dir * len;
-                            ang += Random.Range(-40f, 40f);
-                        }
-                    }
-                Frost(block.position, 20);
+                // Cracks of light run through the statue.
+                for (int i = 0; i < 6; i++) GorillaSuperFx.Flash(OnStatue(), Color.white, Random.Range(0.18f, 0.32f) * S, 0.35f);
+                GorillaIce.Shatter(OnStatue(), 0.6f * S, 5);
+                Frost(block != null ? block.position : spot, 20);
                 winner?.Announce("CRACK...");
             }
-            if (!burst && t > 1.15f)
+            if (!burst && t > StatueBurst)
             {
                 burst = true;
                 Vector3 mid = block != null ? block.position : spot + Vector3.up * victim.height * 0.5f;
                 Hide();
                 if (block != null) block.gameObject.SetActive(false);
-                foreach (var g in made) if (g != null && g.name == "Ice crystal") g.SetActive(false);
+                for (int i = 0; i < 4; i++) GorillaIce.Shatter(OnStatue(), 0.9f * S, 8);
+                GorillaSuperFx.Flash(mid, new Color(0.75f, 0.92f, 1f), 1.6f * S, 0.35f);
                 // The whole thing bursts into ice shards and a puff of frost.
                 for (int i = 0; i < 26; i++)
                 {
@@ -325,9 +375,9 @@ namespace Bubba.Gorilla
                 winner?.Announce("SHATTERED!");
             }
             // The shards fade out as they settle.
-            if (burst && t > 1.6f)
+            if (burst && t > StatueBurst + 0.45f)
             {
-                float a = Mathf.Clamp01(1f - (t - 1.6f) / 0.6f) * 0.9f;
+                float a = Mathf.Clamp01(1f - (t - StatueBurst - 0.45f) / 0.6f) * 0.9f;
                 foreach (var g in made)
                     if (g != null && g.name == "Ice shard") g.GetComponent<Renderer>().sharedMaterial.color = new Color(0.72f, 0.94f, 1f, a);
             }
@@ -350,6 +400,7 @@ namespace Bubba.Gorilla
         {
             Unsink();
             if (victim != null) victim.HoldPose(false);
+            Thaw();
             ReleaseShow();
             foreach (var r in turnedOff) if (r != null) r.enabled = true;
             turnedOff.Clear();

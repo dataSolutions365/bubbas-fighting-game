@@ -18,6 +18,7 @@ public static class GrabShots
         EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
         // An environment variable survives the domain reload on entering play mode.
         Environment.SetEnvironmentVariable("BUBBA_GRAB_SHOTS", folder);
+        EditorUtility.audioMasterMute = true; UnityEngine.AudioListener.volume = 0f; // silent on the speakers
         EditorApplication.isPlaying = true;
     }
 

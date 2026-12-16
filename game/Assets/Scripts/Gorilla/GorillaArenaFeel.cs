@@ -42,7 +42,8 @@ namespace Bubba.Gorilla
                 hitFlashUntil = Time.time + 0.5f;
                 shakeSize = 0.16f;
                 var finisher = FightOver ? GorillaFinisher.For(foe) : null;
-                slowMo = StartCoroutine(finisher != null ? FinisherSlowMotion(victim, foe, finisher.Value) : KnockoutSlowMotion());
+                // Every finisher opens with LIGHTS OUT (the blackout, spotlight and movie bars), the computer's too.
+                slowMo = StartCoroutine(finisher != null ? LightsOut(victim, foe, finisher.Value) : KnockoutSlowMotion());
             }
         }
 
@@ -63,9 +64,11 @@ namespace Bubba.Gorilla
             // Big moments get a shake: the pit opening, the ice bursting.
             float shakeAt = GorillaFinisher.ShakeAt(kind), waited = 0f;
             bool shook = false;
-            while (f != null && !f.Done && waited < 6f)
+            while (f != null && !f.Done && waited < GorillaFinisher.Length(kind) * 2f + 3f) // (a long one, Big Daddy or the dragon, ran past a flat 6 s)
             {
-                waited += Time.unscaledDeltaTime;
+                // The safety stop counts the game clock with the slow motion taken out (not the wall clock, which a slow
+                // frame stretches): a slow device must not cut a long finisher off.
+                waited += Time.timeScale > 0.01f ? Time.deltaTime / Time.timeScale : Time.unscaledDeltaTime;
                 if (!shook && Time.time - (f.StartedAt) > shakeAt)
                 {
                     shook = true;
@@ -150,6 +153,7 @@ namespace Bubba.Gorilla
             if (slowMo != null) StopCoroutine(slowMo);
             slowMo = null;
             slowMoDone = false;
+            ResetFinishThem();
             SetTimeScale(1f);
         }
 

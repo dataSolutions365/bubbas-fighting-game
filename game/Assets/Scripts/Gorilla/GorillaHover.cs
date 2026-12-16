@@ -18,6 +18,10 @@ namespace Bubba.Gorilla
         private Transform leftFoot, rightFoot, leftShin, rightShin;
         private float phase;
         private float on = 1f;
+        /// What was added last frame, and where that left the model: if nothing has put the model back since
+        /// (a paired move with the body pose off), the old lift comes off first, so it never piles up.
+        private float lifted;
+        private Vector3 leftAt;
 
         public static GorillaHover Add(GorillaFighter f, Transform model)
         {
@@ -36,10 +40,14 @@ namespace Bubba.Gorilla
             // Lying flat or held by someone: no floating.
             bool ground = fighter.IsKO || fighter.heldBy != null || fighter.IsDown || (fighter.pose != null && fighter.pose.free);
             on = Mathf.MoveTowards(on, ground ? 0f : 1f, Time.deltaTime * 3f);
+            if (lifted != 0f && (model.localPosition - leftAt).sqrMagnitude < 1e-10f) model.position -= Vector3.up * lifted;
+            lifted = 0f;
             if (on <= 0.001f) return;
             float k = fighter.height / 1.65f;
             float y = (height + bob * Mathf.Sin((Time.time + phase) * bobSpeed * Mathf.PI)) * k * on;
             model.position += Vector3.up * y;
+            lifted = y;
+            leftAt = model.localPosition;
             // Loose legs: the shins swing back a touch and the toes point down.
             float sway = Mathf.Sin((Time.time + phase) * bobSpeed * Mathf.PI * 0.5f) * 4f;
             Vector3 side = Vector3.Cross(Vector3.up, fighter.Forward).normalized;

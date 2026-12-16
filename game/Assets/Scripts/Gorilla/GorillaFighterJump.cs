@@ -118,7 +118,7 @@ namespace Bubba.Gorilla
             bool big = airHeavy || opponent.jumping;
             float dealt = opponent.TakeHit((airHeavy ? 12f : 8f) * Strength * power, big, airHeavy ? 0.35f : 0.1f, transform.position, true, (airHeavy ? 12f : 8f) * power);
             if (dealt > 0f && !opponent.lastBlocked) LandedHit();
-            AddSpecial(dealt / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt);
+            GainForHit(opponent, dealt);
             Hitstop(0.07f);
             opponent.Hitstop(0.07f);
         }

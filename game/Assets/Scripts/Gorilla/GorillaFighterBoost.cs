@@ -34,7 +34,7 @@ namespace Bubba.Gorilla
         /// Clean hits in a row. A small hit back takes two off, a big one takes them all.
         public int Streak { get; private set; }
         public float Rage { get; private set; }
-        public bool IsRaging => Time.time < rageUntil;
+        public bool IsRaging => Time.time < rageUntil && !IsKO && !Spared; // no red glow on someone beaten
         public bool IsSpeedy => Time.time < speedyUntil;
         public bool IsSlowed => Time.time < slowUntil;
         /// 0 to 1: how full the boost bar on screen is.
@@ -96,6 +96,7 @@ namespace Bubba.Gorilla
         private bool ShrugsOff(bool big, bool special)
         {
             if (!tough || special || jumping) return false;
+            if (MegatonArmor(out bool megaShrug)) return megaShrug;
             if (InSpecial) return true;
             if (big || IsSlowed) return false;
             return Time.time < steadyUntil || IsAttacking || charging || grab == Grab.Reach;
@@ -137,7 +138,7 @@ namespace Bubba.Gorilla
             else if (wish.ultimate && ultimate != Signature.None) UseSignature(ultimate);
             else if (wish.signature && signature != Signature.None) UseSignature(signature);
             else if (wish.special >= 0 && wish.special < specials.Length && specials[wish.special] != null) UseSpecial(specials[wish.special]);
-            else { wishUntil = 0f; spendBars = MaxBars; return false; }
+            else { wishUntil = 0f; spendBars = -1; return false; }
             wishUntil = bufferedUntil = slowUntil = 0f;
             return true;
         }

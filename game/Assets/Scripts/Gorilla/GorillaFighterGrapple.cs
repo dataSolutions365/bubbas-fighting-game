@@ -138,8 +138,8 @@ namespace Bubba.Gorilla
         {
             float dealt = amount * Strength * power * victim.damageTakenMul;
             victim.Health = Mathf.Max(0f, victim.Health - dealt);
-            AddSpecial(amount * moves.specialPerDamageDealt);
-            victim.AddSpecial(dealt * moves.specialPerDamageTaken);
+            GainForHit(victim, dealt);
+            victim.GainForHurt(dealt);
             Grappled?.Invoke(this, text, at, slam);
             if (!slam) return;
             if (freeze) Hitstop(0.08f);
@@ -475,7 +475,7 @@ namespace Bubba.Gorilla
         private void GrabLanded(GorillaFighter v, float damage)
         {
             v.Health = Mathf.Max(0f, v.Health - damage * v.damageTakenMul);
-            AddSpecial(damage / Mathf.Max(0.1f, power) * moves.specialPerDamageDealt);
+            GainForHit(v, damage * v.damageTakenMul);
             Grappled?.Invoke(this, null, v.transform.position, true);
         }
 

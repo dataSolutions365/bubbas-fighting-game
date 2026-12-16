@@ -42,6 +42,46 @@ namespace Bubba.Gorilla
         /// For the climbs: a still every 0.05 s, from 1.5 s to 3.5 s after the press (to catch the punches).
         private static bool DenseStill(string scene, float st) => (scene.Contains("climbs") || scene.Contains("slams")) && st >= 1.5f && st <= (scene.Contains("climbs_gorilla") ? 4.6f : 3.5f);
 
+        /// Where the attacker sits on the one underneath, measured along the lying body (hips to head):
+        /// "along" is the attacker's hips past the victim's hips, against the victim's own spine, chest and neck;
+        /// "gap" is the attacker's underside (lowest skin near his hips) above the victim's top surface in the same spot.
+        private static string MountNumbers(GorillaFighter a, GorillaFighter v)
+        {
+            var ah = a.Bone("Hips"); var vh = v.Bone("Hips"); var vs = v.Bone("Spine1") ?? v.Bone("Spine"); var vn = v.Bone("Neck"); var vhd = v.Bone("Head");
+            if (ah == null || vh == null || vs == null || vhd == null) return "-";
+            Vector3 axis = vhd.position - vh.position; axis.y = 0f;
+            if (axis.sqrMagnitude < 1e-4f) return "standing";
+            axis.Normalize();
+            float Along(Vector3 p) => Vector3.Dot(p - vh.position, axis);
+            float r = 0.12f * a.scale;
+            float under = TopOrBottom(a, ah.position, r, false), top = TopOrBottom(v, ah.position, r, true);
+            float floor = v.transform.position.y;
+            return $"along {Along(ah.position):0.00} vSpine1 {Along(vs.position):0.00} vNeck {(vn != null ? Along(vn.position) : 0f):0.00} vHead {Along(vhd.position):0.00}\t" +
+                   $"aHipsUp {ah.position.y - floor:0.00} vSpine1Up {vs.position.y - floor:0.00} aUnder {under - floor:0.00} vTop {top - floor:0.00} gap {under - top:0.00}\taScale {a.scale:0.00} vScale {v.scale:0.00}\t{a.mountNote}";
+        }
+
+        /// The highest (or lowest) skin of a fighter within r of a spot, looking straight down (or up).
+        private static float TopOrBottom(GorillaFighter f, Vector3 at, float r, bool top)
+        {
+            float best = top ? -99f : 99f;
+            var mesh = new Mesh();
+            foreach (var smr in f.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!smr.enabled) continue;
+                smr.BakeMesh(mesh);
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var lv in mesh.vertices)
+                {
+                    var p = m.MultiplyPoint3x4(lv);
+                    float dx = p.x - at.x, dz = p.z - at.z;
+                    if (dx * dx + dz * dz > r * r) continue;
+                    if (top ? p.y > best : p.y < best) best = p.y;
+                }
+            }
+            Object.Destroy(mesh);
+            return best;
+        }
+
         private IEnumerator GrabShots(string folder)
         {
             Directory.CreateDirectory(folder);
@@ -59,9 +99,15 @@ namespace Bubba.Gorilla
             shotCam.enabled = false;
             string only = System.Environment.GetEnvironmentVariable("BUBBA_GRAB_ONLY"); // e.g. "1,5"
 
-            for (int n = 0; n < GrabScenes.Length; n++)
+            var scenes = GrabScenes;
+            string pairs = System.Environment.GetEnvironmentVariable("BUBBA_GRAB_PAIRS"); // e.g. "megaton>gorilla>swing": by fighter id
+            if (!string.IsNullOrEmpty(pairs))
+                scenes = System.Array.ConvertAll(pairs.Split(','), p => { var q = p.Split('>'); return ($"{q[0]}_on_{q[1]}_{(q[2] == "swing" ? "ground_pound" : "chest_slam")}", System.Array.FindIndex(roster, d => d.fighterId == q[0]), System.Array.FindIndex(roster, d => d.fighterId == q[1]), q[2]); });
+            var mount = new StringBuilder();
+            for (int n = 0; n < scenes.Length; n++)
             {
-                var sc = GrabScenes[n];
+                var sc = scenes[n];
+                if (sc.who < 0 || sc.foe < 0) { log.AppendLine($"{sc.name}: fighter not on the roster"); continue; }
                 if (!string.IsNullOrEmpty(only) && System.Array.IndexOf(only.Split(','), (n + 1).ToString()) < 0) continue;
                 arenaPick = ArenaKind.BoxingRing;
                 playerPick = sc.who;
@@ -71,7 +117,7 @@ namespace Bubba.Gorilla
                 StartFight();
                 for (int i = 0; i < fps * 2; i++) yield return null;
                 // The recorded moves travel about 3 m: start them off to one side so the pair stays clear of the ropes.
-                if (sc.name.Contains("ground_pound") || sc.name.Contains("spear"))
+                if (sc.name.Contains("ground_pound") || sc.name.Contains("spear") || sc.name.Contains("chest_slam"))
                 {
                     player.transform.position += Vector3.left * 1.5f;
                     rival.transform.position += Vector3.left * 1.5f;
@@ -164,6 +210,8 @@ namespace Bubba.Gorilla
                     }
                     if (grabAt >= 0f && frame % (sc.name.Contains("climbs_gorilla") ? 2 : 6) == 0)
                         log.AppendLine($"{sc.name} t={clock - grabAt:0.00} me={(player.Current != null ? player.Current.clip : player.anim.CurrentClip)} holding={player.IsHolding} grappling={player.IsGrappling} foe={rival.anim.CurrentClip} dist={player.Distance:0.00} hands=({player.pose.holdLeft:0.0},{player.pose.holdRight:0.0}) theirHands=({rival.pose.holdLeft:0.0},{rival.pose.holdRight:0.0}) pin={rival.pose.pin:0.0} aim={player.pose.aimWeight:0.0} {player.grabNote}");
+                    if (grabAt >= 0f && player.anim.CurrentClip != null && player.anim.CurrentClip.StartsWith("Paired") && frame % 2 == 0)
+                        mount.AppendLine($"{sc.name}\t{clock - grabAt:0.00}\t{player.anim.CurrentClip}\t{MountNumbers(player, rival)}");
                     frame++;
                 }
                 log.AppendLine($"{sc.name}: grabbed={(grabAt >= 0f)} held={(heldAt >= 0f)} frames={frame}");
@@ -172,6 +220,7 @@ namespace Bubba.Gorilla
             }
             Time.captureFramerate = 0;
             File.WriteAllText(Path.Combine(folder, "grabs.txt"), log.ToString());
+            File.WriteAllText(Path.Combine(folder, "mount.tsv"), mount.ToString());
             Debug.Log("GRAB shots done\n" + log);
             UnityEditor.EditorApplication.Exit(0);
         }

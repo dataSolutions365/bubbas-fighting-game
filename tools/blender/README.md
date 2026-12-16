@@ -78,6 +78,11 @@ Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={
    `Unity -batchmode -projectPath game -executeMethod StageShots.JawFromCommandLine -jawOut <folder>` (close-ups, shut and open).
    Last, his open sleeves and arm holes get an inside lining (Preston saw through the back of his arms):
    `8_inner_faces.py JackeNelson2.fbx JackeNelson2.fbx radius=0.18 below=1.4 simplify=0.3`.
+   Then his shoulders and the coat front for the tommy gun finisher (Preston saw his arms come away from his body):
+   `8_shoulder_weights.py JackeNelson2.fbx JackeNelson2.fbx radius=0.16` (the skin round his arm holes was 100% on the
+   collarbone bones, so it stuck out in T-pose "wings" whenever his arms came down), then
+   `9e_jacke_coat_bones.py JackeNelson2.fbx JackeNelson2.fbx JackeNelson2_Color.png`: LeftCoat/RightCoat bones and a
+   swing-open copy of each jacket front, folded away (scale 0.001) in every clip; `GorillaFinisherShow` opens the left one.
    Intaragias: `intaragias_fit.json` has `tail_floor` (tail kept above this height in every clip) and `tail_lift`.
 
 To check a fix: `preview_poses.py <in.fbx> <out.png> <Color.png> "BoxIdle@0.3,Hook@0.45,..." frame=upper views=front,q,back`
@@ -96,3 +101,48 @@ fingers from Dying (open hands).
 `8_rigid_hands.py <game FBX> <out FBX> [radius=0.2] [back=0.35] [reach=0.09] [hub=0]` makes what a fighter holds (Metal
 Zinc's saw blades) move wholly with the hand bone, and strips the forearm and hand weights that heat weighting leaks onto
 nearby body parts. Run it last, on the finished FBX. Metal Zinc used the defaults.
+
+## Fire King's dragon (Preston's Hyper3D fire dragon, for the Dragon Form finisher)
+
+`10_fire_dragon.py <base_basic_pbr.fbx> <texture folder> <out folder> [triangles=30000] [px=1024] [preview=folder]`
+takes `base_basic_pbr.fbx` and the `texture_*.png` files from the Hyper3D zip (GitHub release `Dragon`). It slims the
+model from 1M to 30k triangles, gives it a skeleton (`Root`, `Hips`, `Spine1-2`, `Neck1-3`, `Head`, `Jaw`, `Tail1-6`,
+each wing `Wing{L,R}Shoulder/Arm/Forearm/Finger1a/1b/2a/2b/3`, and four legs `Arm/Hand/Leg/Foot{L,R}`), weights it by
+hand (nearest bones; the wings only to their own bones, the lower jaw only to `Jaw`) and writes `FireDragon.fbx`,
+`FireDragon_Color.png`, `_Normal.png` and `_Emission.png` (the orange-red parts glow, as if lit by fire from inside).
+Copy the FBX and the three textures to `game/Assets/Resources/Finishers/`; `FireDragon.mat` there uses them. The FBX has
+no animation: `GorillaFinisherDragonRig.cs` moves its bones (wingbeat, tail, neck, jaw). With `preview=` it also
+saves pictures of the rest pose and a test pose to check the skinning.
+
+## Preston's T-Rex (Intaragias's Big Daddy finisher)
+
+`11_trex.py <base.fbx> <texture folder> <out folder> [triangles=30000] [px=1024] [preview=folder]`
+
+The Hyper3D T-Rex (1M triangles, mid-lunge, mouth open, facing -Y) slimmed to about 30k triangles and given a
+skeleton by hand: Root, Hips, Spine1-2, Neck, Head, Jaw, Tail1-6, and on each side Thigh, Shin, Foot, Toe (the knee,
+ankle and toe are found from the mesh) and Arm, Hand. Weights go to the nearest few bones, each region kept to its own
+bones (each leg to its own side, the lower jaw to Jaw only). Writes `TRex.fbx`, `TRex_Color.png`, `TRex_Normal.png`
+and `TRex_Emission.png` (only the yellow eyes glow). `preview=` saves pictures of the rest pose and a test pose to
+check the skinning. Nothing is animated in the file: `GorillaFinisherTRex.cs` walks it with its feet planted (two-bone
+IK per leg), sways the tail, bobs the head and works the jaw. Its material `TRex.mat` (Standard, tint 0.52 for a
+darker look, smoothness 0.38, amber eye emission) sits beside it in `Resources/Finishers`.
+
+## Preston's finisher props (chrome wave, golden crest, crate, barrel, tire)
+
+`12_finisher_props.py <folder with the unzipped downloads> <out folder> [only=Name,Name]`
+
+Each Hyper3D download (`base.fbx` and its textures, one folder each) slimmed, turned and scaled so its longest side
+is one metre, written as `<Name>.fbx` with `<Name>_Color.png` and `<Name>_Normal.png`:
+
+| Out | From | Triangles | Maps | Used by |
+|---|---|---|---|---|
+| ChromeWave | LiquidWave | 10k | 1024 | Chrome Sea's Mind Tide (`GorillaFinisherWave.cs`): stretched into a long wall that curls toward +Z; `ChromeWave.mat` metallic 1, smoothness 0.9, with a realtime reflection probe |
+| RoyalCrest | GoldenCrest | 8k | 1024 | Sir Aurelius's Royal Decree (`GorillaFinisherCrest.cs`): laid flat under them, glowing gold |
+| Junk_Crate | WoodenCrate | 3k | 512 | Speed Zinc's F5 (`GorillaFinisherJunk.cs`) |
+| Junk_Barrel | OilBarrel | 4k | 512 | " |
+| Junk_Tire | Tire | 6k | 512 | " |
+
+Only the outputs are kept in the game (`game/Assets/Resources/Finishers`), never the downloads. Load a finisher's
+material with `FinisherMat(name)`: `Resources.Load<Material>` by name alone can return the plain white material Unity
+makes inside the .fbx of the same name. On the web the maps in that folder are crunched at 1024
+(`GorillaImportSettings.cs`).

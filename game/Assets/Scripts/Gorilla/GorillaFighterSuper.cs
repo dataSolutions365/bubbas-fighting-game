@@ -21,7 +21,7 @@ namespace Bubba.Gorilla
         /// How many bars a special costs.
         public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
             || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes
-            || s == Signature.BuzzSaw || s == Signature.GoldenLance || s == Signature.FireTornado ? 2 : 1;
+            || s == Signature.BuzzSaw || s == Signature.GoldenLance || s == Signature.FireTornado || s == Signature.RocketFist ? 2 : 1;
         public static int BarsFor(Bubba.Abilities.AbilityDefinition a) => a == null ? 1 : Mathf.Clamp(a.bars, 1, 2);
         public static string TierName(int bars) => bars >= 3 ? "SUPER" : bars == 2 ? "HEAVY" : "LIGHT";
         public bool CanAfford(int bars) => Bars >= bars;
@@ -44,7 +44,7 @@ namespace Bubba.Gorilla
         /// how slow (0.3 = under a third of normal speed), for how long in real seconds
         public event Action<float, float> SuperSlowMo;
 
-        private int spendBars = MaxBars, spentBars;
+        private int spendBars = -1, spentBars; // -1: nobody said what it costs, so it costs what the move itself costs
         /// What the special asked for costs (99 = this fighter doesn't have it).
         private int WishBars => wish.super ? (superMove != Signature.None ? MaxBars : 99)
             : wish.ultimate ? (ultimate != Signature.None ? BarsFor(ultimate) : 99)
@@ -61,12 +61,43 @@ namespace Bubba.Gorilla
         private bool Fresh2() { if (freshPhase == wildPhase) return false; freshPhase = wildPhase; return true; }
 
         /// Takes the bars for the special being started.
-        private void Spend()
+        /// Takes only the bars the special costs: 2 bars and a 1-bar special leaves 1, 3 bars and a
+        /// 2-bar special leaves 1, 2 bars and a 2-bar special leaves none (and you start filling again).
+        private void Spend(int ownCost)
         {
-            spentBars = Mathf.Clamp(spendBars, 1, MaxBars);
+            spentBars = Mathf.Clamp(spendBars > 0 ? spendBars : ownCost, 1, MaxBars);
             Special = Mathf.Max(0f, Special - spentBars * BarSize);
-            spendBars = MaxBars;
+            spendBars = -1;
         }
+
+        // Everybody fills the meter at the same rate, whoever they are and however hard they hit:
+        // the meter goes up by how big a share of the other fighter's health a hit takes (and of your
+        // own health a hit costs you). Taking a whole health bar off someone is worth 1.3 full meters
+        // (about one super and one heavy special in a fight); losing your own whole health bar, 0.6.
+        // Hits that come from a special count half.
+        private const float MeterPerHealthDealt = 1.32f, MeterPerHealthTaken = 0.6f;
+
+        private void GainForHit(GorillaFighter victim, float dealt, float share = 1f)
+        {
+            if (dealt <= 0f || victim == null) return;
+            AddSpecial(dealt / Mathf.Max(1f, victim.moves.maxHealth) * moves.specialMax * MeterPerHealthDealt * share);
+        }
+
+        private void GainForHurt(float taken)
+        {
+            if (taken <= 0f) return;
+            AddSpecial(taken / Mathf.Max(1f, moves.maxHealth) * moves.specialMax * MeterPerHealthTaken);
+        }
+
+#if UNITY_EDITOR
+        /// Editor checks only: set the meter (in bars) and health.
+        public void SetForTest(float bars, float health = -1f)
+        {
+            Special = Mathf.Clamp(bars, 0f, MaxBars) * BarSize;
+            if (health > 0f) Health = health;
+        }
+        public float BarsExact => Special / BarSize;
+#endif
 
         /// A special that never reached anybody gives back half of what it cost.
         private void Refund() => Special = Mathf.Min(moves.specialMax, Special + spentBars * BarSize * 0.5f);
@@ -100,6 +131,7 @@ namespace Bubba.Gorilla
             if (HammerDrawn) SetHammer(true, false);
             // Everyone else freezes while it powers up.
             if (opponent != null) opponent.Hitstop(0.85f);
+            if (activeSig == Signature.OverclockBarrage) MegatonPowerUp();
             GorillaSuperFx.Aura(transform, height, SuperColor(activeSig), 0.85f);
             if (activeSig == Signature.AbsoluteZero)
             {
@@ -147,7 +179,7 @@ namespace Bubba.Gorilla
                 case Signature.MeteorStomp: RunMeteorStomp(); break;
                 case Signature.TwisterRide: RunTwisterRide(); break;
                 case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero:
-                case Signature.SawStorm: case Signature.RoyalJoust: RunNewcomerSuper(); break;
+                case Signature.SawStorm: case Signature.RoyalJoust: case Signature.OverclockBarrage: RunNewcomerSuper(); break;
                 default: RunHundredShadows(); break;
             }
             if (sigActive && wildPhase >= 4 && wildPhase < 50) FrameBoth();

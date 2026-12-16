@@ -121,11 +121,11 @@ namespace Bubba.Gorilla
                              role = "FLOATER", statPower = 5, statSpeed = 9, statToughness = 4, statReach = 6,
                              blurb = "The smallest fighter, and she never touches the ground. She skims straight through you, spins up a chrome whirlpool, and drowns you in a tidal wave." },
             new FighterDef { displayName = "Megaton", folder = "Megaton", fighterId = "megaton", height = 2.7f, legLength = 1f,
-                             maxHealth = 145f, walkSpeed = 1.45f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.PistonPunch, ultimate = GorillaFighter.Signature.MegatonDrop, superMove = GorillaFighter.Signature.SteelStorm,
+                             maxHealth = 145f, walkSpeed = 1.45f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.SparkPlug, ultimate = GorillaFighter.Signature.RocketFist, superMove = GorillaFighter.Signature.OverclockBarrage,
                              tough = true, impact = 2f, weapons = "Steel arms", needsModel = true, human = true,
                              abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
                              role = "BOSS", statPower = 10, statSpeed = 6, statToughness = 9, statReach = 7,
-                             blurb = "The top boss, last on the ladder. A 9-foot giant with two steel robot arms, quicker than he looks, and every punch is a wrecking ball. His shockwave punch hits from across the ring." },
+                             blurb = "The top boss, last on the ladder. A 9-foot giant with two steel robot arms, quicker than he looks, and every punch is a wrecking ball. His right forearm fires off on a chain from across the ring, and when his arms overclock they glow molten." },
             new FighterDef { displayName = "Ice Queen", folder = "IceQueen", fighterId = "icequeen", height = 1.8f, legLength = 1f,
                              maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.GlacierSpikes, superMove = GorillaFighter.Signature.AbsoluteZero,
                              tough = false, impact = 1.1f, weapons = "Ice", needsModel = true, human = true,
@@ -168,6 +168,8 @@ namespace Bubba.Gorilla
         public bool cpuVsCpu;
         /// Testing (the editor's specials check): drives the player instead of the keys, and the rival just stands there.
         private System.Func<GorillaFighter, GorillaCommand> testDriver = null; // set only by the editor check (CI builds without it)
+        private System.Func<GorillaFighter, GorillaCommand> testRivalDriver = null; // the other side, for the same checks
+        private int testNextArena = -1; // editor checks: where a Speed Kick or Arena Smash sends them (-1 = anywhere)
         private readonly GorillaCpu playerCpu = new GorillaCpu();
         private float camX, camDist, camLift, camDrop;
         private GorillaStage stage;
@@ -434,6 +436,7 @@ namespace Bubba.Gorilla
             {
                 int n = GorillaStage.Names.Length, next;
                 do next = ((int)arenaPick + Random.Range(1, n)) % n; while (!GorillaStage.Ready((ArenaKind)next));
+                if (testNextArena >= 0) next = testNextArena;
                 GoToArena((ArenaKind)next);
                 whiteUntil = Time.time + 0.45f;
                 camReady = false;
@@ -461,6 +464,7 @@ namespace Bubba.Gorilla
             cardRewards.Clear();
             banner = FightBanner;
             bannerUntil = Time.time + 1.5f;
+            BeginReady();
             matchReported = false;
             matchId = null;
             int round = ++roundSerial;
@@ -1080,7 +1084,9 @@ namespace Bubba.Gorilla
             touch.rematchLabel = RematchLabel;
             if (Key(KeyCode.R, true) || touch.Pressed("Rematch")) Rematch();
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
-            if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing: F9 knocks out the rival
+#if UNITY_EDITOR
+            if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing, in the Unity editor only: F9 knocks out the rival
+#endif
 
             Vector3? pickupAt = null;
             foreach (var p in pickups)
@@ -1089,8 +1095,11 @@ namespace Bubba.Gorilla
             }
 
             var keys = testDriver != null ? testDriver(player) : cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
+            FinishThemTick(ref keys);
+            if (Readying) keys = GorillaCommand.None; // READY...: nobody moves until FIGHT!
             player.Tick(keys);
-            if (!player.IsKO) rival.Tick(testDriver != null ? GorillaCommand.None : cpu.Decide(rival, pickupAt));
+            if (Readying) rival.Tick(GorillaCommand.None);
+            else if (!player.IsKO) rival.Tick(testDriver != null ? (testRivalDriver != null ? testRivalDriver(rival) : GorillaCommand.None) : cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);
             bool nearHammer = PickupNear(player) != null;
             CheckPickup(keys.pickUp);
@@ -1360,6 +1369,7 @@ namespace Bubba.Gorilla
             c.super = Key(KeyCode.V, true) || touch.Pressed("Super");
             if (Key(KeyCode.Alpha1, true) || Key(KeyCode.Keypad1, true) || touch.Pressed("Special0")) c.special = 0;
             if (Key(KeyCode.Alpha2, true) || Key(KeyCode.Keypad2, true) || touch.Pressed("Special1")) c.special = 1;
+            MotionSpecials(ref c, h, v);
             return c;
         }
 
@@ -1398,6 +1408,7 @@ namespace Bubba.Gorilla
         {
             DrawGui();
             SuperGui();
+            DrawLightsOut();
             if (Time.time >= whiteUntil || selecting) return;
             // A white flash while one arena is swapped for another.
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((whiteUntil - Time.time) / 0.35f));
@@ -1501,7 +1512,7 @@ namespace Bubba.Gorilla
             if (Time.time < bannerUntil)
             {
                 // One line, shrunk to fit the screen (ladder team names can be long).
-                string text = banner == "K.O.!" ? KnockoutText() : banner;
+                string text = Readying ? "READY..." : banner == "K.O.!" ? KnockoutText() : banner;
                 var style = new GUIStyle(big) { fontSize = (int)(54 * s), wordWrap = false, clipping = TextClipping.Overflow };
                 float wide = style.CalcSize(new GUIContent(text)).x;
                 if (wide > w - 40 * s) style.fontSize = Mathf.Max(10, (int)(style.fontSize * (w - 40 * s) / wide));
