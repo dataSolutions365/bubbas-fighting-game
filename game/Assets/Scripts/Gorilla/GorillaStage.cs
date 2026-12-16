@@ -105,6 +105,16 @@ namespace Bubba.Gorilla
         private void Floor(float y, float solid, float fade, GorillaBackdrop.Ground ground, Color tint, float shine, Color glow = default) =>
             GorillaBackdrop.Floor(transform, y, solid, fade, ground, tint, shine, glow);
 
+        /// A flat lit floor for the 3D arenas (it takes the fighters' shadows): a slab covering where the camera looks.
+        /// The painted arenas use Floor(), whose disk only shows from below, so their painted ground shows through.
+        private void Slab(GorillaBackdrop.Ground ground, Color tint, float shine, float x0 = -40f, float x1 = 40f, float z0 = -40f, float z1 = 14f)
+        {
+            var (albedo, _) = GorillaBackdrop.FloorTexture(ground);
+            var slab = Box("Floor slab", new Vector3((x0 + x1) * 0.5f, -0.15f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.3f, z1 - z0), tint, albedo, 1f, shine);
+            slab.material.mainTextureScale = new Vector2(x1 - x0, z1 - z0) * 0.25f;
+            slab.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
         /// Rain, dust, embers, petals or snow drifting through the fight. A few hundred particles: fine on phones.
         private ParticleSystem Weather(Color c, float rate, float life, Vector3 velocity, Vector2 size, bool bright, bool streaks = false, float spread = 0.3f)
         {
@@ -185,7 +195,8 @@ namespace Bubba.Gorilla
             var asphalt = Noise(0.55f, 1f, 90f);
             // Wet asphalt, shiny where the neon hits it.
             // In the 3D alley the street needs to show (and the fighters' shadows on it); the painting had its own.
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Asphalt, PaintedStreet ? new Color(0.15f, 0.15f, 0.18f) : new Color(0.38f, 0.37f, 0.42f), 0.72f);
+            if (PaintedStreet) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Asphalt, new Color(0.15f, 0.15f, 0.18f), 0.72f);
+            else Slab(GorillaBackdrop.Ground.Asphalt, new Color(0.3f, 0.3f, 0.34f), 0.75f, -GorillaCity.AlleyHalf + 1.8f, GorillaCity.AlleyHalf - 1.8f, -40f, 60f);
             // Neon from the signs in the picture: pink on the left, blue on the right.
             Lamp(new Vector3(-7f, 3.2f, 4f), new Color(1f, 0.3f, 0.75f), 13f, 1.6f);
             Lamp(new Vector3(7f, 3.2f, 4f), new Color(0.3f, 0.6f, 1f), 13f, 1.5f);
@@ -305,7 +316,8 @@ namespace Bubba.Gorilla
             Sun(60f, 10f, 0.8f, new Color(0.85f, 0.9f, 1f), true);   // the work lights up in the rafters
             Sun(25f, 180f, 0.6f, new Color(1f, 0.55f, 0.2f), false); // the glow of the molten steel behind
             Fog(new Color(0.2f, 0.14f, 0.1f), 18f, 60f);
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.36f, 0.34f, 0.32f), 0.25f);
+            if (PaintedHalls) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.36f, 0.34f, 0.32f), 0.25f);
+            else Slab(GorillaBackdrop.Ground.Concrete, new Color(0.4f, 0.37f, 0.33f), 0.3f, -26f, 26f, -40f, 27f);
             flicker.Add(Lamp(new Vector3(0f, 1.5f, Half + 2f), new Color(1f, 0.5f, 0.15f), 10f, 1.4f));
             Weather(new Color(1f, 0.65f, 0.25f, 0.9f), 35f, 3f, new Vector3(0.4f, 1.2f, 0f), new Vector2(0.02f, 0.05f), true, false, 0.6f); // sparks
         }
@@ -340,7 +352,8 @@ namespace Bubba.Gorilla
             Sun(30f, 20f, 0.3f, new Color(0.7f, 0.85f, 0.9f), false);
             if (PaintedHalls) Fog(new Color(0.28f, 0.34f, 0.4f), 18f, 65f);
             else Fog(new Color(0.3f, 0.36f, 0.42f), 25f, 520f); // sea spray and rain haze, the far shore fading
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.34f, 0.36f, 0.38f), 0.5f); // wet dock
+            if (PaintedHalls) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.34f, 0.36f, 0.38f), 0.5f); // wet dock
+            else Slab(GorillaBackdrop.Ground.Concrete, new Color(0.38f, 0.39f, 0.42f), 0.55f, -60f, 60f, -40f, 14f);
             Weather(new Color(0.8f, 0.9f, 1f, 0.5f), 140f, 1.2f, new Vector3(-1f, -9f, 0f), new Vector2(0.015f, 0.03f), false, true); // rain
         }
 
@@ -374,7 +387,8 @@ namespace Bubba.Gorilla
             Sun(60f, 10f, 0.8f, new Color(0.8f, 0.8f, 1f), true);    // the strip lights overhead
             Sun(25f, 180f, 0.4f, new Color(0.75f, 0.45f, 1f), false); // purple glow from the line
             Fog(new Color(0.14f, 0.14f, 0.2f), 18f, 60f);
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.3f, 0.3f, 0.34f), 0.35f);
+            if (PaintedHalls) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.3f, 0.3f, 0.34f), 0.35f);
+            else Slab(GorillaBackdrop.Ground.Concrete, new Color(0.36f, 0.36f, 0.4f), 0.45f, -26f, 26f, -40f, 27f);
             flicker.Add(Lamp(new Vector3(0f, 1.5f, Half + 2f), new Color(1f, 0.25f, 0.2f), 7f, 1f)); // red warning lights
             Weather(new Color(1f, 0.85f, 0.5f, 0.9f), 20f, 1.5f, new Vector3(0.3f, 1f, 0f), new Vector2(0.015f, 0.04f), true, false, 0.8f); // welding sparks
         }
@@ -547,7 +561,8 @@ namespace Bubba.Gorilla
             Sun(70f, 10f, 0.95f, new Color(0.95f, 0.95f, 1f), true); // the work lights hanging over the pit
             Sun(25f, 180f, 0.3f, new Color(1f, 0.8f, 0.55f), false);
             Fog(new Color(0.2f, 0.18f, 0.16f), 20f, 65f);
-            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.44f, 0.41f, 0.36f), 0.15f);
+            if (PaintedHalls) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.44f, 0.41f, 0.36f), 0.15f);
+            else Slab(GorillaBackdrop.Ground.Concrete, new Color(0.42f, 0.4f, 0.37f), 0.2f, -26f, 26f, -40f, 27f);
             Weather(new Color(1f, 0.95f, 0.85f, 0.3f), 25f, 8f, new Vector3(0.05f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the light
         }
 

@@ -667,9 +667,37 @@ namespace Bubba.Gorilla
             // the Fight Pit's fence and crowd, the Foundry's molten steel and crane, the Robot Factory's arms and purple strip lights.
             void Hall(Layout kind)
             {
-                const float HX = 32f, Z0 = -40f, Z1 = 42f, H = 15f;
+                const float HX = 26f, Z0 = -40f, Z1 = 27f, H = 13f;
                 bool pit = kind == Layout.Pit, foundry = kind == Layout.Foundry, factory = kind == Layout.Factory;
-                Pack floor = new Pack(), glowLine = new Pack(), beams = new Pack(), halos = new Pack(), molten = new Pack();
+                Pack floor = new Pack(), glowLine = new Pack(), beams = new Pack(), halos = new Pack(), molten = new Pack(), pools = new Pack(), green = new Pack();
+                foreach (var m in new[] { roofM, metalM, rustM }) m.SetColor("_Ambient", foundry ? new Color(0.42f, 0.34f, 0.28f) : factory ? new Color(0.32f, 0.33f, 0.42f) : new Color(0.38f, 0.36f, 0.34f));
+                // Clutter along the walls so the hall feels used: crates, oil drums, pallets, pipes, a big roller door, an exit sign.
+                for (int side = -1; side <= 1; side += 2)
+                    for (float z = -6f; z < Z1 - 3f; z += R(3f, 6f))
+                    {
+                        float x = side * (HX - R(2f, 5f));
+                        if (rng.NextDouble() < 0.5)
+                        {
+                            float sz = R(1f, 1.6f);
+                            rust.tint = new Color(0.75f, 0.58f, 0.4f);
+                            rust.Box(new Vector3(x, sz * 0.5f, z), Vector3.one * sz, new Vector2(1f, 1f), 0f);
+                            if (rng.NextDouble() < 0.5) rust.Box(new Vector3(x + R(-0.2f, 0.2f), sz + sz * 0.4f, z), Vector3.one * sz * 0.8f, new Vector2(1f, 1f), 0f);
+                        }
+                        else
+                        {
+                            metal.tint = new[] { new Color(0.25f, 0.4f, 0.7f), new Color(0.7f, 0.25f, 0.2f), new Color(0.3f, 0.5f, 0.3f) }[rng.Next(3)];
+                            for (int b = 0; b < rng.Next(1, 4); b++) metal.Cylinder(new Vector3(x + R(-0.8f, 0.8f), 0f, z + R(-0.8f, 0.8f)), 0.3f, 0.9f, 10, new Vector2(1f, 1f));
+                        }
+                        rust.tint = Color.white; metal.tint = Color.white;
+                    }
+                for (int k = 0; k < 3; k++) metal.Beam(new Vector3(-HX + 0.5f, 3f + k * 0.7f, Z0), new Vector3(-HX + 0.5f, 3f + k * 0.7f, Z1), 0.25f + k * 0.08f);
+                metal.Beam(new Vector3(-HX, 9f, Z1 - 0.6f), new Vector3(HX, 9f, Z1 - 0.6f), 0.5f);
+                roofs.tint = new Color(0.4f, 0.42f, 0.45f);
+                roofs.Box(new Vector3(-12f, 3.5f, Z1 - 0.1f), new Vector3(8f, 7f, 0.3f), new Vector2(4f, 4f), 0f);
+                for (float y = 0.5f; y < 7f; y += 0.5f) metal.Box(new Vector3(-12f, y, Z1 - 0.3f), new Vector3(8f, 0.06f, 0.08f), new Vector2(4f, 4f), 0f);
+                roofs.tint = Color.white;
+                green.Box(new Vector3(12f, 4.2f, Z1 - 0.2f), new Vector3(1.4f, 0.6f, 0.12f), new Vector2(4f, 4f), 0f);
+                roofs.Box(new Vector3(12f, 1.6f, Z1 - 0.1f), new Vector3(2f, 3.2f, 0.25f), new Vector2(4f, 4f), 0f);
                 var wallTint = foundry ? new Color(0.55f, 0.45f, 0.38f) : factory ? new Color(0.42f, 0.44f, 0.5f) : new Color(0.5f, 0.47f, 0.44f);
 
                 // The floor beyond the round 3D one, and the walls, ceiling and columns.
@@ -707,7 +735,7 @@ namespace Bubba.Gorilla
                 }
                 // Hanging work lights with their beams through the dusty air.
                 var beamC = foundry ? new Color(1f, 0.75f, 0.45f, 0.11f) : factory ? new Color(0.75f, 0.8f, 1f, 0.09f) : new Color(1f, 0.92f, 0.75f, 0.12f);
-                for (float z = -6f; z < Z1 - 4f; z += 10f)
+                for (float z = -4f; z < Z1 - 3f; z += 8f)
                     for (float x = -16f; x <= 16f; x += 16f)
                     {
                         float hang = H - R(3.5f, 5f);
@@ -718,6 +746,9 @@ namespace Bubba.Gorilla
                         halos.Quad(new Vector3(x - 1.6f, hang - 1.4f, z - 0.8f), new Vector3(x + 1.6f, hang - 1.4f, z - 0.8f), new Vector3(x + 1.6f, hang + 1.4f, z - 0.8f), new Vector3(x - 1.6f, hang + 1.4f, z - 0.8f), Vector3.back,
                                    Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                         glowCones.LightCone(new Vector3(x, hang, z), 4.5f, hang, beamC);
+                        // The pool of light it throws on the floor.
+                        pools.Quad(new Vector3(x - 5f, 0.015f, z - 5f), new Vector3(x + 5f, 0.015f, z - 5f), new Vector3(x + 5f, 0.015f, z + 5f), new Vector3(x - 5f, 0.015f, z + 5f), Vector3.up,
+                                   Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                     }
 
                 if (pit)
@@ -754,28 +785,32 @@ namespace Bubba.Gorilla
                 {
                     // The furnace at the back with its glowing mouth, the ladle pouring a stream of molten steel into a mould.
                     roofs.tint = new Color(0.35f, 0.3f, 0.28f);
-                    roofs.Box(new Vector3(-14f, 5f, 34f), new Vector3(12f, 10f, 8f), new Vector2(4f, 4f), 0f);
-                    roofs.Box(new Vector3(-14f, 12f, 34f), new Vector3(4f, 4f, 4f), new Vector2(4f, 4f), 0f);
+                    roofs.Box(new Vector3(15f, 5f, 22f), new Vector3(12f, 10f, 8f), new Vector2(4f, 4f), 0f);
+                    roofs.Box(new Vector3(15f, 11.5f, 22f), new Vector3(4f, 3f, 4f), new Vector2(4f, 4f), 0f);
                     roofs.tint = Color.white;
-                    molten.Box(new Vector3(-14f, 3f, 29.95f), new Vector3(5f, 3.2f, 0.1f), new Vector2(4f, 4f), 0f);
+                    molten.Box(new Vector3(15f, 3f, 17.95f), new Vector3(5f, 3.2f, 0.1f), new Vector2(4f, 4f), 0f);
+                    for (int k = 0; k < 2; k++)
+                        pools.Quad(new Vector3(9f, 0.02f, 10f), new Vector3(21f, 0.02f, 10f), new Vector3(21f, 0.02f, 19f), new Vector3(9f, 0.02f, 19f), Vector3.up, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                     // Overhead crane: rails along the side walls and a bridge across, with the ladle hanging off it.
                     metal.tint = new Color(0.75f, 0.6f, 0.15f);
                     for (int side = -1; side <= 1; side += 2) metal.Box(new Vector3(side * (HX - 1.5f), 11f, 0f), new Vector3(0.6f, 0.8f, Z1 - Z0 - 4f), new Vector2(4f, 4f), 0f);
-                    metal.Box(new Vector3(0f, 11.6f, 22f), new Vector3(HX * 2f - 3f, 1f, 1.4f), new Vector2(4f, 4f), 0f);
+                    metal.Box(new Vector3(0f, 10.6f, 16f), new Vector3(HX * 2f - 3f, 1f, 1.4f), new Vector2(4f, 4f), 0f);
                     metal.tint = Color.white;
-                    metal.Beam(new Vector3(7f, 11.2f, 22f), new Vector3(7f, 8.2f, 22f), 0.08f);
-                    metal.Beam(new Vector3(8.4f, 11.2f, 22f), new Vector3(8.4f, 8.2f, 22f), 0.08f);
-                    rust.Cylinder(new Vector3(7.7f, 5.6f, 22f), 1.6f, 2.6f, 14, new Vector2(4f, 4f));
-                    molten.Beam(new Vector3(6.2f, 7.2f, 22f), new Vector3(5.6f, 0.9f, 22f), 0.35f);
-                    molten.Box(new Vector3(5.6f, 0.45f, 22f), new Vector3(2.4f, 0.12f, 2.4f), new Vector2(4f, 4f), 0f);
-                    roofs.Box(new Vector3(5.6f, 0.2f, 22f), new Vector3(2.8f, 0.4f, 2.8f), new Vector2(4f, 4f), 0f);
+                    // The ladle off to the left, well clear of the fighters, pouring into a mould.
+                    metal.Beam(new Vector3(-14.7f, 10.2f, 16f), new Vector3(-14.7f, 7.2f, 16f), 0.08f);
+                    metal.Beam(new Vector3(-13.3f, 10.2f, 16f), new Vector3(-13.3f, 7.2f, 16f), 0.08f);
+                    rust.Cylinder(new Vector3(-14f, 4.6f, 16f), 1.6f, 2.6f, 14, new Vector2(4f, 4f));
+                    molten.Beam(new Vector3(-12.5f, 6.2f, 16f), new Vector3(-11.9f, 0.9f, 16f), 0.35f);
+                    molten.Box(new Vector3(-11.9f, 0.45f, 16f), new Vector3(2.4f, 0.12f, 2.4f), new Vector2(4f, 4f), 0f);
+                    roofs.Box(new Vector3(-11.9f, 0.2f, 16f), new Vector3(2.8f, 0.4f, 2.8f), new Vector2(4f, 4f), 0f);
+                    pools.Quad(new Vector3(-17f, 0.02f, 11f), new Vector3(-7f, 0.02f, 11f), new Vector3(-7f, 0.02f, 21f), new Vector3(-17f, 0.02f, 21f), Vector3.up, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                     // Yellow safety rails on the walkways.
                     metal.tint = new Color(0.85f, 0.7f, 0.1f);
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        metal.Beam(new Vector3(side * 10f, 1.1f, 14f), new Vector3(side * 26f, 1.1f, 14f), 0.07f);
-                        metal.Beam(new Vector3(side * 10f, 0.6f, 14f), new Vector3(side * 26f, 0.6f, 14f), 0.05f);
-                        for (float x = 10f; x <= 26f; x += 2f) metal.Box(new Vector3(side * x, 0.55f, 14f), new Vector3(0.07f, 1.1f, 0.07f), new Vector2(4f, 4f), 0f);
+                        metal.Beam(new Vector3(side * 9f, 1.1f, 11f), new Vector3(side * 24f, 1.1f, 11f), 0.07f);
+                        metal.Beam(new Vector3(side * 9f, 0.6f, 11f), new Vector3(side * 24f, 0.6f, 11f), 0.05f);
+                        for (float x = 9f; x <= 24f; x += 2f) metal.Box(new Vector3(side * x, 0.55f, 11f), new Vector3(0.07f, 1.1f, 0.07f), new Vector2(4f, 4f), 0f);
                     }
                     metal.tint = Color.white;
                 }
@@ -783,18 +818,22 @@ namespace Bubba.Gorilla
                 {
                     // The assembly line along the back with robot arms bent over it, a walkway above with purple strip lights.
                     roofs.tint = new Color(0.3f, 0.3f, 0.34f);
-                    roofs.Box(new Vector3(0f, 0.6f, 24f), new Vector3(44f, 1.2f, 3f), new Vector2(4f, 4f), 0f);
+                    roofs.Box(new Vector3(0f, 0.6f, 15f), new Vector3(40f, 1.2f, 3f), new Vector2(4f, 4f), 0f);
                     roofs.Box(new Vector3(0f, 6f, Z1 - 2.5f), new Vector3(HX * 2f, 0.3f, 4f), new Vector2(4f, 4f), 0f);
                     roofs.tint = Color.white;
                     for (float x = -18f; x <= 18f; x += 7.2f)
                     {
-                        Vector3 b0 = new Vector3(x, 1.2f, 27f), shoulder = b0 + new Vector3(R(-0.6f, 0.6f), 4.2f, 0.4f), elbow = shoulder + new Vector3(R(-1f, 1f), 0.6f, -2.6f), hand = elbow + new Vector3(0f, -2.6f, -0.6f);
+                        Vector3 b0 = new Vector3(x, 1.2f, 18.5f), shoulder = b0 + new Vector3(R(-0.6f, 0.6f), 5f, 0.4f), elbow = shoulder + new Vector3(R(-1.2f, 1.2f), 0.8f, -3f), hand = elbow + new Vector3(0f, -3f, -0.6f);
+                        metal.tint = new Color(0.85f, 0.6f, 0.15f);
                         metal.Cylinder(b0, 0.8f, 0.8f, 10, new Vector2(4f, 4f));
                         metal.Beam(b0 + Vector3.up * 0.8f, shoulder, 0.55f);
                         metal.Beam(shoulder, elbow, 0.45f);
                         metal.Beam(elbow, hand, 0.35f);
                         beacons.Box(shoulder, Vector3.one * 0.35f, new Vector2(4f, 4f), 0f);
-                        metal.Box(new Vector3(x + 2.5f, 1.6f, 24f), new Vector3(2.4f, 0.8f, 1.4f), new Vector2(4f, 4f), 0f); // a robot body on the line
+                        metal.tint = Color.white;
+                        metal.Box(new Vector3(x + 2.5f, 1.6f, 15f), new Vector3(2.4f, 0.8f, 1.4f), new Vector2(4f, 4f), 0f); // a robot body on the line
+                        purple.Box(new Vector3(x, 0.02f, 13f), new Vector3(0.12f, 0.03f, 0.12f), new Vector2(4f, 4f), 0f);
+                        pools.Quad(new Vector3(x - 2.5f, 0.02f, 13f), new Vector3(x + 2.5f, 0.02f, 13f), new Vector3(x + 2.5f, 0.02f, 18f), new Vector3(x - 2.5f, 0.02f, 18f), Vector3.up, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                     }
                     for (float x = -HX + 3f; x < HX - 2f; x += 6f)
                     {
@@ -818,6 +857,10 @@ namespace Bubba.Gorilla
                 var halo = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { mainTexture = GorillaStage.Soft() };
                 halo.SetColor("_TintColor", new Color(beamC.r, beamC.g, beamC.b, 0.5f));
                 halos.Make(transform, "Lamp glow", halo);
+                var pool = new Material(Shader.Find("Legacy Shaders/Particles/Additive")) { mainTexture = GorillaStage.Soft() };
+                pool.SetColor("_TintColor", new Color(beamC.r, beamC.g, beamC.b, 0.22f));
+                pools.Make(transform, "Light on the floor", pool);
+                green.Make(transform, "Exit sign", CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(0.2f, 1f, 0.4f) * 1.4f));
                 molten.Make(transform, "Molten steel", CityMat(Solid("black", Color.black), Solid("white", Color.white), Color.black, new Color(1f, 0.55f, 0.12f) * 2f));
             }
 
