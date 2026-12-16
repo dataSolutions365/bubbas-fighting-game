@@ -450,6 +450,9 @@ namespace Bubba.Gorilla
                 }
                 if (!Model("gorilla-statue", new Vector3(-13f, 2.4f, 30f), 9f, 12f)) Guardian(-13f, 30f, 1.25f, 12f);
                 if (!Model("gorilla-statue", new Vector3(12f, 2.4f, 32f), 9f, -12f)) Guardian(12f, 32f, 1.25f, -12f);
+                // Two more guardians at the sides of the court, turned in toward the fight, so the arena is ringed by them.
+                Model("gorilla-statue", new Vector3(-27f, 0f, 13f), 7.5f, 55f);
+                Model("gorilla-statue", new Vector3(27f, 0f, 13f), 7.5f, -55f);
 
                 // Broken pillars round the court, a few fallen ones.
                 foreach (float side in new[] { -1f, 1f })
