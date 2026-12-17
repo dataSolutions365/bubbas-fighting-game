@@ -28,18 +28,25 @@ FIGHTERS = []         # every fighter in the beat (for the view check)
 
 
 def clear():
-    HITS.clear(); PAUSES.clear(); RESULTS.clear(); FIGHTERS.clear(); LUNGES.clear()
+    HITS.clear(); PAUSES.clear(); RESULTS.clear(); FIGHTERS.clear(); LUNGES.clear(); KNOCKS.clear()
 
 
-def hit(name, att, parts, tgt, react, attack_strip, kind="body", lead=2, window=None, pause=2, fx=True, fix=True, min_z=None):
+REACT = ("Hit", "GuardBlock", "SwordGuard", "Thrown", "KnockDown", "Dizzy", "Dying")
+BLOCKS = ("GuardBlock", "SwordGuard")
+KNOCKS = {}   # fighter key -> {frame: push}: the stagger after a blow (a delta_location step away, then back)
+PUSH = {"body": 0.12, "metal": 0.12, "heavy": 0.24}
+
+
+def hit(name, att, parts, tgt, react, attack_strip, kind="body", lead=2, window=None, pause=2, fx=True, fix=True, min_z=None,
+        push=None, auto_react=True):
     """att/tgt: Fighters. parts: vertex-group substrings ("RightHand", "LeftFoot", "Tail"...), or "sword", or
     "obj:<mesh name part>". react: the frame the target's reaction strip starts. attack_strip: the NLA strip of
     the attack (returned by Fighter.play). kind: body | metal | heavy (the impact effect). lead: frames after
     the reaction start that contact lands (a hit reaction reads 1-2 frames in; a block should be up first)."""
     for f in (att, tgt):
         if f not in FIGHTERS: FIGHTERS.append(f)
-    HITS.append(dict(name=name, att=att, parts=parts, tgt=tgt, planned=int(react + lead), strip=attack_strip,
-                     kind=kind, window=window, pause=pause, fx=fx, fix=fix,
+    HITS.append(dict(name=name, att=att, parts=parts, tgt=tgt, planned=int(react + lead), react=int(react), strip=attack_strip,
+                     kind=kind, window=window, pause=pause, fx=fx, fix=fix, push=push, auto_react=auto_react,
                      min_z=min_z if min_z is not None else (0.45 if any("Foot" in x for x in parts) else 0.75 if "sword" in parts else 0.0)))   # a blade lands on the body or guard, not the boots
 
 
@@ -159,7 +166,11 @@ LUNGES = {}   # fighter key -> {contact frame: shift}
 
 
 def _write_lunges(f):
-    keys = sorted(LUNGES.get(f.key, {}).items())
+    keys = dict(LUNGES.get(f.key, {}))
+    for t, v in KNOCKS.get(f.key, {}).items():       # the stagger rides on whatever step-in is there
+        base = max([(k, w) for k, w in keys.items() if k <= t - 2], default=(None, Vector((0, 0, 0))))
+        keys[t] = (base[1] if base[0] is not None and t - base[0] <= 6 else Vector((0, 0, 0))) + v
+    keys = sorted(keys.items())
     arm = f.arm
     # remove old delta keys (Blender 5 layered actions: clear the channel through keyframe_delete)
     for fc in _delta_fc(arm):
@@ -167,6 +178,7 @@ def _write_lunges(f):
     pts = []
     for i, (t, v) in enumerate(keys):
         pre, post = t - 5, t + 2 + 12                               # in fast, back out over 12 frames
+        if t in KNOCKS.get(f.key, {}): pre = t - 4                  # a stagger: knocked back from the contact frame
         if i and pre <= keys[i - 1][0] + 14: pre = None            # straight on from the last lunge
         if i + 1 < len(keys) and post >= keys[i + 1][0] - 5: post = None
         if pre is not None: pts.append((pre, Vector((0, 0, 0))))
@@ -293,9 +305,13 @@ def solve(beat):
         r["after_cm"] = round(d * 100, 1)
         r["point"] = [round(x, 3) for x in ((p + q) / 2)] if q is not None else None
         RESULTS.append(r)
-    # a later fix can disturb an earlier hit (shared lunges): settle them again, twice over
+    # the targets' reactions go in (they change the target's pose at contact, so they come before settling)
     if mode != "measure":
-        for _ in range(3):
+        for h, r in zip(HITS, RESULTS): _react(h, r)
+        for f in FIGHTERS: _write_lunges(f)
+    # a later fix can disturb an earlier hit (shared lunges, reactions): settle them again
+    if mode != "measure":
+        for _ in range(4):
             for h, r in zip(HITS, RESULTS):
                 if h["fix"] and abs(gap(h, h["planned"])[0] - CONTACT) > 0.03:
                     total, step = _space(h, h["planned"], 5)
@@ -303,6 +319,7 @@ def solve(beat):
                     if step.length: r["target_step_cm"] = round(step.length * 100, 1)
     # final pass: every hit measured again with all the fixes in, and the view checked
     for h, r in zip(HITS, RESULTS):
+        r["reaction"] = _reaction_at(h)
         d, p, q, n = gap(h, h["planned"])
         r["after_cm"] = round(d * 100, 1)
         if q is not None:
@@ -314,3 +331,50 @@ def solve(beat):
         os.makedirs(os.path.dirname(out), exist_ok=True)
         json.dump(RESULTS, open(out, "w"), indent=1)
     sc.frame_set(keep)
+
+
+# ------------------------------------------------------------------ reactions
+
+def _is_react(st): return st is not None and st.name.startswith(REACT)
+
+
+def _reaction_at(h):
+    """The reaction strip that is playing on the target at contact, and how many frames before contact it began."""
+    P = h["planned"]; best = None
+    for st in h["tgt"].tracks:
+        if _is_react(st) and st.frame_start <= P + 2 and st.frame_end >= P:
+            if best is None or st.frame_start > best.frame_start: best = st
+    if best is None: return "NONE"
+    return "%s %+d" % (best.name, int(round(best.frame_start - P)))
+
+
+def _react(h, r):
+    """Make the target answer the blow: its reaction strip starts 1 frame before contact and blends in hard (a
+    block keeps its guard up early); if the beat gave none, a hit reaction scaled to where and how hard the
+    blow lands; then a stagger step back, away from the attacker."""
+    tgt, P = h["tgt"], h["planned"]
+    st = None
+    for s_ in tgt.tracks:
+        if _is_react(s_) and abs(s_.frame_start - h["react"]) <= 3: st = s_
+    if st is not None and not st.name.startswith(BLOCKS):
+        _strip_move(st, (P - 1) - int(st.frame_start)); st.blend_in = 1
+    elif st is not None:
+        st.blend_in = min(st.blend_in, 3)
+    elif not h.get("auto_react", True):
+        pass   # the beat keyed the reaction itself (a fighter on the floor keeps lying there)
+    else:
+        d, p, q, n = gap(h, P); z = (q.z - tgt.arm.location.z) / max(tgt.height, 0.5) if q is not None else 0.6
+        clip = "HitHead" if z > 0.78 else "HitStomach" if z > 0.5 else "HitBody"
+        if h["kind"] == "heavy": clip = "HitBody" if clip != "HitHead" else "HitHead"
+        st = tgt.play(clip, P - 1, blend=1, part=(0.0, 0.75 if h["kind"] == "heavy" else 0.6))
+        if st is not None:
+            st.extrapolation = "NOTHING"; st.blend_out = 6
+            tgt.tracks.remove(st); tgt.tracks.insert(0, st)   # not "the previous move" of anything that follows
+        r["reaction_added"] = clip
+    # stagger: pushed back along the line of the blow
+    a = h["att"].arm.matrix_world.translation; b = tgt.arm.matrix_world.translation
+    v = Vector((b.x - a.x, b.y - a.y, 0))
+    k = h["push"] if h["push"] is not None else PUSH.get(h["kind"], 0.12) * (0.6 if st is not None and st.name.startswith(BLOCKS) else 1.0)
+    if v.length > 1e-3 and k > 0:
+        KNOCKS.setdefault(tgt.key, {})[P + 4] = v.normalized() * k
+        r["push_cm"] = round(k * 100)

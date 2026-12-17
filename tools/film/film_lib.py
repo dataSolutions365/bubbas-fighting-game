@@ -779,6 +779,9 @@ def build_set(kind, exposure=1.0, radius=26.0, fog=True, tall=1.0):
         vol.data.materials.append(vm)
         try: vol.visible_shadow = False
         except Exception: pass
+    try:
+        import arena3d; arena3d.dress(kind, fl)
+    except Exception as ex: print("ARENA3D failed", kind, ex)
     return wall, fl
 
 
