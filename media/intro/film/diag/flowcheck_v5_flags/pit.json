@@ -1,0 +1,954 @@
+[
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 50,
+  "who": "jacke",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 70,
+  "who": "megaton",
+  "msg": "Left foot slides 7.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "jacke",
+  "msg": "Right foot slides 46.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 73,
+  "who": "jacke",
+  "msg": "Right foot slides 12.4 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 74,
+  "who": "jacke",
+  "msg": "Right foot slides 8.3 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "jacke",
+  "msg": "Left foot slides 5.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "jacke",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 82,
+  "who": "jacke",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 83,
+  "who": "jacke",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 87,
+  "who": "jacke",
+  "msg": "Left foot slides 5.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 89,
+  "who": "jacke",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 90,
+  "who": "jacke",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 91,
+  "who": "jacke",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 91,
+  "who": "megaton",
+  "msg": "Right foot slides 10.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 92,
+  "who": "jacke",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 93,
+  "who": "jacke",
+  "msg": "Left foot slides 11.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 94,
+  "who": "jacke",
+  "msg": "Left foot slides 11.5 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 94,
+  "who": "megaton",
+  "msg": "body 108 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "side_swap",
+  "frame": 95,
+  "who": "megaton/jacke",
+  "msg": "screen sides flip"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 95,
+  "who": "jacke",
+  "msg": "Left foot slides 12.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 95,
+  "who": "megaton",
+  "msg": "body 140 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 96,
+  "who": "megaton",
+  "msg": "Left foot slides 9.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 96,
+  "who": "jacke",
+  "msg": "Left foot slides 12.6 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 96,
+  "who": "megaton",
+  "msg": "body 178 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 97,
+  "who": "megaton",
+  "msg": "Left foot slides 13.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 97,
+  "who": "jacke",
+  "msg": "Left foot slides 12.4 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 97,
+  "who": "megaton",
+  "msg": "body 200 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 98,
+  "who": "megaton",
+  "msg": "Left foot slides 14.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 98,
+  "who": "jacke",
+  "msg": "Left foot slides 12.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 98,
+  "who": "megaton",
+  "msg": "body 226 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 99,
+  "who": "megaton",
+  "msg": "Left foot slides 7.9 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 99,
+  "who": "jacke",
+  "msg": "Left foot slides 11.9 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 99,
+  "who": "megaton",
+  "msg": "body 253 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 100,
+  "who": "jacke",
+  "msg": "Left foot slides 11.6 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 100,
+  "who": "megaton",
+  "msg": "body 294 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 101,
+  "who": "jacke",
+  "msg": "Left foot slides 11.5 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 101,
+  "who": "megaton",
+  "msg": "body 317 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 102,
+  "who": "jacke",
+  "msg": "Left foot slides 11.3 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 102,
+  "who": "megaton",
+  "msg": "body 361 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 103,
+  "who": "megaton",
+  "msg": "body 396 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 104,
+  "who": "megaton",
+  "msg": "body 420 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 105,
+  "who": "megaton",
+  "msg": "Right foot slides 3.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 105,
+  "who": "jacke",
+  "msg": "Right foot slides 2.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 105,
+  "who": "megaton",
+  "msg": "body 443 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 106,
+  "who": "megaton",
+  "msg": "Right foot slides 3.9 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 106,
+  "who": "jacke",
+  "msg": "Right foot slides 22.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 106,
+  "who": "megaton",
+  "msg": "body 466 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 107,
+  "who": "megaton",
+  "msg": "Right foot slides 4.8 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "run_off",
+  "frame": 107,
+  "who": "megaton",
+  "msg": "body 470 cm off its spot in HitBody"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 118,
+  "who": "jacke",
+  "msg": "Left foot slides 4.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 121,
+  "who": "megaton",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 122,
+  "who": "megaton",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 123,
+  "who": "megaton",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "float",
+  "frame": 123,
+  "who": "jacke",
+  "msg": "both feet up 6 cm in FightIdle"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 124,
+  "who": "megaton",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "float",
+  "frame": 124,
+  "who": "jacke",
+  "msg": "both feet up 6 cm in FightIdle"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 125,
+  "who": "megaton",
+  "msg": "Left foot slides 6.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "float",
+  "frame": 125,
+  "who": "jacke",
+  "msg": "both feet up 7 cm in FightIdle"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 126,
+  "who": "megaton",
+  "msg": "Left foot slides 5.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "float",
+  "frame": 126,
+  "who": "jacke",
+  "msg": "both feet up 7 cm in FightIdle"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 127,
+  "who": "megaton",
+  "msg": "Left foot slides 5.5 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "float",
+  "frame": 127,
+  "who": "jacke",
+  "msg": "both feet up 7 cm in FightIdle"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 128,
+  "who": "megaton",
+  "msg": "Left foot slides 5.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 129,
+  "who": "megaton",
+  "msg": "Left foot slides 5.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 132,
+  "who": "megaton",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 133,
+  "who": "megaton",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 134,
+  "who": "megaton",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 135,
+  "who": "megaton",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 136,
+  "who": "megaton",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 136,
+  "who": "megaton",
+  "msg": "Left foot slides 6.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 137,
+  "who": "megaton",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 137,
+  "who": "megaton",
+  "msg": "Left foot slides 12.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 138,
+  "who": "megaton",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 138,
+  "who": "megaton",
+  "msg": "Left foot slides 8.3 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 139,
+  "who": "megaton",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 140,
+  "who": "megaton",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 140,
+  "who": "megaton",
+  "msg": "Left foot slides 38.8 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 140,
+  "who": "megaton",
+  "msg": "Right foot slides 16.3 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 141,
+  "who": "megaton",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 141,
+  "who": "megaton",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 142,
+  "who": "megaton",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 143,
+  "who": "megaton",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 143,
+  "who": "megaton",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 144,
+  "who": "megaton",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 145,
+  "who": "megaton",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 146,
+  "who": "megaton",
+  "msg": "Left foot slides 11.8 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 146,
+  "who": "megaton",
+  "msg": "Right foot slides 10.8 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 147,
+  "who": "megaton",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 147,
+  "who": "megaton",
+  "msg": "Left foot slides 11.9 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 147,
+  "who": "megaton",
+  "msg": "Right foot slides 12.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 148,
+  "who": "megaton",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 148,
+  "who": "megaton",
+  "msg": "Left foot slides 10.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 149,
+  "who": "megaton",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 149,
+  "who": "megaton",
+  "msg": "Left foot slides 6.4 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "backs_off",
+  "frame": 150,
+  "who": "megaton",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 156,
+  "who": "megaton",
+  "msg": "Left foot slides 5.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 157,
+  "who": "megaton",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 158,
+  "who": "megaton",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 158,
+  "who": "megaton",
+  "msg": "Right foot slides 4.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 159,
+  "who": "megaton",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 159,
+  "who": "megaton",
+  "msg": "Right foot slides 3.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 160,
+  "who": "megaton",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 160,
+  "who": "megaton",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 161,
+  "who": "megaton",
+  "msg": "Left foot slides 8.1 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 161,
+  "who": "megaton",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 162,
+  "who": "megaton",
+  "msg": "Left foot slides 8.6 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 162,
+  "who": "megaton",
+  "msg": "Right foot slides 2.5 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 163,
+  "who": "megaton",
+  "msg": "Left foot slides 6.6 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 163,
+  "who": "megaton",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 164,
+  "who": "megaton",
+  "msg": "Left foot slides 5.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 164,
+  "who": "megaton",
+  "msg": "Right foot slides 3.7 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 173,
+  "who": "megaton",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 173,
+  "who": "megaton",
+  "msg": "Right foot slides 3.5 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 174,
+  "who": "megaton",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 174,
+  "who": "megaton",
+  "msg": "Right foot slides 5.4 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 175,
+  "who": "megaton",
+  "msg": "Left foot slides 5.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 175,
+  "who": "megaton",
+  "msg": "Right foot slides 5.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 176,
+  "who": "megaton",
+  "msg": "Left foot slides 130.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 176,
+  "who": "megaton",
+  "msg": "Right foot slides 141.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 177,
+  "who": "megaton",
+  "msg": "Left foot slides 3.0 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 177,
+  "who": "megaton",
+  "msg": "Right foot slides 2.9 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 178,
+  "who": "megaton",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 178,
+  "who": "megaton",
+  "msg": "Right foot slides 2.9 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 179,
+  "who": "megaton",
+  "msg": "Left foot slides 2.8 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "foot_slide",
+  "frame": 179,
+  "who": "megaton",
+  "msg": "Right foot slides 2.4 cm"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 60,
+  "who": "megaton",
+  "msg": "FightIdle blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 108,
+  "who": "megaton",
+  "msg": "Taunt blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 120,
+  "who": "megaton",
+  "msg": "BodyCross blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 140,
+  "who": "megaton",
+  "msg": "Uppercut blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 176,
+  "who": "megaton",
+  "msg": "ChokeLift blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 243,
+  "who": "megaton",
+  "msg": "FightIdle.001 blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 249,
+  "who": "megaton",
+  "msg": "MegaDrop blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 44,
+  "who": "jacke",
+  "msg": "Flex blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 72,
+  "who": "jacke",
+  "msg": "GorillaRun blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 86,
+  "who": "jacke",
+  "msg": "BodyCross blends in over 0 frames"
+ },
+ {
+  "scene": "pit",
+  "kind": "pop",
+  "frame": 106,
+  "who": "jacke",
+  "msg": "FightIdle blends in over 0 frames"
+ }
+]

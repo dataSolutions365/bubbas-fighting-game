@@ -1,0 +1,1045 @@
+[
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 12,
+  "who": "icequeen",
+  "msg": "Left foot slides 5.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 12,
+  "who": "icequeen",
+  "msg": "Right foot slides 2.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 13,
+  "who": "icequeen",
+  "msg": "Left foot slides 3.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 18,
+  "who": "fireking",
+  "msg": "Right foot slides 15.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 19,
+  "who": "fireking",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 20,
+  "who": "fireking",
+  "msg": "Right foot slides 2.4 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 21,
+  "who": "fireking",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 27,
+  "who": "fireking",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 28,
+  "who": "fireking",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 29,
+  "who": "fireking",
+  "msg": "Left foot slides 4.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 30,
+  "who": "fireking",
+  "msg": "Left foot slides 3.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 34,
+  "who": "icequeen",
+  "msg": "Left foot slides 52.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 34,
+  "who": "icequeen",
+  "msg": "Right foot slides 14.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 35,
+  "who": "icequeen",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 36,
+  "who": "fireking",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 36,
+  "who": "icequeen",
+  "msg": "Left foot slides 2.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 37,
+  "who": "fireking",
+  "msg": "Right foot slides 7.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 37,
+  "who": "icequeen",
+  "msg": "Left foot slides 3.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 38,
+  "who": "fireking",
+  "msg": "Right foot slides 30.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 38,
+  "who": "icequeen",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 39,
+  "who": "icequeen",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 40,
+  "who": "icequeen",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 66,
+  "who": "fireking",
+  "msg": "Right foot slides 21.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "icequeen",
+  "msg": "Left foot slides 4.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "icequeen",
+  "msg": "Right foot slides 33.5 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 103,
+  "who": "fireking",
+  "msg": "Right foot slides 44.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 107,
+  "who": "fireking",
+  "msg": "body 83 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 108,
+  "who": "fireking",
+  "msg": "Left foot slides 6.7 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 108,
+  "who": "fireking",
+  "msg": "body 106 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 109,
+  "who": "fireking",
+  "msg": "Left foot slides 9.5 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 109,
+  "who": "fireking",
+  "msg": "body 119 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 110,
+  "who": "fireking",
+  "msg": "Left foot slides 9.7 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 110,
+  "who": "fireking",
+  "msg": "body 134 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "fireking",
+  "msg": "Left foot slides 6.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 111,
+  "who": "fireking",
+  "msg": "body 151 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 115,
+  "who": "fireking",
+  "msg": "Right foot slides 2.6 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 116,
+  "who": "fireking",
+  "msg": "Right foot slides 6.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 117,
+  "who": "fireking",
+  "msg": "Right foot slides 9.6 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 118,
+  "who": "fireking",
+  "msg": "Right foot slides 34.4 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 119,
+  "who": "fireking",
+  "msg": "Right foot slides 7.9 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 120,
+  "who": "fireking",
+  "msg": "Right foot slides 6.5 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 121,
+  "who": "fireking",
+  "msg": "Right foot slides 3.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 128,
+  "who": "icequeen",
+  "msg": "Left foot slides 19.4 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 128,
+  "who": "icequeen",
+  "msg": "Right foot slides 2.7 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 129,
+  "who": "fireking",
+  "msg": "Left foot slides 10.5 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 130,
+  "who": "fireking",
+  "msg": "Left foot slides 10.6 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 131,
+  "who": "fireking",
+  "msg": "Left foot slides 9.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 132,
+  "who": "fireking",
+  "msg": "Left foot slides 9.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 133,
+  "who": "fireking",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 134,
+  "who": "fireking",
+  "msg": "Left foot slides 3.4 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 134,
+  "who": "icequeen",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 135,
+  "who": "fireking",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 135,
+  "who": "fireking",
+  "msg": "Left foot slides 7.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 135,
+  "who": "icequeen",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 136,
+  "who": "fireking",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 136,
+  "who": "icequeen",
+  "msg": "moves away during SpellCast2.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 136,
+  "who": "fireking",
+  "msg": "Left foot slides 7.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 136,
+  "who": "icequeen",
+  "msg": "Left foot slides 17.9 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 136,
+  "who": "icequeen",
+  "msg": "Right foot slides 14.7 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 137,
+  "who": "fireking",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 137,
+  "who": "fireking",
+  "msg": "Left foot slides 7.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 138,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 138,
+  "who": "fireking",
+  "msg": "Left foot slides 45.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 139,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 139,
+  "who": "fireking",
+  "msg": "Left foot slides 4.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 139,
+  "who": "fireking",
+  "msg": "Right foot slides 4.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 140,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 140,
+  "who": "fireking",
+  "msg": "Left foot slides 4.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 140,
+  "who": "fireking",
+  "msg": "Right foot slides 4.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 141,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 141,
+  "who": "fireking",
+  "msg": "Left foot slides 4.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 141,
+  "who": "fireking",
+  "msg": "Right foot slides 4.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 142,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 142,
+  "who": "fireking",
+  "msg": "Left foot slides 4.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 142,
+  "who": "fireking",
+  "msg": "Right foot slides 4.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 143,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 143,
+  "who": "fireking",
+  "msg": "Left foot slides 4.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 143,
+  "who": "fireking",
+  "msg": "Right foot slides 4.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 144,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 144,
+  "who": "fireking",
+  "msg": "Left foot slides 4.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 144,
+  "who": "fireking",
+  "msg": "Right foot slides 4.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 145,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 145,
+  "who": "fireking",
+  "msg": "Left foot slides 4.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 145,
+  "who": "fireking",
+  "msg": "Right foot slides 4.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "backs_off",
+  "frame": 146,
+  "who": "fireking",
+  "msg": "moves away during SwordOutward.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 146,
+  "who": "fireking",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 146,
+  "who": "fireking",
+  "msg": "Right foot slides 5.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 149,
+  "who": "fireking",
+  "msg": "Right foot slides 32.1 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 152,
+  "who": "icequeen",
+  "msg": "body 71 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 153,
+  "who": "fireking",
+  "msg": "body 83 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 153,
+  "who": "icequeen",
+  "msg": "body 90 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 154,
+  "who": "fireking",
+  "msg": "Left foot slides 5.5 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 154,
+  "who": "icequeen",
+  "msg": "Left foot slides 5.4 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 154,
+  "who": "fireking",
+  "msg": "body 106 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 154,
+  "who": "icequeen",
+  "msg": "body 113 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 155,
+  "who": "fireking",
+  "msg": "Left foot slides 8.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 155,
+  "who": "icequeen",
+  "msg": "Left foot slides 8.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 155,
+  "who": "fireking",
+  "msg": "body 119 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 155,
+  "who": "icequeen",
+  "msg": "body 127 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 156,
+  "who": "fireking",
+  "msg": "Left foot slides 8.5 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 156,
+  "who": "icequeen",
+  "msg": "Left foot slides 8.5 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 156,
+  "who": "fireking",
+  "msg": "body 134 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 156,
+  "who": "icequeen",
+  "msg": "body 142 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "side_swap",
+  "frame": 157,
+  "who": "fireking/icequeen",
+  "msg": "screen sides flip"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 157,
+  "who": "fireking",
+  "msg": "Left foot slides 4.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 157,
+  "who": "icequeen",
+  "msg": "Left foot slides 4.6 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 157,
+  "who": "fireking",
+  "msg": "body 151 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 157,
+  "who": "icequeen",
+  "msg": "body 159 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 158,
+  "who": "fireking",
+  "msg": "body 175 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 158,
+  "who": "icequeen",
+  "msg": "body 183 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 159,
+  "who": "fireking",
+  "msg": "body 189 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 159,
+  "who": "icequeen",
+  "msg": "body 197 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 160,
+  "who": "fireking",
+  "msg": "body 215 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 160,
+  "who": "icequeen",
+  "msg": "body 224 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 161,
+  "who": "fireking",
+  "msg": "body 236 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 161,
+  "who": "icequeen",
+  "msg": "body 245 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 162,
+  "who": "fireking",
+  "msg": "Right foot slides 5.4 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 162,
+  "who": "icequeen",
+  "msg": "Right foot slides 5.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 162,
+  "who": "fireking",
+  "msg": "body 251 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 162,
+  "who": "icequeen",
+  "msg": "body 260 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 163,
+  "who": "fireking",
+  "msg": "Right foot slides 2.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 163,
+  "who": "icequeen",
+  "msg": "Right foot slides 2.2 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 163,
+  "who": "fireking",
+  "msg": "body 264 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 163,
+  "who": "icequeen",
+  "msg": "body 274 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 164,
+  "who": "fireking",
+  "msg": "Right foot slides 2.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 164,
+  "who": "icequeen",
+  "msg": "Right foot slides 2.3 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 164,
+  "who": "fireking",
+  "msg": "body 278 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 164,
+  "who": "icequeen",
+  "msg": "body 288 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 165,
+  "who": "fireking",
+  "msg": "Right foot slides 2.8 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "foot_slide",
+  "frame": 165,
+  "who": "icequeen",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 165,
+  "who": "fireking",
+  "msg": "body 280 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 165,
+  "who": "icequeen",
+  "msg": "body 290 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 166,
+  "who": "fireking",
+  "msg": "body 282 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 166,
+  "who": "icequeen",
+  "msg": "body 292 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 167,
+  "who": "fireking",
+  "msg": "body 273 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 167,
+  "who": "icequeen",
+  "msg": "body 282 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 168,
+  "who": "fireking",
+  "msg": "body 263 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 168,
+  "who": "icequeen",
+  "msg": "body 272 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 169,
+  "who": "fireking",
+  "msg": "body 253 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 169,
+  "who": "icequeen",
+  "msg": "body 263 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 170,
+  "who": "fireking",
+  "msg": "body 243 cm off its spot in HitBody.001"
+ },
+ {
+  "scene": "shrine",
+  "kind": "run_off",
+  "frame": 170,
+  "who": "icequeen",
+  "msg": "body 252 cm off its spot in HitBody"
+ },
+ {
+  "scene": "shrine",
+  "kind": "pop",
+  "frame": 18,
+  "who": "fireking",
+  "msg": "GorillaRun blends in over 0 frames"
+ },
+ {
+  "scene": "shrine",
+  "kind": "pop",
+  "frame": 38,
+  "who": "fireking",
+  "msg": "SwordOutward blends in over 0 frames"
+ },
+ {
+  "scene": "shrine",
+  "kind": "pop",
+  "frame": 118,
+  "who": "fireking",
+  "msg": "SwordHeavy blends in over 0 frames"
+ },
+ {
+  "scene": "shrine",
+  "kind": "pop",
+  "frame": 138,
+  "who": "fireking",
+  "msg": "SwordOutward.001 blends in over 0 frames"
+ },
+ {
+  "scene": "shrine",
+  "kind": "pop",
+  "frame": 34,
+  "who": "icequeen",
+  "msg": "SpellCast blends in over 0 frames"
+ },
+ {
+  "scene": "shrine",
+  "kind": "pop",
+  "frame": 78,
+  "who": "icequeen",
+  "msg": "SpellCast2 blends in over 0 frames"
+ },
+ {
+  "scene": "shrine",
+  "kind": "pop",
+  "frame": 136,
+  "who": "icequeen",
+  "msg": "SpellCast2.001 blends in over 0 frames"
+ }
+]

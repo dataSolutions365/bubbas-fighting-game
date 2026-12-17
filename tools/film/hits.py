@@ -22,13 +22,13 @@ from film_lib import particles_sparks, point_light, light_key
 
 HITS, PAUSES, RESULTS = [], set(), []
 CONTACT = 0.01        # aim: the striking surface 1 cm off the body
-MAX_SHIFT = 0.8       # the attacker never lunges further than this
+MAX_SHIFT = 1.2       # the attacker never lunges further than this
 MAX_STEP_IN = 0.45   # the rest: the target steps into the blow, at most this
 FIGHTERS = []         # every fighter in the beat (for the view check)
 
 
 def clear():
-    HITS.clear(); PAUSES.clear(); RESULTS.clear(); FIGHTERS.clear(); LUNGES.clear(); KNOCKS.clear()
+    HITS.clear(); PAUSES.clear(); RESULTS.clear(); FIGHTERS.clear(); LUNGES.clear(); KNOCKS.clear(); LUNGE_END.clear()
 
 
 REACT = ("Hit", "GuardBlock", "SwordGuard", "Thrown", "KnockDown", "Dizzy", "Dying")
@@ -163,31 +163,75 @@ def _delta_at(arm, frame):
 
 
 LUNGES = {}   # fighter key -> {contact frame: shift}
+LUNGE_END = {}   # fighter key -> {contact frame: the frame the attack clip ends (the lunge is held until then)}
+
+
+def _shown_until(f, st):
+    """The frame his attacking stops showing: the attack's end, or where a later clip takes over; if that clip is
+    another attack, on to its end (he keeps coming through a run of blows)."""
+    from flowcheck import ATTACK, _is
+    end = st.frame_end
+    later = f.tracks[f.tracks.index(st) + 1:] if st in f.tracks else []
+    for o in later:
+        if o.frame_start > st.frame_start + 2: end = min(end, o.frame_start)
+    nxt = next((o for o in later if o.frame_start == end), None)
+    if nxt is not None and _is(nxt.name, ATTACK) and nxt is not st: return _shown_until(f, nxt)
+    return end
 
 
 def _write_lunges(f):
     keys = dict(LUNGES.get(f.key, {}))
-    for t, v in KNOCKS.get(f.key, {}).items():       # the stagger rides on whatever step-in is there
+    # staggers in a run of blows add up (each drives him further back) and hold until the next one, so he gives
+    # ground through a combo instead of springing back between blows
+    held = {}; cum = Vector((0, 0, 0)); last = None
+    for t, v in sorted(KNOCKS.get(f.key, {}).items()):
+        prev = cum.copy() if last is not None and t - last <= 20 else Vector((0, 0, 0))
+        cum = prev + v
         base = max([(k, w) for k, w in keys.items() if k <= t - 2], default=(None, Vector((0, 0, 0))))
-        keys[t] = (base[1] if base[0] is not None and t - base[0] <= 6 else Vector((0, 0, 0))) + v
+        b = base[1] if base[0] is not None and t - base[0] <= 6 else Vector((0, 0, 0))
+        keys[t] = b + cum
+        if prev.length: held[t] = b + prev
+        last = t
     keys = sorted(keys.items())
     arm = f.arm
     # remove old delta keys (Blender 5 layered actions: clear the channel through keyframe_delete)
     for fc in _delta_fc(arm):
         while fc.keyframe_points: fc.keyframe_points.remove(fc.keyframe_points[0])
     pts = []
+    ends = LUNGE_END.get(f.key, {})
     for i, (t, v) in enumerate(keys):
-        pre, post = t - 5, t + 2 + 12                               # in fast, back out over 12 frames
-        if t in KNOCKS.get(f.key, {}): pre = t - 4                  # a stagger: knocked back from the contact frame
-        if i and pre <= keys[i - 1][0] + 14: pre = None            # straight on from the last lunge
+        # in no faster than 10 cm a frame; held to the end of the attack (no sliding back mid-swing), then back
+        # out over at least 12 frames (the foot locks turn the way back into steps)
+        n_in = max(5, int(math.ceil(v.length / 0.10)))
+        hold = max(t + 2, int(ends.get(t, t + 2)))
+        pre, post = t - n_in, hold + max(12, int(math.ceil(v.length / 0.05)))
+        land = t
+        if t in KNOCKS.get(f.key, {}):                              # a stagger: knocked back from the contact frame,
+            if i and t - 4 > keys[i - 1][0] + 1 and pts and pts[-1][0] < t - 4:   # held where he was until then
+                pts.append((t - 4, held.get(t, pts[-1][1])))
+            # a long way back takes longer (no more than 7 cm a frame), as long as the next move allows
+            d_ = (v - (pts[-1][1] if pts else Vector((0, 0, 0)))).length
+            n_ = max(4, int(math.ceil(d_ / 0.07)))
+            nx_ = keys[i + 1][0] - 6 if i + 1 < len(keys) else 1e9
+            land = int(min(t - 4 + n_, max(t, nx_ - 2)))
+            pre = None
+        if i and pre is not None and pre <= keys[i - 1][0] + 30: pre = None            # straight on from the last lunge
         if i + 1 < len(keys) and post >= keys[i + 1][0] - 5: post = None
         if pre is not None: pts.append((pre, Vector((0, 0, 0))))
-        pts += [(t, v), (t + 2, v)]
+        pts += [(land, v), (land + 2, v)]
+        if i + 1 < len(keys):
+            tn, vn = keys[i + 1]
+            nxt0 = tn - 4 if tn in KNOCKS.get(f.key, {}) else tn - max(5, int(math.ceil(vn.length / 0.10)))
+            far = tn - t > 30              # the next move starts from rest: leave time to get back first
+            hold = min(hold, (nxt0 - max(12, int(math.ceil(v.length / 0.05)))) if far else tn - 6)
+        if hold > land + 2: pts.append((hold, v))
         if post is not None: pts.append((post, Vector((0, 0, 0))))
     for fr, v in pts:
         arm.delta_location = v; arm.keyframe_insert("delta_location", frame=fr)
-    for fc in _delta_fc(arm):
-        for k in fc.keyframe_points: k.interpolation = "LINEAR"
+    for fc in _delta_fc(arm):      # eased (auto-clamped: no overshoot), so a step-in speeds up and slows down
+        for k in fc.keyframe_points:
+            k.interpolation = "BEZIER"; k.handle_left_type = k.handle_right_type = "AUTO_CLAMPED"
+        fc.update()
     arm.delta_location = (0, 0, 0)
 
 
@@ -228,11 +272,19 @@ def _impact_fx(h, q, frame):
     light_key(L, ((frame - 1, 0), (frame, en), (frame + 2, en * 0.4), (frame + 6, 0)))
 
 
-def _lunge(f, P, v, cap):
+LATERAL = 0.15   # a step-in stays within this of the line between the two (no stepping round the side of him)
+
+
+def _lunge(f, P, v, cap, end=None, axis=None):
     cur = LUNGES.setdefault(f.key, {}).get(P, _delta_at(f.arm, P))
     new = cur + v
+    if axis is not None:
+        along = axis * new.dot(axis); lat = new - along
+        if lat.length > LATERAL: new = along + lat.normalized() * LATERAL
     if new.length > cap: new = new.normalized() * cap
-    LUNGES[f.key][P] = new; _write_lunges(f)
+    LUNGES[f.key][P] = new
+    if end is not None: LUNGE_END.setdefault(f.key, {})[P] = end
+    _write_lunges(f)
     return new
 
 
@@ -251,14 +303,28 @@ def _space(h, P, rounds=5):
             if nx.length < 1e-4: break
             v = nx.normalized() * ((CONTACT - d) / k)
         if v.length < 1e-4: break
+        bpy.context.scene.frame_set(P)
+        ax = h["tgt"].arm.matrix_world.translation - h["att"].arm.matrix_world.translation; ax.z = 0
+        ax = ax.normalized() if ax.length > 1e-3 else None
+        cur_a = LUNGES.get(h["att"].key, {}).get(P, _delta_at(h["att"].arm, P))
+        if ax is not None and (cur_a + v).dot(ax) < 0 and v.dot(ax) < 0:
+            # the blow is in too deep: the attacker never backs off mid-swing, the target gives the ground instead
+            vb = ax * v.dot(ax)
+            step = _lunge(h["tgt"], P, -vb, MAX_STEP_IN, axis=ax); v = v - vb
+            if v.length < 1e-4: continue
         before_cap = LUNGES.get(h["att"].key, {}).get(P, _delta_at(h["att"].arm, P)) + v
-        total = _lunge(h["att"], P, v, MAX_SHIFT)
+        total = _lunge(h["att"], P, v, MAX_SHIFT, end=_shown_until(h["att"], h["strip"]), axis=ax)
         rest = before_cap - total
-        if rest.length > 0.01: step = _lunge(h["tgt"], P, -rest, MAX_STEP_IN)
+        if ax is not None: rest = ax * rest.dot(ax)     # what the cap left over, taken up along the line only
+        if rest.length > 0.01: step = _lunge(h["tgt"], P, -rest, MAX_STEP_IN, axis=ax)
     return total, step
 
 
+PRE_SOLVE = []   # called before solving (the beat's fighters turned to face each other first: facing moves the blows)
+
+
 def solve(beat):
+    for fn in PRE_SOLVE: fn()
     mode = os.environ.get("FILM_HITS", "fix")
     sc = bpy.context.scene; keep = sc.frame_current
     HITS.sort(key=lambda h: h["planned"])
@@ -317,6 +383,32 @@ def solve(beat):
                     total, step = _space(h, h["planned"], 5)
                     r["shift_cm"] = round(total.length * 100, 1)
                     if step.length: r["target_step_cm"] = round(step.length * 100, 1)
+    # an attacker never gives ground in the middle of his own combo: where a blow needs less reach than the one
+    # before, he keeps coming and the earlier blow drives the target back by the difference instead (both move the
+    # same amount at the later contact, so it still lands)
+    if mode != "measure":
+        for _ in range(3):
+            moved = False
+            for f in FIGHTERS:
+                ks = sorted(LUNGES.get(f.key, {}).items())
+                for (P1, v1), (P2, v2) in zip(ks, ks[1:]):
+                    if P2 - P1 > 30: continue
+                    h2 = next((h for h in HITS if h["att"] is f and h["planned"] == P2), None)
+                    if h2 is None: continue
+                    tgt = h2["tgt"]; sc.frame_set(P2)
+                    dn = tgt.arm.matrix_world.translation - f.arm.matrix_world.translation; dn.z = 0
+                    if dn.length < 1e-3: continue
+                    dn.normalize(); back = (v1 - v2).dot(dn)
+                    if back <= 0.01: continue
+                    shift = dn * back
+                    LUNGES[f.key][P2] = v2 + shift
+                    kk = KNOCKS.setdefault(tgt.key, {}); kk[P1 + 4] = kk.get(P1 + 4, Vector((0, 0, 0))) + shift
+                    _write_lunges(f); _write_lunges(tgt); moved = True
+            if not moved: break
+        for _ in range(2):
+            for h, r in zip(HITS, RESULTS):
+                if h["fix"] and abs(gap(h, h["planned"])[0] - CONTACT) > 0.03:
+                    total, step = _space(h, h["planned"], 5)
     # final pass: every hit measured again with all the fixes in, and the view checked
     for h, r in zip(HITS, RESULTS):
         r["reaction"] = _reaction_at(h)
@@ -364,8 +456,8 @@ def _react(h, r):
         pass   # the beat keyed the reaction itself (a fighter on the floor keeps lying there)
     else:
         d, p, q, n = gap(h, P); z = (q.z - tgt.arm.location.z) / max(tgt.height, 0.5) if q is not None else 0.6
-        clip = "HitHead" if z > 0.78 else "HitStomach" if z > 0.5 else "HitBody"
-        if h["kind"] == "heavy": clip = "HitBody" if clip != "HitHead" else "HitHead"
+        # (HitBody is not used: on these rigs it carries the body a metre or more, forward into the attacker)
+        clip = "HitHead" if z > 0.78 else "HitStomach"
         st = tgt.play(clip, P - 1, blend=1, part=(0.0, 0.75 if h["kind"] == "heavy" else 0.6))
         if st is not None:
             st.extrapolation = "NOTHING"; st.blend_out = 6

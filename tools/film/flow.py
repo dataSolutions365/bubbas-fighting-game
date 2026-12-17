@@ -350,10 +350,10 @@ def beat_alley(e, q):
     a saw swing he sways back from, his combo, until Metal Zinc's kick sends him through a metal shutter."""
     reset(e, q); build_set("alley", exposure=0.9)
     rain_anim(center=(0, 4))
-    sz = Fighter("speedzinc", (-0.3, 8.0, 0), -5)
+    sz = Fighter("speedzinc", (-1.6, 8.0, 0), -15)
     mz = Fighter("metalzinc", (0.7, 2.5, 0), 195)
-    # 1-26 the sprint, straight at him; Metal Zinc turns to meet it
-    sz.walk("GorillaRun", 1, 26, (-0.3, 8.0, 0), (-0.75, 2.5, 0), 1.35); sz.turn(20, 28, -5, 90)
+    # 1-26 the sprint, down his own (left) side of the alley and straight at him; Metal Zinc turns to meet it
+    sz.walk("GorillaRun", 1, 26, (-1.6, 8.0, 0), (-0.75, 2.5, 0)); sz.turn(18, 28, -15, 90)
     mz.play("FightIdle", 1, repeat=2); mz.turn(8, 24, 195, 270)
     # 22 the saw-arm hook at his head; he drops under it (miss by a hair, no contact), and comes up
     mz.play("Hook", 22, 1.1)
@@ -364,18 +364,18 @@ def beat_alley(e, q):
     # 66 Metal Zinc's power punch: on his guard, sparks off the saw, he slides back
     H.hit("mz_power", mz, SAWS, sz, 72, mz.play("PowerPunch", 66), "metal", lead=4); sz.play("GuardBlock", 72, part=(0, 0.8))
     # 88 the saw swings again; Speed Zinc sways back out of reach and straight back in
-    mz.play("Hook", 88, 1.1)
+    mz.play("Hook", 88, 1.1); mz.play("FightIdle", 103, blend=6)
     sz.play("Backflip", 90, 1.6, part=(0.0, 0.32)); sz.key_loc(90, (-0.75, 2.5, 0)); sz.key_loc(97, (-1.25, 2.5, 0)); sz.key_loc(106, (-0.7, 2.5, 0))
     # 106-140 his combo: jab, cross, spin kick, each one landing
     for i, (fz, part, rc) in enumerate((("Jab", (0, 1), "HitHead"), ("Cross", (0, 1), "HitHead"), ("SpinKick", (0.35, 1), "HitBody"))):
         t = 106 + i * 11
-        a_ = sz.play(fz, t, part=part); mz.play(rc, t + (4 if fz == "SpinKick" else 2), part=(0, 0.8))
+        a_ = sz.play(fz, t, part=part); mz.play("HitHead" if fz == "SpinKick" else rc, t + (4 if fz == "SpinKick" else 2), part=(0, 0.8))
         H.hit("trade_" + fz.lower(), sz, FEET if fz == "SpinKick" else HANDS, mz, t + (4 if fz == "SpinKick" else 2), a_, "metal", lead=1)
     sz.play("FightIdle", 142); mz.play("FightIdle", 140)
     # 148 the kick: Speed Zinc thrown back through the shutter (158)
     H.hit("kick_front", mz, FEET, sz, 152, mz.play("KickFront", 146, part=(0.3, 1.0)), "heavy", lead=1, push=0.0)
-    sz.play("Thrown", 152, part=(0.1, 0.9))
-    sz.key_loc(152, (-0.7, 2.5, 0), "LINEAR"); sz.key_loc(158, (-2.9, 2.4, 0.9), "LINEAR"); sz.key_loc(174, (-5.5, 2.4, 0.3))
+    sz.play("Thrown", 153, part=(0.1, 0.9))
+    sz.key_loc(153, (-0.7, 2.5, 0), "LINEAR"); sz.key_loc(158, (-2.9, 2.4, 0.9), "LINEAR"); sz.key_loc(174, (-5.5, 2.4, 0.3))
     shutter((-3.2, 2.4, 0), 90, 2.6, 2.6, 158, (-4.5, 0, 0.5))
     spark_burst("shutter_sparks", (-3.2, 2.4, 1.0), 158, 400)
     burst((-3.3, 2.4, 0.2), 159, 2.5, (0.35, 0.33, 0.35), 0.5)
@@ -394,6 +394,7 @@ def beat_alley(e, q):
     cam.shake(1, 174, 0.012, 0.1); cam.shake(158, 168, 0.08, 0.12)
     slam(cam, 50, "SPEED ZINC", (0.6, 1.0, 0.6))
     glare(0.3, 1.5)
+    MARKS["free"] = [(146, 176)]   # the kick and his flight through the shutter
     H.solve("alley")
     return 1, 174, [50]
 
@@ -419,13 +420,15 @@ def beat_factory(e, q):
     # 70 the saw cross: on his guard, sparks where steel meets steel, and he is pushed back
     H.hit("saw_cross", mz, ["Hand", "Arm"], sz, 76, mz.play("Cross", 70), "metal", lead=4); sz.play("GuardBlock", 76, part=(0, 0.8))
     # 92 the power punch: he slips inside it and is straight back in his face
-    mz.play("PowerPunch", 92); sz.play("FlipOver", 95, 1.4, part=(0.0, 0.6))
+    mz.play("PowerPunch", 92); mz.play("FightIdle", 107, blend=6); fo = sz.play("FlipOver", 95, 1.4, part=(0.0, 1.0))
     sz.key_loc(94, (-0.45, 1.8, 0)); sz.key_loc(100, (-0.45, 1.25, 0)); sz.key_loc(112, (-0.5, 1.8, 0))
-    sz.play("FightIdle", 106)
+    sz.play("FightIdle", min(116, int(fo.frame_end) - 3), blend=6)
+    MARKS["landing"] = int(fo.frame_end)
     # 118-160 Speed Zinc's combo
-    for i, (a, r) in enumerate((("Jab", "HitHead"), ("Cross", "HitHead"), ("BodyCross", "HitRib"), ("FlipKick", "HitBody"))):
+    for i, (a, r) in enumerate((("Jab", "HitHead"), ("Cross", "HitHead"), ("BodyCross", "HitRib"), ("FlipKick", "HitStomach"))):
         t = 118 + i * 12
         a_ = sz.play(a, t); mz.play(r, t + 5, part=(0, 0.6))
+        if a == "FlipKick": sz.play("FightIdle", int(a_.frame_end) - 4, blend=8)   # lands back in his guard
         H.hit("combo_" + a.lower(), sz, ["RightFoot", "RightToe", "RightLeg", "LeftFoot", "LeftToe", "LeftLeg"] if a == "FlipKick" else ["RightHand", "LeftHand"], mz, t + 5, a_, "metal", lead=1)
     mz.play("FightIdle", 172)
     # 180 Metal Zinc's big saw strike: sparks fill the frame (210)
@@ -451,6 +454,7 @@ def beat_factory(e, q):
     light_key(bpy.data.objects["spark_core"], ((198, 0), (204, 120), (212, 220)))
     fade_plane(cam, ((1, 0), (204, 0), (208, 0.3), (212, 0.6)), (1.0, 0.75, 0.45), "spark_white")
     glare(0.3, 1.5)
+    MARKS["free"] = [(1, 46)]      # flying in through the hole, and Metal Zinc's leap after him
     H.solve("factory")
     return 1, 212, [54]
 
@@ -485,15 +489,15 @@ def beat_shrine(e, q):
     iq.play("SpellCast2", 78, part=(0.0, 0.6))
     S.ice_fx(fk, iq, fk.find_bone("SwordTip").name, cast=86, hit=104)
     # 104 her frost blast hits him square: he staggers back, frost smoking off him
-    fk.play("HitBody", 103, blend=1, part=(0, 0.85)); fk.key_loc(103, (-0.35, 0, 0), "LINEAR"); fk.key_loc(112, (-1.0, 0, 0))
+    fk.play("HitStomach", 103, blend=1, part=(0, 0.85)); fk.key_loc(103, (-0.35, 0, 0), "LINEAR"); fk.key_loc(112, (-1.0, 0, 0))
     steam_burst((-0.6, 0, 1.2), 104, 1.2, 3.0, 30, "frost_hit")
     # 114 he answers: steps in with a flaming overhead slash; she gets her frost-armoured guard up, it holds (half)
     fk.play("SwordGuard", 112, blend=4); fk.key_loc(114, (-1.0, 0, 0)); fk.key_loc(122, (-0.4, 0, 0))
     H.hit("fk_slash", fk, ["sword"], iq, 128, fk.play("SwordHeavy", 120), "metal", lead=4); iq.play("GuardBlock", 128, part=(0, 0.85))
     steam_burst((0.6, 0, 1.3), 132, 1.2, 3.0, 30, "slash_steam")
     # 136-150 the clash: his cut and her frost meet between them and blow up in steam; both are thrown back
-    fk.play("SwordOutward", 138, part=(0.0, 0.7)); iq.play("SpellCast2", 136, part=(0.1, 0.5))
-    fk.play("HitBody", 149, blend=1, part=(0, 0.7)); iq.play("HitBody", 149, blend=1, part=(0, 0.7))
+    fk.play("SwordOutward", 138, part=(0.0, 0.7)); iq.play("SpellCast2", 137, part=(0.1, 0.5))
+    fk.play("HitHead", 149, blend=1, part=(0, 0.8)); iq.play("HitHead", 149, blend=1, part=(0, 0.8))
     fk.key_loc(148, (-0.4, 0, 0), "LINEAR"); fk.key_loc(158, (-1.0, 0, 0))
     iq.key_loc(148, (1.5, 0, 0), "LINEAR"); iq.key_loc(158, (2.1, 0, 0))
     # the steam billows between and behind them, never over the lens (it greyed the whole frame out)
@@ -532,16 +536,17 @@ def beat_castle(e, q):
     H.hit("ph_chop", ph, ["sword"], sa, 6, ph.play("SwordChop", 1), "metal", lead=5); sa.play("GuardBlock", 6, part=(0, 0.7))
     # 18 the Phantom's flip slash comes down on Aurelius' guard (freeze 46: PHANTOM WARRIOR)
     H.hit("ph_flipslash", ph, ["sword"], sa, 44, ph.play("FlipSlash", 18, part=(0.0, 0.85)), "metal", lead=2); sa.play("GuardBlock", 44, part=(0, 0.7))
-    ph.play("SwordGuard", 52); sa.play("SwordGuard", 52)
+    ph.play("SwordGuard", 52); sa.play("SwordGuard", 52); ph.key_loc(18, (0.9, 0, 0)); ph.key_loc(51, (0.9, 0, 0))   # (he flips from his mark)
     # 60-130 Aurelius drives him back across the yard, blow after blow
-    for i, (a, p) in enumerate((("SwordChop", "GuardBlock"), ("SwordHeavy", "HitBody"), ("SwordOutward", "GuardBlock"))):
+    for i, (a, p) in enumerate((("SwordChop", "GuardBlock"), ("SwordHeavy", "HitStomach"), ("SwordOutward", "GuardBlock"))):
         t = 60 + i * 22
-        H.hit("drive_%d" % i, sa, ["sword"], ph, t + 6, sa.play(a, t), "metal", lead=1 if p == "HitBody" else 5); ph.play(p, t + 6, part=(0, 0.7))
-        sa.key_loc(t, (-0.55 + i * 0.7, 0, 0)); sa.key_loc(t + 20, (0.15 + i * 0.7, 0, 0))   # in sword reach
-        ph.key_loc(t + 4, (0.9 + i * 0.7, 0, 0)); ph.key_loc(t + 22, (1.6 + i * 0.7, 0, 0))
+        H.hit("drive_%d" % i, sa, ["sword"], ph, t + 6, sa.play(a, t), "metal", lead=1 if p == "HitStomach" else 5); ph.play(p, t + 6, part=(0, 0.7))
+        # in sword reach, from where the Phantom's flip slash brought him down (x 0.15)
+        sa.key_loc(t, (-0.9 + i * 0.7, 0, 0)); sa.key_loc(t + 20, (-0.2 + i * 0.7, 0, 0))
+        ph.key_loc(t + 4, (0.2 + i * 0.7, 0, 0)); ph.key_loc(t + 22, (0.9 + i * 0.7, 0, 0))
     # 130 the bash (freeze 140): the Phantom thrown back through the banner (150)
     H.hit("bash", sa, ["RightHand", "LeftHand"], ph, 140, sa.play("PowerPunch", 130), "heavy", lead=0); ph.play("Thrown", 140, part=(0.1, 0.9))
-    ph.key_loc(140, (3.0, 0, 0), "LINEAR"); ph.key_loc(150, (4.6, 0, 0.9), "LINEAR"); ph.key_loc(170, (6.6, 0.6, 0.3))
+    ph.key_loc(140, (2.35, 0, 0), "LINEAR"); ph.key_loc(150, (4.6, 0, 0.9), "LINEAR"); ph.key_loc(170, (6.6, 0.6, 0.3))
     sa.play("SwordGuard", 156)
     for f, x in ((10, -0.1), (40, 0.1), (66, 0.5), (88, 1.2), (110, 1.9)):
         bpy.ops.mesh.primitive_ico_sphere_add(radius=0.03, location=(x, 0, 1.35)); s_ = bpy.context.object; s_.show_instancer_for_render = False
@@ -555,6 +560,7 @@ def beat_castle(e, q):
     cam.shake(1, 170, 0.01, 0.1); cam.shake(130, 140, 0.05, 0.12)
     slam(cam, 46, "PHANTOM WARRIOR", (0.8, 0.8, 0.92), side="RIGHT")
     slam(cam, 140, "SIR AURELIUS", (1.0, 0.8, 0.35))
+    MARKS["free"] = [(138, 170)]   # the bash: thrown through the banner
     H.solve("castle")
     readable(ph, 1, 170, key=6, rim=35, rim_cols=((1.0, 0.8, 0.55), (0.7, 0.75, 1.0)))
     FX.cloth_banner((4.7, 0, 0), 90, 1.6, 3.0, 150, (4, 0, 0.5), 172)   # last: it runs its simulation over the whole shot
@@ -589,21 +595,29 @@ def beat_temple(e, q):
     # 108 he roars through the water (freeze 120: INTARAGIAS, BOSS)
     dn.play("RoarMutant", 106, part=(0.0, 0.75))
     # 140 he charges; the tail swats her last stream aside (152); she is blown back across the stones
-    dn.walk("Walk", 140, 152, (-3.3, 1.0, 0), (-0.6, 1.0, 0), 1.6); dn.play("TailSmack", 146)
+    dn.walk("GorillaRun", 136, 154, (-3.3, 1.0, 0), (-0.6, 1.0, 0), ease=True); dn.play("TailSmack", 146)
     FX.telekinesis(cs, lambda t: dn.bone_world("Tail", t) if dn.find_bone("Tail") else dn.chest(t), 144, 156, every=4)
     tail = next((n for n in ("Tail2", "Tail1", "Tail") if dn.find_bone(n)), None)
     bpy.context.scene.frame_set(158); p = dn.bone_world(tail, 158) if tail else dn.chest(158)
     FX.splash("swat", p, 158, 160, 4.5, (1, -0.3, 0.6), 0.7, 1.4, seed=9, life=28)
     cs.play("HitBody", 160, part=(0, 0.7)); cs.play("FightIdle", 176, 0.5, blend=10, repeat=2)
-    # 170-240 he turns for the volcano and goes: three heavy strides across the sunlit court, each one shaking
-    # the stones, then a leap up and out over the ruins toward the smoke; the camera rides along behind him
-    dn.turn(168, 182, 90, 172); dn.walk("Walk", 176, 214, (-0.6, 1.0, 0), (-1.0, 4.4, 0), 1.3)
-    for i, fr in enumerate((188, 200, 212)):
-        x = -0.6 + (-0.4) * (fr - 176) / 38; y = 1.0 + 3.4 * (fr - 176) / 38
-        FX.ground_impact((x, y, 0.05), fr, 3.5, 0.55, (0.3, 0.3, 0.22), "stride%d" % i, seed=5 + i)
-    dn.play("JumpSlam", 214, 1.0, part=(0.0, 0.5))
-    dn.key_loc(214, (-1.0, 4.4, 0), "LINEAR"); dn.key_loc(226, (-1.1, 7.4, 2.8), "LINEAR"); dn.key_loc(240, (-1.2, 11.5, 4.6))
-    FX.ground_impact((-1.0, 4.5, 0.05), 216, 4.5, 0.8, (0.3, 0.3, 0.22), "leap", seed=9)
+    # 170-272 he turns for the volcano and goes on foot, in the sun: a heavy walk matched to his stride (every foot
+    # plants and stays planted; dust and a shake on each footfall, added from the foot locks), straight through a
+    # broken pillar in his way (232), and on out toward the smoke
+    dn.turn(166, 192, 90, 233); dn.walk("Walk", 176, 236, (-0.6, 1.0, 0), (-5.5, 4.7, 0))
+    dn.turn(234, 248, 233, 174); dn.walk("Walk", 236, 272, (-5.5, 4.7, 0), (-5.0, 9.6, 0))   # past the fern, clear of the statue
+    MARKS["footfalls"] = [(dn, 178, 272)]; MARKS["noface"] = [(166, 272)]; MARKS["solo"] = [(166, 272)]
+    pil = min((o for o in bpy.data.objects if o.name.startswith("prop_broken-pillar")),
+              key=lambda o: (o.location - Vector((-6.2, 5.2, 0))).length, default=None)
+    if pil is not None:
+        for o in pil.children_recursive:
+            if o.type == "MESH":
+                o.hide_render = False; o.keyframe_insert("hide_render", frame=231)
+                o.hide_render = True; o.keyframe_insert("hide_render", frame=232)
+        stone = mat_principled("pillar_stone", (0.42, 0.4, 0.34), 0.85, 0)
+        shards("pillar_break", tuple(pil.location + Vector((0, 0, 1.0))), 232, 22, (0.22, 0.18, 0.2), (-2.5, 2.0, 1.5), 1.4, stone, life=40, shape="ico")
+        burst(tuple(pil.location + Vector((0, 0, 0.3))), 232, 3.0, (0.4, 0.38, 0.3), 0.8)
+        FX.ground_impact(tuple(pil.location), 233, 4.0, 0.8, (0.3, 0.3, 0.22), "pillar_hit", seed=12)
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
     sun("sun", (50, 0, 140), 3.2, (1, 0.92, 0.75), 2)
@@ -616,15 +630,16 @@ def beat_temple(e, q):
     cam.key(80, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30); cam.key(90, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30)   # in on her for her freeze
     cam.key(110, (-1.0, -2.6, 0.5), (-3.2, 1.0, 1.9), 26); cam.key(124, (-1.3, -2.2, 0.4), (-3.3, 1.0, 2.0), 28)   # low on his roar
     cam.key(150, (0.6, -4.2, 0.8), (0.4, 1.1, 1.3), 22); cam.key(166, (1.0, -4.4, 0.9), (1.2, 1.1, 1.3), 22)
-    cam.key(186, (0.8, -2.6, 1.2), (-0.7, 1.8, 1.7), 24); cam.key(212, (0.9, 0.0, 1.5), (-1.0, 4.6, 1.9), 24)
-    cam.key(240, (0.4, 2.6, 1.6), (-1.6, 13.0, 5.0), 24)
-    cam.shake(1, 240, 0.01, 0.1)
-    for fr in (52, 108, 188, 200, 212, 216): cam.shake(fr, fr + 12, 0.08, 0.14)
+    cam.key(186, (0.9, -2.4, 1.3), (-1.4, 2.0, 1.8), 24); cam.key(214, (0.0, -1.0, 1.4), (-3.9, 3.8, 1.9), 24)
+    cam.key(232, (-1.6, 0.9, 1.3), (-5.8, 5.0, 1.6), 24); cam.key(272, (-3.4, 3.0, 1.5), (-4.6, 14.0, 3.6), 24)
+    cam.shake(1, 272, 0.01, 0.1); cam.shake(232, 246, 0.12, 0.13)
+    for fr in (52, 108): cam.shake(fr, fr + 12, 0.08, 0.14)
+    MARKS["cam"] = cam
     slam(cam, 84, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
     slam(cam, 120, "INTARAGIAS", (0.6, 1.0, 0.5), "BOSS", side="RIGHT")
-    readable(dn, 160, 240, key=40, rim=120, rim_cols=((1.0, 0.85, 0.6), (0.6, 0.85, 1.0)))
+    readable(dn, 160, 272, key=40, rim=120, rim_cols=((1.0, 0.85, 0.6), (0.6, 0.85, 1.0)))
     glare(0.3, 1.5)
-    return 1, 240, [84, 120]
+    return 1, 272, [84, 120]
 
 
 def _boss_lights(at, warm=(1, 0.5, 0.2)):
@@ -661,12 +676,14 @@ def beat_volcano(e, q):
     jk = Fighter("jacke", (-1.0, 1.2, 0), 90)
     mg = Fighter("megaton", (1.4, 1.4, 0), -90)
     # 1-48 Jacke out of the sky onto the hammer (freeze 50: JACKE NELSON)
-    jk.key_loc(1, (-1.0, 1.2, 9.0), "CONSTANT"); jk.key_loc(13, (-1.0, 1.2, 9.0), "CONSTANT"); jk.key_loc(14, (-1.0, 1.2, 0.0), "CONSTANT")
+    # (dropped in 0.9 m short of his mark: the leap carries his body forward onto it)
+    jk.key_loc(1, (-1.9, 1.2, 9.0), "CONSTANT"); jk.key_loc(13, (-1.9, 1.2, 9.0), "CONSTANT"); jk.key_loc(14, (-1.9, 1.2, 0.0), "CONSTANT")
     jk.play("JumpAttack", 14, part=(0.30, 0.75)); jk.play("HammerSmash", 34)
     FX.ground_impact((-0.4, 1.2, 0.05), 48, 5.0, 0.9, (0.25, 0.2, 0.18), "jacke_land", seed=2)
     jk.play("FightIdle", 60, repeat=3)
     # 64-112 Megaton crashes down to meet him (the shockwave at 110: the one dip in the music)
-    mg.key_loc(1, (1.4, 1.4, 14.0), "CONSTANT"); mg.key_loc(63, (1.4, 1.4, 14.0), "CONSTANT"); mg.key_loc(64, (1.4, 1.4, 0.0), "CONSTANT")
+    # (dropped in 0.7 m behind his mark: the dive carries his body forward onto it)
+    mg.key_loc(1, (2.1, 1.4, 14.0), "CONSTANT"); mg.key_loc(63, (2.1, 1.4, 14.0), "CONSTANT"); mg.key_loc(64, (2.1, 1.4, 0.0), "CONSTANT")
     mg.play("MegaDrop", 64, 1.1, part=(0.0, 0.62))
     FX.ground_impact((1.3, 1.4, 0.05), 110, 8.0, 1.2, (0.25, 0.2, 0.18), "mega_land", seed=4)
     spark_burst("land_flash", (1.3, 1.4, 0.6), 110, 600, (1, 0.6, 0.25), 6.0)
@@ -686,12 +703,13 @@ def beat_volcano(e, q):
     FX.ground_impact(tuple(fists), 188, 7.0, 1.3, (0.25, 0.2, 0.18), "gorilla_slam", seed=8)
     spark_burst("slam_flash", tuple(fists + Vector((0, 0, 0.3))), 188, 500, (1, 0.6, 0.25), 5.0)
     cracks(tuple(fists), 188, 9, 2.4, seed=5)
-    mg.play("HitBody", 189, 1.1, blend=1, part=(0, 0.75))
-    mg.key_loc(188, (1.4, 1.4, 0)); mg.key_loc(192, (2.0, 1.4, 0.25), "LINEAR"); mg.key_loc(200, (2.5, 1.4, 0))   # blown back off his feet
+    mg.play("HitStomach", 189, 1.1, blend=1, part=(0, 0.75))
+    mg.key_loc(188, (1.4, 1.4, 0)); mg.key_loc(193, (2.0, 1.4, 0.25), "LINEAR"); mg.key_loc(201, (2.5, 1.4, 0))   # blown back off his feet
     mg.play("Taunt", 212, 1.6, part=(0.0, 0.35))                                                                   # he shrugs it off
     jk.play("FightIdle", 206, repeat=2); jk.key_loc(200, (-0.6, 1.2, 0)); jk.key_loc(222, (0.6, 1.2, 0))
     # 226 Megaton's hook lands; Jacke takes it and grabs him
-    mg.key_loc(220, (2.5, 1.4, 0)); mg.key_loc(228, (2.0, 1.3, 0))
+    mg.key_loc(220, (2.5, 1.4, 0)); mg.key_loc(228, (2.15, 1.35, 0))
+    mg.key_loc(244, (2.15, 1.35, 0))
     H.hit("v_mega_hook", mg, ["RightHand", "LeftHand"], jk, 236, mg.play("Hook", 228, 1.2), "heavy", lead=1); jk.play("HitHead", 236, part=(0, 0.6))
     # 246 the lift: Jacke scoops him up (ThrowA), raises him overhead and hurls him over his shoulder (release 286)
     mg.play("HitBody", 249, blend=2, part=(0, 0.5)); mg.play("Thrown", 258, 0.5, blend=6, part=(0.05, 0.6))
@@ -705,7 +723,8 @@ def _volcano_finish(e, q, jk, mg, lift):
     carry(jk, ("RightHand", "LeftHand"), mg, L0, L1, "Spine2", up=1.3, low=0.9)
     bpy.context.scene.frame_set(L1); p = mg.arm.location.copy()
     mg.play("Thrown", L1, 0.9, blend=2, part=(0.15, 0.9))
-    fly(mg, L1, p, ((6, (-1.6, -0.4, 0.9)), (14, (-3.6, -1.2, 1.2)), (24, (-6.5, -2.4, 0.6))))
+    # hurled forward, the way his arms throw (Megaton stays on the right of the screen, Jacke on the left)
+    fly(mg, L1, p, ((6, (1.6, -0.4, 0.9)), (14, (3.6, -1.2, 1.2)), (24, (6.5, -2.4, 0.6))))
     shake = FX.ground_impact((jk.arm.location.x, 1.25, 0.05), L1 + 2, 3.0, 0.5, (0.25, 0.2, 0.18), "toss_step", seed=11)
 
 
@@ -729,12 +748,13 @@ def beat_volcano_full(e, q):
     cam.key(130, (0.2, -3.8, 0.8), (0.2, 1.3, 1.5), 24); cam.key(160, (0.2, -3.6, 0.9), (0.2, 1.3, 1.5), 24)
     cam.key(186, (0.4, -4.4, 0.5), (0.8, 1.3, 1.2), 22); cam.key(214, (0.8, -4.0, 0.7), (1.4, 1.3, 1.5), 22)
     cam.key(250, (0.6, -4.8, 0.5), (1.0, 1.3, 2.0), 20); cam.key(282, (0.0, -5.2, 0.5), (0.4, 1.3, 2.8), 20)
-    cam.key(300, (-0.8, -4.8, 0.9), (-3.5, 0.6, 2.2), 20)
+    cam.key(300, (1.4, -4.8, 0.9), (4.6, 0.4, 1.6), 20)
     cam.shake(1, 300, 0.012, 0.1); cam.shake(48, 58, 0.09, 0.15); cam.shake(110, 124, 0.14, 0.12); cam.shake(188, 202, 0.16, 0.12)
     for fr in (136, 157, 237): cam.shake(fr, fr + 6, 0.06, 0.12)
     slam(cam, 50, "JACKE NELSON", (1, 0.8, 0.5), "BOSS", side="LEFT")
     fade_plane(cam, ((1, 0), (292, 0), (297, 0.7), (300, 1.0)), (0.55, 0.42, 0.32), "dust_out")
     glare(0.3, 1.5)
+    MARKS["free"] = [(1, 50), (62, 114), (244, 300)]   # the drops from the sky, the lift and toss
     H.solve("volcano")
     _volcano_finish(e, q, jk, mg, d["lift"])
     return 1, 300, [50]
@@ -762,15 +782,15 @@ def beat_pit(e, q):
     jk.key_loc(72, (-1.2, 1.2, 0)); jk.key_loc(88, (0.2, 1.2, 0), "LINEAR")
     tk = jk.play("BodyCross", 86, 1.0)
     H.hit("p_tackle", jk, ["Shoulder", "Arm", "Spine2"], mg, 90, tk, "heavy", lead=2, push=0.0)
-    mg.play("HitBody", 91, blend=1, part=(0, 0.9))
+    mg.play("HitStomach", 91, blend=1, part=(0, 0.9))
     jk.key_loc(92, (0.2, 1.2, 0), "LINEAR"); jk.key_loc(104, (1.4, 1.2, 0))
     mg.key_loc(90, (1.4, 1.2, 0), "LINEAR"); mg.key_loc(104, (2.8, 1.2, 0))
     burst((2.8, 1.2, 0.1), 104, 1.8, (0.5, 0.45, 0.4), 0.5)
     # 112 Megaton holds his ground and turns it around: a body blow, then the uppercut (freeze 150: MEGATON)
     mg.play("Taunt", 108, 1.8, part=(0.0, 0.25)); jk.play("FightIdle", 106, repeat=2)
-    H.hit("p_body", mg, ["RightHand", "LeftHand"], jk, 128, mg.play("BodyCross", 120, 1.2), "heavy", lead=1); jk.play("HitStomach", 128, part=(0, 0.8))
+    H.hit("p_body", mg, ["RightHand"], jk, 128, mg.play("BodyCross", 120, 1.2), "heavy", lead=1); jk.play("HitStomach", 128, part=(0, 0.8))
     H.hit("p_upper", mg, ["RightHand", "LeftHand"], jk, 148, mg.play("Uppercut", 140, 1.2), "heavy", lead=2); jk.play("HitHead", 148, part=(0, 0.8))
-    jk.play("Dizzy", 166, 1.0, part=(0.0, 0.25))
+    jk.play("Dizzy", 166, 1.0, part=(0.0, 0.25)); mg.play("FightIdle", 162, blend=6)
     # 176 the chokeslam: by the throat (184), up to arm's length (200-228), slammed into the floor (238)
     ck = mg.play("ChokeLift", 176, 1.2, part=(0.0, 0.84))
     mg.key_loc(170, (2.8, 1.2, 0)); mg.key_loc(180, (2.45, 1.2, 0))
@@ -793,6 +813,7 @@ def _pit_finish(jk, mg, choke):
 
 def beat_pit_full(e, q):
     d = beat_pit(e, q); jk, mg = d["jk"], d["mg"]
+    MARKS["free"] = [(1, 40), (180, 250)]   # the falls into the pit, the chokeslam
     for i, x in enumerate((-3, 3)):
         spot_light("pit%d" % i, (x, 1.2, 8), (0.5, 1.2, 0), 2600, (1, 0.85, 0.65), 40, 0.5, 0.2)
     area_light("behind", (0, 9, 2.5), (0, 1.2, 1.8), 4000, (1, 0.55, 0.25), 4)
@@ -885,12 +906,117 @@ BEATS = [("alley", beat_alley), ("factory", beat_factory), ("shrine", beat_shrin
 
 
 MARKS = {}
+FLOATS = ("chromesea",)   # floats by design: no foot locks, no float flags
+
+
+def _pairs():
+    return MARKS.get("pairs") or ([(ROSTER[0], ROSTER[1])] if len(ROSTER) == 2 else [])
+
+
+def absorb():
+    """After a flip, a roll or a fall the fighter goes on from where his body came down: where the clip that follows
+    one of those takes over with the body far off the fighter's spot, the spot is moved under the body over the
+    blend, so the body stays put (the foot locks turn any later move back to his mark into steps)."""
+    import flowcheck as FC
+    sc = bpy.context.scene
+    for f in ROSTER:
+        if f.key in FLOATS: continue
+        done = set()
+        for st in sorted(f.tracks, key=lambda s: s.frame_start):
+            if not FC._is(st.name, FC.AIR): continue
+            T = None
+            for o in f.tracks[f.tracks.index(st) + 1:]:
+                if o.frame_start > st.frame_start + 2 and not FC._is(o.name, FC.AIR):
+                    T = int(o.frame_start); nb = max(4, int(o.blend_in)); succ = o; break
+            if T is None or T in done: continue
+            # only where this clip is the one showing when the next takes over
+            if FC._top(f, T - 1) != st.name: continue
+            done.add(T)
+            def off(t):
+                sc.frame_set(t); v = f.bone_world("Hips") - f.arm.matrix_world.translation; v.z = 0; return v
+            sc.frame_set(T)
+            if f.arm.matrix_world.translation.z > 0.3: continue
+            sh = off(T - 1) - off(T + nb)
+            if sh.length < 0.5 * max(1.0, f.height / 1.8): continue
+            # the body comes back under him no faster than 12 cm a frame: the blend is stretched to fit
+            nb = max(nb, int(math.ceil(sh.length / 0.08))); succ.blend_in = nb
+            sh = off(T - 1) - off(T + nb)
+            sc.frame_set(T); p0 = f.arm.location.copy()
+            f.key_loc(T, p0, "BEZIER"); f.key_loc(T + nb, p0 + sh, "BEZIER")
+            print("ABSORB", f.key, st.name, T, round(sh.length, 2), flush=True)
+
+
+def engage(again=False):
+    """Each fighter keeps squared up to his opponent: his yaw keyed every 2 frames to face him, except in flights,
+    throws, holds, dodges (MARKS["free"]) and scripted turns (MARKS["noface"])."""
+    import flowcheck as FC
+    pairs = _pairs()
+    if not pairs or (MARKS.get("engaged") and not again): return
+    MARKS["engaged"] = True
+    sc = bpy.context.scene; skip = list(MARKS.get("free", [])) + list(MARKS.get("noface", []))
+    hi = int(max([st.frame_end for f in ROSTER for st in f.tracks] + [2]))
+    want = {f.key: {} for f in ROSTER}
+    for t in range(1, min(hi, 420) + 1):
+        sc.frame_set(t)
+        for f in ROSTER: want[f.key].setdefault(t, f.arm.rotation_euler.z)    # the beat's own yaw, by default
+        for a, b in pairs:
+            for X, Y in ((a, b), (b, a)):
+                if any(p <= t <= q for p, q in skip) or FC._is(FC._top(X, t), FC.AIR): continue
+                if X.arm.matrix_world.translation.z > 0.5: continue
+                d = Y.arm.matrix_world.translation - X.arm.matrix_world.translation; d.z = 0   # roots: a reeling
+                if not 0.15 < d.length < 8: continue                                               # body doesn't spin him
+                want[X.key][t] = ("face", math.atan2(d.x, -d.y))
+    # the whole yaw curve rewritten, one key a frame: squared up where he should be, the beat's own turns elsewhere,
+    # never turning more than 9 degrees a frame (a turn, not a snap)
+    for f in ROSTER:
+        if not want[f.key]: continue
+        ad = f.arm.animation_data
+        if ad and ad.action:
+            for fc in _fcurves(ad.action):
+                if fc.data_path == "rotation_euler" and fc.array_index == 2:
+                    while fc.keyframe_points: fc.keyframe_points.remove(fc.keyframe_points[0])
+        cur = None
+        for t in sorted(want[f.key]):
+            w = want[f.key][t]; z = w[1] if isinstance(w, tuple) else w
+            if cur is not None:
+                while z - cur > math.pi: z -= 2 * math.pi
+                while z - cur < -math.pi: z += 2 * math.pi
+                lim = 0.16 if isinstance(w, tuple) else 0.35
+                z = cur + max(-lim, min(lim, z - cur))
+            cur = z
+            f.arm.rotation_euler.z = z; f.arm.keyframe_insert("rotation_euler", index=2, frame=t)
+
+
+engage.refacing = True
+
+
+def finish(name, f0, f1):
+    """After the beat is built and its hits solved: facing (if no solve did it), then the foot locks; dust and a
+    camera shake on the footfalls the beat asked for."""
+    import footlock
+    if name == "finale": return
+    engage()
+    free = MARKS.get("free", [])
+    for f in list(ROSTER):
+        if f.key in FLOATS: continue
+        plants = footlock.lock(f, f0, f1, free)
+        for g, a, b in MARKS.get("footfalls", []):
+            if g is not f: continue
+            cam = MARKS.get("cam")
+            for side, ts in plants.items():
+                pb = f.find_bone(side + "Foot")
+                for t in ts:
+                    if not a <= t <= b: continue
+                    p = f.bone_world(side + "Foot", t); p.z = 0.05
+                    burst(tuple(p), t, 1.6, (0.4, 0.38, 0.3), 0.45, 40)
+                    if cam: cam.shake(t, t + 8, 0.06, 0.13)
 
 
 def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1):
     fn = dict(BEATS)[name]
-    H.clear(); MARKS.clear()
+    H.clear(); MARKS.clear(); H.PRE_SOLVE[:] = [absorb, engage] if name != "finale" else []
     f0, f1, freezes = fn(engine, quality)
+    finish(name, f0, f1)
     pauses = set(H.PAUSES) - set(freezes)
     sc = bpy.context.scene; sc.render.resolution_percentage = pct
     sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 90
@@ -906,7 +1032,8 @@ def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1
     print("FLOW", name, "frames", len(seq), "freezes", freezes, flush=True)
     import json
     with open(os.path.join(out, "marks.json"), "w") as fh:   # source frame -> output index, for the music
-        json.dump({k: next(i for i, (fr, _) in enumerate(seq, 1) if fr == v) for k, v in MARKS.items()}, fh)
+        json.dump({k: next(i for i, (fr, _) in enumerate(seq, 1) if fr == v) for k, v in MARKS.items()
+                   if isinstance(v, int) and not isinstance(v, bool)}, fh)
     for i, (fr, sub) in enumerate(seq, 1):
         if first and i < first: continue
         if last and i > last: break

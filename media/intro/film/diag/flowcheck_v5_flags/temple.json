@@ -1,0 +1,863 @@
+[
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 3,
+  "who": "dino",
+  "msg": "Left foot slides 5.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 4,
+  "who": "dino",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 5,
+  "who": "dino",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 7,
+  "who": "dino",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 17,
+  "who": "dino",
+  "msg": "Right foot slides 11.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 18,
+  "who": "dino",
+  "msg": "Right foot slides 8.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 19,
+  "who": "dino",
+  "msg": "Right foot slides 5.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 20,
+  "who": "dino",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 21,
+  "who": "dino",
+  "msg": "Right foot slides 2.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 23,
+  "who": "dino",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 35,
+  "who": "dino",
+  "msg": "Left foot slides 5.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 36,
+  "who": "dino",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 37,
+  "who": "dino",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 39,
+  "who": "dino",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 57,
+  "who": "dino",
+  "msg": "Left foot slides 7.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 61,
+  "who": "dino",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 62,
+  "who": "dino",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 69,
+  "who": "dino",
+  "msg": "Right foot slides 7.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "dino",
+  "msg": "Left foot slides 4.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "dino",
+  "msg": "Right foot slides 4.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 73,
+  "who": "dino",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 73,
+  "who": "dino",
+  "msg": "Right foot slides 2.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 74,
+  "who": "dino",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 74,
+  "who": "dino",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 75,
+  "who": "dino",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 75,
+  "who": "dino",
+  "msg": "Right foot slides 2.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 76,
+  "who": "dino",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 76,
+  "who": "dino",
+  "msg": "Right foot slides 2.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 77,
+  "who": "dino",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 77,
+  "who": "dino",
+  "msg": "Right foot slides 2.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "dino",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "dino",
+  "msg": "Right foot slides 2.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "dino",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "dino",
+  "msg": "Right foot slides 2.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "dino",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "dino",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 87,
+  "who": "dino",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 88,
+  "who": "dino",
+  "msg": "Right foot slides 2.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 89,
+  "who": "dino",
+  "msg": "Right foot slides 2.8 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 90,
+  "who": "dino",
+  "msg": "Right foot slides 2.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 91,
+  "who": "dino",
+  "msg": "Right foot slides 2.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 94,
+  "who": "dino",
+  "msg": "Left foot slides 8.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 94,
+  "who": "dino",
+  "msg": "Right foot slides 8.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 95,
+  "who": "dino",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 95,
+  "who": "dino",
+  "msg": "Right foot slides 2.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 103,
+  "who": "dino",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 103,
+  "who": "dino",
+  "msg": "Right foot slides 2.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 104,
+  "who": "dino",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 104,
+  "who": "dino",
+  "msg": "Right foot slides 2.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 105,
+  "who": "dino",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 105,
+  "who": "dino",
+  "msg": "Right foot slides 2.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "teleport",
+  "frame": 141,
+  "who": "dino",
+  "msg": "root jumps 22 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 142,
+  "who": "dino",
+  "msg": "Left foot slides 12.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 143,
+  "who": "dino",
+  "msg": "Left foot slides 9.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 144,
+  "who": "dino",
+  "msg": "Left foot slides 12.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 148,
+  "who": "dino",
+  "msg": "Left foot slides 27.4 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 148,
+  "who": "dino",
+  "msg": "Right foot slides 15.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 149,
+  "who": "dino",
+  "msg": "Left foot slides 24.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 149,
+  "who": "dino",
+  "msg": "Right foot slides 19.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 150,
+  "who": "dino",
+  "msg": "Left foot slides 23.4 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 150,
+  "who": "dino",
+  "msg": "Right foot slides 21.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 151,
+  "who": "dino",
+  "msg": "Left foot slides 22.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 151,
+  "who": "dino",
+  "msg": "Right foot slides 22.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 152,
+  "who": "dino",
+  "msg": "Left foot slides 22.4 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 152,
+  "who": "dino",
+  "msg": "Right foot slides 22.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "teleport",
+  "frame": 153,
+  "who": "dino",
+  "msg": "root jumps 23 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 154,
+  "who": "dino",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 154,
+  "who": "dino",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 155,
+  "who": "dino",
+  "msg": "Left foot slides 5.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 155,
+  "who": "dino",
+  "msg": "Right foot slides 5.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 156,
+  "who": "dino",
+  "msg": "Left foot slides 9.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 156,
+  "who": "dino",
+  "msg": "Right foot slides 9.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 157,
+  "who": "dino",
+  "msg": "Left foot slides 13.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 157,
+  "who": "dino",
+  "msg": "Right foot slides 14.4 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 158,
+  "who": "dino",
+  "msg": "Left foot slides 19.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 158,
+  "who": "dino",
+  "msg": "Right foot slides 20.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 159,
+  "who": "dino",
+  "msg": "Left foot slides 25.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 159,
+  "who": "dino",
+  "msg": "Right foot slides 26.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 160,
+  "who": "dino",
+  "msg": "Left foot slides 32.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 160,
+  "who": "dino",
+  "msg": "Right foot slides 33.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 164,
+  "who": "dino",
+  "msg": "Left foot slides 4.8 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 164,
+  "who": "dino",
+  "msg": "Right foot slides 2.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 165,
+  "who": "dino",
+  "msg": "Left foot slides 6.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 165,
+  "who": "dino",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 166,
+  "who": "dino",
+  "msg": "Left foot slides 8.6 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 166,
+  "who": "dino",
+  "msg": "Right foot slides 4.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 167,
+  "who": "dino",
+  "msg": "Left foot slides 10.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 167,
+  "who": "dino",
+  "msg": "Right foot slides 4.8 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 168,
+  "who": "dino",
+  "msg": "Left foot slides 3.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 168,
+  "who": "dino",
+  "msg": "Right foot slides 3.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 170,
+  "who": "dino",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 170,
+  "who": "dino",
+  "msg": "Right foot slides 2.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 171,
+  "who": "dino",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 171,
+  "who": "dino",
+  "msg": "Right foot slides 4.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 172,
+  "who": "dino",
+  "msg": "Left foot slides 7.4 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 172,
+  "who": "dino",
+  "msg": "Right foot slides 7.8 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 173,
+  "who": "dino",
+  "msg": "Left foot slides 11.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 173,
+  "who": "dino",
+  "msg": "Right foot slides 12.4 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 174,
+  "who": "dino",
+  "msg": "Left foot slides 14.0 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 174,
+  "who": "dino",
+  "msg": "Right foot slides 16.3 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 175,
+  "who": "dino",
+  "msg": "Left foot slides 15.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 175,
+  "who": "dino",
+  "msg": "Right foot slides 19.5 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 178,
+  "who": "dino",
+  "msg": "Left foot slides 10.4 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 179,
+  "who": "dino",
+  "msg": "Left foot slides 9.2 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 180,
+  "who": "dino",
+  "msg": "Left foot slides 6.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 181,
+  "who": "dino",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 189,
+  "who": "dino",
+  "msg": "Right foot slides 7.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 190,
+  "who": "dino",
+  "msg": "Right foot slides 2.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 192,
+  "who": "dino",
+  "msg": "Right foot slides 2.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 193,
+  "who": "dino",
+  "msg": "Right foot slides 2.8 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 202,
+  "who": "dino",
+  "msg": "Left foot slides 4.8 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 203,
+  "who": "dino",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 204,
+  "who": "dino",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "foot_slide",
+  "frame": 205,
+  "who": "dino",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 40,
+  "who": "dino",
+  "msg": "FootStomp blends in over 0 frames"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 106,
+  "who": "dino",
+  "msg": "RoarMutant blends in over 0 frames"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 140,
+  "who": "dino",
+  "msg": "Walk.001 blends in over 0 frames"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 146,
+  "who": "dino",
+  "msg": "TailSmack blends in over 0 frames"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 176,
+  "who": "dino",
+  "msg": "Walk.002 blends in over 0 frames"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 214,
+  "who": "dino",
+  "msg": "JumpSlam blends in over 0 frames"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 58,
+  "who": "chromesea",
+  "msg": "ChokeLift blends in over 0 frames"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 88,
+  "who": "chromesea",
+  "msg": "ThrowA blends in over 0 frames"
+ },
+ {
+  "scene": "temple",
+  "kind": "pop",
+  "frame": 176,
+  "who": "chromesea",
+  "msg": "FightIdle.001 blends in over 0 frames"
+ }
+]

@@ -1,0 +1,1199 @@
+[
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 50,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 51,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 66,
+  "who": "metalzinc",
+  "msg": "Right foot slides 5.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "metalzinc",
+  "msg": "Left foot slides 29.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 76,
+  "who": "metalzinc",
+  "msg": "Left foot slides 5.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 77,
+  "who": "metalzinc",
+  "msg": "Left foot slides 5.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "metalzinc",
+  "msg": "Left foot slides 5.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "metalzinc",
+  "msg": "Left foot slides 5.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "metalzinc",
+  "msg": "Left foot slides 4.9 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 81,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 82,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 83,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 83,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 83,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 84,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 84,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 84,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 85,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 85,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 86,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 86,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 87,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 87,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 88,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 88,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 89,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 89,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 90,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 90,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 91,
+  "who": "metalzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 91,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 92,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 93,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 93,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.8 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 94,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 94,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 96,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 97,
+  "who": "metalzinc",
+  "msg": "Left foot slides 8.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 97,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 98,
+  "who": "metalzinc",
+  "msg": "Left foot slides 6.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 98,
+  "who": "metalzinc",
+  "msg": "Right foot slides 4.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 106,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 107,
+  "who": "speedzinc",
+  "msg": "Left foot slides 6.9 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 107,
+  "who": "speedzinc",
+  "msg": "Right foot slides 6.8 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 108,
+  "who": "speedzinc",
+  "msg": "Left foot slides 6.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 108,
+  "who": "speedzinc",
+  "msg": "Right foot slides 6.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 108,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.6 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 109,
+  "who": "speedzinc",
+  "msg": "Left foot slides 5.7 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 109,
+  "who": "speedzinc",
+  "msg": "Right foot slides 5.7 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 110,
+  "who": "speedzinc",
+  "msg": "Left foot slides 4.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 110,
+  "who": "speedzinc",
+  "msg": "Right foot slides 4.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "speedzinc",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 120,
+  "who": "speedzinc",
+  "msg": "Left foot slides 13.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 120,
+  "who": "speedzinc",
+  "msg": "Right foot slides 13.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 121,
+  "who": "speedzinc",
+  "msg": "Right foot slides 28.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 122,
+  "who": "speedzinc",
+  "msg": "Right foot slides 10.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 123,
+  "who": "speedzinc",
+  "msg": "Right foot slides 10.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 124,
+  "who": "speedzinc",
+  "msg": "Right foot slides 10.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 124,
+  "who": "metalzinc",
+  "msg": "Left foot slides 45.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 125,
+  "who": "speedzinc",
+  "msg": "Right foot slides 3.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 125,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 125,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 126,
+  "who": "speedzinc",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 126,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 126,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 127,
+  "who": "speedzinc",
+  "msg": "moves away during Jab"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 127,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 127,
+  "who": "speedzinc",
+  "msg": "Right foot slides 4.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 127,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 127,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 128,
+  "who": "speedzinc",
+  "msg": "moves away during Jab"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 128,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 128,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.8 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 129,
+  "who": "speedzinc",
+  "msg": "moves away during Jab"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 129,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 130,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 130,
+  "who": "speedzinc",
+  "msg": "Left foot slides 11.7 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 131,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 131,
+  "who": "speedzinc",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 132,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 132,
+  "who": "speedzinc",
+  "msg": "Left foot slides 4.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 133,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 133,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.9 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 134,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 134,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 135,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 135,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 136,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 136,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 139,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 140,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 141,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 142,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 143,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 143,
+  "who": "speedzinc",
+  "msg": "Left foot slides 10.8 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 144,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 144,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 145,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 146,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 147,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 148,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 151,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 152,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 153,
+  "who": "speedzinc",
+  "msg": "moves away during BodyCross"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 162,
+  "who": "metalzinc",
+  "msg": "body 70 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 163,
+  "who": "metalzinc",
+  "msg": "body 92 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 164,
+  "who": "metalzinc",
+  "msg": "body 117 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 165,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 165,
+  "who": "metalzinc",
+  "msg": "body 132 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 166,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 166,
+  "who": "metalzinc",
+  "msg": "body 149 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 167,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 167,
+  "who": "metalzinc",
+  "msg": "body 167 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 168,
+  "who": "metalzinc",
+  "msg": "body 194 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 169,
+  "who": "metalzinc",
+  "msg": "body 210 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 170,
+  "who": "metalzinc",
+  "msg": "body 239 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "run_off",
+  "frame": 171,
+  "who": "metalzinc",
+  "msg": "body 263 cm off its spot in HitBody"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 172,
+  "who": "metalzinc",
+  "msg": "Right foot slides 333.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 183,
+  "who": "metalzinc",
+  "msg": "Left foot slides 6.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 183,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 184,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 191,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 192,
+  "who": "metalzinc",
+  "msg": "Left foot slides 8.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 192,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 193,
+  "who": "metalzinc",
+  "msg": "Left foot slides 9.8 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 193,
+  "who": "metalzinc",
+  "msg": "Right foot slides 8.2 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 194,
+  "who": "metalzinc",
+  "msg": "Left foot slides 5.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 195,
+  "who": "metalzinc",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 196,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.9 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 197,
+  "who": "metalzinc",
+  "msg": "Left foot slides 4.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 198,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 199,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 200,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 200,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 200,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 201,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 201,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 201,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 202,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 202,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.4 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 202,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 203,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 203,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 203,
+  "who": "metalzinc",
+  "msg": "Right foot slides 4.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 204,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 204,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 205,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 205,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 206,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 207,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 208,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 209,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 209,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 210,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 210,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "backs_off",
+  "frame": 211,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch.001"
+ },
+ {
+  "scene": "factory",
+  "kind": "foot_slide",
+  "frame": 211,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 47,
+  "who": "speedzinc",
+  "msg": "Sweep blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 95,
+  "who": "speedzinc",
+  "msg": "FlipOver blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 106,
+  "who": "speedzinc",
+  "msg": "FightIdle blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 121,
+  "who": "speedzinc",
+  "msg": "Jab blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 130,
+  "who": "speedzinc",
+  "msg": "Cross blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 143,
+  "who": "speedzinc",
+  "msg": "BodyCross blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 154,
+  "who": "speedzinc",
+  "msg": "FlipKick blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 38,
+  "who": "metalzinc",
+  "msg": "FightIdle blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 44,
+  "who": "metalzinc",
+  "msg": "Hook blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 72,
+  "who": "metalzinc",
+  "msg": "Cross blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 92,
+  "who": "metalzinc",
+  "msg": "PowerPunch blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 172,
+  "who": "metalzinc",
+  "msg": "FightIdle.001 blends in over 0 frames"
+ },
+ {
+  "scene": "factory",
+  "kind": "pop",
+  "frame": 187,
+  "who": "metalzinc",
+  "msg": "PowerPunch.001 blends in over 0 frames"
+ }
+]

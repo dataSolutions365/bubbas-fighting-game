@@ -1,0 +1,1472 @@
+[
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 6,
+  "who": "aurelius",
+  "msg": "Left foot slides 20.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 6,
+  "who": "aurelius",
+  "msg": "Right foot slides 29.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 11,
+  "who": "phantom",
+  "msg": "Right foot slides 5.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 12,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 13,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 13,
+  "who": "phantom",
+  "msg": "Left foot slides 3.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 14,
+  "who": "phantom",
+  "msg": "moves away during SwordChop"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 14,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 14,
+  "who": "phantom",
+  "msg": "Left foot slides 4.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 14,
+  "who": "phantom",
+  "msg": "Right foot slides 3.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 15,
+  "who": "phantom",
+  "msg": "moves away during SwordChop"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 15,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 15,
+  "who": "phantom",
+  "msg": "Left foot slides 3.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 15,
+  "who": "phantom",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 16,
+  "who": "phantom",
+  "msg": "moves away during SwordChop"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 16,
+  "who": "phantom",
+  "msg": "Left foot slides 3.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 16,
+  "who": "phantom",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 17,
+  "who": "phantom",
+  "msg": "moves away during SwordChop"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 17,
+  "who": "phantom",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 17,
+  "who": "phantom",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 50,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 52,
+  "who": "aurelius",
+  "msg": "Right foot slides 29.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 66,
+  "who": "phantom",
+  "msg": "Right foot slides 29.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 67,
+  "who": "phantom",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 67,
+  "who": "phantom",
+  "msg": "Right foot slides 2.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 68,
+  "who": "phantom",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 68,
+  "who": "phantom",
+  "msg": "Right foot slides 3.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 69,
+  "who": "phantom",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 69,
+  "who": "phantom",
+  "msg": "Right foot slides 4.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 70,
+  "who": "phantom",
+  "msg": "Left foot slides 5.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 70,
+  "who": "phantom",
+  "msg": "Right foot slides 4.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 71,
+  "who": "phantom",
+  "msg": "Left foot slides 5.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 71,
+  "who": "phantom",
+  "msg": "Right foot slides 5.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "aurelius",
+  "msg": "Right foot slides 4.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "phantom",
+  "msg": "Left foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "phantom",
+  "msg": "Right foot slides 7.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 73,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 73,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 73,
+  "who": "phantom",
+  "msg": "Left foot slides 7.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 73,
+  "who": "phantom",
+  "msg": "Right foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 74,
+  "who": "aurelius",
+  "msg": "Right foot slides 41.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 74,
+  "who": "phantom",
+  "msg": "Left foot slides 7.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 74,
+  "who": "phantom",
+  "msg": "Right foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 75,
+  "who": "aurelius",
+  "msg": "Right foot slides 4.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 75,
+  "who": "phantom",
+  "msg": "Left foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 75,
+  "who": "phantom",
+  "msg": "Right foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 76,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 76,
+  "who": "aurelius",
+  "msg": "Right foot slides 4.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 76,
+  "who": "phantom",
+  "msg": "Left foot slides 5.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 76,
+  "who": "phantom",
+  "msg": "Right foot slides 5.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 77,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 77,
+  "who": "aurelius",
+  "msg": "Right foot slides 5.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 77,
+  "who": "phantom",
+  "msg": "Left foot slides 5.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 77,
+  "who": "phantom",
+  "msg": "Right foot slides 5.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 78,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "aurelius",
+  "msg": "Right foot slides 5.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "phantom",
+  "msg": "Left foot slides 4.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "phantom",
+  "msg": "Right foot slides 4.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 79,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "aurelius",
+  "msg": "Right foot slides 5.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "phantom",
+  "msg": "Left foot slides 3.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "phantom",
+  "msg": "Right foot slides 4.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 80,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "aurelius",
+  "msg": "Right foot slides 5.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "phantom",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "phantom",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 81,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 81,
+  "who": "aurelius",
+  "msg": "Right foot slides 5.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 81,
+  "who": "phantom",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 81,
+  "who": "phantom",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 82,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 83,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 84,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 85,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 85,
+  "who": "aurelius",
+  "msg": "Left foot slides 4.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 86,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 86,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 87,
+  "who": "aurelius",
+  "msg": "moves away during SwordHeavy"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 87,
+  "who": "aurelius",
+  "msg": "Left foot slides 4.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 88,
+  "who": "aurelius",
+  "msg": "Left foot slides 4.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 89,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 91,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 92,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 92,
+  "who": "phantom",
+  "msg": "body 76 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 93,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 93,
+  "who": "phantom",
+  "msg": "Left foot slides 6.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 93,
+  "who": "phantom",
+  "msg": "body 96 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 94,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 94,
+  "who": "phantom",
+  "msg": "Left foot slides 8.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 94,
+  "who": "phantom",
+  "msg": "body 108 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 95,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 95,
+  "who": "phantom",
+  "msg": "Left foot slides 8.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 95,
+  "who": "phantom",
+  "msg": "body 122 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 96,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 96,
+  "who": "phantom",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 96,
+  "who": "phantom",
+  "msg": "body 137 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 97,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 97,
+  "who": "phantom",
+  "msg": "body 158 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "side_swap",
+  "frame": 98,
+  "who": "aurelius/phantom",
+  "msg": "screen sides flip"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 98,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 98,
+  "who": "phantom",
+  "msg": "body 171 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 99,
+  "who": "phantom",
+  "msg": "body 194 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 100,
+  "who": "phantom",
+  "msg": "body 213 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 101,
+  "who": "phantom",
+  "msg": "Right foot slides 2.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 101,
+  "who": "phantom",
+  "msg": "body 226 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 102,
+  "who": "phantom",
+  "msg": "Right foot slides 4.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 102,
+  "who": "phantom",
+  "msg": "body 238 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 103,
+  "who": "phantom",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 103,
+  "who": "phantom",
+  "msg": "body 250 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 104,
+  "who": "aurelius",
+  "msg": "Left foot slides 52.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 104,
+  "who": "phantom",
+  "msg": "Right foot slides 2.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 104,
+  "who": "phantom",
+  "msg": "body 253 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 105,
+  "who": "phantom",
+  "msg": "Right foot slides 4.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 105,
+  "who": "phantom",
+  "msg": "body 254 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 106,
+  "who": "phantom",
+  "msg": "body 246 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 107,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 107,
+  "who": "aurelius",
+  "msg": "Right foot slides 2.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 107,
+  "who": "phantom",
+  "msg": "body 237 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 108,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 108,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 108,
+  "who": "phantom",
+  "msg": "body 228 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 109,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 109,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "run_off",
+  "frame": 109,
+  "who": "phantom",
+  "msg": "body 219 cm off its spot in HitBody"
+ },
+ {
+  "scene": "castle",
+  "kind": "side_swap",
+  "frame": 110,
+  "who": "aurelius/phantom",
+  "msg": "screen sides flip"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 110,
+  "who": "aurelius",
+  "msg": "Left foot slides 4.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 110,
+  "who": "aurelius",
+  "msg": "Right foot slides 4.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "aurelius",
+  "msg": "Left foot slides 11.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "aurelius",
+  "msg": "Right foot slides 11.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "phantom",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "phantom",
+  "msg": "Right foot slides 2.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 112,
+  "who": "aurelius",
+  "msg": "Left foot slides 11.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 112,
+  "who": "aurelius",
+  "msg": "Right foot slides 11.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 112,
+  "who": "phantom",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 112,
+  "who": "phantom",
+  "msg": "Right foot slides 3.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 113,
+  "who": "aurelius",
+  "msg": "Left foot slides 11.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 113,
+  "who": "aurelius",
+  "msg": "Right foot slides 11.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 113,
+  "who": "phantom",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 113,
+  "who": "phantom",
+  "msg": "Right foot slides 4.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 114,
+  "who": "aurelius",
+  "msg": "Left foot slides 11.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 114,
+  "who": "aurelius",
+  "msg": "Right foot slides 11.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 114,
+  "who": "phantom",
+  "msg": "Left foot slides 5.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 114,
+  "who": "phantom",
+  "msg": "Right foot slides 4.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 115,
+  "who": "aurelius",
+  "msg": "Left foot slides 12.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 115,
+  "who": "aurelius",
+  "msg": "Right foot slides 11.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 115,
+  "who": "phantom",
+  "msg": "Left foot slides 5.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 115,
+  "who": "phantom",
+  "msg": "Right foot slides 5.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 116,
+  "who": "aurelius",
+  "msg": "Left foot slides 5.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 116,
+  "who": "aurelius",
+  "msg": "Right foot slides 5.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 116,
+  "who": "phantom",
+  "msg": "Left foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 116,
+  "who": "phantom",
+  "msg": "Right foot slides 7.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 117,
+  "who": "aurelius",
+  "msg": "Left foot slides 4.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 117,
+  "who": "aurelius",
+  "msg": "Right foot slides 5.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 117,
+  "who": "phantom",
+  "msg": "Left foot slides 7.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 117,
+  "who": "phantom",
+  "msg": "Right foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 118,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 118,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 118,
+  "who": "phantom",
+  "msg": "Left foot slides 7.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 118,
+  "who": "phantom",
+  "msg": "Right foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 119,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 119,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 119,
+  "who": "phantom",
+  "msg": "Left foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 119,
+  "who": "phantom",
+  "msg": "Right foot slides 7.7 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 120,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 120,
+  "who": "aurelius",
+  "msg": "Right foot slides 2.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 120,
+  "who": "phantom",
+  "msg": "Left foot slides 5.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 120,
+  "who": "phantom",
+  "msg": "Right foot slides 5.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 121,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 121,
+  "who": "aurelius",
+  "msg": "Right foot slides 2.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 121,
+  "who": "phantom",
+  "msg": "Left foot slides 5.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 121,
+  "who": "phantom",
+  "msg": "Right foot slides 5.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 122,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 122,
+  "who": "aurelius",
+  "msg": "Right foot slides 2.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 122,
+  "who": "phantom",
+  "msg": "Left foot slides 3.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 122,
+  "who": "phantom",
+  "msg": "Right foot slides 3.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 123,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 123,
+  "who": "aurelius",
+  "msg": "Right foot slides 2.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 123,
+  "who": "phantom",
+  "msg": "Left foot slides 3.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 123,
+  "who": "phantom",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 124,
+  "who": "aurelius",
+  "msg": "moves away during SwordOutward"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 124,
+  "who": "aurelius",
+  "msg": "Left foot slides 2.9 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 124,
+  "who": "aurelius",
+  "msg": "Right foot slides 2.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 124,
+  "who": "phantom",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 124,
+  "who": "phantom",
+  "msg": "Right foot slides 2.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 125,
+  "who": "aurelius",
+  "msg": "moves away during SwordOutward"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 125,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 125,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 126,
+  "who": "aurelius",
+  "msg": "moves away during SwordOutward"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 126,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 126,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 127,
+  "who": "aurelius",
+  "msg": "moves away during SwordOutward"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 127,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 127,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 128,
+  "who": "aurelius",
+  "msg": "moves away during SwordOutward"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 128,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 128,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "backs_off",
+  "frame": 129,
+  "who": "aurelius",
+  "msg": "moves away during SwordOutward"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 129,
+  "who": "aurelius",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 129,
+  "who": "aurelius",
+  "msg": "Right foot slides 3.5 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 130,
+  "who": "aurelius",
+  "msg": "Right foot slides 30.4 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 135,
+  "who": "aurelius",
+  "msg": "Left foot slides 6.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 135,
+  "who": "aurelius",
+  "msg": "Right foot slides 2.2 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 136,
+  "who": "aurelius",
+  "msg": "Left foot slides 13.8 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 136,
+  "who": "aurelius",
+  "msg": "Right foot slides 12.3 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "foot_slide",
+  "frame": 137,
+  "who": "aurelius",
+  "msg": "Left foot slides 10.0 cm"
+ },
+ {
+  "scene": "castle",
+  "kind": "pop",
+  "frame": 54,
+  "who": "aurelius",
+  "msg": "SwordChop blends in over 0 frames"
+ },
+ {
+  "scene": "castle",
+  "kind": "pop",
+  "frame": 74,
+  "who": "aurelius",
+  "msg": "SwordHeavy blends in over 0 frames"
+ },
+ {
+  "scene": "castle",
+  "kind": "pop",
+  "frame": 104,
+  "who": "aurelius",
+  "msg": "SwordOutward blends in over 0 frames"
+ },
+ {
+  "scene": "castle",
+  "kind": "pop",
+  "frame": 130,
+  "who": "aurelius",
+  "msg": "PowerPunch blends in over 0 frames"
+ },
+ {
+  "scene": "castle",
+  "kind": "pop",
+  "frame": 18,
+  "who": "phantom",
+  "msg": "FlipSlash blends in over 0 frames"
+ }
+]

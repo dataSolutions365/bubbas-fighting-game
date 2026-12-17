@@ -1,0 +1,1178 @@
+[
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 2,
+  "who": "speedzinc",
+  "msg": "Right foot slides 15.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 3,
+  "who": "speedzinc",
+  "msg": "Right foot slides 16.0 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "side_swap",
+  "frame": 7,
+  "who": "speedzinc/metalzinc",
+  "msg": "screen sides flip"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 8,
+  "who": "speedzinc",
+  "msg": "Left foot slides 15.5 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 9,
+  "who": "speedzinc",
+  "msg": "Left foot slides 13.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 10,
+  "who": "speedzinc",
+  "msg": "Left foot slides 13.5 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 10,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 11,
+  "who": "speedzinc",
+  "msg": "Left foot slides 13.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 11,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.4 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 12,
+  "who": "speedzinc",
+  "msg": "Left foot slides 15.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 12,
+  "who": "metalzinc",
+  "msg": "Left foot slides 7.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 12,
+  "who": "metalzinc",
+  "msg": "Right foot slides 4.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 13,
+  "who": "metalzinc",
+  "msg": "Left foot slides 8.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 14,
+  "who": "metalzinc",
+  "msg": "Left foot slides 9.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 15,
+  "who": "metalzinc",
+  "msg": "Left foot slides 11.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 16,
+  "who": "metalzinc",
+  "msg": "Left foot slides 11.5 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "facing",
+  "frame": 17,
+  "who": "speedzinc",
+  "msg": "38 deg off the opponent"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 17,
+  "who": "speedzinc",
+  "msg": "Right foot slides 14.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 17,
+  "who": "metalzinc",
+  "msg": "Left foot slides 11.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "facing",
+  "frame": 18,
+  "who": "speedzinc",
+  "msg": "42 deg off the opponent"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 18,
+  "who": "speedzinc",
+  "msg": "Right foot slides 14.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 18,
+  "who": "metalzinc",
+  "msg": "Left foot slides 10.5 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "facing",
+  "frame": 19,
+  "who": "speedzinc",
+  "msg": "46 deg off the opponent"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 19,
+  "who": "speedzinc",
+  "msg": "Right foot slides 14.4 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 19,
+  "who": "metalzinc",
+  "msg": "Left foot slides 9.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "facing",
+  "frame": 20,
+  "who": "speedzinc",
+  "msg": "50 deg off the opponent"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 20,
+  "who": "speedzinc",
+  "msg": "Right foot slides 14.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 20,
+  "who": "metalzinc",
+  "msg": "Left foot slides 8.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "facing",
+  "frame": 21,
+  "who": "speedzinc",
+  "msg": "52 deg off the opponent"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 21,
+  "who": "speedzinc",
+  "msg": "Right foot slides 16.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 21,
+  "who": "metalzinc",
+  "msg": "Left foot slides 7.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "facing",
+  "frame": 22,
+  "who": "speedzinc",
+  "msg": "48 deg off the opponent"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 22,
+  "who": "speedzinc",
+  "msg": "Right foot slides 19.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 22,
+  "who": "metalzinc",
+  "msg": "Left foot slides 56.0 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "facing",
+  "frame": 23,
+  "who": "speedzinc",
+  "msg": "40 deg off the opponent"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 23,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 28,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 40,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.0 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 44,
+  "who": "speedzinc",
+  "msg": "Right foot slides 2.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 45,
+  "who": "speedzinc",
+  "msg": "Right foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 46,
+  "who": "speedzinc",
+  "msg": "Left foot slides 8.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 46,
+  "who": "speedzinc",
+  "msg": "Right foot slides 12.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 47,
+  "who": "speedzinc",
+  "msg": "Left foot slides 8.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 50,
+  "who": "metalzinc",
+  "msg": "Left foot slides 26.4 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 50,
+  "who": "metalzinc",
+  "msg": "Right foot slides 18.4 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 51,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 51,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 52,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 52,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 53,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 53,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 53,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.5 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 54,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 54,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 54,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 55,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 55,
+  "who": "speedzinc",
+  "msg": "Left foot slides 4.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 56,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 56,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 57,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 57,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 58,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 58,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 59,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 59,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 59,
+  "who": "speedzinc",
+  "msg": "Right foot slides 4.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 60,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 60,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.0 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 60,
+  "who": "speedzinc",
+  "msg": "Right foot slides 4.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 61,
+  "who": "speedzinc",
+  "msg": "moves away during Uppercut"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 61,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 61,
+  "who": "speedzinc",
+  "msg": "Right foot slides 5.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 62,
+  "who": "speedzinc",
+  "msg": "Left foot slides 38.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 62,
+  "who": "speedzinc",
+  "msg": "Right foot slides 22.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 63,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 63,
+  "who": "speedzinc",
+  "msg": "Right foot slides 3.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 64,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 64,
+  "who": "speedzinc",
+  "msg": "Right foot slides 3.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 64,
+  "who": "metalzinc",
+  "msg": "Left foot slides 6.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 64,
+  "who": "metalzinc",
+  "msg": "Right foot slides 8.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 66,
+  "who": "metalzinc",
+  "msg": "Right foot slides 28.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 70,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 71,
+  "who": "metalzinc",
+  "msg": "Left foot slides 8.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 71,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.0 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "speedzinc",
+  "msg": "Left foot slides 17.0 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "speedzinc",
+  "msg": "Right foot slides 35.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "metalzinc",
+  "msg": "Left foot slides 10.0 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 72,
+  "who": "metalzinc",
+  "msg": "Right foot slides 8.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 73,
+  "who": "metalzinc",
+  "msg": "Left foot slides 5.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 74,
+  "who": "metalzinc",
+  "msg": "Left foot slides 4.4 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 75,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 76,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 77,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 78,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 79,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 79,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 80,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 80,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 81,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 81,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.4 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 81,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 82,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 82,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 82,
+  "who": "metalzinc",
+  "msg": "Right foot slides 4.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 83,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 83,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 84,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 85,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 86,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 87,
+  "who": "metalzinc",
+  "msg": "moves away during PowerPunch"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 88,
+  "who": "metalzinc",
+  "msg": "moves away during Hook.001"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 88,
+  "who": "metalzinc",
+  "msg": "Left foot slides 46.4 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 89,
+  "who": "metalzinc",
+  "msg": "moves away during Hook.001"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 90,
+  "who": "metalzinc",
+  "msg": "Right foot slides 2.4 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 94,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 103,
+  "who": "speedzinc",
+  "msg": "Right foot slides 4.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 104,
+  "who": "speedzinc",
+  "msg": "Right foot slides 3.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 105,
+  "who": "speedzinc",
+  "msg": "Right foot slides 9.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 106,
+  "who": "speedzinc",
+  "msg": "Right foot slides 6.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 107,
+  "who": "speedzinc",
+  "msg": "Right foot slides 5.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 108,
+  "who": "speedzinc",
+  "msg": "Left foot slides 12.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 109,
+  "who": "speedzinc",
+  "msg": "Left foot slides 10.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 109,
+  "who": "metalzinc",
+  "msg": "Left foot slides 25.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 109,
+  "who": "metalzinc",
+  "msg": "Right foot slides 16.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 110,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.2 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 110,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "speedzinc",
+  "msg": "Left foot slides 3.5 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.3 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 111,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 112,
+  "who": "speedzinc",
+  "msg": "Left foot slides 4.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 112,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 112,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.5 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 113,
+  "who": "speedzinc",
+  "msg": "Left foot slides 4.9 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 113,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 113,
+  "who": "metalzinc",
+  "msg": "Right foot slides 3.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 114,
+  "who": "speedzinc",
+  "msg": "Left foot slides 4.8 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 115,
+  "who": "speedzinc",
+  "msg": "Left foot slides 8.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 123,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 123,
+  "who": "speedzinc",
+  "msg": "Left foot slides 2.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 124,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 125,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 126,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "alley",
+  "kind": "backs_off",
+  "frame": 127,
+  "who": "speedzinc",
+  "msg": "moves away during Cross"
+ },
+ {
+  "scene": "alley",
+  "kind": "run_off",
+  "frame": 135,
+  "who": "metalzinc",
+  "msg": "body 70 cm off its spot in HitBody"
+ },
+ {
+  "scene": "alley",
+  "kind": "run_off",
+  "frame": 136,
+  "who": "metalzinc",
+  "msg": "body 92 cm off its spot in HitBody"
+ },
+ {
+  "scene": "alley",
+  "kind": "run_off",
+  "frame": 137,
+  "who": "metalzinc",
+  "msg": "body 117 cm off its spot in HitBody"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 138,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.7 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "run_off",
+  "frame": 138,
+  "who": "metalzinc",
+  "msg": "body 132 cm off its spot in HitBody"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 139,
+  "who": "metalzinc",
+  "msg": "Left foot slides 3.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "run_off",
+  "frame": 139,
+  "who": "metalzinc",
+  "msg": "body 149 cm off its spot in HitBody"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 140,
+  "who": "metalzinc",
+  "msg": "Left foot slides 100.1 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "foot_slide",
+  "frame": 142,
+  "who": "metalzinc",
+  "msg": "Left foot slides 2.6 cm"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 26,
+  "who": "speedzinc",
+  "msg": "Sweep blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 37,
+  "who": "speedzinc",
+  "msg": "Uppercut blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 62,
+  "who": "speedzinc",
+  "msg": "FightIdle blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 90,
+  "who": "speedzinc",
+  "msg": "Backflip blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 102,
+  "who": "speedzinc",
+  "msg": "Jab blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 115,
+  "who": "speedzinc",
+  "msg": "Cross blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 128,
+  "who": "speedzinc",
+  "msg": "SpinKick blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 142,
+  "who": "speedzinc",
+  "msg": "FightIdle.001 blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 22,
+  "who": "metalzinc",
+  "msg": "Hook blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 64,
+  "who": "metalzinc",
+  "msg": "FightIdle.001 blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 66,
+  "who": "metalzinc",
+  "msg": "PowerPunch blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 88,
+  "who": "metalzinc",
+  "msg": "Hook.001 blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 140,
+  "who": "metalzinc",
+  "msg": "FightIdle.002 blends in over 0 frames"
+ },
+ {
+  "scene": "alley",
+  "kind": "pop",
+  "frame": 146,
+  "who": "metalzinc",
+  "msg": "KickFront blends in over 0 frames"
+ }
+]

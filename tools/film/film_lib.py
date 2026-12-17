@@ -32,6 +32,7 @@ SWORDS = {"fireking": "FireKing/FireKingSword", "phantom": "PhantomMask/PhantomM
 
 def reset(engine="eevee", quality="final", res=(1920, 1080)):
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    ROSTER.clear()
     sc = bpy.context.scene
     sc.render.fps = FPS
     sc.render.resolution_x, sc.render.resolution_y = res
@@ -309,8 +310,12 @@ def lava_material(src, glow):
 
 # ------------------------------------------------------------------ fighters
 
+ROSTER = []   # every fighter built since the last reset (the flow checker reads it)
+
+
 class Fighter:
     def __init__(self, key, loc=(0, 0, 0), yaw=0.0, height=None, fix=True):
+        ROSTER.append(self)
         folder, h = FIGHTERS[key]
         self.key, self.folder = key, folder
         before_objs, before_acts = set(bpy.data.objects), set(bpy.data.actions)
@@ -358,10 +363,13 @@ class Fighter:
         st.action_frame_start, st.action_frame_end = lo, max(lo + 1, hi)
         st.scale = 1.0 / speed
         st.repeat = repeat
-        st.blend_in = blend if self.tracks else 0
         st.extrapolation = "HOLD_FORWARD"
         st.blend_type = "REPLACE"
         st.use_auto_blend = False
+        # (set after auto-blend is off: switching it resets blend_in to 0, which made every clip change a pop)
+        # a clip change blends over at least 4 frames; hit reactions snap in over 2 on purpose
+        snap = clip.startswith(("Hit", "GuardBlock", "SwordGuard"))
+        st.blend_in = max(blend, 2 if snap else 4) if self.tracks else 0
         # let earlier strips stop holding once this one has fully blended in
         if self.tracks:
             prev = self.tracks[-1]
@@ -385,11 +393,60 @@ class Fighter:
         self.arm.rotation_euler = (self.base_rot.x, self.base_rot.y, math.radians(yaw))
         self.arm.keyframe_insert("rotation_euler", frame=frame)
 
-    def walk(self, clip, f0, f1, p0, p1, speed=1.0, blend=6):
-        """Walk/run in place (the clips have no root motion) while moving from p0 to p1 between f0 and f1."""
+    def walk(self, clip, f0, f1, p0, p1, speed=None, blend=6, ease=False):
+        """Walk/run in place (the clips have no root motion) while moving from p0 to p1 between f0 and f1. The clip's
+        speed is matched to the ground covered (its own stride: how fast a planted foot travels back under the body),
+        so the feet don't slide; give speed to force one."""
+        d = (Vector(p1) - Vector(p0)); d.z = 0
+        if speed is None:
+            v = self.stride(clip)
+            speed = max(0.4, min(2.5, (d.length / max(1, f1 - f0)) / v)) if v > 1e-4 else 1.0
         n = self.length(clip, speed)
         self.play(clip, f0, speed, blend, repeat=max(1.0, (f1 - f0) / max(1, n)))
-        self.key_loc(f0, p0, "LINEAR"); self.key_loc(f1, p1, "LINEAR")
+        if ease:     # speeds up out of the start and slows into the end (keyed every 2 frames, smoothstep)
+            P0, P1 = Vector(p0), Vector(p1)
+            for t in range(f0, f1 + 1, 2):
+                u = (t - f0) / max(1, f1 - f0); u = u * u * (3 - 2 * u); self.key_loc(t, P0.lerp(P1, u), "LINEAR")
+            self.key_loc(f1, p1, "LINEAR")
+        else:
+            self.key_loc(f0, p0, "LINEAR"); self.key_loc(f1, p1, "LINEAR")
+        return speed
+
+    def stride(self, clip):
+        """Ground speed of the clip at speed 1 (m per frame): the planted foot's backward speed, measured once."""
+        if not hasattr(self, "_strides"): self._strides = {}
+        if clip in self._strides: return self._strides[clip]
+        a = self.actions.get(clip); ad = self.arm.animation_data
+        if a is None: return 0.0
+        mute = [(t, t.mute) for t in ad.nla_tracks]
+        for t, _ in mute: t.mute = True
+        old = ad.action; ad.action = a
+        try:
+            if a.slots: ad.action_slot = a.slots[0]
+        except Exception: pass
+        f0, f1 = [int(x) for x in a.frame_range]; sc = bpy.context.scene; keep = sc.frame_current
+        loc, rot = self.arm.location.copy(), self.arm.rotation_euler.copy(); dl = self.arm.delta_location.copy()
+        feet = [self.find_bone(s + "Foot") for s in ("Left", "Right")]
+        speeds = []; prev = None
+        for t in range(f0, f1 + 1):
+            sc.frame_set(t)
+            cur = [(self.arm.matrix_world @ pb.head) - self.arm.matrix_world.translation for pb in feet if pb]
+            if prev:
+                for c, p_ in zip(cur, prev):
+                    low = min(c.z, p_.z)
+                    mv = (c - p_); mv.z = 0
+                    speeds.append((low, mv.length))
+            prev = cur
+        ad.action = old
+        for t, m in mute: t.mute = m
+        sc.frame_set(keep)
+        if not speeds: self._strides[clip] = 0.0; return 0.0
+        zmin = min(s[0] for s in speeds)
+        planted = sorted(v for z, v in speeds if z < zmin + 0.03)
+        v = planted[len(planted) // 2] if planted else 0.0
+        self._strides[clip] = v
+        print("STRIDE", self.key, clip, round(v * 100, 2), "cm/frame", flush=True)
+        return v
 
     def _bend_quat(self, bone, deg, want):
         """A rotation of `bone` about its own X axis by deg degrees, with the sign chosen so the bone's tail
