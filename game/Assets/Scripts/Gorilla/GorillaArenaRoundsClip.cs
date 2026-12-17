@@ -12,10 +12,9 @@ namespace Bubba.Gorilla
     /// (StageShots.RoundsClipFromCommandLine, or BUBBA_ROUNDS_CLIP=<folder>). The computer plays both
     /// sides; each round is ended by a knockout blow after a few seconds so the clip stays short.
     ///   1  ROUND 1... FIGHT!  Jacke Nelson knocks Speed Zinc out: YOU WIN ROUND 1, fade.
-    ///   2  ROUND 2 (Speed Zinc gets up off the mat)... FIGHT!  QUIT pressed: the fight pauses and asks;
-    ///      KEEP FIGHTING. Speed Zinc takes round 2.
+    ///   2  ROUND 2 (Speed Zinc gets up off the mat)... FIGHT!  PAUSE: the menu, the moves list, RESUME. Speed Zinc takes round 2.
     ///   3  FINAL ROUND... FIGHT!  Jacke wins it: the finisher, YOU WIN 2-1, the shop.
-    ///   4  A rematch, then QUIT, QUIT: back to the select screen.
+    ///   4  A rematch, then PAUSE, QUIT FIGHT, QUIT: back to the select screen.
     /// Writes every frame with the HUD (frames/f00000.jpg; only outside -batchmode), announcer.txt
     /// ("frame|line" for each line the announcer says, to lay the voice over the clip) and rounds.txt.
     public partial class GorillaArena
@@ -45,6 +44,8 @@ namespace Bubba.Gorilla
             int frameNo = 0;
             bool shooting = true;
             bool hud = !Application.isBatchMode;
+            // -roundsTouch: record the phone layout (joystick and buttons) instead of the keyboard one.
+            if (System.Environment.GetCommandLineArgs().Contains("-roundsTouch")) touch.ForceActive();
             const int W = 1280, H = 720;
             var rt = new RenderTexture(W, H, 24) { antiAliasing = 4 };
             var flat = new Texture2D(W, H, TextureFormat.RGB24, false);
@@ -118,10 +119,15 @@ namespace Bubba.Gorilla
             yield return Wait(2f);
             Note($"quit button showing: {QuitAllowed}");
             AskQuit();
-            Note("QUIT pressed: paused, asking");
-            yield return Frames(75);
+            Note("PAUSE pressed: the menu");
+            yield return Frames(45);
+            ShowMoves();
+            Note("MOVES");
+            yield return Frames(90);
+            pausePage = 0;
+            yield return Frames(20);
             KeepFighting();
-            Note("KEEP FIGHTING");
+            Note("RESUME");
             yield return Wait(2.5f);
             yield return KnockOut(player);
             Note("round 2 knockout (player)");
@@ -145,7 +151,10 @@ namespace Bubba.Gorilla
             yield return WaitFor(() => !Readying, 5f);
             yield return Wait(2f);
             AskQuit();
-            Note("QUIT pressed");
+            Note("PAUSE pressed");
+            yield return Frames(30);
+            ConfirmQuit();
+            Note("QUIT FIGHT: asking");
             yield return Frames(45);
             QuitFight();
             Note($"QUIT confirmed: select screen {selecting}");

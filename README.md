@@ -116,7 +116,7 @@ gorilla on the left; the CPU gorilla is tinted red.
 | 1 / 2 | Equipped specials when the meter is full |
 | P | Tag team: tag your partner in |
 | T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
-| Esc or the QUIT button | Pause and ask to quit the fight (back to the select screen, no points) |
+| Esc or the PAUSE button | Pause: Resume, Moves (your fighter's moves and specials) and Quit fight (asks first; back to the select screen, no points) |
 | Mouse wheel | Zoom |
 
 **Arenas** (pick with Q / E on the select screen): Boxing Ring, Street Fight (bricks and

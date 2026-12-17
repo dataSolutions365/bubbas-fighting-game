@@ -8,8 +8,8 @@ namespace Bubba.Gorilla
     /// Points, fighter XP and the shop only come once the whole match is won or lost, and the
     /// LIGHTS OUT finisher only plays on the knockout that wins the match.
     ///
-    /// Also here: the announcer's voice ("Round one", "Final round", "Fight!") and the QUIT button
-    /// (Esc on a keyboard) that pauses the fight and asks before leaving. Quitting reports nothing,
+    /// Also here: the announcer's voice ("Round one", "Final round", "Fight!") and the PAUSE button
+    /// (Esc on a keyboard): Resume, Moves (the fighter's moves list) and Quit, which asks before leaving. Quitting reports nothing,
     /// so a quit fight earns no points.
     public partial class GorillaArena
     {
@@ -179,38 +179,50 @@ namespace Bubba.Gorilla
             Announce("fight");
         }
 
-        // ----- QUIT: pause the fight and ask before leaving -----
+        // ----- PAUSE: Resume, Moves (what your fighter can do), Quit (asks first) -----
 
-        private bool quitAsking;
+        private bool quitAsking;              // the pause menu is up (the fight is frozen)
+        private int pausePage;                // 0 the menu, 1 the moves list, 2 "quit this fight?"
         private float quitTimeScale = 1f;
+        private Vector2 movesScroll;
 
-        /// The QUIT button shows while the fight is on (after it, the REMATCH and MENU buttons take over).
+        /// The PAUSE button shows while the fight is on (after it, the REMATCH and MENU buttons take over).
         private bool QuitAllowed => !selecting && !ShowingTower && player != null && rival != null && !FightOver && slowMo == null && superWho == null && lightsOutAt < 0f && roundFadeAt < 0f;
 
-        /// Runs at the top of a fight's Update. True while the quit question is up (the fight is paused).
+        /// Runs at the top of a fight's Update. True while the pause menu is up.
         private bool QuitTick()
         {
             if (!quitAsking)
             {
-                if (QuitAllowed && Key(KeyCode.Escape, true)) AskQuit();
+                if (QuitAllowed && (Key(KeyCode.Escape, true) || Key(KeyCode.Backspace, true))) AskQuit();
                 return quitAsking;
             }
-            if (Key(KeyCode.Escape, true)) KeepFighting();
-            else if (Key(KeyCode.Return, true)) QuitFight();
+            if (Key(KeyCode.Escape, true) || Key(KeyCode.Backspace, true)) { if (pausePage == 0) KeepFighting(); else pausePage = 0; }
+            else if (pausePage == 0 && Key(KeyCode.J, true)) pausePage = 1;
+            else if (pausePage == 0 && Key(KeyCode.Q, true)) pausePage = 2;
+            else if (pausePage == 2 && Key(KeyCode.Return, true)) QuitFight();
             return quitAsking;
         }
 
+        /// Pauses the fight and opens the menu.
         private void AskQuit()
         {
             quitAsking = true;
+            pausePage = 0;
+            movesScroll = Vector2.zero;
             quitTimeScale = Time.timeScale;
             Time.timeScale = 0f;
             AudioListener.pause = true;
         }
 
+        private void ShowMoves() => pausePage = 1;
+        private void ConfirmQuit() => pausePage = 2;
+
+        /// Back to the fight.
         private void KeepFighting()
         {
             quitAsking = false;
+            pausePage = 0;
             Time.timeScale = quitTimeScale;
             AudioListener.pause = false;
         }
@@ -226,34 +238,132 @@ namespace Bubba.Gorilla
             if (arenaPick != homeArena) GoToArena(homeArena);
         }
 
+        /// The fighter's own moves, for the pause menu: (what to press, what it does).
+        private System.Collections.Generic.List<(string, string)> MovesList(GorillaFighter f)
+        {
+            bool phone = touch.Active;
+            var list = new System.Collections.Generic.List<(string, string)>();
+            string N(GorillaFighter.Signature sig) => GorillaFighter.SignatureName(sig);
+            if (phone)
+            {
+                list.Add(("JOYSTICK", "Left thumb: walk. Up jumps (up-left / up-right jumps that way, even over them)"));
+                list.Add(("JOYSTICK DOWN", "Duck under high punches and kicks"));
+                list.Add(("HOLD AWAY", "Hold the joystick away from them to block"));
+                list.Add(("PUNCH", "Tap again for a combo: jab, cross, hook"));
+                list.Add(("KICK", "Tap again for a combo"));
+                list.Add(("POWER", "Big punch; after two punches it's an uppercut"));
+                list.Add(("GRAB", "Goes through a block. Then THROW, or joystick + THROW to fling them"));
+                if (f.weapon != null) list.Add(("HAMMER", "Swing your weapon"));
+                list.Add(("ITEM", "Shows when something is in reach: pick it up, tap again to throw"));
+                list.Add(("GRABBED?", "Tap PUNCH fast to break free"));
+            }
+            else
+            {
+                list.Add(("A / D", "Walk.  W jumps (W + A/D jumps that way, even over them)"));
+                list.Add(("hold S", "Duck under high punches and kicks"));
+                list.Add(("hold back", "Block (or Shift)"));
+                list.Add(("J", "Punch. Keep tapping: jab, cross, hook"));
+                list.Add(("K", "Kick. Keep tapping for a combo"));
+                list.Add(("U", "Power punch; after two punches it's an uppercut"));
+                list.Add(("F + J / F + K", "Body punch / low kick, then F+K again for a sweep"));
+                list.Add(("O", "Grab (goes through a block). Then O throw, A/D + O fling, J ground punches"));
+                if (f.weapon != null) list.Add(("H", "Swing your weapon"));
+                list.Add(("L / I", "Charge in and punch / flip kick"));
+                list.Add(("E", "Pick up a hammer, brick, rock or snowball; E again throws it"));
+                list.Add(("GRABBED?", "Mash J to break free"));
+            }
+            list.Add(("", "SPECIALS  (fill the gold meter by landing hits)"));
+            if (f.signature != GorillaFighter.Signature.None) list.Add((phone ? N(f.signature).ToUpper() : "Q", N(f.signature) + " (1 bar)"));
+            if (f.ultimate != GorillaFighter.Signature.None) list.Add((phone ? N(f.ultimate).ToUpper() : "G", N(f.ultimate) + " (2 bars)"));
+            for (int i = 0; i < f.specials.Length && i < 2; i++)
+                if (f.specials[i] != null)
+                {
+                    int bars = GorillaFighter.BarsFor(f.specials[i]);
+                    list.Add((phone ? f.specials[i].displayName.ToUpper() : (i + 1).ToString(), $"{f.specials[i].displayName} ({bars} bar{(bars > 1 ? "s" : "")})"));
+                }
+            if (f.superMove != GorillaFighter.Signature.None) list.Add((phone ? "SUPER!" : "V", N(f.superMove) + " (full meter)"));
+            list.Add(("", "Special buttons light up once the meter has enough bars."));
+            return list;
+        }
+
         private void QuitGui(float w, float s)
         {
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold };
             if (!quitAsking)
             {
                 if (!QuitAllowed) return;
-                float bw = 84 * s, bh = 30 * s;
-                if (GUI.Button(new Rect((w - bw) / 2f, 18 * s, bw, bh), touch.Active ? "QUIT" : "QUIT (Esc)", button)) AskQuit();
+                float bw = (touch.Active ? 92 : 110) * s, bh = 30 * s;
+                if (GUI.Button(new Rect((w - bw) / 2f, 18 * s, bw, bh), touch.Active ? "II  PAUSE" : "II  PAUSE (Esc)", button)) AskQuit();
                 return;
             }
-            // The question, over a dimmed, paused fight.
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(new Rect(0, 0, w, Screen.height), Texture2D.whiteTexture);
+            float h = Screen.height;
+            // A dimmed, frozen fight behind the menu.
+            GUI.color = new Color(0f, 0f, 0f, 0.65f);
+            GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            float pw = Mathf.Min(460 * s, w * 0.9f), ph = 190 * s;
-            var panel = new Rect((w - pw) / 2f, (Screen.height - ph) / 2f, pw, ph);
-            GUI.Box(panel, "");
-            GUI.Box(panel, "");
             var title = new GUIStyle(GUI.skin.label) { fontSize = (int)(28 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             var note = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            GUI.Label(new Rect(panel.x, panel.y + 14 * s, pw, 40 * s), "QUIT THIS FIGHT?", title);
-            GUI.Label(new Rect(panel.x + 16 * s, panel.y + 56 * s, pw - 32 * s, 44 * s), "You'll go back to the select screen. A quit fight earns no points.", note);
-            var big = new GUIStyle(button) { fontSize = (int)(18 * s) };
-            float bw2 = (pw - 48 * s) / 2f, by = panel.yMax - 66 * s;
-            if (GUI.Button(new Rect(panel.x + 16 * s, by, bw2, 50 * s), touch.Active ? "KEEP FIGHTING" : "KEEP FIGHTING (Esc)", big)) KeepFighting();
-            GUI.color = new Color(1f, 0.55f, 0.5f);
-            if (GUI.Button(new Rect(panel.xMax - 16 * s - bw2, by, bw2, 50 * s), touch.Active ? "QUIT" : "QUIT (Enter)", big)) QuitFight();
-            GUI.color = Color.white;
+            var big = new GUIStyle(button) { fontSize = (int)(18 * s), wordWrap = false, clipping = TextClipping.Overflow };
+
+            if (pausePage == 1)
+            {
+                // The moves list: scrolls if it's taller than the screen.
+                float pw = Mathf.Min(720 * s, w * 0.94f), ph = h * 0.9f;
+                var panel = new Rect((w - pw) / 2f, (h - ph) / 2f, pw, ph);
+                GUI.Box(panel, ""); GUI.Box(panel, "");
+                GUI.Label(new Rect(panel.x, panel.y + 6 * s, pw, 36 * s), $"{player.displayName.ToUpper()}'S MOVES", title);
+                var moves = MovesList(player);
+                float rowH = 24 * s, keyW = Mathf.Min(170 * s, pw * 0.32f);
+                var keyStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
+                keyStyle.normal.textColor = new Color(1f, 0.82f, 0.2f);
+                var what = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), wordWrap = false, clipping = TextClipping.Clip };
+                var head = new GUIStyle(what) { fontStyle = FontStyle.Bold };
+                var view = new Rect(panel.x + 10 * s, panel.y + 46 * s, pw - 20 * s, ph - 46 * s - 62 * s);
+                var content = new Rect(0, 0, view.width - 20 * s, rowH * moves.Count);
+                movesScroll = GUI.BeginScrollView(view, movesScroll, content);
+                for (int i = 0; i < moves.Count; i++)
+                {
+                    var (key, desc) = moves[i];
+                    if (key == "") { GUI.Label(new Rect(4 * s, i * rowH, content.width, rowH), desc, head); continue; }
+                    GUI.Label(new Rect(4 * s, i * rowH, keyW, rowH), key, keyStyle);
+                    GUI.Label(new Rect(keyW + 8 * s, i * rowH, content.width - keyW - 8 * s, rowH), desc, what);
+                }
+                GUI.EndScrollView();
+                float bw = Mathf.Min(260 * s, pw - 32 * s);
+                if (GUI.Button(new Rect(panel.x + (pw - bw) / 2f, panel.yMax - 56 * s, bw, 46 * s), touch.Active ? "BACK" : "BACK (Esc)", big)) pausePage = 0;
+                return;
+            }
+
+            if (pausePage == 2)
+            {
+                float pw = Mathf.Min(520 * s, w * 0.9f), ph = 190 * s;
+                var panel = new Rect((w - pw) / 2f, (h - ph) / 2f, pw, ph);
+                GUI.Box(panel, ""); GUI.Box(panel, "");
+                GUI.Label(new Rect(panel.x, panel.y + 14 * s, pw, 40 * s), "QUIT THIS FIGHT?", title);
+                GUI.Label(new Rect(panel.x + 16 * s, panel.y + 56 * s, pw - 32 * s, 44 * s), "You'll go back to the select screen. A quit fight earns no points.", note);
+                float bw2 = (pw - 48 * s) / 2f, by = panel.yMax - 66 * s;
+                if (GUI.Button(new Rect(panel.x + 16 * s, by, bw2, 50 * s), touch.Active ? "BACK" : "BACK (Esc)", big)) pausePage = 0;
+                GUI.color = new Color(1f, 0.55f, 0.5f);
+                if (GUI.Button(new Rect(panel.xMax - 16 * s - bw2, by, bw2, 50 * s), touch.Active ? "QUIT" : "QUIT (Enter)", big)) QuitFight();
+                GUI.color = Color.white;
+                return;
+            }
+
+            // The menu.
+            {
+                float pw = Mathf.Min(380 * s, w * 0.9f), bh = 52 * s, gap = 12 * s, ph = 70 * s + 3 * (bh + gap) + 8 * s;
+                var panel = new Rect((w - pw) / 2f, (h - ph) / 2f, pw, ph);
+                GUI.Box(panel, ""); GUI.Box(panel, "");
+                GUI.Label(new Rect(panel.x, panel.y + 12 * s, pw, 40 * s), "PAUSED", title);
+                float bx = panel.x + 24 * s, bw = pw - 48 * s, y = panel.y + 66 * s;
+                if (GUI.Button(new Rect(bx, y, bw, bh), touch.Active ? "RESUME" : "RESUME (Esc)", big)) KeepFighting();
+                y += bh + gap;
+                if (GUI.Button(new Rect(bx, y, bw, bh), touch.Active ? "MOVES" : "MOVES (J)", big)) ShowMoves();
+                y += bh + gap;
+                GUI.color = new Color(1f, 0.55f, 0.5f);
+                if (GUI.Button(new Rect(bx, y, bw, bh), touch.Active ? "QUIT FIGHT" : "QUIT FIGHT (Q)", big)) ConfirmQuit();
+                GUI.color = Color.white;
+            }
         }
     }
 }

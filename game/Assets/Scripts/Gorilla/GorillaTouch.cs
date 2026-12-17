@@ -46,6 +46,9 @@ namespace Bubba.Gorilla
             Active = testing || Application.isMobilePlatform;
         }
 
+        /// The review clips: show the phone buttons on a computer.
+        public void ForceActive() => Active = true;
+
         public bool Pressed(string name) => buttons.TryGetValue(name, out var b) && b.show && b.pressed;
         public bool Held(string name) => buttons.TryGetValue(name, out var b) && b.show && b.held;
 
