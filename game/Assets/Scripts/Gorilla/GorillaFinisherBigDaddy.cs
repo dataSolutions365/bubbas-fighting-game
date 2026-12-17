@@ -10,8 +10,8 @@ namespace Bubba.Gorilla
     /// back with his feet in the air when the copied pose was a knocked-down one).
     public partial class GorillaFinisher
     {
-        private const float BDAppear = 0.4f, BDStop = 1.75f, BDRoarEnd = 2.25f, BDBite = 2.5f, BDGulp = 2.58f,
-                            BDTurn = 2.9f, BDOut = 3.1f, BDEnd = 4.5f, BDSize = 3.6f;
+        private const float BDAppear = 0.4f, BDStop = 1.75f, BDRoarEnd = 2.25f, BDBite = 2.5f, BDHold = 2.9f, BDGulp = 3.05f,
+                            BDTurn = 3.3f, BDOut = 3.5f, BDEnd = 4.9f, BDSize = 3.6f;
         private AnimationClip bdIdle, bdRoar;
         private Transform bdSpine, bdNeck, bdJaw, bdHips;
         private Transform[] bdLegs;
@@ -191,8 +191,12 @@ namespace Bubba.Gorilla
         private Vector3 BigDaddyLift(float t)
         {
             if (t < BDBite - 0.1f || t > BDGulp + 0.05f || (giant == null && trex == null)) return Vector3.zero;
-            float k = Ease(BDBite - 0.1f, BDGulp, t);
-            return (bdMouth - Chest) * k;
+            // Caught by the middle in its jaws (just on the camera's side of them, so they stay in sight), then
+            // held up in the air as it lifts its head, until the gulp.
+            float k = Ease(BDBite - 0.1f, BDBite, t);
+            // With the T-Rex: hung from the front of its snout on the camera's side, not inside its head.
+            Vector3 held = trex != null ? Vector3.Lerp(HeadTip(), JawTip(), 0.6f) + CamSide() * 0.35f * S - Vector3.up * 0.3f * S : bdMouth;
+            return (held - Chest) * k;
         }
 
         /// A wide shot from the side, low, the whole giant and them in it: he comes in from one side, stands over
@@ -207,9 +211,11 @@ namespace Bubba.Gorilla
             float giantH = winner.height * BDSize * 1.05f;
             Vector3 floor = new Vector3(spot.x, 0f, spot.z);
             Vector3 mid = Vector3.Lerp(floor, bdStand, 0.45f) - away * 1f * winner.scale;
-            float dist = giantH * 0.58f / half * narrow;
-            ShotPos = mid + side * dist + Vector3.up * (1.4f + bdBump * 0.25f);
-            ShotLook = mid + Vector3.up * (giantH * 0.42f + bdBump * 0.15f);
+            // While it holds them up in its jaws: higher and a little wider, so its head and them stay in the picture.
+            float hold = trex != null ? Ease(BDBite, BDHold, t) * (1f - Ease(BDGulp, BDTurn, t)) : 0f;
+            float dist = giantH * 0.58f / half * narrow * (1f + 0.18f * hold);
+            ShotPos = mid + side * dist + Vector3.up * (1.4f + bdBump * 0.25f + giantH * 0.12f * hold);
+            ShotLook = mid + Vector3.up * (giantH * (0.42f + 0.14f * hold) + bdBump * 0.15f);
             HasShot = true;
         }
     }
