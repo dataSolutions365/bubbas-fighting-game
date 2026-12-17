@@ -1019,7 +1019,7 @@ def render_beat(name, out, engine, quality, pct, first=None, last=None, stride=1
     finish(name, f0, f1)
     pauses = set(H.PAUSES) - set(freezes)
     sc = bpy.context.scene; sc.render.resolution_percentage = pct
-    sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 90
+    sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 96 if quality == "film" else 90
     if not sc.get("layered"):
         layer_titles(); sc["layered"] = True
     os.makedirs(out, exist_ok=True)
