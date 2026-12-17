@@ -22,6 +22,14 @@ namespace Bubba.Gorilla
             Material rockM = CityMat(StoneBlocks(), black, Color.white, Color.black);
             Material farM = CityMat(Turf(), black, Color.white, Color.black);
 
+            Bounds WorldBounds(Transform t)
+            {
+                var rs = t.GetComponentsInChildren<Renderer>();
+                var b = rs.Length > 0 ? rs[0].bounds : new Bounds(t.position, Vector3.zero);
+                foreach (var r in rs) b.Encapsulate(r.bounds);
+                return b;
+            }
+
             bool Model(string name, Vector3 at, float height, float yaw = 0f) => GorillaGlb.Place(transform, name, at, height, 180f + yaw) != null;
             void Ground(Color c, float y, float z1)
             {
@@ -41,7 +49,17 @@ namespace Bubba.Gorilla
                     // Cracked black rock, lava rock spires, fern palms and the fossil, the erupting volcano painted behind.
                     Ground(new Color(0.6f, 0.54f, 0.5f), -0.04f, 160f);
                     // Sunk a little into the rock with a dark scorched patch under it, so the fossil sits in the ground.
-                    Model("dino-skeleton", new Vector3(-12f, -0.35f, 15f), 3.2f, 100f);
+                    // The skeleton model stands up, so lay it on its side, half sunk in the rock like a fossil.
+                    var bones = GorillaGlb.Place(transform, "dino-skeleton", new Vector3(-12f, 0f, 15f), 3.2f, 280f);
+                    if (bones != null)
+                    {
+                        var wb = WorldBounds(bones);
+                        // Roll it about its length (the longer flat side of its bounds).
+                        Vector3 along = wb.size.x >= wb.size.z ? Vector3.right : Vector3.forward;
+                        bones.RotateAround(wb.center, along, 82f);
+                        wb = WorldBounds(bones);
+                        bones.position += new Vector3(-12f - wb.center.x, -0.25f - wb.min.y - wb.size.y * 0.45f, 15f - wb.center.z);
+                    }
                     rock.tint = new Color(0.12f, 0.1f, 0.09f);
                     rock.Blob(new Vector3(-12f, -0.25f, 15f), new Vector3(5.5f, 0.35f, 2.6f), 3, 10, 2f);
                     rock.tint = Color.white;
