@@ -1,0 +1,36 @@
+{
+ "scene": "factory",
+ "frames": 253,
+ "events": [
+  {
+   "i": 109,
+   "kind": "heavy",
+   "what": "saw_cross"
+  },
+  {
+   "i": 155,
+   "kind": "punch",
+   "what": "combo_jab"
+  },
+  {
+   "i": 169,
+   "kind": "punch",
+   "what": "combo_cross"
+  },
+  {
+   "i": 183,
+   "kind": "punch",
+   "what": "combo_bodycross"
+  },
+  {
+   "i": 197,
+   "kind": "punch",
+   "what": "combo_flipkick"
+  },
+  {
+   "i": 236,
+   "kind": "heavy",
+   "what": "saw_strike"
+  }
+ ]
+}

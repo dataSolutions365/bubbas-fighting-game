@@ -1,0 +1,36 @@
+{
+ "scene": "pit",
+ "frames": 382,
+ "events": [
+  {
+   "i": 30,
+   "kind": "thud",
+   "what": "jk_land"
+  },
+  {
+   "i": 92,
+   "kind": "heavy",
+   "what": "p_tackle"
+  },
+  {
+   "i": 131,
+   "kind": "heavy",
+   "what": "p_body"
+  },
+  {
+   "i": 154,
+   "kind": "heavy",
+   "what": "p_upper"
+  },
+  {
+   "i": 274,
+   "kind": "boom",
+   "what": "chokeslam"
+  },
+  {
+   "i": 329,
+   "kind": "heavy",
+   "what": "p_shoulder"
+  }
+ ]
+}

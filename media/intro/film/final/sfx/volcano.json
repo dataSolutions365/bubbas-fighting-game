@@ -1,0 +1,41 @@
+{
+ "scene": "volcano",
+ "frames": 335,
+ "events": [
+  {
+   "i": 48,
+   "kind": "thud",
+   "what": "jacke_land"
+  },
+  {
+   "i": 139,
+   "kind": "boom",
+   "what": "mega_land"
+  },
+  {
+   "i": 165,
+   "kind": "heavy",
+   "what": "v_hammer_side"
+  },
+  {
+   "i": 188,
+   "kind": "heavy",
+   "what": "v_mega_power"
+  },
+  {
+   "i": 221,
+   "kind": "boom",
+   "what": "gorilla_slam"
+  },
+  {
+   "i": 270,
+   "kind": "heavy",
+   "what": "v_mega_hook"
+  },
+  {
+   "i": 323,
+   "kind": "thud",
+   "what": "toss_step"
+  }
+ ]
+}
