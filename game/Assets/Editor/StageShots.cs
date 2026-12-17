@@ -87,6 +87,21 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// A review clip for jump attacks and Metal Zinc's robot specials (see GorillaArenaZincClip.cs): frames and captions.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.ZincClipFromCommandLine -zincOut <folder>
+    public static void ZincClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/zinc");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-zincOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_ZINC_CLIP", folder);
+        EditorUtility.audioMasterMute = true; // silent from the first frame: the recording runs on Preston's PC
+        EditorApplication.isPlaying = true;
+    }
+
     /// A review clip of Megaton's rework (see GorillaArenaMegatonClip.cs): frames and captions.
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.MegatonClipFromCommandLine -megatonOut <folder>
     public static void MegatonClipFromCommandLine()
@@ -117,6 +132,20 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// The Street Fight arena up close: two stills and 9 seconds of frames (see GorillaArenaAlleyShots.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.AlleyFromCommandLine [-alleyOut <folder>]
+    public static void AlleyFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/alley");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-alleyOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_ALLEY", folder);
+        EditorApplication.isPlaying = true;
+    }
+
     [InitializeOnLoadMethod]
     private static void Hook()
     {
@@ -129,6 +158,7 @@ public static class StageShots
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_METER_CLIP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_MEGATON_CLIP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_DIZZY_PROBE", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ALLEY", null);
         };
     }
 }

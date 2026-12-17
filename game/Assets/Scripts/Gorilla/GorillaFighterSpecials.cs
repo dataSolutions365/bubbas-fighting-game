@@ -35,6 +35,11 @@ namespace Bubba.Gorilla
             "shuriken" => Signature.Shuriken,
             "hurricane-kick" => Signature.HurricaneKick,
             "fire-tornado" => Signature.FireTornado,
+            "saw-frenzy" => Signature.SawFrenzy,
+            "frisbee-saws" => Signature.FrisbeeSaws,
+            "gatling-arms" => Signature.GatlingArms,
+            "magnet-pull" => Signature.MagnetPull,
+            "rocket-stomp" => Signature.RocketStomp,
             _ => Signature.None,
         };
 

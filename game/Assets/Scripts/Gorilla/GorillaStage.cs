@@ -50,6 +50,11 @@ namespace Bubba.Gorilla
         /// Seen from the side, with the fight on one line.
         public bool flat;
         public float Half { get; private set; } = 6.3f;
+        /// The Boxing Ring stands on a raised platform: how high its mat is above the arena floor (0 elsewhere).
+        public float RingDrop { get; private set; }
+        /// The outer edge of the ring's platform, and how far the floor around it goes.
+        public float ApronHalf { get; private set; }
+        public float FloorHalf { get; private set; }
         public Color sky = Color.black;
         /// Ropes and walls, hidden when the camera looks through them.
         public readonly List<Renderer> edges = new List<Renderer>();
@@ -142,17 +147,28 @@ namespace Bubba.Gorilla
             Sun(28f, 215f, 0.2f, new Color(0.65f, 0.78f, 1f), false);
             Fog(new Color(0.22f, 0.2f, 0.17f), 22f, 70f);
             float edge = Half + 0.4f;
-            Floor(-0.52f, 20f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.42f, 0.38f, 0.32f), 0.12f);
-            Box("Ring floor", new Vector3(0f, -0.26f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.1f, 0.1f, 0.12f));
+            // A real ring: a platform about waist high, so a fighter knocked through the ropes drops to the
+            // floor beside it, stands there, and climbs back up.
+            float drop = RingDrop = 1.1f;
+            ApronHalf = edge + 0.5f;
+            FloorHalf = ApronHalf + 3.3f;
+            Floor(-drop, 20f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.42f, 0.38f, 0.32f), 0.12f);
+            var cloth = Noise(0.85f, 1f, 60f);
+            // The skirt hangs from the edge of the apron down to the floor; the padded apron edge sits on top.
+            Box("Ring skirt", new Vector3(0f, -drop * 0.5f - 0.06f, 0f), new Vector3(ApronHalf * 2f, drop - 0.12f, ApronHalf * 2f), new Color(0.07f, 0.09f, 0.2f), cloth, 3f);
+            Box("Ring apron", new Vector3(0f, -0.065f, 0f), new Vector3(ApronHalf * 2f + 0.04f, 0.11f, ApronHalf * 2f + 0.04f), new Color(0.12f, 0.12f, 0.14f));
+            // A white stripe along the bottom of the skirt, so the edge of the platform reads at a glance.
+            Box("Ring skirt trim", new Vector3(0f, -drop + 0.09f, 0f), new Vector3(ApronHalf * 2f + 0.02f, 0.05f, ApronHalf * 2f + 0.02f), new Color(0.82f, 0.82f, 0.85f));
             Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.23f, 0.24f, 0.28f), Noise(0.92f, 1f, 40f), 6f);
             for (int i = -1; i <= 1; i += 2)
             {
-                for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, 0.8f, edge * j), new Vector3(0.3f, 2.1f, 0.3f), new Color(0.75f, 0.75f, 0.78f)));
+                // The corner posts stand on the floor and go up through the apron.
+                for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, (1.85f - drop) * 0.5f, edge * j), new Vector3(0.3f, 1.85f + drop, 0.3f), new Color(0.75f, 0.75f, 0.78f)));
                 for (int h = 0; h < 3; h++)
                 {
                     float y = 0.6f + h * 0.5f;
-                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f, 0.06f, 0.06f), new Color(0.85f, 0.1f, 0.1f)));
-                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), new Color(0.85f, 0.1f, 0.1f)));
+                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f + 0.3f, 0.06f, 0.06f), new Color(0.85f, 0.1f, 0.1f)));
+                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f + 0.3f), new Color(0.85f, 0.1f, 0.1f)));
                 }
             }
             Weather(new Color(1f, 0.95f, 0.85f, 0.25f), 25f, 8f, new Vector3(0.05f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the spotlights
@@ -161,7 +177,11 @@ namespace Bubba.Gorilla
         private void Street()
         {
             Half = 6f;
-            Backdrop("alley", 0.47f, new Color(0.13f, 0.11f, 0.18f, 0.5f), 24f);
+            var picture = Backdrop("alley", 0.47f, new Color(0.13f, 0.11f, 0.18f, 0.5f), 24f);
+            // The alley's walls, dumpsters and cans are painted only a street's width away, so the picture
+            // slides along with the camera much like the 3D street does, instead of sitting still behind it.
+            picture.seemsFar = 42f;
+            picture.slideRoom = 5f;
             Ambient(0.25f, 0.24f, 0.36f);
             Sun(50f, 25f, 0.45f, new Color(0.65f, 0.72f, 1f), true);
             Fog(new Color(0.1f, 0.09f, 0.15f), 16f, 60f);
@@ -174,18 +194,20 @@ namespace Bubba.Gorilla
             Lamp(new Vector3(0f, 4.5f, -3f), new Color(0.85f, 0.88f, 1f), 12f, 0.8f);
             for (int side = -1; side <= 1; side += 2)
             {
-                // Two dumpsters on each side, right where a hard hit will send you.
-                if (!flat || side > 0)
+                // Two dumpsters on each side, right where a hard hit will send you. Not in the flat fight:
+                // there they'd stand in the middle of the painted street, and the painting has its own.
+                if (!flat)
                 {
                     Dumpster(new Vector3(3.6f, 0f, (Half + 0.75f) * side), asphalt);
                     Dumpster(new Vector3(-3.2f, 0f, (Half + 0.75f) * side), asphalt);
+                    edges.Add(Box("Crate", new Vector3(-4f * side, 0.55f, 8.6f * side), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.45f, 0.32f, 0.18f), asphalt, 1f));
                 }
-                edges.Add(Box("Crate", new Vector3(-4f * side, 0.55f, 8.6f * side), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.45f, 0.32f, 0.18f), asphalt, 1f));
-                // A parked car closes off each end of the street. In the flat fight the left end has a dumpster.
-                if (flat && side < 0)
+                // A parked car closes off each end of the street. In the flat fight both ends have a dumpster:
+                // a car seen side-on right next to the camera looked like a toy against the painting.
+                if (flat)
                 {
-                    var d = Dumpster(new Vector3(-Half - 0.75f, 0f, 0f), asphalt);
-                    d.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                    var d = Dumpster(new Vector3((Half + 0.75f) * side, 0f, 0f), asphalt);
+                    d.transform.rotation = Quaternion.Euler(0f, -90f * side, 0f); // front toward the fight
                     d.half = new Vector2(d.half.y, d.half.x);
                     d.atEnd = true;
                 }
@@ -213,10 +235,9 @@ namespace Bubba.Gorilla
         private GorillaProp Dumpster(Vector3 at, Texture2D tex)
         {
             var p = Prop("Dumpster", at, new Vector2(1.15f, 0.6f), 1.35f, false);
-            var green = new Color(0.12f, 0.32f, 0.2f);
-            Part(p, Box("Dumpster", at + Vector3.up * 0.68f, new Vector3(2.2f, 1.15f, 1.1f), green, tex, 1f, 0.35f));
-            for (int i = -2; i <= 2; i++) Part(p, Box("Dumpster rib", at + new Vector3(i * 0.5f, 0.68f, 0f), new Vector3(0.07f, 1.1f, 1.18f), green * 0.75f));
-            p.soft = Part(p, Box("Dumpster lid", at + Vector3.up * 1.3f, new Vector3(2.3f, 0.12f, 1.2f), new Color(0.05f, 0.05f, 0.055f), null, 1f, 0.3f)).transform;
+            // Its sloped front faces the fight.
+            if (at.z > 0.5f) p.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            p.soft = GorillaJunk.Dumpster(p.transform, props.Count * 7 + 3);
             return p;
         }
 
@@ -500,20 +521,15 @@ namespace Bubba.Gorilla
             return best;
         }
 
-        /// A dented metal trash can with a lid.
+        /// A dented galvanized trash can with a lid, like the ones in the painted alley.
         private GorillaThrowable TrashCan()
         {
-            var steel = new Color(0.42f, 0.44f, 0.46f);
-            var root = new GameObject("Trash can");
-            root.transform.SetParent(transform);
-            void Ring(float y, float w, float h, Color c) => Shape(PrimitiveType.Cylinder, "Can", new Vector3(0f, y, 0f), new Vector3(w, h, w), c, Noise(0.6f, 1f, 18f), 1f, 0.5f).transform.SetParent(root.transform, true);
-            Ring(0f, 0.5f, 0.36f, steel);
-            for (int i = -1; i <= 1; i++) Ring(i * 0.2f, 0.53f, 0.015f, steel * 0.8f);
-            Ring(0.38f, 0.56f, 0.025f, steel * 1.1f);
-            Ring(0.42f, 0.16f, 0.03f, steel * 0.7f);
+            var root = GorillaJunk.TrashCan(transform, spawned * 31 + 5);
+            root.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             var t = root.AddComponent<GorillaThrowable>();
             t.heavy = true;
-            t.restHeight = 0.36f;
+            t.restHeight = GorillaJunk.CanHeight * 0.5f;
+            t.lieHeight = GorillaJunk.CanRadius;
             return t;
         }
 

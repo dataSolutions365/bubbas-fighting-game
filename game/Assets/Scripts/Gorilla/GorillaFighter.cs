@@ -367,6 +367,7 @@ namespace Bubba.Gorilla
             MagmaLunge, Eruption, VolcanoCrown, TideDash, Riptide, ChromeTsunami, PistonPunch, MegatonDrop, SteelStorm,
             FrostBolt, GlacierSpikes, AbsoluteZero, Fireball,
             SawDash, BuzzSaw, SawStorm, JavelinThrow, GoldenLance, RoyalJoust, FireTornado,
+            SawFrenzy, FrisbeeSaws, GatlingArms, MagnetPull, RocketStomp,
             SparkPlug, RocketFist, OverclockBarrage }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
@@ -686,6 +687,7 @@ namespace Bubba.Gorilla
             turnLockUntil = 0f;
             ResetBoost();
             ResetWild();
+            ResetRing();
             ResetGrapple();
             ResetDino();
             IsBlocking = false;
@@ -749,6 +751,11 @@ namespace Bubba.Gorilla
         public void Tick(GorillaCommand cmd)
         {
             if (flat) cmd.worldMove.z = 0f;
+            if (RaisedRing)
+            {
+                if (outside && !InRingMove) cmd = OutsideCommand(cmd);
+                else if (OtherLevel) cmd = AcrossTheRopes(cmd);
+            }
             anim.Rate = SlowMul;
             IsDucking = false;
             RememberSpecial(cmd);
@@ -777,7 +784,7 @@ namespace Bubba.Gorilla
 
         private void TickMoves(GorillaCommand cmd)
         {
-            if (GrappleTick(cmd) || WildTick()) return;
+            if (RingTick(cmd) || GrappleTick(cmd) || WildTick()) return;
             anim.Paused = InHitstop;
             if (InHitstop)
             {
@@ -788,7 +795,7 @@ namespace Bubba.Gorilla
             if (knockVel.sqrMagnitude > 0.0001f)
             {
                 Slide(knockVel * Dt, true);
-                if (onCar != null || falling) return; // thrown onto a car or over the edge
+                if (onCar != null || falling || InRingMove) return; // thrown onto a car, over the edge or out of the ring
                 knockVel *= Mathf.Exp((slippery ? -2.6f : -7f) * Dt);
             }
             IceSlide();
@@ -1117,7 +1124,7 @@ namespace Bubba.Gorilla
         public float TakeHit(float damage, bool big, float disarmChance, Vector3 from, bool toHead = false, float force = 12f, bool special = false)
         {
             lastBlocked = false;
-            if (Untouchable || Helpless) return 0f;
+            if (Untouchable || Helpless || OtherLevel) return 0f;
             if (!IsKO && ShrugsOff(big, special))
             {
                 float through = damage * damageTakenMul * (InSpecial ? 0.5f : 1f);
@@ -1282,6 +1289,7 @@ namespace Bubba.Gorilla
             delta.y = 0f;
             Vector3 p = transform.position + delta;
             if (flat) p.z = transform.position.z;
+            if (knocked && FallsOutOfRing(p)) return;
             if (knocked && (GoesOver(p) || Crashes(p))) return;
             if (flat) { SlideOnLine(p); return; }
             p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);

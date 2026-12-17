@@ -25,6 +25,12 @@ namespace Bubba.Gorilla
         private bool flipping; // the body turns over in the air, so it may go above the floor freely
         private bool jumping, jumpOver, airStruck, airHeavy, airDone;
         private float jumpPeak, jumpTo, jumpSide, jumpFrom, airAt;
+        // A punch or kick in the air turns the jump into a dive at them: from the top of the jump
+        // (or straight away if it's already on the way down) it comes down fast, at them, not over them.
+        private const float DiveReach = 4.6f;    // how far away (metres, times size) a dive still goes for them
+        private const float DiveQuicker = 0.7f;  // the dive takes this much of the time the jump had left
+        private bool diving, diveStarted;
+        private float diveK = -1f, diveX, diveH;
         private float turnLockUntil, shown;
 
         public bool IsJumping => jumping;
@@ -53,7 +59,8 @@ namespace Bubba.Gorilla
             if (body != null) body.rotation = Quaternion.LookRotation(face);
             readyAt[HopMove] = Time.time + JumpSeconds + 0.12f;
             jumping = true;
-            airStruck = airDone = false;
+            airStruck = airDone = diving = diveStarted = false;
+            diveK = -1f;
             moveDuration = JumpSeconds;
             jumpFrom = transform.position.x;
             float way = Mathf.Abs(wish.x) < 0.3f ? 0f : Mathf.Sign(wish.x);
@@ -93,40 +100,73 @@ namespace Bubba.Gorilla
             }
             jumpTo = Mathf.Clamp(jumpTo, -arenaHalfWidth, arenaHalfWidth);
             float k = Mathf.Clamp01(p);
-            var pos = transform.position;
-            pos.x = Mathf.Lerp(jumpFrom, jumpTo, k);
-            transform.position = pos;
-            if (body != null) body.localPosition = Vector3.up * 4f * jumpPeak * k * (1f - k);
-            // Turn in the air, so you land facing them.
-            if (k > 0.5f) TurnToward(ToOpponent);
 
-            if (!airStruck && k > 0.12f && k < 0.9f && (cmd.swing || cmd.kick || cmd.heavy || cmd.hammer))
+            if (!airStruck && k > 0.08f && k < 0.85f && (cmd.swing || cmd.kick || cmd.heavy || cmd.hammer))
             {
                 airStruck = true;
                 airHeavy = cmd.heavy || cmd.hammer;
                 airAt = k;
                 bufferedUntil = 0f;
-                string clip = cmd.kick && anim.Has("FrontKick") ? "FrontKick" : airHeavy && anim.Has("PowerPunch") ? "PowerPunch" : "Cross";
+                bool kick = cmd.kick || (!airHeavy && flipping);
+                string clip = kick && anim.Has("FrontKick") ? "FrontKick" : airHeavy && anim.Has("PowerPunch") ? "PowerPunch" : "Cross";
                 anim.Play(clip, false, 2.4f);
                 anim.Skip(0.12f, keepBlend: true);
+                // Close enough to go for them: dive at them instead of sailing on (or over them).
+                diving = opponent != null && !opponent.IsKO && Distance < DiveReach * Mathf.Max(1f, scale);
+                if (diving)
+                {
+                    jumpOver = false;
+                    opponent.turnLockUntil = Mathf.Min(opponent.turnLockUntil, Time.time + 0.1f);
+                    diveK = Mathf.Max(k, 0.5f); // from the top of the jump, or right now if it's past the top
+                }
             }
-            if (!airStruck || airDone || k < airAt + 0.1f || opponent == null || opponent.IsKO || opponent.IsDown) return;
-            // It lands once the two bodies are side by side.
-            float high = (body != null ? body.localPosition.y : 0f) - (opponent.body != null ? opponent.body.localPosition.y : 0f);
-            if (Distance > Gap + 0.55f * Mathf.Max(1f, scale) || high > opponent.height * 0.8f || Vector3.Dot(Forward, ToOpponent) < 0.2f) return;
+
+            var pos = transform.position;
+            float lift;
+            if (diving && k >= diveK)
+            {
+                if (!diveStarted) { diveStarted = true; diveX = pos.x; diveH = body != null ? body.localPosition.y : 0f; }
+                // Come down at them: land just in front of them, wherever they've got to.
+                float side = opponent != null ? Mathf.Sign(pos.x - opponent.transform.position.x) : -jumpSide;
+                if (side == 0f) side = -Mathf.Sign(Forward.x);
+                float land = opponent != null ? opponent.transform.position.x + side * Gap * 0.9f : jumpTo;
+                land = Mathf.Clamp(land, -arenaHalfWidth, arenaHalfWidth);
+                float d = Mathf.Clamp01((k - diveK) / Mathf.Max(0.01f, (1f - diveK) * DiveQuicker));
+                pos.x = Mathf.Lerp(diveX, land, d);
+                lift = diveH * (1f - d * d); // speeds up on the way down
+                TurnToward(ToOpponent);
+            }
+            else
+            {
+                pos.x = Mathf.Lerp(jumpFrom, jumpTo, k);
+                lift = 4f * jumpPeak * k * (1f - k);
+                // Turn in the air, so you land facing them.
+                if (k > 0.5f || diving) TurnToward(ToOpponent);
+            }
+            transform.position = pos;
+            if (body != null) body.localPosition = Vector3.up * lift;
+
+            if (!airStruck || airDone || k < airAt + 0.08f || opponent == null || opponent.IsKO || opponent.IsDown) return;
+            // It lands once the two bodies are side by side, the attacker coming down onto them.
+            float high = lift - (opponent.body != null ? opponent.body.localPosition.y : 0f);
+            float reach = Gap + (diving ? 0.75f : 0.55f) * Mathf.Max(1f, scale);
+            if (Distance > reach || high > opponent.height * (diving ? 0.95f : 0.8f) || (!diving && Vector3.Dot(Forward, ToOpponent) < 0.2f)) return;
             airDone = true;
-            bool big = airHeavy || opponent.jumping;
-            float dealt = opponent.TakeHit((airHeavy ? 12f : 8f) * Strength * power, big, airHeavy ? 0.35f : 0.1f, transform.position, true, (airHeavy ? 12f : 8f) * power);
+            bool big = airHeavy || diving || opponent.jumping;
+            float hurt = airHeavy ? 12f : diving ? 10f : 8f;
+            float dealt = opponent.TakeHit(hurt * Strength * power, big, airHeavy ? 0.35f : 0.1f, transform.position, true, hurt * power);
             if (dealt > 0f && !opponent.lastBlocked) LandedHit();
             GainForHit(opponent, dealt);
-            Hitstop(0.07f);
-            opponent.Hitstop(0.07f);
+            Hitstop(diving ? 0.09f : 0.07f);
+            opponent.Hitstop(diving ? 0.09f : 0.07f);
         }
 
         private void StopJump()
         {
             if (!jumping) return;
             jumping = false;
+            diving = diveStarted = false;
+            diveK = -1f;
             // If they already got past you, the turn delay starts now.
             if (jumpOver && opponent != null) opponent.turnLockUntil = Mathf.Min(opponent.turnLockUntil, Time.time + opponent.turnDelay);
             jumpOver = false;
@@ -150,7 +190,7 @@ namespace Bubba.Gorilla
             if (!OnLine) return;
             var p = transform.position;
             p.z = Mathf.MoveTowards(p.z, 0f, (IsDown ? 1.2f : Time.time < slowLaneUntil ? 0.4f : 3.5f) * Dt);
-            if (opponent != null && !jumping && !opponent.jumping && !opponent.Helpless && !opponent.IsGrappling && !IsKO && !opponent.IsKO)
+            if (opponent != null && !jumping && !opponent.jumping && !opponent.Helpless && !opponent.IsGrappling && !IsKO && !opponent.IsKO && !OtherLevel)
             {
                 float dx = p.x - opponent.transform.position.x, gap = Gap - 0.02f;
                 if (Mathf.Abs(dx) < gap)
@@ -159,15 +199,22 @@ namespace Bubba.Gorilla
                     p.x += side * Mathf.Min(5f * Dt, gap - Mathf.Abs(dx));
                 }
             }
-            p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
+            if (outside && RaisedRing) p = ClampOutside(p); // on the floor beside the raised ring
+            else p.x = Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth);
             transform.position = p;
         }
 
         /// Walking on the line: you stop against the other fighter instead of sliding around them.
         private void SlideOnLine(Vector3 p)
         {
+            if (outside && RaisedRing && !InRingMove)
+            {
+                p.z = transform.position.z;
+                transform.position = ClampOutside(p);
+                return;
+            }
             bool over = jumping || (opponent != null && opponent.jumping);
-            if (opponent != null && !over && !opponent.Helpless)
+            if (opponent != null && !over && !opponent.Helpless && !OtherLevel)
             {
                 float was = transform.position.x - opponent.transform.position.x;
                 float side = Mathf.Abs(was) > 0.02f ? Mathf.Sign(was) : -Mathf.Sign(Forward.x);
