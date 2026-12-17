@@ -355,7 +355,7 @@ namespace Bubba.Gorilla
             Sun(30f, 20f, 0.35f, new Color(0.75f, 0.9f, 0.75f), false);
             if (PaintedWild) Fog(new Color(0.42f, 0.45f, 0.36f), 20f, 70f); else Fog(new Color(0.55f, 0.58f, 0.48f), 35f, 480f);
             if (PaintedWild) Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.42f, 0.38f, 0.3f), 0.12f);
-            else Slab(GorillaBackdrop.Ground.Rock, new Color(0.42f, 0.38f, 0.3f), 0.1f, -60f, 60f, -40f, 8f, "ground-jungle-dirt", 6f);
+            else Slab(GorillaBackdrop.Ground.Rock, new Color(0.42f, 0.38f, 0.3f), 0.1f, -200f, 200f, -40f, 172f, "ground-jungle-dirt", 6f); // runs right out to the painting
             Weather(new Color(0.95f, 1f, 0.9f, 0.25f), 20f, 9f, new Vector3(0.3f, 0.3f, 0f), new Vector2(0.15f, 0.4f), false); // steam drifting
         }
 
@@ -452,7 +452,7 @@ namespace Bubba.Gorilla
             if (PaintedWild) Fog(new Color(0.22f, 0.09f, 0.05f), 16f, 55f); else Fog(new Color(0.3f, 0.13f, 0.08f), 30f, 420f);
             var rock = Noise(0.35f, 1f, 18f);
             if (PaintedWild) Floor(0f, 16f, 26f, GorillaBackdrop.Ground.LavaRock, new Color(0.22f, 0.18f, 0.16f), 0.15f, new Color(1f, 0.35f, 0.08f) * 1.1f);
-            else Slab(GorillaBackdrop.Ground.LavaRock, new Color(0.3f, 0.25f, 0.22f), 0.15f, -60f, 60f, -40f, 8f, "ground-lava-rock", 5f);
+            else Slab(GorillaBackdrop.Ground.LavaRock, new Color(0.3f, 0.25f, 0.22f), 0.15f, -200f, 200f, -40f, 172f, "ground-lava-rock", 5f); // runs right out to the painting
             float e = Half + 0.35f;
             for (int i = -1; i <= 1; i += 2)
             {
