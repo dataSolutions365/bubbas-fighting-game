@@ -94,7 +94,7 @@ namespace Bubba.Backend
         /// Firebase user IDs (Authentication > Users > User UID), not usernames,
         /// so nobody can get them by signing up with a name. Must match
         /// ownerUids() in firebase/firestore.rules, which is what really decides.
-        public static readonly string[] OwnerUids = { "OWNER-UID-NOT-SET" };
+        public static readonly string[] OwnerUids = { "rLV6OSe5W0NyT6F3QyaS6yumSXC3" };
 
         private async Task UnlockAllForOwner()
         {

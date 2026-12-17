@@ -140,7 +140,7 @@ service cloud.firestore {
     // else can sign up as (a username can be taken if the account is ever
     // deleted). Must match GameSession.OwnerUids in the game.
     function ownerUids() {
-      return ['OWNER-UID-NOT-SET'];
+      return ['rLV6OSe5W0NyT6F3QyaS6yumSXC3'];
     }
 
     function isOwnerAccount() {
