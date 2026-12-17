@@ -22,6 +22,13 @@ namespace Bubba.Gorilla
         private readonly List<Pointer> pointers = new List<Pointer>();
         /// What the big button after a knockout says (ladder: NEXT FIGHT).
         public string rematchLabel = "REMATCH";
+        /// Tag team: what the TAG button says (null hides it), and whether a tag can happen right now.
+        public string tagLabel;
+        public bool tagReady;
+        /// Tag team: your partner's picture at the top of the screen. Tapping it tags them in.
+        public Rect tagZone;
+        /// The partner's picture was tapped this frame.
+        public bool TagZoneTapped { get; private set; }
         private int stickId = -99;
         private Vector2 stickHome, stickAt;
         private bool showStick;
@@ -48,6 +55,10 @@ namespace Bubba.Gorilla
         {
             ReadPointers();
             if (pointers.Count > 0 && !testing) Active = true;
+            TagZoneTapped = false;
+            if (!over && tagZone.width > 0f)
+                foreach (var p in pointers)
+                    if (p.began && tagZone.Contains(p.at)) TagZoneTapped = true;
             Stick = Vector2.zero;
             showStick = !over;
             if (!Active) return;
@@ -75,6 +86,8 @@ namespace Bubba.Gorilla
                 // ITEM only shows when there is something within reach to pick up (or held to throw).
                 if (itemInReach) Place("Item", "ITEM", 0, 1, new Color(0.5f, 0.42f, 0.3f));
                 if (me.HasWeapon && me.weapon != null) Place("Hammer", "HAMMER", 1, 1, new Color(0.4f, 0.4f, 0.45f));
+                // Tag team: TAG above GRAB, bright when the partner can come in, dim while it waits.
+                if (tagLabel != null) Place("Tag", tagLabel, 3, 1, tagReady ? new Color(0.15f, 0.55f, 0.95f) : new Color(0.2f, 0.3f, 0.45f));
                 if (me.SpecialReady)
                 {
                     // Each special shows once the meter has enough bars for it.
@@ -152,19 +165,31 @@ namespace Bubba.Gorilla
             Vector2 home = stickId == -99 ? new Vector2(Screen.height * 0.26f, Screen.height * 0.76f) : stickHome;
             if (showStick) Circle(home, reach * 1.15f, new Color(1f, 1f, 1f, 0.16f));
             if (showStick) Circle(stickId == -99 ? home : stickAt, reach * 0.5f, new Color(1f, 1f, 1f, 0.45f));
-            var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
-            style.normal.textColor = Color.white;
+            if (style == null)
+            {
+                style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
+                style.normal.textColor = Color.white;
+            }
             foreach (var b in buttons.Values)
             {
                 if (!b.show) continue;
                 var c = b.color;
                 c.a = b.held ? 0.95f : 0.6f;
                 Circle(b.at, b.radius, c);
-                int longest = 1;
-                foreach (var line in b.text.Split('\n')) longest = Mathf.Max(longest, line.Length);
+                int longest = Longest(b.text);
                 style.fontSize = Mathf.Max(8, (int)Mathf.Min(b.radius * 0.42f, b.radius * 2.5f / longest));
                 GUI.Label(new Rect(b.at.x - b.radius, b.at.y - b.radius, b.radius * 2f, b.radius * 2f), b.text, style);
             }
+        }
+
+        private GUIStyle style;
+
+        /// The longest line of a button label (no strings made, so nothing to clean up every frame).
+        private static int Longest(string text)
+        {
+            int best = 1, run = 0;
+            foreach (char ch in text) { if (ch == '\n') run = 0; else best = Mathf.Max(best, ++run); }
+            return best;
         }
 
         private void Circle(Vector2 at, float radius, Color c)

@@ -1,0 +1,1 @@
+Fire King: made by Preston in Hyper3D (Rodin). Slimmed with tools/blender/0_slim_rodin.py, skeleton from tools/blender/1_humanoid_rig.py, sword prop from tools/blender/1_sword_prop.py. Moves: Mixamo animations Preston downloaded (art/moves), retargeted in Blender (steps 3-6, sword moves as for the Phantom Warrior).

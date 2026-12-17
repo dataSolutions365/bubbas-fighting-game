@@ -28,6 +28,10 @@ namespace Bubba.Gorilla
                 case "gorilla": return new Vector2(-1.35f, 0.3f);
                 case "hedgehog": return new Vector2(1.95f, 0f);
                 case "warrior": return new Vector2(-2.9f, -0.2f);
+                // The new fighters: the giant at the back between the boss and the dino, the king and the floater on the ends.
+                case "megaton": return new Vector2(-0.55f, 1.45f);
+                case "fireking": return new Vector2(3.35f, 0.1f);
+                case "chromesea": return new Vector2(-4.25f, 0.05f);
                 default: return new Vector2(-3f + i * 1.6f, 0.4f);
             }
         }
@@ -147,7 +151,9 @@ namespace Bubba.Gorilla
                     float low = LowestAndHeight(model, (SkinnedMeshRenderer)skins[0], def.hasSword, out _);
                     float scale = def.height / Mathf.Max(0.01f, tall);
                     holder.localScale = Vector3.one * scale;
-                    holder.position = new Vector3(holder.position.x, -low * scale, holder.position.z);
+                    // Chrome Sea floats above the road, like in a fight.
+                    float hover = def.hovers ? 0.32f * def.height / 1.65f : 0f;
+                    holder.position = new Vector3(holder.position.x, -low * scale + hover, holder.position.z);
                     lineupModels.Add((model, pose, hold));
                 }
                 catch (System.Exception e)

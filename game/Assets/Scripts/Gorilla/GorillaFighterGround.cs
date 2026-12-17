@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
             && ((Current == moves.knockdown && Progress >= 0.3f) || (Current == moves.getUp && Progress < 0.3f) || (flung && landed));
 
         /// Close enough to a fighter on the floor to hit them there, and has a move for it.
-        public bool CanHitDowned => opponent != null && opponent.LyingOpen && !jumping && !InSpecial && grab == Grab.None
+        public bool CanHitDowned => opponent != null && opponent.LyingOpen && !OtherLevel && !jumping && !InSpecial && grab == Grab.None
             && Distance <= Gap + GroundReach && (anim.Has("GroundPunch") || anim.Has("FootStomp"));
 
         private float GroundReach => (groundReach + groundReachPerImpact * Mathf.Max(0f, impact - 1f)) * Mathf.Max(1f, scale);
@@ -107,7 +107,7 @@ namespace Bubba.Gorilla
         {
             float dealt = Mathf.Min(v.Health, damage * v.damageTakenMul);
             v.Health = Mathf.Max(0f, v.Health - dealt);
-            v.AddSpecial(dealt * v.moves.specialPerDamageTaken);
+            v.GainForHurt(dealt);
             v.GotHit?.Invoke(v, dealt, false);
             Grappled?.Invoke(this, "STOMP!", v.transform.position, true);
             if (v.feel != null) v.feel.Recoil(v.transform.position - transform.position, 0.6f, false);

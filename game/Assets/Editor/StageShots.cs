@@ -1,0 +1,164 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+
+/// Bubba > Stage Screenshots: plays the game and saves a wide and a tall picture of every arena
+/// (computer vs computer) to game/Recordings/stages. From the command line:
+///   Unity -batchmode -projectPath game -executeMethod StageShots.FromCommandLine [-stagesOut <folder>]
+public static class StageShots
+{
+    [MenuItem("Bubba/Stage Screenshots")]
+    public static void Take() => Take(Path.GetFullPath("Recordings/stages"));
+
+    public static void FromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/stages");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-stagesOut") folder = args[i + 1];
+        Take(folder);
+    }
+
+    private static void Take(string folder)
+    {
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        // An environment variable survives the domain reload on entering play mode.
+        Environment.SetEnvironmentVariable("BUBBA_STAGE_SHOTS", folder);
+        EditorApplication.isPlaying = true;
+    }
+
+    /// Frame time in every arena, then a recorded warrior fight with its sound, to game/Recordings/feel
+    /// (see GorillaArenaFeelCheck.cs).  Unity -batchmode -projectPath game -executeMethod StageShots.FeelFromCommandLine [-feelOut <folder>]
+    public static void FeelFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/feel");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-feelOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_FEEL", folder);
+        EditorApplication.isPlaying = true;
+    }
+
+    /// The new fighters use their Q, G and V specials on the gorilla: frame strips and a log of anything wrong,
+    /// to game/Recordings/specials (see GorillaArenaSpecialsCheck.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.SpecialsFromCommandLine [-specialsOut <folder>]
+    public static void SpecialsFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/specials");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-specialsOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_SPECIALS", folder);
+        EditorApplication.isPlaying = true;
+    }
+
+    /// Close-ups of Jacke Nelson's mouth: shut, his RoarMutant roar and the victory roar after Canopy Crash
+    /// (see GorillaArenaJawShots.cs).  Unity -batchmode -projectPath game -executeMethod StageShots.JawFromCommandLine -jawOut <folder>
+    public static void JawFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/jaw");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-jawOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_JAWSHOTS", folder);
+        EditorApplication.isPlaying = true;
+    }
+
+    /// A review clip for the special meter fixes (see GorillaArenaMeterClip.cs): frames and captions.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.MeterClipFromCommandLine -meterOut <folder>
+    public static void MeterClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/meter");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-meterOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_METER_CLIP", folder);
+        EditorUtility.audioMasterMute = true; // silent from the first frame: the recording runs on Preston's PC
+        EditorApplication.isPlaying = true;
+    }
+
+    /// A review clip for jump attacks and Metal Zinc's robot specials (see GorillaArenaZincClip.cs): frames and captions.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.ZincClipFromCommandLine -zincOut <folder>
+    public static void ZincClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/zinc");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-zincOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_ZINC_CLIP", folder);
+        EditorUtility.audioMasterMute = true; // silent from the first frame: the recording runs on Preston's PC
+        EditorApplication.isPlaying = true;
+    }
+
+    /// A review clip of Megaton's rework (see GorillaArenaMegatonClip.cs): frames and captions.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.MegatonClipFromCommandLine -megatonOut <folder>
+    public static void MegatonClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/megaton");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-megatonOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_MEGATON_CLIP", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
+    /// Why a Dizzy Dash sometimes doesn't make them dizzy (see GorillaArenaDizzyProbe.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.DizzyProbeFromCommandLine -dizzyOut <folder>
+    public static void DizzyProbeFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/dizzy");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-dizzyOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_DIZZY_PROBE", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
+    /// The Street Fight arena up close: two stills and 9 seconds of frames (see GorillaArenaAlleyShots.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.AlleyFromCommandLine [-alleyOut <folder>]
+    public static void AlleyFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/alley");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-alleyOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_ALLEY", folder);
+        EditorApplication.isPlaying = true;
+    }
+
+    [InitializeOnLoadMethod]
+    private static void Hook()
+    {
+        EditorApplication.playModeStateChanged += s =>
+        {
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_STAGE_SHOTS", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_FEEL", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_SPECIALS", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_JAWSHOTS", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_METER_CLIP", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_MEGATON_CLIP", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_DIZZY_PROBE", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ALLEY", null);
+        };
+    }
+}

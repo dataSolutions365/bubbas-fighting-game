@@ -19,15 +19,18 @@ namespace Bubba.Gorilla
         public int Bars => Mathf.FloorToInt(Special / BarSize + 0.001f);
         private float BarSize => moves.specialMax / MaxBars;
         /// How many bars a special costs.
-        public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm ? 2 : 1;
+        public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
+            || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes
+            || s == Signature.BuzzSaw || s == Signature.GoldenLance || s == Signature.FireTornado
+            || s == Signature.FrisbeeSaws || s == Signature.GatlingArms || s == Signature.RocketFist ? 2 : 1;
         public static int BarsFor(Bubba.Abilities.AbilityDefinition a) => a == null ? 1 : Mathf.Clamp(a.bars, 1, 2);
         public static string TierName(int bars) => bars >= 3 ? "SUPER" : bars == 2 ? "HEAVY" : "LIGHT";
         public bool CanAfford(int bars) => Bars >= bars;
         public bool SuperReady => superMove != Signature.None && Bars >= MaxBars;
 
-        public static bool IsSuper(Signature s) => s == Signature.CanopyCrash || s == Signature.MeteorStomp || s == Signature.TwisterRide || s == Signature.HundredShadows;
+        public static bool IsSuper(Signature s) => s == Signature.CanopyCrash || s == Signature.MeteorStomp || s == Signature.TwisterRide || s == Signature.HundredShadows || IsNewcomerSuper(s);
         public static string SuperName(Signature s) => s == Signature.CanopyCrash ? "Canopy Crash" : s == Signature.MeteorStomp ? "Meteor Stomp"
-            : s == Signature.TwisterRide ? "Twister Ride" : s == Signature.HundredShadows ? "Hundred Shadows" : "";
+            : s == Signature.TwisterRide ? "Twister Ride" : s == Signature.HundredShadows ? "Hundred Shadows" : NewcomerName(s);
 
         /// Pulling off a super right now (the arena films it).
         public bool InSuper => sigActive && IsSuper(activeSig);
@@ -42,7 +45,7 @@ namespace Bubba.Gorilla
         /// how slow (0.3 = under a third of normal speed), for how long in real seconds
         public event Action<float, float> SuperSlowMo;
 
-        private int spendBars = MaxBars, spentBars;
+        private int spendBars = -1, spentBars; // -1: nobody said what it costs, so it costs what the move itself costs
         /// What the special asked for costs (99 = this fighter doesn't have it).
         private int WishBars => wish.super ? (superMove != Signature.None ? MaxBars : 99)
             : wish.ultimate ? (ultimate != Signature.None ? BarsFor(ultimate) : 99)
@@ -59,25 +62,58 @@ namespace Bubba.Gorilla
         private bool Fresh2() { if (freshPhase == wildPhase) return false; freshPhase = wildPhase; return true; }
 
         /// Takes the bars for the special being started.
-        private void Spend()
+        /// Takes only the bars the special costs: 2 bars and a 1-bar special leaves 1, 3 bars and a
+        /// 2-bar special leaves 1, 2 bars and a 2-bar special leaves none (and you start filling again).
+        private void Spend(int ownCost)
         {
-            spentBars = Mathf.Clamp(spendBars, 1, MaxBars);
+            spentBars = Mathf.Clamp(spendBars > 0 ? spendBars : ownCost, 1, MaxBars);
             Special = Mathf.Max(0f, Special - spentBars * BarSize);
-            spendBars = MaxBars;
+            spendBars = -1;
         }
+
+        // Everybody fills the meter at the same rate, whoever they are and however hard they hit:
+        // the meter goes up by how big a share of the other fighter's health a hit takes (and of your
+        // own health a hit costs you). Taking a whole health bar off someone is worth 1.3 full meters
+        // (about one super and one heavy special in a fight); losing your own whole health bar, 0.6.
+        // Hits that come from a special count half.
+        private const float MeterPerHealthDealt = 1.32f, MeterPerHealthTaken = 0.6f;
+
+        private void GainForHit(GorillaFighter victim, float dealt, float share = 1f)
+        {
+            if (dealt <= 0f || victim == null) return;
+            AddSpecial(dealt / Mathf.Max(1f, victim.moves.maxHealth) * moves.specialMax * MeterPerHealthDealt * share);
+        }
+
+        private void GainForHurt(float taken)
+        {
+            if (taken <= 0f) return;
+            AddSpecial(taken / Mathf.Max(1f, moves.maxHealth) * moves.specialMax * MeterPerHealthTaken);
+        }
+
+#if UNITY_EDITOR
+        /// Editor checks only: set the meter (in bars) and health.
+        public void SetForTest(float bars, float health = -1f)
+        {
+            Special = Mathf.Clamp(bars, 0f, MaxBars) * BarSize;
+            if (health > 0f) Health = health;
+        }
+        public float BarsExact => Special / BarSize;
+#endif
 
         /// A special that never reached anybody gives back half of what it cost.
         private void Refund() => Special = Mathf.Min(moves.specialMax, Special + spentBars * BarSize * 0.5f);
 
         private string Clip(params string[] names)
         {
-            foreach (var n in names) if (anim.Has(n)) return n;
+            // People don't roar: skip the roar for them and use the next pick (a flex, a sword power-up, a taunt).
+            foreach (var n in names) if (anim.Has(n) && !(human && n == "RoarMutant")) return n;
             return anim.Has(moves.idleClip) ? moves.idleClip : "Idle";
         }
 
         private static Color SuperColor(Signature s) => s == Signature.CanopyCrash ? new Color(1f, 0.55f, 0.1f)
             : s == Signature.MeteorStomp ? new Color(1f, 0.3f, 0.05f)
             : s == Signature.TwisterRide ? new Color(0.35f, 0.95f, 0.5f)
+            : IsNewcomerSuper(s) ? NewcomerColor(s)
             : new Color(0.6f, 0.4f, 1f);
 
         // ----- Start, run and finish -----
@@ -96,8 +132,15 @@ namespace Bubba.Gorilla
             if (HammerDrawn) SetHammer(true, false);
             // Everyone else freezes while it powers up.
             if (opponent != null) opponent.Hitstop(0.85f);
+            if (activeSig == Signature.OverclockBarrage) MegatonPowerUp();
             GorillaSuperFx.Aura(transform, height, SuperColor(activeSig), 0.85f);
-            GorillaSuperFx.Ring(transform.position + Vector3.up * 0.05f, SuperColor(activeSig), Mathf.Max(0.8f, scale * 0.8f), 0.7f);
+            if (activeSig == Signature.AbsoluteZero)
+            {
+                // Frost spreading out from her feet instead of a blue ring.
+                GorillaSuperFx.Patch(transform.position, new Color(0.85f, 0.95f, 1f, 0.5f), Mathf.Max(0.8f, scale * 0.8f), 1.6f);
+                GorillaIce.Mist(transform.position + Vector3.up * 0.2f, 0.9f, 6);
+            }
+            else GorillaSuperFx.Ring(transform.position + Vector3.up * 0.05f, SuperColor(activeSig), Mathf.Max(0.8f, scale * 0.8f), 0.7f);
             SuperFocus = transform.position + Vector3.up * height * 0.6f;
             SuperDistance = 3.6f + height;
             SuperYaw = -28f;
@@ -136,6 +179,8 @@ namespace Bubba.Gorilla
                 case Signature.CanopyCrash: RunCanopyCrash(); break;
                 case Signature.MeteorStomp: RunMeteorStomp(); break;
                 case Signature.TwisterRide: RunTwisterRide(); break;
+                case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero:
+                case Signature.SawStorm: case Signature.RoyalJoust: case Signature.OverclockBarrage: RunNewcomerSuper(); break;
                 default: RunHundredShadows(); break;
             }
             if (sigActive && wildPhase >= 4 && wildPhase < 50) FrameBoth();
@@ -195,8 +240,14 @@ namespace Bubba.Gorilla
             at.y = 0f;
             var c = SuperColor(activeSig);
             GorillaSuperFx.Crater(at, size);
-            GorillaSuperFx.Ring(at + Vector3.up * 0.04f, c, size * 1.1f, 0.6f);
-            GorillaSuperFx.Flash(at + Vector3.up * 0.5f, c, size * 0.7f, 0.25f);
+            // The shock of the landing rolls out as dust, not as a coloured ring.
+            GorillaSuperFx.Ring(at + Vector3.up * 0.04f, new Color(0.7f, 0.64f, 0.56f), size * 1.1f, 0.6f);
+            if (activeSig == Signature.AbsoluteZero)
+            {
+                GorillaIce.Shatter(at + Vector3.up * 0.3f, size * 0.6f, 14);
+                GorillaIce.Mist(at + Vector3.up * 0.2f, size * 0.8f, 6);
+            }
+            else GorillaSuperFx.Flash(at + Vector3.up * 0.5f, c, size * 0.7f, 0.25f);
             SuperImpact?.Invoke(this, at, size, c);
             SuperSlowMo?.Invoke(0.25f, 0.45f);
             Hitstop(0.12f);
@@ -221,9 +272,13 @@ namespace Bubba.Gorilla
             wildPhase = 50;
             wildAt = moveElapsed;
             Lift(0f);
-            transform.position = ClampToArena(spot - wildDir * (Gap + 0.7f));
-            if (body != null) body.rotation = Quaternion.LookRotation(ToOpponent);
-            anim.Play(Clip("Victory", "Flex", "RoarMutant", "Taunt", "SwordPowerUp"), false, 1.4f);
+            // Stay where the last blow left him (no jump to a new spot): only step out if he's standing in them.
+            Vector3 away = transform.position - spot; away.y = 0f;
+            if (away.magnitude < Gap) transform.position = ClampToArena(spot + (away.sqrMagnitude > 1e-4f ? away.normalized : -wildDir) * Gap);
+            // (the gorilla's at its own speed, so his arms stay up through his roar; see GorillaJaw)
+            // Not the Victory clip for the others: it walks off and throws, so it jumps when it's cut short.
+            if (fighterId == "gorilla") anim.Play(Clip("Victory", "Flex", "RoarMutant", "Taunt"), false, 1f, true, 0.25f);
+            else anim.Play(human ? Clip("Flex", "Taunt", "SwordPowerUp") : Clip("Flex", "RoarMutant", "Taunt", "SwordPowerUp"), false, 1.2f, true, 0.25f);
         }
 
         /// After the slam: a moment to show off, then back to the fight.
@@ -233,7 +288,9 @@ namespace Bubba.Gorilla
             float t = moveElapsed - wildAt;
             SuperFocus = Vector3.Lerp(transform.position, opponent.transform.position, 0.5f) + Vector3.up * 1.1f;
             SuperDistance = Mathf.Lerp(SuperDistance, 8f, Dt * 2f);
-            if (t > 0.75f) EndWild();
+            // The gorilla roars after Canopy Crash: long enough for the whole roar (GorillaJaw's ease in, hold, ease out).
+            TurnToward(ToOpponent); // turns round smoothly instead of snapping to face them
+            if (t > (fighterId == "gorilla" ? GorillaJaw.RoarIn + GorillaJaw.RoarHold + GorillaJaw.RoarOut : 0.75f)) EndWild();
             return true;
         }
 

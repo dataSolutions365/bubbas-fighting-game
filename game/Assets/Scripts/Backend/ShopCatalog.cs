@@ -27,6 +27,12 @@ namespace Bubba.Backend
             new CatalogAbility { id = "quill-burst", name = "Quill Burst", cost = 120, tier = 2, fighterId = "hedgehog", description = "Spikes blast them away." },
             new CatalogAbility { id = "quake-slam", name = "Quake Slam", cost = 50, tier = 1, fighterId = "dino", description = "Intaragias only. Jump up and shake the floor so they fall over." },
             new CatalogAbility { id = "tail-whirl", name = "Tail Whirl", cost = 80, tier = 1, fighterId = "dino", description = "Intaragias only. Spin round and smack them away with the tail." },
+            new CatalogAbility { id = "fire-tornado", name = "Fire Tornado", cost = 120, tier = 2, fighterId = "fireking", description = "Fire King only. A twisting column of fire drags them in, burns them round and round and throws them out on fire." },
+            new CatalogAbility { id = "saw-frenzy", name = "Saw Frenzy", cost = 40, tier = 1, fighterId = "metalzinc", description = "Metal Zinc only. Saws spinning, he rips into them: ten slashes and a rising cut." },
+            new CatalogAbility { id = "frisbee-saws", name = "Frisbee Saws", cost = 90, tier = 2, fighterId = "metalzinc", description = "Metal Zinc only. Both saw hands fly off, curve round them and boomerang back. Duck or jump to dodge." },
+            new CatalogAbility { id = "gatling-arms", name = "Gatling Arms", cost = 120, tier = 2, fighterId = "metalzinc", description = "Metal Zinc only. Guns fold out of his arms and spray bullets. Duck, jump or block." },
+            new CatalogAbility { id = "magnet-pull", name = "Magnet Pull", cost = 70, tier = 1, fighterId = "metalzinc", description = "Metal Zinc only. A magnet in his chest yanks them in, straight onto a saw." },
+            new CatalogAbility { id = "rocket-stomp", name = "Rocket Stomp", cost = 80, tier = 1, fighterId = "metalzinc", description = "Metal Zinc only. Boot jets blast him up and over, and he slams down on top of them." },
             new CatalogAbility { id = "frenzy", name = "Frenzy", cost = 250, tier = 3, premiumOnly = true, description = "Premium. Attack 40% faster for 5 seconds." },
 
             // ----- Weapons: one equipped per fighter -----
@@ -42,6 +48,12 @@ namespace Bubba.Backend
             // ----- Fighters to unlock. The gorilla and hedgehog are free. -----
             Fighter("dino", "Intaragias", 400),
             Fighter("warrior", "Phantom Warrior", 400),
+            Fighter("fireking", "Fire King", 400),
+            Fighter("chromesea", "Chrome Sea", 400),
+            Fighter("megaton", "Megaton", 600),
+            Fighter("icequeen", "Ice Queen", 400),
+            Fighter("metalzinc", "Metal Zinc", 500),
+            Fighter("siraurelius", "Sir Aurelius", 500),
         };
 
         /// The shop item that unlocks a fighter.

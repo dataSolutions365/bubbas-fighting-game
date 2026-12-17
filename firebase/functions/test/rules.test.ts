@@ -208,6 +208,70 @@ describe.skipIf(!emulator)("firestore.rules", () => {
     await assertFails(bridge.createStore(fs, faker, "bob").grant(["fighter-dino"]));
   });
 
+  it("saves trophies one at a time, and nothing else with them", async () => {
+    await store("alice").ensure();
+    let p = await store("alice").trophy("ladder-gorilla");
+    expect(p.trophies).toEqual(["ladder-gorilla"]);
+    p = await store("alice").trophy("tag-dino+gorilla");
+    expect(p.trophies).toEqual(["ladder-gorilla", "tag-dino+gorilla"]);
+    // Winning the same one again keeps one copy.
+    p = await store("alice").trophy("ladder-gorilla");
+    expect(p.trophies).toEqual(["ladder-gorilla", "tag-dino+gorilla"]);
+
+    const two = ["ladder-gorilla", "tag-dino+gorilla"];
+    await assertFails(updateDoc(ref("alice"), { trophies: [...two, "ladder-dino", "ladder-warrior"] }));
+    await assertFails(updateDoc(ref("alice"), { trophies: [...two, "ladder-gorilla"] }));
+    await assertFails(updateDoc(ref("alice"), { trophies: [...two, "gold-coins"] }));
+    await assertFails(updateDoc(ref("alice"), { trophies: ["ladder-dino"] }));
+    await assertFails(updateDoc(ref("alice"), { trophies: [...two, "ladder-dino"], fightPoints: 5000 }));
+    await assertFails(updateDoc(ref("bob", "alice"), { trophies: ["ladder-dino"] }));
+    await assertSucceeds(updateDoc(ref("alice"), { trophies: [...two, "ladder-dino"] }));
+  });
+
+  it("adds fighter card XP with a finished match, within the limits", async () => {
+    await store("alice").ensure();
+    await store("alice").start("m1");
+    await backdateMatch("alice", 30);
+    const r = await store("alice").finish("win", undefined, { gorilla: 50, hedgehog: 50 });
+    expect(r.xpIds).toEqual(["gorilla", "hedgehog"]);
+    expect((await store("alice").profile()).cards).toEqual([
+      { id: "gorilla", xp: 50, stars: 0 },
+      { id: "hedgehog", xp: 50, stars: 0 },
+    ]);
+
+    // Too much XP, three fighters, or XP on a too-short match: refused.
+    const finish = (xp: Record<string, number>) => ({
+      match: { id: "m2", startedAt: Timestamp.fromMillis(Date.now() - 30000), open: false },
+      lastResult: "win", dailyDay: bridge.utcDay(Date.now()), dailyEarned: 100, fightPoints: 200, xp, lastXp: Object.keys(xp),
+    });
+    for (const xp of [{ gorilla: 500 }, { gorilla: 60, hedgehog: 60, dino: 10 }]) {
+      await store("alice").start("m2");
+      await backdateMatch("alice", 30);
+      await assertFails(updateDoc(ref("alice"), finish(xp)));
+    }
+    await store("alice").start("m2");
+    await assertFails(updateDoc(ref("alice"), finish({ gorilla: 10 }))); // only just started
+    await store("alice").start("m3");
+    const short = await store("alice").finish("win", undefined, { gorilla: 40 });
+    expect(short.xpIds).toEqual([]);
+    expect((await store("alice").profile()).cards[0].xp).toBe(50);
+  });
+
+  it("powers up a fighter card for its price once it is level 4", async () => {
+    await store("alice").ensure();
+    await assertFails(updateDoc(ref("alice"), { stars: { gorilla: 1 }, fightPoints: 0, lastPromote: "gorilla" })); // level 1
+    await setCoins("alice", { xp: { gorilla: 180 }, fightPoints: 450 });
+    let p = await store("alice").promote("gorilla", 200);
+    expect(p.fightPoints).toBe(250);
+    expect(p.cards).toEqual([{ id: "gorilla", xp: 180, stars: 1 }]);
+    // Star 2 needs level 8; skipping stars, cheap prices and free XP are refused.
+    await setCoins("alice", { fightPoints: 1000 });
+    await assertFails(updateDoc(ref("alice"), { stars: { gorilla: 2 }, fightPoints: 600, lastPromote: "gorilla" })); // level 4, not 8
+    await assertFails(updateDoc(ref("alice"), { stars: { gorilla: 3 }, fightPoints: 0, lastPromote: "gorilla" }));
+    await assertFails(updateDoc(ref("alice"), { stars: { gorilla: 1, hedgehog: 1 }, fightPoints: 800, lastPromote: "hedgehog" }));
+    await assertFails(updateDoc(ref("alice"), { xp: { gorilla: 9999 } }));
+  });
+
   it("keeps the old server-only collections closed to the game", async () => {
     await store("alice").ensure();
     await assertFails(setDoc(doc(db("alice"), "players/alice/ledger/x"), { delta: 1000 }));

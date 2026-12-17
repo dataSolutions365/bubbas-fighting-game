@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    public enum ArenaKind { BoxingRing, Street, Cliff, Fire, Ice }
+    public enum ArenaKind { BoxingRing, Street, Cliff, Fire, Ice, Temple, Rooftop, Shrine, Pit, Foundry, DinoValley, Harbor, FrozenPalace, RobotFactory, Castle }
 
     /// Builds the arena you picked and runs its dangers: a cliff to be knocked
     /// off, fire that burns near the edge, slippery ice, and things to throw.
-    /// Everything is made in code, so no art files are needed.
+    /// Each one has a painted picture behind it (GorillaBackdrop); the rest is made in code.
     public class GorillaStage : MonoBehaviour
     {
-        public static readonly string[] Names = { "Boxing Ring", "Street Fight", "Cliff", "Ring of Fire", "Ice Lake" };
+        public static readonly string[] Names = { "Boxing Ring", "Street Fight", "Cliff", "Ring of Fire", "Ice Lake", "Jungle Temple", "Rooftop", "Moonlit Shrine", "Fight Pit", "Steel Foundry", "Dino Valley", "Harbor", "Frozen Palace", "Robot Factory", "Castle Tournament" };
         public static readonly string[] Blurbs =
         {
             "The classic. Ropes on every side.",
@@ -18,12 +18,43 @@ namespace Bubba.Gorilla
             "Big hits near the edge knock you off. Throw rocks.",
             "Stay away from the flames at the edge. They burn!",
             "Slippery ice. Grab snowballs and throw them.",
+            "Ancient ruins deep in the jungle. Throw stones.",
+            "High above the city at night. Throw bricks.",
+            "Cherry blossoms under the full moon. Just you and your fists.",
+            "The underground pit. Trash cans and bricks, no rules.",
+            "Molten steel and giant machines. Throw scrap metal.",
+            "A steaming prehistoric valley. Throw rocks.",
+            "A stormy harbor at high tide. Waves crash over the dock.",
+            "The Ice Queen's throne room. Slippery ice floor. Throw snowballs.",
+            "Robot arms and sparks on the assembly line. Throw scrap metal.",
+            "A knights' tournament outside the castle walls. Throw stones.",
         };
+        /// Each arena's painted picture in Resources/Backdrops.
+        public static readonly string[] Pictures =
+            { "boxing_arena", "alley", "cliff", "volcano", "ice_lake", "jungle_temple", "rooftop", "shrine", "fight_pit", "foundry", "dino_valley", "harbor", "frozen_palace", "robot_factory", "castle_tournament" };
+
+        private static bool[] ready;
+        /// An arena is in the game once its painted picture is in Resources/Backdrops. The newer
+        /// home arenas (Steel Foundry, Dino Valley, Harbor, ...) only show once their pictures are in.
+        public static bool Ready(ArenaKind k)
+        {
+            if (ready == null)
+            {
+                ready = new bool[Names.Length];
+                for (int i = 0; i < ready.Length; i++) ready[i] = i <= (int)ArenaKind.Pit || Resources.Load<Texture2D>("Backdrops/" + Pictures[i]) != null;
+            }
+            return ready[(int)k];
+        }
 
         public ArenaKind kind;
         /// Seen from the side, with the fight on one line.
         public bool flat;
         public float Half { get; private set; } = 6.3f;
+        /// The Boxing Ring stands on a raised platform: how high its mat is above the arena floor (0 elsewhere).
+        public float RingDrop { get; private set; }
+        /// The outer edge of the ring's platform, and how far the floor around it goes.
+        public float ApronHalf { get; private set; }
+        public float FloorHalf { get; private set; }
         public Color sky = Color.black;
         /// Ropes and walls, hidden when the camera looks through them.
         public readonly List<Renderer> edges = new List<Renderer>();
@@ -33,7 +64,9 @@ namespace Bubba.Gorilla
         private float nextItem;
         private readonly List<Light> flicker = new List<Light>();
 
-        public string ItemName => kind == ArenaKind.Street ? "brick" : kind == ArenaKind.Cliff ? "rock" : kind == ArenaKind.Ice ? "snowball" : null;
+        public string ItemName => kind == ArenaKind.Street || kind == ArenaKind.Rooftop || kind == ArenaKind.Pit ? "brick" : kind == ArenaKind.Foundry || kind == ArenaKind.RobotFactory ? "scrap" : kind == ArenaKind.Cliff || kind == ArenaKind.DinoValley ? "rock" : kind == ArenaKind.Temple || kind == ArenaKind.Castle ? "stone" : kind == ArenaKind.Ice || kind == ArenaKind.FrozenPalace ? "snowball" : null;
+        /// Streets and the pit have trash cans lying around too.
+        private bool HasTrashCans => kind == ArenaKind.Street || kind == ArenaKind.Pit;
 
         public void Build(ArenaKind k)
         {
@@ -46,6 +79,16 @@ namespace Bubba.Gorilla
                 case ArenaKind.Cliff: Cliff(); break;
                 case ArenaKind.Fire: Fire(); break;
                 case ArenaKind.Ice: Ice(); break;
+                case ArenaKind.Temple: Temple(); break;
+                case ArenaKind.Rooftop: Rooftop(); break;
+                case ArenaKind.Shrine: Shrine(); break;
+                case ArenaKind.Pit: Pit(); break;
+                case ArenaKind.Foundry: Foundry(); break;
+                case ArenaKind.DinoValley: DinoValley(); break;
+                case ArenaKind.Harbor: Harbor(); break;
+                case ArenaKind.FrozenPalace: FrozenPalace(); break;
+                case ArenaKind.RobotFactory: RobotFactory(); break;
+                case ArenaKind.Castle: Castle(); break;
                 default: Ring(); break;
             }
             for (int i = 0; i < 3; i++) SpawnItem();
@@ -53,83 +96,124 @@ namespace Bubba.Gorilla
 
         // ---------------------------------------------------------------- arenas
 
+        // Every arena stands in front of one of Preston's painted pictures (Resources/Backdrops), with a 3D floor
+        // and lights matched to it. The fighting parts stay 3D: the ring and ropes, dumpsters and cars, the fire
+        // at the edge, the ice, the cliff you can fall off.
+
+        private GorillaBackdrop Backdrop(string picture, float horizon, Color mist, float floorEnd)
+        {
+            sky = new Color(mist.r, mist.g, mist.b);
+            return GorillaBackdrop.Make(transform, picture, horizon, mist, floorEnd);
+        }
+
+        private void Floor(float y, float solid, float fade, GorillaBackdrop.Ground ground, Color tint, float shine, Color glow = default) =>
+            GorillaBackdrop.Floor(transform, y, solid, fade, ground, tint, shine, glow);
+
+        /// Rain, dust, embers, petals or snow drifting through the fight. A few hundred particles: fine on phones.
+        private ParticleSystem Weather(Color c, float rate, float life, Vector3 velocity, Vector2 size, bool bright, bool streaks = false, float spread = 0.3f)
+        {
+            var ps = Particles(transform, new Vector3(0f, streaks ? 9f : 3f, 2f), Soft(), bright);
+            var m = ps.main; m.startLifetime = life; m.startSpeed = 0f; m.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y); m.startColor = c; m.maxParticles = (int)(rate * life * 1.2f) + 10;
+            var v = ps.velocityOverLifetime; v.enabled = true;
+            v.x = new ParticleSystem.MinMaxCurve(velocity.x - spread, velocity.x + spread);
+            v.y = new ParticleSystem.MinMaxCurve(velocity.y - spread, velocity.y + spread);
+            v.z = new ParticleSystem.MinMaxCurve(velocity.z - spread, velocity.z + spread);
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(30f, streaks ? 1f : 6f, 16f);
+            var em = ps.emission; em.rateOverTime = rate;
+            if (!streaks)
+            {
+                var col = ps.colorOverLifetime; col.enabled = true;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                          new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+            }
+            else
+            {
+                var look = ps.GetComponent<ParticleSystemRenderer>();
+                look.renderMode = ParticleSystemRenderMode.Stretch; look.lengthScale = 1f; look.velocityScale = 0.06f;
+            }
+            ps.Play();
+            return ps;
+        }
+
         private void Ring()
         {
-            Half = 6.3f; sky = new Color(0.02f, 0.022f, 0.03f);
-            Ambient(0.3f, 0.31f, 0.35f);
-            Sun(58f, -35f, 0.85f, new Color(1f, 0.95f, 0.86f), true);
-            Sun(28f, 150f, 0.35f, new Color(0.65f, 0.78f, 1f), false);
-            Sun(28f, 215f, 0.25f, new Color(0.65f, 0.78f, 1f), false);
+            Half = 6.3f;
+            Backdrop("boxing_arena", 0.4f, new Color(0.3f, 0.27f, 0.23f, 0.18f), 26f);
+            Ambient(0.3f, 0.28f, 0.26f);
+            Sun(62f, -30f, 0.9f, new Color(1f, 0.93f, 0.8f), true); // the big spotlights over the ring
+            Sun(28f, 160f, 0.4f, new Color(1f, 0.85f, 0.65f), false); // warm light from the stands behind
+            Sun(28f, 215f, 0.2f, new Color(0.65f, 0.78f, 1f), false);
+            Fog(new Color(0.22f, 0.2f, 0.17f), 22f, 70f);
             float edge = Half + 0.4f;
-            Box("Ground", new Vector3(0f, -0.6f, 0f), new Vector3(60f, 0.2f, 60f), new Color(0.03f, 0.03f, 0.035f));
-            Box("Ring floor", new Vector3(0f, -0.26f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.1f, 0.1f, 0.12f));
-            Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.3f, 0.31f, 0.34f), Noise(0.92f, 1f, 40f), 6f);
+            // A real ring: a platform about waist high, so a fighter knocked through the ropes drops to the
+            // floor beside it, stands there, and climbs back up.
+            float drop = RingDrop = 1.1f;
+            ApronHalf = edge + 0.5f;
+            FloorHalf = ApronHalf + 3.3f;
+            Floor(-drop, 20f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.42f, 0.38f, 0.32f), 0.12f);
+            var cloth = Noise(0.85f, 1f, 60f);
+            // The skirt hangs from the edge of the apron down to the floor; the padded apron edge sits on top.
+            Box("Ring skirt", new Vector3(0f, -drop * 0.5f - 0.06f, 0f), new Vector3(ApronHalf * 2f, drop - 0.12f, ApronHalf * 2f), new Color(0.07f, 0.09f, 0.2f), cloth, 3f);
+            Box("Ring apron", new Vector3(0f, -0.065f, 0f), new Vector3(ApronHalf * 2f + 0.04f, 0.11f, ApronHalf * 2f + 0.04f), new Color(0.12f, 0.12f, 0.14f));
+            // A white stripe along the bottom of the skirt, so the edge of the platform reads at a glance.
+            Box("Ring skirt trim", new Vector3(0f, -drop + 0.09f, 0f), new Vector3(ApronHalf * 2f + 0.02f, 0.05f, ApronHalf * 2f + 0.02f), new Color(0.82f, 0.82f, 0.85f));
+            Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.23f, 0.24f, 0.28f), Noise(0.92f, 1f, 40f), 6f);
             for (int i = -1; i <= 1; i += 2)
             {
-                for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, 0.8f, edge * j), new Vector3(0.3f, 2.1f, 0.3f), new Color(0.75f, 0.75f, 0.78f)));
+                // The corner posts stand on the floor and go up through the apron.
+                for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, (1.85f - drop) * 0.5f, edge * j), new Vector3(0.3f, 1.85f + drop, 0.3f), new Color(0.75f, 0.75f, 0.78f)));
                 for (int h = 0; h < 3; h++)
                 {
                     float y = 0.6f + h * 0.5f;
-                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f, 0.06f, 0.06f), new Color(0.85f, 0.1f, 0.1f)));
-                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), new Color(0.85f, 0.1f, 0.1f)));
+                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f + 0.3f, 0.06f, 0.06f), new Color(0.85f, 0.1f, 0.1f)));
+                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f + 0.3f), new Color(0.85f, 0.1f, 0.1f)));
                 }
             }
+            Weather(new Color(1f, 0.95f, 0.85f, 0.25f), 25f, 8f, new Vector3(0.05f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the spotlights
         }
 
         private void Street()
         {
-            Half = 6f; sky = new Color(0.03f, 0.04f, 0.08f);
-            Ambient(0.24f, 0.26f, 0.36f);
-            Sun(50f, 30f, 0.45f, new Color(0.6f, 0.7f, 1f), true);
-            Fog(sky, 18f, 48f);
+            Half = 6f;
+            var picture = Backdrop("alley", 0.47f, new Color(0.13f, 0.11f, 0.18f, 0.5f), 24f);
+            // The alley's walls, dumpsters and cans are painted only a street's width away, so the picture
+            // slides along with the camera much like the 3D street does, instead of sitting still behind it.
+            picture.seemsFar = 42f;
+            picture.slideRoom = 5f;
+            Ambient(0.25f, 0.24f, 0.36f);
+            Sun(50f, 25f, 0.45f, new Color(0.65f, 0.72f, 1f), true);
+            Fog(new Color(0.1f, 0.09f, 0.15f), 16f, 60f);
             var asphalt = Noise(0.55f, 1f, 90f);
-            Box("Road", new Vector3(0f, -0.1f, 0f), new Vector3(70f, 0.2f, 14f), new Color(0.24f, 0.24f, 0.26f), asphalt, 5f);
-            for (int i = -6; i <= 6; i++) Box("Road line", new Vector3(i * 4f, 0.001f, 0f), new Vector3(1.8f, 0.008f, 0.14f), new Color(0.6f, 0.5f, 0.15f));
-            var brick = Bricks();
-            var windows = new[] { new Color(1f, 0.78f, 0.4f), new Color(0.06f, 0.07f, 0.1f), new Color(0.06f, 0.07f, 0.1f) };
+            // Wet asphalt, shiny where the neon hits it.
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Asphalt, new Color(0.15f, 0.15f, 0.18f), 0.72f);
+            // Neon from the signs in the picture: pink on the left, blue on the right.
+            Lamp(new Vector3(-7f, 3.2f, 4f), new Color(1f, 0.3f, 0.75f), 13f, 1.6f);
+            Lamp(new Vector3(7f, 3.2f, 4f), new Color(0.3f, 0.6f, 1f), 13f, 1.5f);
+            Lamp(new Vector3(0f, 4.5f, -3f), new Color(0.85f, 0.88f, 1f), 12f, 0.8f);
             for (int side = -1; side <= 1; side += 2)
             {
-                Box("Sidewalk", new Vector3(0f, -0.02f, 8.5f * side), new Vector3(70f, 0.3f, 3.2f), new Color(0.36f, 0.36f, 0.37f), asphalt, 8f);
-                for (int b = -4; b <= 4; b++)
-                {
-                    float height = 8f + Mathf.Abs(b * 7 % 5) * 1.6f;
-                    var shade = Color.Lerp(new Color(0.45f, 0.22f, 0.17f), new Color(0.36f, 0.33f, 0.3f), Mathf.Abs(b * 3 % 4) / 3f);
-                    edges.Add(Box("Building", new Vector3(b * 7.4f, height / 2f, 13f * side), new Vector3(7.2f, height, 6f), shade, brick, 3f));
-                    for (int wx = -1; wx <= 1; wx++)
-                    for (int wy = 0; wy < 3; wy++)
-                    {
-                        var c = windows[Mathf.Abs(b * 5 + wx * 3 + wy * 7 + side) % 3];
-                        var r = Box("Window", new Vector3(b * 7.4f + wx * 2.1f, 2.6f + wy * 2.4f, 9.98f * side), new Vector3(1.1f, 1.4f, 0.06f), c);
-                        if (c.r > 0.5f) Glow(r, c * 0.9f);
-                        edges.Add(r);
-                    }
-                }
-                for (int l = -1; l <= 1; l++)
-                {
-                    var at = new Vector3(l * 9f + side * 2.5f, 0f, 7.4f * side);
-                    edges.Add(Box("Lamp post", at + Vector3.up * 2.2f, new Vector3(0.12f, 4.4f, 0.12f), new Color(0.1f, 0.1f, 0.11f)));
-                    var bulb = Box("Lamp", at + new Vector3(0f, 4.4f, -0.5f * side), new Vector3(0.35f, 0.12f, 1f), Color.white);
-                    Glow(bulb, new Color(1f, 0.85f, 0.55f) * 1.4f);
-                    edges.Add(bulb);
-                    Lamp(at + new Vector3(0f, 4f, -1.6f * side), new Color(1f, 0.82f, 0.55f), 11f, 1.5f);
-                }
-                // Two dumpsters on each side, right where a hard hit will send you.
-                if (!flat || side > 0)
+                // Two dumpsters on each side, right where a hard hit will send you. Not in the flat fight:
+                // there they'd stand in the middle of the painted street, and the painting has its own.
+                if (!flat)
                 {
                     Dumpster(new Vector3(3.6f, 0f, (Half + 0.75f) * side), asphalt);
                     Dumpster(new Vector3(-3.2f, 0f, (Half + 0.75f) * side), asphalt);
+                    edges.Add(Box("Crate", new Vector3(-4f * side, 0.55f, 8.6f * side), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.45f, 0.32f, 0.18f), asphalt, 1f));
                 }
-                edges.Add(Box("Crate", new Vector3(-4f * side, 0.55f, 8.6f * side), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.45f, 0.32f, 0.18f), asphalt, 1f));
-                // A parked car closes off each end of the street. In the flat fight the left end has a dumpster.
-                if (flat && side < 0)
+                // A parked car closes off each end of the street. In the flat fight both ends have a dumpster:
+                // a car seen side-on right next to the camera looked like a toy against the painting.
+                if (flat)
                 {
-                    var d = Dumpster(new Vector3(-Half - 0.75f, 0f, 0f), asphalt);
-                    d.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+                    var d = Dumpster(new Vector3((Half + 0.75f) * side, 0f, 0f), asphalt);
+                    d.transform.rotation = Quaternion.Euler(0f, -90f * side, 0f); // front toward the fight
                     d.half = new Vector2(d.half.y, d.half.x);
                     d.atEnd = true;
                 }
                 else Car(new Vector3((Half + 1.1f) * side, 0f, 0.4f * side), side > 0 ? new Color(0.5f, 0.08f, 0.07f) : new Color(0.1f, 0.2f, 0.42f));
             }
+            Weather(new Color(0.7f, 0.75f, 0.9f, 0.35f), 260f, 0.9f, new Vector3(0.6f, -14f, 0f), new Vector2(0.015f, 0.025f), false, true, 0.4f); // rain
         }
 
         private GorillaProp Prop(string name, Vector3 at, Vector2 half, float top, bool car)
@@ -151,10 +235,9 @@ namespace Bubba.Gorilla
         private GorillaProp Dumpster(Vector3 at, Texture2D tex)
         {
             var p = Prop("Dumpster", at, new Vector2(1.15f, 0.6f), 1.35f, false);
-            var green = new Color(0.12f, 0.32f, 0.2f);
-            Part(p, Box("Dumpster", at + Vector3.up * 0.68f, new Vector3(2.2f, 1.15f, 1.1f), green, tex, 1f, 0.35f));
-            for (int i = -2; i <= 2; i++) Part(p, Box("Dumpster rib", at + new Vector3(i * 0.5f, 0.68f, 0f), new Vector3(0.07f, 1.1f, 1.18f), green * 0.75f));
-            p.soft = Part(p, Box("Dumpster lid", at + Vector3.up * 1.3f, new Vector3(2.3f, 0.12f, 1.2f), new Color(0.05f, 0.05f, 0.055f), null, 1f, 0.3f)).transform;
+            // Its sloped front faces the fight.
+            if (at.z > 0.5f) p.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            p.soft = GorillaJunk.Dumpster(p.transform, props.Count * 7 + 3);
             return p;
         }
 
@@ -178,48 +261,127 @@ namespace Bubba.Gorilla
 
         private void Cliff()
         {
-            Half = 4.6f; sky = new Color(0.62f, 0.5f, 0.46f);
-            Ambient(0.46f, 0.42f, 0.44f);
-            Sun(24f, -50f, 1.05f, new Color(1f, 0.78f, 0.56f), true);
-            Sun(30f, 130f, 0.25f, new Color(0.6f, 0.7f, 1f), false);
-            Fog(sky, 25f, 110f);
+            Half = 4.6f;
+            Backdrop("cliff", 0.58f, new Color(0.78f, 0.62f, 0.5f, 0.35f), Half + 4f);
+            Ambient(0.46f, 0.4f, 0.38f);
+            Sun(20f, 200f, 1.05f, new Color(1f, 0.8f, 0.55f), true); // the low sun in the picture, behind the fight
+            Sun(30f, 20f, 0.45f, new Color(0.75f, 0.72f, 0.85f), false); // soft sky light on the faces
+            Fog(new Color(0.7f, 0.58f, 0.5f), 30f, 120f);
             var rock = Noise(0.5f, 1f, 14f);
-            Box("Cliff top", new Vector3(0f, -0.4f, 0f), new Vector3(Half * 2f + 0.5f, 0.8f, Half * 2f + 0.5f), new Color(0.52f, 0.42f, 0.33f), rock, 2f);
+            Box("Cliff top", new Vector3(0f, -0.4f, 0f), new Vector3(Half * 2f + 0.5f, 0.8f, Half * 2f + 0.5f), new Color(0.58f, 0.48f, 0.37f), rock, 2f);
             var rng = new System.Random(4);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             // The rock pillar under your feet.
             for (int i = 0; i < 46; i++)
             {
                 float y = -R(0.9f, 24f), spread = Half - 0.2f + y * 0.03f;
-                var b = Box("Rock", new Vector3(R(-spread, spread) * 0.8f, y, R(-spread, spread) * 0.8f), new Vector3(R(3f, 5f), R(2f, 5f), R(3f, 5f)), Color.Lerp(new Color(0.42f, 0.32f, 0.26f), new Color(0.3f, 0.24f, 0.22f), R(0f, 1f)), rock, 1f);
+                var b = Box("Rock", new Vector3(R(-spread, spread) * 0.8f, y, R(-spread, spread) * 0.8f), new Vector3(R(3f, 5f), R(2f, 5f), R(3f, 5f)), Color.Lerp(new Color(0.48f, 0.38f, 0.3f), new Color(0.34f, 0.27f, 0.23f), R(0f, 1f)), rock, 1f);
                 b.transform.rotation = Quaternion.Euler(R(-8f, 8f), R(0f, 90f), R(-8f, 8f));
                 float top = b.bounds.max.y;
                 if (top > -0.15f) b.transform.position += Vector3.down * (top + 0.15f);
             }
-            // Far-off mountains and the valley floor.
-            for (int i = 0; i < 16; i++)
-            {
-                float a = i / 16f * Mathf.PI * 2f, d = R(45f, 75f), h = R(22f, 48f);
-                var m = Box("Mountain", new Vector3(Mathf.Cos(a) * d, -32f + h * 0.3f, Mathf.Sin(a) * d), new Vector3(R(16f, 26f), h, R(16f, 26f)), new Color(0.36f, 0.28f, 0.28f), rock, 2f);
-                m.transform.rotation = Quaternion.Euler(R(-14f, 14f), R(0f, 90f), R(30f, 55f));
-            }
-            Box("Valley", new Vector3(0f, -42f, 0f), new Vector3(300f, 1f, 300f), new Color(0.35f, 0.3f, 0.27f), rock, 20f);
             for (int i = -1; i <= 1; i += 2)
             {
                 // A worn edge, so you can see where it ends.
-                Box("Edge", new Vector3(0f, 0.001f, (Half + 0.05f) * i), new Vector3(Half * 2f + 0.5f, 0.006f, 0.35f), new Color(0.75f, 0.62f, 0.48f), rock, 1f);
-                Box("Edge", new Vector3((Half + 0.05f) * i, 0.001f, 0f), new Vector3(0.35f, 0.006f, Half * 2f + 0.5f), new Color(0.75f, 0.62f, 0.48f), rock, 1f);
+                Box("Edge", new Vector3(0f, 0.001f, (Half + 0.05f) * i), new Vector3(Half * 2f + 0.5f, 0.006f, 0.35f), new Color(0.8f, 0.66f, 0.5f), rock, 1f);
+                Box("Edge", new Vector3((Half + 0.05f) * i, 0.001f, 0f), new Vector3(0.35f, 0.006f, Half * 2f + 0.5f), new Color(0.8f, 0.66f, 0.5f), rock, 1f);
             }
+            Weather(new Color(1f, 0.92f, 0.8f, 0.3f), 18f, 7f, new Vector3(0.8f, 0.1f, 0f), new Vector2(0.02f, 0.05f), true); // dust on the wind
+        }
+
+        // The home arenas: light and weather matched to Preston's paintings.
+
+        /// Megaton's home: a steel foundry, molten metal pouring behind the fight.
+        private void Foundry()
+        {
+            Half = 6f;
+            Backdrop("foundry", 0.43f, new Color(0.3f, 0.18f, 0.1f, 0.45f), 24f);
+            Ambient(0.28f, 0.24f, 0.22f);
+            Sun(60f, 10f, 0.8f, new Color(0.85f, 0.9f, 1f), true);   // the work lights up in the rafters
+            Sun(25f, 180f, 0.6f, new Color(1f, 0.55f, 0.2f), false); // the glow of the molten steel behind
+            Fog(new Color(0.2f, 0.14f, 0.1f), 18f, 60f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.36f, 0.34f, 0.32f), 0.25f);
+            flicker.Add(Lamp(new Vector3(0f, 1.5f, Half + 2f), new Color(1f, 0.5f, 0.15f), 10f, 1.4f));
+            Weather(new Color(1f, 0.65f, 0.25f, 0.9f), 35f, 3f, new Vector3(0.4f, 1.2f, 0f), new Vector2(0.02f, 0.05f), true, false, 0.6f); // sparks
+        }
+
+        /// Intaragias's home: a steaming prehistoric valley with a smoking volcano far off.
+        private void DinoValley()
+        {
+            Half = 6f;
+            Backdrop("dino_valley", 0.39f, new Color(0.45f, 0.48f, 0.38f, 0.45f), 24f);
+            Ambient(0.38f, 0.4f, 0.33f);
+            Sun(35f, 190f, 0.9f, new Color(1f, 0.85f, 0.6f), true); // hazy sun behind the ferns
+            Sun(30f, 20f, 0.35f, new Color(0.75f, 0.9f, 0.75f), false);
+            Fog(new Color(0.42f, 0.45f, 0.36f), 20f, 70f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.42f, 0.38f, 0.3f), 0.12f);
+            Weather(new Color(0.95f, 1f, 0.9f, 0.25f), 20f, 9f, new Vector3(0.3f, 0.3f, 0f), new Vector2(0.15f, 0.4f), false); // steam drifting
+        }
+
+        /// Chrome Sea's home: a harbor dock at high tide, waves breaking behind the fight.
+        private void Harbor()
+        {
+            Half = 6f;
+            Backdrop("harbor", 0.4f, new Color(0.3f, 0.38f, 0.45f, 0.45f), 24f);
+            Ambient(0.32f, 0.37f, 0.44f);
+            Sun(40f, 190f, 0.75f, new Color(0.8f, 0.88f, 1f), true); // light breaking through the storm
+            Sun(30f, 20f, 0.3f, new Color(0.7f, 0.85f, 0.9f), false);
+            Fog(new Color(0.28f, 0.34f, 0.4f), 18f, 65f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.34f, 0.36f, 0.38f), 0.5f); // wet dock
+            Weather(new Color(0.8f, 0.9f, 1f, 0.5f), 140f, 1.2f, new Vector3(-1f, -9f, 0f), new Vector2(0.015f, 0.03f), false, true); // rain
+        }
+
+        /// Ice Queen's home: her ice throne room. The floor is ice, slippery like the Ice Lake.
+        private void FrozenPalace()
+        {
+            Half = 6.3f;
+            Backdrop("frozen_palace", 0.38f, new Color(0.5f, 0.6f, 0.72f, 0.4f), 26f);
+            Ambient(0.38f, 0.44f, 0.54f);
+            Sun(55f, 190f, 0.7f, new Color(0.8f, 0.9f, 1f), true);   // the ice chandeliers
+            Sun(30f, 20f, 0.35f, new Color(0.65f, 0.9f, 1f), false);
+            Fog(new Color(0.36f, 0.44f, 0.54f), 20f, 75f);
+            Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.52f, 0.62f, 0.72f), 0.7f);
+            // No ice slab on top: the painted ice floor shows through, as in the other painted arenas.
+            Weather(new Color(0.85f, 0.95f, 1f, 0.6f), 30f, 8f, new Vector3(0.1f, -0.2f, 0f), new Vector2(0.02f, 0.05f), true); // ice glitter in the air
+        }
+
+        /// Metal Zinc's home: a robot factory with arms on the assembly line and purple light.
+        private void RobotFactory()
+        {
+            Half = 6f;
+            Backdrop("robot_factory", 0.37f, new Color(0.18f, 0.18f, 0.26f, 0.45f), 24f);
+            Ambient(0.26f, 0.26f, 0.32f);
+            Sun(60f, 10f, 0.8f, new Color(0.8f, 0.8f, 1f), true);    // the strip lights overhead
+            Sun(25f, 180f, 0.4f, new Color(0.75f, 0.45f, 1f), false); // purple glow from the line
+            Fog(new Color(0.14f, 0.14f, 0.2f), 18f, 60f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.3f, 0.3f, 0.34f), 0.35f);
+            flicker.Add(Lamp(new Vector3(0f, 1.5f, Half + 2f), new Color(1f, 0.25f, 0.2f), 7f, 1f)); // red warning lights
+            Weather(new Color(1f, 0.85f, 0.5f, 0.9f), 20f, 1.5f, new Vector3(0.3f, 1f, 0f), new Vector2(0.015f, 0.04f), true, false, 0.8f); // welding sparks
+        }
+
+        /// Sir Aurelius's home: a tournament field outside the castle, flags and fences all round.
+        private void Castle()
+        {
+            Half = 6f;
+            Backdrop("castle_tournament", 0.45f, new Color(0.75f, 0.62f, 0.48f, 0.35f), 24f);
+            Ambient(0.46f, 0.42f, 0.38f);
+            Sun(25f, 200f, 1f, new Color(1f, 0.82f, 0.58f), true);   // the low evening sun behind the castle
+            Sun(30f, 20f, 0.4f, new Color(0.75f, 0.75f, 0.9f), false);
+            Fog(new Color(0.68f, 0.58f, 0.48f), 28f, 110f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Rock, new Color(0.55f, 0.45f, 0.34f), 0.08f); // packed dirt
+            Weather(new Color(1f, 0.92f, 0.78f, 0.3f), 18f, 7f, new Vector3(0.6f, 0.1f, 0f), new Vector2(0.02f, 0.05f), true); // dust kicked up
         }
 
         private void Fire()
         {
-            Half = 5.2f; sky = new Color(0.05f, 0.015f, 0.01f);
-            Ambient(0.32f, 0.23f, 0.2f);
-            Sun(60f, 20f, 0.5f, new Color(1f, 0.7f, 0.5f), true);
-            Fog(sky, 16f, 45f);
+            Half = 5.2f;
+            Backdrop("volcano", 0.6f, new Color(0.35f, 0.14f, 0.07f, 0.45f), 22f);
+            Ambient(0.34f, 0.22f, 0.18f);
+            Sun(35f, 170f, 0.8f, new Color(1f, 0.55f, 0.3f), true); // the eruption behind the fight
+            Sun(40f, 20f, 0.35f, new Color(1f, 0.75f, 0.6f), false);
+            Fog(new Color(0.22f, 0.09f, 0.05f), 16f, 55f);
             var rock = Noise(0.35f, 1f, 18f);
-            Box("Scorched ground", new Vector3(0f, -0.1f, 0f), new Vector3(60f, 0.2f, 60f), new Color(0.24f, 0.19f, 0.17f), rock, 14f);
+            Floor(0f, 16f, 26f, GorillaBackdrop.Ground.LavaRock, new Color(0.22f, 0.18f, 0.16f), 0.15f, new Color(1f, 0.35f, 0.08f) * 1.1f);
             float e = Half + 0.35f;
             for (int i = -1; i <= 1; i += 2)
             {
@@ -231,39 +393,85 @@ namespace Bubba.Gorilla
                 flicker.Add(Lamp(new Vector3(0f, 1.3f, e * i), new Color(1f, 0.45f, 0.13f), 9f, 1.7f));
                 flicker.Add(Lamp(new Vector3(e * i, 1.3f, 0f), new Color(1f, 0.45f, 0.13f), 9f, 1.7f));
             }
+            Weather(new Color(1f, 0.55f, 0.2f, 0.9f), 40f, 4f, new Vector3(0.3f, 0.9f, 0f), new Vector2(0.03f, 0.07f), true, false, 0.4f); // embers rising
         }
 
         private void Ice()
         {
-            Half = 6.3f; sky = new Color(0.6f, 0.71f, 0.82f);
-            Ambient(0.36f, 0.41f, 0.48f);
-            Sun(38f, -40f, 0.6f, new Color(1f, 0.94f, 0.86f), true);
-            Sun(25f, 140f, 0.15f, new Color(0.6f, 0.75f, 1f), false);
-            Fog(sky, 18f, 70f);
+            Half = 6.3f;
+            Backdrop("ice_lake", 0.4f, new Color(0.45f, 0.55f, 0.66f, 0.45f), 26f);
+            Ambient(0.34f, 0.4f, 0.5f);
+            Sun(30f, 190f, 0.7f, new Color(0.75f, 0.85f, 1f), true); // moonlight off the mountains behind
+            Sun(30f, 20f, 0.35f, new Color(0.7f, 1f, 0.85f), false); // a touch of green from the northern lights
+            Fog(new Color(0.32f, 0.4f, 0.5f), 20f, 75f);
             var snow = Noise(0.86f, 1f, 24f);
-            Box("Snow", new Vector3(0f, -0.16f, 0f), new Vector3(140f, 0.2f, 140f), new Color(0.66f, 0.7f, 0.77f), snow, 20f);
-            Box("Ice", new Vector3(0f, -0.05f, 0f), new Vector3(Half * 2f + 0.6f, 0.1f, Half * 2f + 0.6f), new Color(0.3f, 0.42f, 0.5f), Cracks(), 1f, 0.8f);
+            Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.5f, 0.6f, 0.68f), 0.55f);
+            Box("Ice", new Vector3(0f, -0.05f, 0f), new Vector3(Half * 2f + 0.6f, 0.1f, Half * 2f + 0.6f), new Color(0.38f, 0.5f, 0.6f), Cracks(), 1f, 0.85f);
             var rng = new System.Random(9);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             for (int i = 0; i < 56; i++)
             {
                 float t = i / 56f * 4f; int s = (int)t; float u = (t - s) * 2f - 1f; float d = Half + R(0.8f, 1.3f);
                 var at = s == 0 ? new Vector3(u * d, 0f, d) : s == 1 ? new Vector3(d, 0f, -u * d) : s == 2 ? new Vector3(-u * d, 0f, -d) : new Vector3(-d, 0f, u * d);
-                edges.Add(Shape(PrimitiveType.Sphere, "Snow bank", at, new Vector3(R(1f, 2f), R(0.5f, 1f), R(1f, 2f)), new Color(0.7f, 0.74f, 0.81f), snow));
+                edges.Add(Shape(PrimitiveType.Sphere, "Snow bank", at, new Vector3(R(1f, 2f), R(0.5f, 1f), R(1f, 2f)), new Color(0.7f, 0.75f, 0.83f), snow));
             }
-            for (int i = 0; i < 34; i++)
-            {
-                float a = R(0f, Mathf.PI * 2f), d = R(15f, 34f), h = R(3f, 7f);
-                var at = new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
-                Shape(PrimitiveType.Cylinder, "Trunk", at + Vector3.up * 0.5f, new Vector3(0.3f, 0.7f, 0.3f), new Color(0.22f, 0.15f, 0.1f));
-                for (int k = 0; k < 4; k++) Cone(at + Vector3.up * (0.7f + k * h * 0.2f), h * (0.24f - k * 0.045f), h * 0.34f, Color.Lerp(new Color(0.12f, 0.25f, 0.18f), new Color(0.85f, 0.9f, 0.95f), 0.25f + k * 0.15f));
-            }
-            var ps = Particles(transform, new Vector3(0f, 8f, 0f), Soft(), false);
-            var m = ps.main; m.startLifetime = 7f; m.startSpeed = 0f; m.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.08f); m.startColor = new Color(1f, 1f, 1f, 0.8f); m.maxParticles = 1500;
-            var v = ps.velocityOverLifetime; v.enabled = true; v.x = 0.4f; v.y = -1.3f; v.z = 0.2f;
-            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(26f, 1f, 26f);
-            var em = ps.emission; em.rateOverTime = 180f;
-            ps.Play();
+            Weather(new Color(1f, 1f, 1f, 0.8f), 160f, 7f, new Vector3(0.4f, -1.3f, 0.2f), new Vector2(0.03f, 0.08f), false); // snow
+        }
+
+        private void Temple()
+        {
+            Half = 6f;
+            Backdrop("jungle_temple", 0.4f, new Color(0.55f, 0.52f, 0.38f, 0.45f), 24f);
+            Ambient(0.42f, 0.42f, 0.32f);
+            Sun(25f, 180f, 1f, new Color(1f, 0.82f, 0.5f), true); // gold sunlight through the trees behind
+            Sun(35f, 25f, 0.4f, new Color(0.8f, 0.9f, 0.7f), false);
+            Fog(new Color(0.45f, 0.43f, 0.32f), 22f, 80f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.MossyStone, new Color(0.6f, 0.55f, 0.42f), 0.12f);
+            Weather(new Color(1f, 0.9f, 0.6f, 0.35f), 25f, 8f, new Vector3(0.15f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the sunbeams
+        }
+
+        private void Rooftop()
+        {
+            Half = 6f;
+            Backdrop("rooftop", 0.55f, new Color(0.16f, 0.15f, 0.2f, 0.45f), 24f);
+            Ambient(0.26f, 0.26f, 0.34f);
+            Sun(45f, 30f, 0.5f, new Color(1f, 0.82f, 0.6f), true); // warm street light from below the roof edge
+            Sun(25f, 190f, 0.45f, new Color(0.55f, 0.65f, 1f), false); // the city glow behind
+            Lamp(new Vector3(-8f, 3f, 5f), new Color(1f, 0.35f, 0.8f), 12f, 1.1f); // billboards
+            Lamp(new Vector3(8f, 3f, 5f), new Color(0.35f, 0.8f, 1f), 12f, 1.1f);
+            Fog(new Color(0.12f, 0.12f, 0.17f), 20f, 70f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.4f, 0.4f, 0.42f), 0.35f);
+            var metal = Noise(0.6f, 1f, 30f);
+            // Vents and an air-conditioner at the back, like the ones in the picture.
+            edges.Add(Box("Air conditioner", new Vector3(-4.5f, 0.45f, 7.5f), new Vector3(1.4f, 0.9f, 1f), new Color(0.5f, 0.5f, 0.52f), metal, 1f, 0.3f));
+            edges.Add(Box("Vent", new Vector3(3.8f, 0.3f, 7f), new Vector3(0.5f, 0.6f, 0.5f), new Color(0.42f, 0.42f, 0.44f), metal, 1f, 0.3f));
+            edges.Add(Box("Vent", new Vector3(6.5f, 0.3f, 8.5f), new Vector3(0.5f, 0.6f, 0.5f), new Color(0.42f, 0.42f, 0.44f), metal, 1f, 0.3f));
+        }
+
+        private void Shrine()
+        {
+            Half = 6f;
+            Backdrop("shrine", 0.36f, new Color(0.25f, 0.3f, 0.42f, 0.5f), 24f);
+            Ambient(0.28f, 0.32f, 0.44f);
+            Sun(35f, 190f, 0.75f, new Color(0.7f, 0.8f, 1f), true); // the full moon behind the shrine
+            Sun(35f, 20f, 0.3f, new Color(0.65f, 0.7f, 0.9f), false);
+            Lamp(new Vector3(-6.5f, 1.6f, 4f), new Color(1f, 0.65f, 0.3f), 9f, 1.4f); // stone lanterns
+            Lamp(new Vector3(6.5f, 1.6f, 4f), new Color(1f, 0.65f, 0.3f), 9f, 1.4f);
+            Fog(new Color(0.2f, 0.24f, 0.34f), 20f, 70f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.StoneTiles, new Color(0.46f, 0.47f, 0.52f), 0.4f);
+            Weather(new Color(1f, 0.72f, 0.85f, 0.9f), 22f, 8f, new Vector3(0.6f, -0.5f, 0f), new Vector2(0.05f, 0.09f), false, false, 0.3f); // cherry blossom petals
+        }
+
+        private void Pit()
+        {
+            Half = 6f;
+            Backdrop("fight_pit", 0.38f, new Color(0.26f, 0.24f, 0.21f, 0.5f), 24f);
+            Ambient(0.25f, 0.24f, 0.23f);
+            Sun(70f, 10f, 0.95f, new Color(0.95f, 0.95f, 1f), true); // the work lights hanging over the pit
+            Sun(25f, 180f, 0.3f, new Color(1f, 0.8f, 0.55f), false);
+            Fog(new Color(0.2f, 0.18f, 0.16f), 20f, 65f);
+            Floor(0f, 18f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.44f, 0.41f, 0.36f), 0.15f);
+            Weather(new Color(1f, 0.95f, 0.85f, 0.3f), 25f, 8f, new Vector3(0.05f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the light
         }
 
         // ---------------------------------------------------------------- every frame
@@ -313,20 +521,15 @@ namespace Bubba.Gorilla
             return best;
         }
 
-        /// A dented metal trash can with a lid.
+        /// A dented galvanized trash can with a lid, like the ones in the painted alley.
         private GorillaThrowable TrashCan()
         {
-            var steel = new Color(0.42f, 0.44f, 0.46f);
-            var root = new GameObject("Trash can");
-            root.transform.SetParent(transform);
-            void Ring(float y, float w, float h, Color c) => Shape(PrimitiveType.Cylinder, "Can", new Vector3(0f, y, 0f), new Vector3(w, h, w), c, Noise(0.6f, 1f, 18f), 1f, 0.5f).transform.SetParent(root.transform, true);
-            Ring(0f, 0.5f, 0.36f, steel);
-            for (int i = -1; i <= 1; i++) Ring(i * 0.2f, 0.53f, 0.015f, steel * 0.8f);
-            Ring(0.38f, 0.56f, 0.025f, steel * 1.1f);
-            Ring(0.42f, 0.16f, 0.03f, steel * 0.7f);
+            var root = GorillaJunk.TrashCan(transform, spawned * 31 + 5);
+            root.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             var t = root.AddComponent<GorillaThrowable>();
             t.heavy = true;
-            t.restHeight = 0.36f;
+            t.restHeight = GorillaJunk.CanHeight * 0.5f;
+            t.lieHeight = GorillaJunk.CanRadius;
             return t;
         }
 
@@ -347,7 +550,7 @@ namespace Bubba.Gorilla
             f.held = null;
             f.Gesture("Cross", 1.2f);
             items.Remove(i);
-            i.Throw(f, i.heavy ? 13f : kind == ArenaKind.Ice ? 5f : 8f);
+            i.Throw(f, i.heavy ? 13f : kind == ArenaKind.Ice || kind == ArenaKind.FrozenPalace ? 5f : 8f);
         }
 
         private void SpawnItem()
@@ -355,7 +558,7 @@ namespace Bubba.Gorilla
             nextItem = Time.time + 6f;
             if (ItemName == null) return;
             float s = Half * 0.8f, deep = flat ? 0.35f : s;
-            if (kind == ArenaKind.Street && spawned++ % 2 == 0)
+            if (HasTrashCans && spawned++ % 2 == 0)
             {
                 var can = TrashCan();
                 can.transform.position = new Vector3(Random.Range(-s, s), can.restHeight, Random.Range(-deep, deep));
@@ -363,9 +566,10 @@ namespace Bubba.Gorilla
                 return;
             }
             Renderer r;
-            if (kind == ArenaKind.Street) r = Box("Brick", Vector3.zero, new Vector3(0.3f, 0.12f, 0.15f), new Color(0.6f, 0.25f, 0.17f), Noise(0.6f, 1f, 20f), 1f);
-            else r = Shape(PrimitiveType.Sphere, ItemName, Vector3.zero, Vector3.one * 0.28f, kind == ArenaKind.Ice ? new Color(0.92f, 0.95f, 1f) : new Color(0.4f, 0.34f, 0.3f), Noise(0.6f, 1f, 8f));
-            if (kind == ArenaKind.Cliff) r.transform.localScale = new Vector3(0.32f, 0.23f, 0.27f);
+            if (ItemName == "scrap") r = Box("Scrap", Vector3.zero, new Vector3(0.34f, 0.08f, 0.2f), new Color(0.35f, 0.33f, 0.32f), Noise(0.5f, 1f, 16f), 1f, 0.6f);
+            else if (ItemName == "brick") r = Box("Brick", Vector3.zero, new Vector3(0.3f, 0.12f, 0.15f), new Color(0.6f, 0.25f, 0.17f), Noise(0.6f, 1f, 20f), 1f);
+            else r = Shape(PrimitiveType.Sphere, ItemName, Vector3.zero, Vector3.one * 0.28f, kind == ArenaKind.Ice || kind == ArenaKind.FrozenPalace ? new Color(0.92f, 0.95f, 1f) : new Color(0.4f, 0.34f, 0.3f), Noise(0.6f, 1f, 8f));
+            if (kind == ArenaKind.Cliff || kind == ArenaKind.Temple || kind == ArenaKind.Castle) r.transform.localScale = new Vector3(0.32f, 0.23f, 0.27f);
             r.transform.position = new Vector3(Random.Range(-s, s), 0.1f, Random.Range(-deep, deep));
             items.Add(r.gameObject.AddComponent<GorillaThrowable>());
         }

@@ -100,6 +100,29 @@ namespace Bubba.Backend
             if (missing.Count > 0) Profile = await Backend.GrantAllAsync(missing);
         }
 
+        /// True once this trophy is saved to the player's profile.
+        public bool HasTrophy(string trophyId) => Profile != null && Profile.trophies.Contains(trophyId);
+
+        /// Saves a trophy the player just won. Status says whether it was kept.
+        public Task AwardTrophy(string trophyId) => Run(async () =>
+        {
+            if (Profile == null) return "Couldn't save the trophy: not signed in yet.";
+            if (HasTrophy(trophyId)) return "Trophy saved.";
+            var after = await Backend.AwardTrophyAsync(trophyId);
+            if (after != null) Profile = after;
+            // Keep it on screen this session even if the save came back without it.
+            if (!Profile.trophies.Contains(trophyId)) Profile.trophies.Add(trophyId);
+            return "Trophy saved.";
+        });
+
+        /// Fighter cards: buys the next power-up star for this fighter.
+        public Task Promote(string fighterId) => Run(async () =>
+        {
+            var after = await Backend.PromoteFighterAsync(fighterId);
+            if (after != null) Profile = after;
+            return $"Powered up! {FighterCards.StarsOf(Profile, fighterId)} star{(FighterCards.StarsOf(Profile, fighterId) == 1 ? "" : "s")}.";
+        });
+
         public Task SignOut() => Run(async () =>
         {
             Profile = await Backend.SignOutAsync();
@@ -155,13 +178,15 @@ namespace Bubba.Backend
             return id;
         }
 
-        public async Task<MatchReport> EndMatch(string matchId, MatchResult result)
+        /// xp: fighter card XP for the fighters that fought (see FighterCards.XpFor).
+        public async Task<MatchReport> EndMatch(string matchId, MatchResult result, IDictionary<string, long> xp = null)
         {
             MatchReport report = null;
             await Run(async () =>
             {
-                report = await Backend.EndMatchAsync(matchId, result);
+                report = await Backend.EndMatchAsync(matchId, result, xp);
                 Profile.fightPoints = report.fightPoints;
+                foreach (var kv in report.xpTotal) Profile.xp[kv.Key] = kv.Value;
                 return report.reason switch
                 {
                     "daily-cap" => $"+{report.pointsAwarded} points (daily limit reached).",

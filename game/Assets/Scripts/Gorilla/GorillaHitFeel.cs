@@ -79,14 +79,11 @@ namespace Bubba.Gorilla
             if (!frozen)
             {
                 // Spring back to the animated pose.
-                float c = 2f * Mathf.Sqrt(stiffness) * damping;
-                speed += (-stiffness * angle - c * speed) * dt;
-                angle += speed * dt;
+                GorillaSpring.Step(ref angle, ref speed, 0f, stiffness, damping, dt);
                 twist = Mathf.MoveTowards(twist, 0f, 40f * dt);
                 shake = 0f;
                 if (Mathf.Abs(angle) < 0.05f && Mathf.Abs(speed) < 0.5f) { angle = 0f; speed = 0f; }
-                knockSpeed += (-110f * knockAt - 2f * Mathf.Sqrt(110f) * 0.75f * knockSpeed) * dt;
-                knockAt += knockSpeed * dt;
+                GorillaSpring.Step(ref knockAt, ref knockSpeed, 0f, 110f, 0.75f, dt);
                 if (Mathf.Abs(knockAt) < 0.001f && Mathf.Abs(knockSpeed) < 0.01f) knockAt = knockSpeed = 0f;
             }
             if (knockAt != 0f && model != null) model.position += hitDir * knockAt;
@@ -120,6 +117,28 @@ namespace Bubba.Gorilla
                 if (hit != null) return hit;
             }
             return null;
+        }
+    }
+}
+
+namespace Bubba.Gorilla
+{
+    /// A damped spring stepped in small pieces. One big step per frame blows up when the frame rate
+    /// drops (a slow phone, a busy tab): the old single-step springs flung fighters metres off screen at 5 fps.
+    public static class GorillaSpring
+    {
+        public static void Step(ref float x, ref float v, float to, float stiff, float damp, float dt)
+        {
+            dt = UnityEngine.Mathf.Min(dt, 0.1f); // a hitch longer than this just pauses the wobble
+            if (dt <= 0f) return;
+            float c = 2f * UnityEngine.Mathf.Sqrt(stiff) * damp;
+            int steps = UnityEngine.Mathf.CeilToInt(dt / (1f / 120f));
+            float h = dt / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                v += (stiff * (to - x) - c * v) * h;
+                x += v * h;
+            }
         }
     }
 }

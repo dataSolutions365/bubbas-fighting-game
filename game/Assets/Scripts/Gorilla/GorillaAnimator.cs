@@ -64,6 +64,9 @@ namespace Bubba.Gorilla
 
         public bool Has(string clipName) => clips.ContainsKey(clipName);
 
+        /// The clip itself (to pose a copy of this fighter by hand), or null.
+        public AnimationClip Clip(string clipName) => clipName != null && clips.TryGetValue(clipName, out var c) ? c : null;
+
         public float Length(string clipName) =>
             clipName != null && clips.TryGetValue(clipName, out var c) ? c.length : 0f;
 
@@ -151,6 +154,9 @@ namespace Bubba.Gorilla
 
         /// Eases the blend in and out, so a move fades in without a sudden start or stop.
         private static float Smooth(float t) => t * t * (3f - 2f * t);
+
+        /// How far the fade into the current move has got (0: still the old pose, 1: all the new move).
+        public float BlendWeight => olds.Count > 0 ? Smooth(fade) : 1f;
 
         private static float Min(List<float> xs)
         {

@@ -19,6 +19,9 @@ namespace Bubba.Gorilla
         [HideInInspector] public bool hop;
         /// Not standing at all: held upside down, falling, or running around a planet.
         [HideInInspector] public bool free;
+        /// Only the body itself rests on the floor (legs, hips, back, arms, head): a cape, spikes, a tail or a
+        /// loose sword can't hold it up off the ground. Set for a fighter down on the floor beside the raised ring.
+        [HideInInspector] public bool bodyOnly;
         /// Both hands hold on to this point (0 to 1).
         [HideInInspector] public float grip;
         [HideInInspector] public Vector3 gripAt;
@@ -75,6 +78,10 @@ namespace Bubba.Gorilla
 
         /// For lying down flat, and not sinking into cars and dumpsters.
         [HideInInspector] public Transform hips, chest, head;
+        /// Bending forward at the waist, in degrees (a big fighter reaching down to grab a small one).
+        [HideInInspector] public float stoop;
+        /// The spine bones the bend is shared over, lowest first.
+        [HideInInspector] public Transform[] spine;
         /// 0 standing, 1 crouched: the hips sink and the knees bend while the feet stay put.
         [HideInInspector] public float crouch;
         /// Which way the fighter faces, so the knees bend forward.
@@ -90,6 +97,8 @@ namespace Bubba.Gorilla
         private Point[][] points = new Point[0][];
         private float baseX, baseY, baseZ, lift;
         private bool ready;
+        /// How far the lowest point of the body hangs above the floor after this frame's fix (0 in the air).
+        [HideInInspector] public float Floating;
 
         /// Picks a few hundred skin points spread over the mesh, used to find the lowest point of the pose.
         public void Init(SkinnedMeshRenderer skin)
@@ -100,7 +109,7 @@ namespace Bubba.Gorilla
             var mesh = skin.sharedMesh;
             if (mesh == null || !mesh.isReadable) return;
             var verts = mesh.vertices; var weights = mesh.boneWeights; var binds = mesh.bindposes; var bones = skin.bones;
-            int step = Mathf.Max(1, verts.Length / 1500);
+            int step = Mathf.Max(1, verts.Length / 600); // enough to find the lowest point, cheap on phones
             var list = new List<Point[]>();
             for (int i = 0; i < verts.Length; i += step)
             {
@@ -111,14 +120,36 @@ namespace Bubba.Gorilla
                     if (w > 0.01f) p.Add(new Point { bone = bones[bone], local = binds[bone].MultiplyPoint3x4(verts[i]), w = w });
                 }
                 Add(b.boneIndex0, b.weight0); Add(b.boneIndex1, b.weight1); Add(b.boneIndex2, b.weight2); Add(b.boneIndex3, b.weight3);
+                // A sword or club built into the mesh hangs off a hand: it would hold the body up off the floor.
+                if (p.Count == 1 && p[0].bone != null && p[0].bone.name.Contains("Hand")
+                    && Vector3.Distance(p[0].bone.TransformPoint(p[0].local), p[0].bone.position) > 0.3f) continue;
                 if (p.Count > 0) list.Add(p.ToArray());
             }
             points = list.ToArray();
             ready = points.Length > 0;
+            var core = new List<Point[]>();
+            foreach (var p in points)
+            {
+                bool all = true;
+                foreach (var q in p) if (q.bone == null || !IsBodyBone(q.bone.name)) { all = false; break; }
+                if (all) core.Add(p);
+            }
+            bodyPoints = core.Count > 20 ? core.ToArray() : points;
+        }
+
+        private Point[][] bodyPoints = new Point[0][];
+        private static readonly string[] BodyParts = { "Hips", "Spine", "Chest", "Neck", "Head", "Shoulder", "Arm", "Hand", "Leg", "Foot", "Toe", "Knee", "Thigh", "Calf", "Pelvis" };
+        private static readonly string[] NotBody = { "Cape", "Cloak", "Tail", "Spike", "Quill", "Hair", "Sword", "Blade", "Weapon", "Prop", "Skirt", "Scarf" };
+        private static bool IsBodyBone(string n)
+        {
+            foreach (var x in NotBody) if (n.IndexOf(x, System.StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            foreach (var x in BodyParts) if (n.IndexOf(x, System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
         }
 
         private float Lowest()
         {
+            var points = bodyOnly ? bodyPoints : this.points;
             float low = float.MaxValue;
             if (heights.Length != points.Length) heights = new float[points.Length];
             for (int i = 0; i < points.Length; i++)
@@ -170,6 +201,7 @@ namespace Bubba.Gorilla
             Place();
             if (holding != null) holding.Place();
             Aim();
+            Stoop();
             if (weight > 0.01f && upper != null && lower != null && tip != null) Reach(upper, lower, tip, target, weight);
             if (grip > 0.01f && arms != null && arms.Length == 6)
             {
@@ -186,6 +218,16 @@ namespace Bubba.Gorilla
                 Wrap(0, leftFootAt, -1f);
                 Wrap(3, rightFootAt, 1f);
             }
+        }
+
+        private void Stoop()
+        {
+            if (stoop < 0.5f || spine == null || spine.Length == 0) return;
+            Vector3 right = Vector3.Cross(Vector3.up, facing);
+            if (right.sqrMagnitude < 1e-4f) return;
+            right.Normalize();
+            float each = stoop / spine.Length;
+            foreach (var b in spine) if (b != null) b.rotation = Quaternion.AngleAxis(each, right) * b.rotation;
         }
 
         /// Thigh, shin and foot of each leg, found once. False if the rig has none.
@@ -227,9 +269,10 @@ namespace Bubba.Gorilla
                 model.localPosition = new Vector3(pos.x, baseY, pos.z);
                 // The floor for this fighter is its root; a scripted jump raises the parent.
                 float gap = Lowest() - model.parent.position.y;
-                if (!airborne) lift = -gap > lift || lift + gap < 0.06f ? -gap : Mathf.MoveTowards(lift, -gap, (hop ? 14f : 4f) * Time.deltaTime);
+                if (!airborne) lift = -gap > lift || lift + gap < 0.06f ? -gap : Mathf.MoveTowards(lift, -gap, (hop ? 14f : 24f) * Time.deltaTime);
                 else if (gap + lift < 0f) lift = -gap;
                 model.localPosition = new Vector3(pos.x, baseY + lift, pos.z);
+                Floating = airborne || hop ? 0f : gap + lift;
             }
 
             model.localPosition = new Vector3(baseX, model.localPosition.y, baseZ);

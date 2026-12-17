@@ -1,0 +1,1 @@
+Intaragias (new Rodin model, not yet used by the game): made by Preston in Hyper3D (Rodin). tools/blender/0_slim_rodin.py, then 2_dino_rig_moves.py with DINO_FIT=tools/blender/intaragias_fit.json and DINO_TALL={} (the dino skeleton and keyframed moves fitted to this body).

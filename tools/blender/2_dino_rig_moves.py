@@ -5,6 +5,10 @@
 # LeftArm, LeftForeArm, LeftHand, LeftUpLeg, LeftLeg, LeftFoot ...) so the game's aiming, reach and
 # foot-on-floor code works unchanged. Extra bones: Jaw (lower jaw), Tail1-6, HornTip (where the beam
 # starts, not skinned).
+# Another dino-shaped model (Intaragias): set DINO_FIT to a JSON file with "mesh" (object name), "J" (the joints,
+# same layout as below), "loc_scale" (hip moves in metres are scaled by it), and "jaw": [ay, by, az, bz, ax] to map
+# the jaw/mouth cut-out (written for this dino) onto the other head: y_old = (y - by) / ay, z_old = (z - bz) / az + 1.16,
+# x_old = x / ax. DINO_TALL (JSON pose, {} for none) replaces the standing-taller fix below.
 # With a preview folder, it also renders the key frames of each clip there (side and front view) to check
 # the moves (DINO_CLOSE=1: a close-up of the head instead, for the bites).
 # Moves are written frame by frame with easing curves (wind-ups settle, strikes speed up into the hit,
@@ -17,7 +21,10 @@ src, dst = args[0], args[1]
 preview = args[2] if len(args) > 2 else None
 only = set(args[3].split(',')) if len(args) > 3 else None
 bpy.ops.wm.open_mainfile(filepath=src)
-mesh = bpy.data.objects['Dino']
+import json as _json0
+FIT = _json0.load(open(os.environ['DINO_FIT'])) if 'DINO_FIT' in os.environ else {}
+mesh = bpy.data.objects[FIT.get('mesh', 'Dino')]
+LOC_S = FIT.get('loc_scale', 1.0)
 FPS = 30
 bpy.context.scene.render.fps = FPS
 
@@ -47,6 +54,7 @@ J = {  # bone: (head, tail, parent)
     'Tail5':         ((0, 0.70, 0.39), (0, 0.83, 0.31), 'Tail4'),
     'Tail6':         ((0, 0.83, 0.31), (0, 0.96, 0.23), 'Tail5'),
 }
+if 'J' in FIT: J = {k: (tuple(v[0]), tuple(v[1]), v[2]) for k, v in FIT['J'].items()}
 for n in list(J):
     if n.startswith('Left'):
         h, t, p = J[n]
@@ -96,13 +104,15 @@ import heapq
 hinge = Vector((0, -0.57, 1.16))
 jg, hg = mesh.vertex_groups['Jaw'], mesh.vertex_groups['Head']
 mverts = mesh.data.vertices
+_ay, _by, _az, _bz, _ax = FIT.get('jaw', [1, 0, 1, 1.16, 1])
+MC = [Vector((v.co.x / _ax, (v.co.y - _by) / _ay, (v.co.z - _bz) / _az + 1.16)) for v in mverts]   # positions in this dino's frame
 def mouth_line(p): return 1.16 + (p.y - hinge.y) * 0.05   # from the hinge down to the front of the snout
-region = {v.index for v in mverts if v.co.y < -0.5 and 0.9 < v.co.z < 1.32 and abs(v.co.x) < 0.22}
+region = {v.index for v in mverts if MC[v.index].y < -0.5 and 0.9 < MC[v.index].z < 1.32 and abs(MC[v.index].x) < 0.22}
 nbr = {i: [] for i in region}
 for e in mesh.data.edges:
     a, b = e.vertices
     if a in region and b in region:
-        d = (mverts[a].co - mverts[b].co).length
+        d = (MC[a] - MC[b]).length
         nbr[a].append((b, d)); nbr[b].append((a, d))
 BAND = 0.075
 def walk(seeds):
@@ -115,10 +125,10 @@ def walk(seeds):
             if d + l < dist.get(j, 9e9):
                 dist[j] = d + l; heapq.heappush(q, (d + l, j))
     return dist
-dH = walk([i for i in region if mverts[i].co.z > mouth_line(mverts[i].co) + BAND])
-dJ = walk([i for i in region if mverts[i].co.z < mouth_line(mverts[i].co) - BAND])
+dH = walk([i for i in region if MC[i].z > mouth_line(MC[i]) + BAND])
+dJ = walk([i for i in region if MC[i].z < mouth_line(MC[i]) - BAND])
 for i in region:
-    p = mverts[i].co
+    p = MC[i]
     if p.y > -0.55 or p.z > 1.25 or p.z < 0.95 or abs(p.x) > 0.2: continue
     line = mouth_line(p)
     if p.z > line + BAND: w = 0.0
@@ -191,6 +201,9 @@ def apply(pose, frame, last):
     pose = dict(pose)
     for k, v in TALL_X.items():
         pose[k] = tuple(a + b for a, b in zip(pose.get(k, (0, 0, 0)), v))
+    # the fit file can curve the tail up a little in every pose (Intaragias: his scan's tail droops to the floor)
+    for k, v in FIT.get('tail_lift', {}).items():
+        pose[k] = tuple(a + b for a, b in zip(pose.get(k, (0, 0, 0)), v))
     for pb in arm.pose.bones:
         pb.rotation_mode = 'QUATERNION'
         r = pose.get(pb.name, (0, 0, 0))
@@ -201,7 +214,7 @@ def apply(pose, frame, last):
         last[pb.name] = q
         pb.rotation_quaternion = q
         pb.keyframe_insert('rotation_quaternion', frame=frame)
-        loc = Vector(pose.get('_loc', (0, 0, 0))) if pb.name == 'Hips' else Vector()
+        loc = Vector(pose.get('_loc', (0, 0, 0))) * LOC_S if pb.name == 'Hips' else Vector()
         pb.location = rq.inverted() @ loc
         pb.keyframe_insert('location', frame=frame)
 
@@ -312,6 +325,40 @@ def secondary(poses, loop):
     for s in ('Left', 'Right'):
         chain_follow(poses, s + 'Arm', [s + 'ForeArm', s + 'Hand'], [6.5, 5.0], 0.5, loop, axes=(0, 1, 2), limit=18.0)
 
+# The tail never goes under the floor (Intaragias's tail is longer than he is tall: when a heavy move drops
+# his hips or throws his body forward it sank through the floor). With "tail_floor" in the fit file (a height,
+# in the model's units), every keyed frame is checked from the root of the tail to the tip, and a joint whose end
+# would be lower turns up, round the level line across it, until the end is on that height.
+TAIL_FLOOR = FIT.get('tail_floor')
+def clamp_tail(f0, f1):
+    sc = bpy.context.scene; mw = arm.matrix_world; mwi = mw.inverted(); fixed = 0
+    mesh.hide_viewport = True   # only the bones are needed: much quicker
+    prev = {}
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        for b in TAIL:
+            pb = arm.pose.bones.get(b)
+            if pb is None: continue
+            bpy.context.view_layer.update()
+            head = mw @ pb.head; end = mw @ pb.tail
+            if end.z < TAIL_FLOOR:
+                seg = end - head; L = seg.length
+                axis = seg.cross(Vector((0, 0, 1)))
+                if L > 1e-5 and axis.length > 1e-6:
+                    want = math.asin(max(-1, min(1, (TAIL_FLOOR - head.z) / L)))
+                    now = math.asin(max(-1, min(1, seg.z / L)))
+                    R = Matrix.Rotation(want - now, 4, axis.normalized())
+                    Mw = mw @ pb.matrix
+                    Mw = Matrix.Translation(head) @ R @ Matrix.Translation(-head) @ Mw
+                    pb.matrix = mwi @ Mw
+                    fixed += 1
+            q = pb.rotation_quaternion.copy()
+            if b in prev and prev[b].dot(q) < 0: q = -q
+            prev[b] = q; pb.rotation_quaternion = q
+            pb.keyframe_insert('rotation_quaternion', frame=f)
+    mesh.hide_viewport = False
+    return fixed
+
 bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'  # every frame is keyed
 CLIPS = {}
 CLIP_KEYS = {}
@@ -334,6 +381,9 @@ def clip(name, keys, loop=False, lead=True, follow=True):
     arm.animation_data_create(); arm.animation_data.action = act
     last = {}
     for i, p in enumerate(poses): apply(p, F0 + i + 1, last)
+    if TAIL_FLOOR is not None:
+        n = clamp_tail(F0 + 1, F0 + len(poses))
+        if n: print('DINO: %s tail kept above the floor on %d joints' % (name, n))
     CLIPS[name] = act
     CLIP_KEYS[name] = [k[0] for k in keys]
 

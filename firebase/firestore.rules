@@ -8,6 +8,12 @@ rules_version = '2';
 //   purchase   spend exactly the catalog price on one new item
 //   start      open a match; the server stamps when it started
 //   finish     close that match and add at most what it can pay
+//   trophy     add one trophy (no coins, so nothing to cheat)
+//   promote    spend the price of one fighter card power-up star
+//
+// The finish move may also add fighter card XP (at most 2 fighters, at most
+// maxXpPerFight each). XP and star numbers must match
+// game/Assets/Scripts/Backend/FighterCards.cs and game/Web/bubba-firebase.js.
 //
 // Prices live in price() below. When you add or reprice an item, change it
 // here AND in game/Assets/Scripts/Backend/ShopCatalog.cs (a test checks they
@@ -25,14 +31,19 @@ service cloud.firestore {
         'punch-flurry': 50, 'speed-kick': 50, 'spiky-ball': 80,
         'quill-burst': 120, 'whirlwind': 50, 'sky-cutter': 80,
         'quake-slam': 50, 'tail-whirl': 80, 'frenzy': 250,
-        'shuriken': 40, 'hurricane-kick': 70,
+        'shuriken': 40, 'hurricane-kick': 70, 'fire-tornado': 120,
+        'saw-frenzy': 40, 'frisbee-saws': 90, 'gatling-arms': 120,
+        'magnet-pull': 70, 'rocket-stomp': 80,
         // Weapons
         'iron-hammer': 150, 'spiked-gauntlets': 120,
         'brass-knuckles': 120, 'spike-sneakers': 120,
         'razor-claws': 150, 'tail-spikes': 150,
         'tempered-blade': 150, 'steel-boots': 100,
         // Fighters to unlock (the gorilla and hedgehog are free)
-        'fighter-dino': 400, 'fighter-warrior': 400
+        'fighter-dino': 400, 'fighter-warrior': 400,
+        'fighter-fireking': 400, 'fighter-chromesea': 400, 'fighter-megaton': 600,
+        'fighter-icequeen': 400, 'fighter-metalzinc': 500,
+        'fighter-siraurelius': 500
       }.get(id, -1);
     }
 
@@ -51,6 +62,50 @@ service cloud.firestore {
     // Coins for a finished match (premium players get half again).
     function matchCoins(result) {
       return result == 'win' ? 100 : (result == 'draw' ? 50 : 25);
+    }
+
+    // ---------- Fighter cards ----------
+
+    function maxXpPerFight() { return 60; }
+
+    // Points for power-up star 1 to 5.
+    function promoteCost(star) { return [0, 200, 400, 700, 1000, 1500][star]; }
+
+    // XP a card needs for star n: level 4n, and level L starts at 15 * L * (L - 1) XP.
+    function promoteXp(star) { return 15 * (4 * star) * (4 * star - 1); }
+
+    function xpGainOk(before, after, k) {
+      return k.matches('^[a-z0-9_-]{1,24}$')
+        && after[k] is int
+        && after[k] >= before.get(k, 0)
+        && after[k] - before.get(k, 0) <= maxXpPerFight();
+    }
+
+    // At most two fighters (a tag team) gain XP from one fight; lastXp names them.
+    function validXpGain(before, after, ks) {
+      return after is map && after.size() <= 40
+        && ks is list && ks.size() >= 1 && ks.size() <= 2
+        && after.diff(before).affectedKeys().hasOnly(ks)
+        && xpGainOk(before, after, ks[0])
+        && (ks.size() < 2 || xpGainOk(before, after, ks[1]));
+    }
+
+    function isPromote() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let was = before.get('stars', {});
+      let now = after.stars;
+      let id = after.lastPromote;
+      return changed().hasOnly(['fightPoints', 'stars', 'lastPromote'])
+        && id is string && id.matches('^[a-z0-9_-]{1,24}$')
+        && now is map && now.size() <= 40
+        && now.diff(was).affectedKeys() == [id].toSet()
+        && now[id] is int
+        && now[id] == was.get(id, 0) + 1
+        && now[id] >= 1 && now[id] <= 5
+        && before.get('xp', {}).get(id, 0) >= promoteXp(now[id])
+        && after.fightPoints == before.fightPoints - promoteCost(now[id])
+        && after.fightPoints >= 0;
     }
 
     // Most coins a player can earn per UTC day.
@@ -146,8 +201,10 @@ service cloud.firestore {
       let ms = request.time.toMillis() - m.startedAt.toMillis();
       let premium = before.isPremium == true;
       let earned = before.dailyDay == today() ? before.dailyEarned : 0;
-      return changed().hasOnly(['match', 'fightPoints', 'dailyDay', 'dailyEarned', 'lastResult'])
+      return changed().hasOnly(['match', 'fightPoints', 'dailyDay', 'dailyEarned', 'lastResult', 'xp', 'lastXp'])
         && m.open == true
+        && (!('xp' in changed()) || (ms >= 20000 && ms <= 1800000
+              && validXpGain(before.get('xp', {}), after.xp, after.lastXp)))
         && after.match == { 'id': m.id, 'startedAt': m.startedAt, 'open': false }
         && after.lastResult in ['win', 'loss', 'draw']
         && after.dailyDay == today()
@@ -159,13 +216,28 @@ service cloud.firestore {
         && after.dailyEarned == earned + gained;
     }
 
+    // A trophy: exactly one new name added to the end of the list, nothing else
+    // changes. "ladder-<fighter>" or "tag-<fighter>+<fighter>".
+    function isTrophy() {
+      let before = resource.data.get('trophies', []);
+      let after = request.resource.data.trophies;
+      return changed().hasOnly(['trophies'])
+        && after is list
+        && after.size() == before.size() + 1
+        && after.size() <= 100
+        && after[before.size()] is string
+        && after[before.size()].matches('^(ladder|tag)-[a-z0-9_+-]{1,40}$')
+        && !(after[before.size()] in before)
+        && after == before.concat([after[before.size()]]);
+    }
+
     // ---------- Documents ----------
 
     match /players/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid) && isNewPlayer();
       allow update: if isOwner(uid)
-        && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish() || isOwnerGrant());
+        && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish() || isOwnerGrant() || isTrophy() || isPromote());
       allow delete: if false;
 
       // Written by the optional Cloud Functions (Blaze plan only).

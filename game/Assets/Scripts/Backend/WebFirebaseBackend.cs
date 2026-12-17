@@ -55,12 +55,36 @@ namespace Bubba.Backend
             return id;
         }
 
-        public async Task<MatchReport> EndMatchAsync(string matchId, MatchResult result)
+        public async Task<MatchReport> EndMatchAsync(string matchId, MatchResult result, IDictionary<string, long> xp = null)
         {
-            string json = await WebFirebaseBridge.Send("finish", new WebFirebaseBridge.Args { result = result.ToString().ToLowerInvariant() });
+            var give = (xp ?? new Dictionary<string, long>()).Take(2).ToArray();
+            string json = await WebFirebaseBridge.Send("finish", new WebFirebaseBridge.Args
+            {
+                result = result.ToString().ToLowerInvariant(),
+                fields = give.Select(kv => kv.Key).ToArray(),
+                amounts = give.Select(kv => Math.Max(0, Math.Min(FighterCards.MaxXpPerFight, kv.Value))).ToArray(),
+            });
             var r = JsonUtility.FromJson<Finish>(json);
+            var gained = new Dictionary<string, long>();
+            var totals = new Dictionary<string, long>();
+            for (int i = 0; r.xpIds != null && r.xpGained != null && r.xpTotal != null && i < r.xpIds.Length && i < r.xpGained.Length && i < r.xpTotal.Length; i++)
+            {
+                gained[r.xpIds[i]] = r.xpGained[i];
+                totals[r.xpIds[i]] = r.xpTotal[i];
+                if (profile != null) profile.xp[r.xpIds[i]] = r.xpTotal[i];
+            }
             if (profile != null) profile.fightPoints = r.fightPoints;
-            return new MatchReport { pointsAwarded = r.pointsAwarded, fightPoints = r.fightPoints, reason = r.reason };
+            return new MatchReport { pointsAwarded = r.pointsAwarded, fightPoints = r.fightPoints, reason = r.reason, xpAwarded = gained, xpTotal = totals };
+        }
+
+        public async Task<PlayerProfile> PromoteFighterAsync(string fighterId)
+        {
+            int star = FighterCards.StarsOf(profile, fighterId) + 1;
+            if (star > FighterCards.MaxStars) throw new BackendException("That fighter is fully powered up.");
+            if (FighterCards.LevelOf(profile, fighterId) < FighterCards.PromoteLevel(star))
+                throw new BackendException($"Reach level {FighterCards.PromoteLevel(star)} first.");
+            profile = ToProfile(await WebFirebaseBridge.Send("promote", new WebFirebaseBridge.Args { itemId = fighterId, price = FighterCards.PromoteCost(star) }));
+            return profile;
         }
 
         public async Task<long> PurchaseAbilityAsync(string abilityId)
@@ -113,6 +137,12 @@ namespace Bubba.Backend
             return profile;
         }
 
+        public async Task<PlayerProfile> AwardTrophyAsync(string trophyId)
+        {
+            profile = ToProfile(await WebFirebaseBridge.Send("trophy", new WebFirebaseBridge.Args { itemId = trophyId }, 30f));
+            return profile;
+        }
+
         [Serializable]
         private class Profile
         {
@@ -124,6 +154,16 @@ namespace Bubba.Backend
             public string[] equippedAbilities;
             public string[] equippedWeapons;
             public string[] owned;
+            public string[] trophies;
+            public Card[] cards;
+        }
+
+        [Serializable]
+        private class Card
+        {
+            public string id;
+            public long xp;
+            public int stars;
         }
 
         [Serializable]
@@ -132,12 +172,15 @@ namespace Bubba.Backend
             public long pointsAwarded;
             public long fightPoints;
             public string reason;
+            public string[] xpIds;
+            public long[] xpGained;
+            public long[] xpTotal;
         }
 
         private static PlayerProfile ToProfile(string json)
         {
             var p = JsonUtility.FromJson<Profile>(json);
-            return new PlayerProfile
+            var made = new PlayerProfile
             {
                 displayName = string.IsNullOrEmpty(p.displayName) ? "Fighter" : p.displayName,
                 account = p.account ?? "",
@@ -147,7 +190,15 @@ namespace Bubba.Backend
                 equippedAbilities = (p.equippedAbilities ?? new string[0]).ToList(),
                 equippedWeapons = (p.equippedWeapons ?? new string[0]).ToList(),
                 ownedAbilities = new HashSet<string>(p.owned ?? new string[0]),
+                trophies = (p.trophies ?? new string[0]).ToList(),
             };
+            foreach (var c in p.cards ?? new Card[0])
+            {
+                if (string.IsNullOrEmpty(c.id)) continue;
+                if (c.xp > 0) made.xp[c.id] = c.xp;
+                if (c.stars > 0) made.stars[c.id] = c.stars;
+            }
+            return made;
         }
     }
 
@@ -166,6 +217,8 @@ namespace Bubba.Backend
             public string selectedFighter;
             public string[] equippedAbilities;
             public string[] equippedWeapons;
+            /// finish: XP for each fighter named in fields.
+            public long[] amounts;
         }
 
         [Serializable]
