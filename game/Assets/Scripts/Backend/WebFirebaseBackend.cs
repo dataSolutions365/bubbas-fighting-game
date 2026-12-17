@@ -51,7 +51,8 @@ namespace Bubba.Backend
         public async Task<string> StartMatchAsync(string fighterId, string opponentId)
         {
             string id = Guid.NewGuid().ToString("N");
-            await WebFirebaseBridge.Send("start", new WebFirebaseBridge.Args { matchId = id });
+            // The rules refuse a match with a fighter the player hasn't unlocked.
+            await WebFirebaseBridge.Send("start", new WebFirebaseBridge.Args { matchId = id, fighter = fighterId, opponent = opponentId });
             return id;
         }
 
@@ -147,6 +148,7 @@ namespace Bubba.Backend
         private class Profile
         {
             public string account;
+            public string uid;
             public string displayName;
             public long fightPoints;
             public bool isPremium;
@@ -184,6 +186,7 @@ namespace Bubba.Backend
             {
                 displayName = string.IsNullOrEmpty(p.displayName) ? "Fighter" : p.displayName,
                 account = p.account ?? "",
+                uid = p.uid ?? "",
                 fightPoints = p.fightPoints,
                 isPremium = p.isPremium,
                 selectedFighter = p.selectedFighter,
@@ -209,6 +212,7 @@ namespace Bubba.Backend
         public class Args
         {
             public string fighter;
+            public string opponent;
             public string itemId;
             public long price;
             public string matchId;

@@ -90,12 +90,15 @@ namespace Bubba.Backend
             return string.IsNullOrEmpty(Profile.account) ? "Playing as a guest." : $"Signed in as {Profile.account}.";
         });
 
-        /// Preston's account ("megaton") gets every fighter, special and weapon.
-        public const string OwnerAccount = "megaton";
+        /// Preston's account gets every fighter, special and weapon. These are
+        /// Firebase user IDs (Authentication > Users > User UID), not usernames,
+        /// so nobody can get them by signing up with a name. Must match
+        /// ownerUids() in firebase/firestore.rules, which is what really decides.
+        public static readonly string[] OwnerUids = { "rLV6OSe5W0NyT6F3QyaS6yumSXC3" };
 
         private async Task UnlockAllForOwner()
         {
-            if (Profile == null || Profile.account != OwnerAccount) return;
+            if (Profile == null || string.IsNullOrEmpty(Profile.uid) || !OwnerUids.Contains(Profile.uid)) return;
             var missing = Catalog.Select(a => a.id).Where(id => !Profile.ownedAbilities.Contains(id)).ToList();
             if (missing.Count > 0) Profile = await Backend.GrantAllAsync(missing);
         }
