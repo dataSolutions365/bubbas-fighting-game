@@ -444,7 +444,12 @@ def beat_factory(e, q):
     cam.shake(1, 212, 0.012, 0.1)
     for fr in (50, 76, 100, 200): cam.shake(fr, fr + 6, 0.05, 0.12)
     slam(cam, 54, "METAL ZINC", (0.75, 0.55, 1.0), side="RIGHT")
-    fade_plane(cam, ((1, 0), (206, 0), (208, 0.5), (210, 1.0)), (1.0, 0.75, 0.45), "spark_white")
+    # the cut is carried by the sparks themselves: a last burst right at the lens keeps the frame full of shape and
+    # light to the end; the warm wash never goes past 60%, so it is never a flat card
+    spark_burst("big_sparks3", (0.3, 0.2, 1.25), 207, 700, velocity=6.0, size=0.011, life=12, gravity=0.2)
+    point_light("spark_core", (0.3, 0.4, 1.3), 0, (1, 0.7, 0.4), 0.4)
+    light_key(bpy.data.objects["spark_core"], ((198, 0), (204, 120), (212, 220)))
+    fade_plane(cam, ((1, 0), (204, 0), (208, 0.3), (212, 0.6)), (1.0, 0.75, 0.45), "spark_white")
     glare(0.3, 1.5)
     H.solve("factory")
     return 1, 212, [54]
