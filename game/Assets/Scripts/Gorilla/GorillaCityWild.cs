@@ -35,7 +35,11 @@ namespace Bubba.Gorilla
                 {
                     // Cracked black rock, lava rock spires, fern palms and the fossil, the erupting volcano painted behind.
                     Ground(new Color(0.2f, 0.16f, 0.15f), -0.04f, 160f);
-                    Model("dino-skeleton", new Vector3(-12f, 0f, 15f), 3.2f, 100f);
+                    // Sunk a little into the rock with a dark scorched patch under it, so the fossil sits in the ground.
+                    Model("dino-skeleton", new Vector3(-12f, -0.35f, 15f), 3.2f, 100f);
+                    rock.tint = new Color(0.12f, 0.1f, 0.09f);
+                    rock.Blob(new Vector3(-12f, -0.25f, 15f), new Vector3(5.5f, 0.35f, 2.6f), 3, 10, 2f);
+                    rock.tint = Color.white;
                     Model("lava-rock", new Vector3(-20f, 0f, 22f), 11f, 20f);
                     Model("lava-rock", new Vector3(18f, 0f, 20f), 9f, 140f);
                     Model("lava-rock", new Vector3(34f, 0f, 38f), 15f, 70f);
