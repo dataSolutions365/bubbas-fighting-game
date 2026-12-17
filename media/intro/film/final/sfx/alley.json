@@ -1,0 +1,36 @@
+{
+ "scene": "alley",
+ "frames": 213,
+ "events": [
+  {
+   "i": 50,
+   "kind": "punch",
+   "what": "uppercut"
+  },
+  {
+   "i": 105,
+   "kind": "heavy",
+   "what": "mz_power"
+  },
+  {
+   "i": 140,
+   "kind": "punch",
+   "what": "trade_jab"
+  },
+  {
+   "i": 153,
+   "kind": "punch",
+   "what": "trade_cross"
+  },
+  {
+   "i": 168,
+   "kind": "punch",
+   "what": "trade_spinkick"
+  },
+  {
+   "i": 190,
+   "kind": "punch",
+   "what": "kick_front"
+  }
+ ]
+}

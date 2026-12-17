@@ -1,0 +1,36 @@
+{
+ "scene": "castle",
+ "frames": 236,
+ "events": [
+  {
+   "i": 11,
+   "kind": "sword",
+   "what": "ph_chop"
+  },
+  {
+   "i": 48,
+   "kind": "sword",
+   "what": "ph_flipslash"
+  },
+  {
+   "i": 102,
+   "kind": "sword",
+   "what": "drive_0"
+  },
+  {
+   "i": 122,
+   "kind": "sword",
+   "what": "drive_1"
+  },
+  {
+   "i": 150,
+   "kind": "sword",
+   "what": "drive_2"
+  },
+  {
+   "i": 177,
+   "kind": "sword",
+   "what": "bash"
+  }
+ ]
+}

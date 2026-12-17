@@ -1,0 +1,11 @@
+{
+ "scene": "finale",
+ "frames": 190,
+ "events": [
+  {
+   "i": 70,
+   "kind": "boom",
+   "what": "collide_wave"
+  }
+ ]
+}
