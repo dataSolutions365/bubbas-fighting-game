@@ -28,8 +28,9 @@ namespace Bubba.Gorilla
         /// Holding someone up in the air (the camera steps back for this).
         public bool IsLifting => grab == Grab.Choke || grab == Grab.Slam;
         public bool IsGrappling => grab > Grab.Reach;
-        /// Grabbed, and can still break free.
-        public bool CanEscape => heldBy != null && (heldBy.grab == Grab.Hold || heldBy.grab == Grab.Climb);
+        /// Grabbed, and can still break free. (Not with someone on the dino's back: like being mounted, he can't
+        /// shake them off; they hit until they're done, then hop down.)
+        public bool CanEscape => heldBy != null && (heldBy.grab == Grab.Hold || (heldBy.grab == Grab.Climb && heldBy.climbFront));
         public bool CanChokeSlam => opponent != null && height >= opponent.height;
 
         private const float HoldSeconds = 0.6f;
@@ -789,8 +790,9 @@ namespace Bubba.Gorilla
         private float climbLift, climbGap, climbNeckY, climbHitAt = -1f;
         private GorillaBody.Anchor climbHit;
         private static readonly float[] ChestPunches = { 0.7f, 0.98f, 1.26f, 1.54f, 1.82f, 2.1f, 2.38f };
-        private static readonly float[] BackPunches = { 0.8f, 1.25f, 1.7f, 2.15f };
-        private const float ClimbShake = 2.7f, ClimbHop = 0.45f;
+        // On the dino's back: as many punches as kneeling on someone's chest (MountPunches), and he can't shake you off.
+        private static readonly float[] BackPunches = { 0.8f, 1.25f, 1.7f, 2.15f, 2.6f, 3.05f };
+        private const float ClimbShake = 3.6f, ClimbHop = 0.45f;
 
         private void StartClimb()
         {

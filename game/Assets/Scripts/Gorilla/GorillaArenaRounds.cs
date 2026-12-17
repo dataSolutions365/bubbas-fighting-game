@@ -282,6 +282,9 @@ namespace Bubba.Gorilla
                     list.Add((phone ? f.specials[i].displayName.ToUpper() : (i + 1).ToString(), $"{f.specials[i].displayName} ({bars} bar{(bars > 1 ? "s" : "")})"));
                 }
             if (f.superMove != GorillaFighter.Signature.None) list.Add((phone ? "SUPER!" : "V", N(f.superMove) + " (full meter)"));
+            if (GorillaFinisher.For(f) != null)
+                list.Add(("LIGHTS OUT", phone ? "Win the last round: they stand there dazed. Tap PUNCH fast for your finisher"
+                                               : "Win the last round: they stand there dazed. Press J fast for your finisher"));
             list.Add(("", "Special buttons light up once the meter has enough bars."));
             return list;
         }
