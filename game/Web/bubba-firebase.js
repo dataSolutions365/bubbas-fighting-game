@@ -284,6 +284,8 @@
   // keeps them as a made-up email address (nobody ever sees or gets mail at
   // it), so Firebase stores the password safely hashed instead of in the database.
   var USERNAME_DOMAIN = "@players.bubba.game";
+  // Kept for the owner (firestore.rules reservedEmails() refuses saves from anyone else using them).
+  var RESERVED_USERNAMES = ["megaton"];
 
   // The game listens for keys on the whole page and cancels them, so on phones
   // typed letters never reached the username box. This runs before the game
@@ -430,6 +432,10 @@
       }
       create.onclick = function () {
         run(function (c) {
+          if (RESERVED_USERNAMES.indexOf(c.user.toLowerCase()) >= 0) {
+            var taken = new Error("taken"); taken.code = "auth/email-already-in-use";
+            return Promise.reject(taken);
+          }
           var me = fb.auth.currentUser;
           var cred = A.EmailAuthProvider.credential(c.email, c.password);
           // A guest keeps everything they've earned: the account is added to the same player.

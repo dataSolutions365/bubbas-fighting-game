@@ -147,6 +147,16 @@ service cloud.firestore {
       return request.auth.uid in ownerUids();
     }
 
+    // Usernames kept for the owner. If the owner's account is ever deleted and
+    // someone else signs up with one of these names, their account can't save.
+    function reservedEmails() {
+      return ['megaton@players.bubba.game'];
+    }
+
+    function isImpostor() {
+      return request.auth.token.get('email', '') in reservedEmails() && !isOwnerAccount();
+    }
+
     // The owner's account may unlock every item for free (never removes any).
     function isOwnerGrant() {
       return isOwnerAccount()
@@ -265,8 +275,8 @@ service cloud.firestore {
 
     match /players/{uid} {
       allow read: if isOwner(uid);
-      allow create: if isOwner(uid) && isNewPlayer();
-      allow update: if isOwner(uid)
+      allow create: if isOwner(uid) && !isImpostor() && isNewPlayer();
+      allow update: if isOwner(uid) && !isImpostor()
         && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish() || isOwnerGrant() || isTrophy() || isPromote());
       allow delete: if false;
 

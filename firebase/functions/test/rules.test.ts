@@ -253,9 +253,21 @@ describe.skipIf(!emulator)("firestore.rules", () => {
 
     await store("alice").ensure();
     await assertFails(store("alice").grant(["fighter-dino"]));
-    // Signing up with the username "megaton" no longer unlocks anything.
+    // A different username gets nothing free.
+    const other = env.authenticatedContext("carl", { email: "megaton2@players.bubba.game" }).firestore();
+    await bridge.createStore(fs, other, "carl").ensure();
+    await assertFails(bridge.createStore(fs, other, "carl").grant(["fighter-dino"]));
+  });
+
+  it("keeps the username megaton for the owner, even if that account is deleted", async () => {
+    // The owner signed in as megaton saves normally.
+    const owner = env.authenticatedContext(OWNER, { email: "megaton@players.bubba.game" }).firestore();
+    await assertSucceeds(bridge.createStore(fs, owner, OWNER).ensure());
+    // Someone else who signs up as megaton can't make or change a save at all.
     const faker = env.authenticatedContext("bob", { email: "megaton@players.bubba.game" }).firestore();
-    await bridge.createStore(fs, faker, "bob").ensure();
+    await expect(bridge.createStore(fs, faker, "bob").ensure()).rejects.toThrow();
+    await store("bob").ensure(); // a save made earlier as a guest
+    await assertFails(bridge.createStore(fs, faker, "bob").settings({ displayName: "Megaton" }));
     await assertFails(bridge.createStore(fs, faker, "bob").grant(["fighter-dino"]));
   });
 
