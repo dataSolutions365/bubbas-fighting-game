@@ -14,7 +14,8 @@ namespace Bubba.Gorilla
             var black = Solid("black", Color.black);
             Pack ground = new Pack(), rock = new Pack(), far = new Pack();
             // Preston's ground photo for this arena, if it's in, carries the ground out to the painting.
-            string photo = layout == Layout.Dino ? "ground-jungle-dirt" : layout == Layout.Fire ? "ground-lava-rock" : layout == Layout.Palace ? "ground-ice-floor" : null;
+            string photo = layout == Layout.Dino ? "ground-jungle-dirt" : layout == Layout.Fire ? "ground-lava-rock" : layout == Layout.Palace ? "ground-ice-floor"
+                         : layout == Layout.IceLake ? "ground-lake-ice" : null;
             var own = photo != null ? Resources.Load<Texture2D>("ArenaTextures/" + photo) : null;
             if (own != null) own.wrapMode = TextureWrapMode.Repeat;
             Material groundM = CityMat(own != null ? own : Turf(), black, Color.white, Color.black);
@@ -97,14 +98,18 @@ namespace Bubba.Gorilla
                 case Layout.IceLake:
                 {
                     // The frozen lake running back to a frozen waterfall, snowy pines along the shore, mountains and aurora painted behind.
-                    Ground(new Color(0.52f, 0.62f, 0.72f), -0.06f, 40f);
-                    Ground(new Color(0.82f, 0.86f, 0.92f), -0.05f, 160f);
-                    Model("frozen-waterfall", new Vector3(-6f, 0f, 46f), 20f, 0f);
-                    foreach (var (x, z, h) in new[] { (-24f, 30f, 18f), (-32f, 40f, 22f), (22f, 34f, 20f), (30f, 26f, 16f), (16f, 50f, 24f), (-44f, 22f, 20f) })
+                    // The frozen lake runs right out to the painting, whose own icy shore and cliffs then rise from it (no hill band).
+                    Ground(new Color(0.8f, 0.86f, 0.92f), -0.06f, 185f);
+                    PaintedFar("ice_lake", 180f, 46f, 0.4f, 0f, 0.4f, 0.43f, new Color(0.95f, 0.97f, 1f));
+                    // The frozen waterfall stands back on the far shore, snowdrifts and pines banked against its sides and foot
+                    // so it grows out of the bank instead of standing alone on the ice.
+                    Model("frozen-waterfall", new Vector3(-10f, 0f, 70f), 26f, 0f);
+                    ground.tint = new Color(0.95f, 0.97f, 1f);
+                    foreach (var (x, z, rx, ry, rz) in new[] { (-10f, 64f, 16f, 2.6f, 5f), (-24f, 68f, 8f, 5f, 7f), (4f, 68f, 8f, 4.5f, 7f), (-38f, 72f, 14f, 3.5f, 8f), (20f, 74f, 14f, 3f, 8f) })
+                        ground.Blob(new Vector3(x, -0.6f, z), new Vector3(rx, ry, rz), 4, 10, 2f);
+                    ground.tint = Color.white;
+                    foreach (var (x, z, h) in new[] { (-26f, 66f, 22f), (6f, 66f, 20f), (-34f, 74f, 26f), (14f, 76f, 24f), (-24f, 30f, 18f), (24f, 34f, 20f), (32f, 26f, 16f), (-44f, 22f, 20f) })
                         Model("snowy-pine", new Vector3(x, 0f, z), h, R(0f, 360f));
-                    PaintedFar("ice_lake", 180f, 46f, 0.44f, 0f, 0.5f, 0.6f, new Color(0.95f, 0.97f, 1f));
-                    far.tint = new Color(0.7f, 0.76f, 0.86f);
-                    Ridge(far, 170f, 4f, 16f, 0.06f, 3.3f);
                     skyMat.SetFloat("_Stars", 1f);
                     skyMat.SetColor("_Zenith", new Color(0.05f, 0.08f, 0.18f));
                     skyMat.SetColor("_Horizon", new Color(0.3f, 0.45f, 0.55f));

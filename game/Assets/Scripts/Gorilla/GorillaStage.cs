@@ -478,7 +478,7 @@ namespace Bubba.Gorilla
             if (PaintedWild) Fog(new Color(0.32f, 0.4f, 0.5f), 20f, 75f); else Fog(new Color(0.3f, 0.38f, 0.48f), 35f, 480f);
             var snow = Noise(0.86f, 1f, 24f);
             if (PaintedWild) Floor(-0.07f, 18f, 30f, GorillaBackdrop.Ground.Snow, new Color(0.5f, 0.6f, 0.68f), 0.55f);
-            else Slab(GorillaBackdrop.Ground.Snow, new Color(0.5f, 0.6f, 0.68f), 0.55f, -60f, 60f, -40f, 30f, "ground-lake-ice", 6f);
+            else Slab(GorillaBackdrop.Ground.Snow, new Color(0.5f, 0.6f, 0.68f), 0.55f, -200f, 200f, -40f, 185f, "ground-lake-ice", 6f); // the lake runs right out to the painting
             if (PaintedWild) Box("Ice", new Vector3(0f, -0.05f, 0f), new Vector3(Half * 2f + 0.6f, 0.1f, Half * 2f + 0.6f), new Color(0.38f, 0.5f, 0.6f), Cracks(), 1f, 0.85f);
             var rng = new System.Random(9);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
