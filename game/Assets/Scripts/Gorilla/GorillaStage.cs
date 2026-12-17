@@ -121,6 +121,14 @@ namespace Bubba.Gorilla
             slab.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
+        /// One of Preston's ground photos (Resources/ArenaTextures), set to repeat; null if it isn't there.
+        private static Texture2D Photo(string name)
+        {
+            var t = Resources.Load<Texture2D>("ArenaTextures/" + name);
+            if (t != null) t.wrapMode = TextureWrapMode.Repeat;
+            return t;
+        }
+
         /// Rain, dust, embers, petals or snow drifting through the fight. A few hundred particles: fine on phones.
         private ParticleSystem Weather(Color c, float rate, float life, Vector3 velocity, Vector2 size, bool bright, bool streaks = false, float spread = 0.3f)
         {
@@ -164,7 +172,9 @@ namespace Bubba.Gorilla
             Color rope = PaintedWild ? new Color(0.85f, 0.1f, 0.1f) : new Color(0.9f, 0.9f, 0.88f);
             Floor(-0.52f, 20f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.42f, 0.38f, 0.32f), 0.12f);
             Box("Ring floor", new Vector3(0f, -0.26f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.1f, 0.1f, 0.12f));
-            Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.23f, 0.24f, 0.28f), Noise(0.92f, 1f, 40f), 6f);
+            var canvas = PaintedWild ? null : Photo("ground-ring-canvas");
+            if (canvas != null) Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.72f, 0.74f, 0.8f), canvas, 3f, 0.15f);
+            else Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.23f, 0.24f, 0.28f), Noise(0.92f, 1f, 40f), 6f);
             for (int i = -1; i <= 1; i += 2)
             {
                 for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, 0.8f, edge * j), new Vector3(0.3f, 2.1f, 0.3f), PaintedWild ? new Color(0.75f, 0.75f, 0.78f) : i * j > 0 ? new Color(0.75f, 0.1f, 0.1f) : i < 0 ? new Color(0.12f, 0.25f, 0.75f) : new Color(0.85f, 0.85f, 0.85f)));
@@ -287,7 +297,9 @@ namespace Bubba.Gorilla
             Sun(30f, 20f, 0.45f, new Color(0.75f, 0.72f, 0.85f), false); // soft sky light on the faces
             if (PaintedWild) Fog(new Color(0.7f, 0.58f, 0.5f), 30f, 120f); else Fog(new Color(0.7f, 0.58f, 0.5f), 40f, 520f);
             var rock = Noise(0.5f, 1f, 14f);
-            Box("Cliff top", new Vector3(0f, -0.4f, 0f), new Vector3(Half * 2f + 0.5f, 0.8f, Half * 2f + 0.5f), new Color(0.58f, 0.48f, 0.37f), rock, 2f);
+            var sand = PaintedWild ? null : Photo("ground-sandstone");
+            if (sand != null) Box("Cliff top", new Vector3(0f, -0.4f, 0f), new Vector3(Half * 2f + 0.5f, 0.8f, Half * 2f + 0.5f), new Color(0.82f, 0.76f, 0.7f), sand, 2.5f);
+            else Box("Cliff top", new Vector3(0f, -0.4f, 0f), new Vector3(Half * 2f + 0.5f, 0.8f, Half * 2f + 0.5f), new Color(0.58f, 0.48f, 0.37f), rock, 2f);
             var rng = new System.Random(4);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             // The rock pillar under your feet.

@@ -13,7 +13,12 @@ namespace Bubba.Gorilla
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             var black = Solid("black", Color.black);
             Pack ground = new Pack(), rock = new Pack(), far = new Pack();
-            Material groundM = CityMat(Turf(), black, Color.white, Color.black);
+            // Preston's ground photo for this arena, if it's in, carries the ground out to the painting.
+            string photo = layout == Layout.Dino ? "ground-jungle-dirt" : layout == Layout.Fire ? "ground-lava-rock" : layout == Layout.Palace ? "ground-ice-floor" : null;
+            var own = photo != null ? Resources.Load<Texture2D>("ArenaTextures/" + photo) : null;
+            if (own != null) own.wrapMode = TextureWrapMode.Repeat;
+            Material groundM = CityMat(own != null ? own : Turf(), black, Color.white, Color.black);
+            float tileU = own != null ? 133f : 80f; // 6 m a tile for a photo
             Material rockM = CityMat(StoneBlocks(), black, Color.white, Color.black);
             Material farM = CityMat(Turf(), black, Color.white, Color.black);
 
@@ -22,7 +27,7 @@ namespace Bubba.Gorilla
             {
                 ground.tint = c;
                 ground.Quad(new Vector3(-400f, y, -40f), new Vector3(400f, y, -40f), new Vector3(400f, y, z1), new Vector3(-400f, y, z1), Vector3.up,
-                            Vector2.zero, new Vector2(80f, 0f), new Vector2(80f, 30f), new Vector2(0f, 30f));
+                            Vector2.zero, new Vector2(tileU, 0f), new Vector2(tileU, own != null ? (z1 + 40f) / 6f : 30f), new Vector2(0f, own != null ? (z1 + 40f) / 6f : 30f));
                 ground.tint = Color.white;
             }
 
@@ -34,7 +39,7 @@ namespace Bubba.Gorilla
                 case Layout.Fire:
                 {
                     // Cracked black rock, lava rock spires, fern palms and the fossil, the erupting volcano painted behind.
-                    Ground(new Color(0.2f, 0.16f, 0.15f), -0.04f, 160f);
+                    Ground(new Color(0.6f, 0.54f, 0.5f), -0.04f, 160f);
                     // Sunk a little into the rock with a dark scorched patch under it, so the fossil sits in the ground.
                     Model("dino-skeleton", new Vector3(-12f, -0.35f, 15f), 3.2f, 100f);
                     rock.tint = new Color(0.12f, 0.1f, 0.09f);
@@ -92,7 +97,7 @@ namespace Bubba.Gorilla
                 case Layout.Palace:
                 {
                     // A hall of ice: rows of ice pillars, chandeliers overhead, the throne on its steps at the far end.
-                    Ground(new Color(0.55f, 0.66f, 0.78f), -0.06f, 120f);
+                    Ground(new Color(0.75f, 0.82f, 0.9f), -0.06f, 120f);
                     Model("ice-throne", new Vector3(0f, 0f, 30f), 10f, 0f);
                     for (int k = 0; k < 4; k++)
                         foreach (float side in new[] { -1f, 1f })
@@ -109,7 +114,7 @@ namespace Bubba.Gorilla
                 case Layout.Dino:
                 {
                     // Prehistoric valley: giant redwoods, fern palms, fallen mossy logs, the waterfall and volcano painted behind.
-                    Ground(new Color(0.42f, 0.4f, 0.28f), -0.04f, 160f);
+                    Ground(new Color(0.62f, 0.62f, 0.5f), -0.04f, 175f);
                     Model("giant-redwood", new Vector3(-24f, 0f, 30f), 40f, 30f);
                     Model("giant-redwood", new Vector3(28f, 0f, 36f), 46f, 200f);
                     Model("giant-redwood", new Vector3(-46f, 0f, 52f), 44f, 120f);
@@ -119,9 +124,11 @@ namespace Bubba.Gorilla
                     Model("fallen-log", new Vector3(-22f, 0f, 24f), 2.2f, 110f);
                     Model("fern-bush", new Vector3(-10f, 0f, 9f), 1.8f, 40f);
                     Model("fern-bush", new Vector3(11f, 0f, 9f), 1.6f, 160f);
-                    PaintedFar("dino_valley", 170f, 46f, 0.36f, 0f, 0.44f, 0.54f, new Color(1f, 1f, 0.95f));
-                    far.tint = new Color(0.3f, 0.36f, 0.22f);
-                    Ridge(far, 160f, 6f, 18f, 0.08f, 5.5f);
+                    // The painting starts at its river, so the painted water and mist meet the ground: no hill band in front of it.
+                    PaintedFar("dino_valley", 170f, 46f, 0.47f, 0f, 0.47f, 0.5f, new Color(1f, 1f, 0.95f));
+                    // A few more ferns out on the valley floor, so it isn't bare between the fight and the river.
+                    foreach (var (x, z) in new[] { (-30f, 60f), (24f, 70f), (-8f, 95f), (44f, 110f), (-52f, 120f) })
+                        Model("fern-palm", new Vector3(x, 0f, z), R(9f, 13f), R(0f, 360f));
                     skyMat.SetColor("_Zenith", new Color(0.5f, 0.62f, 0.72f));
                     skyMat.SetColor("_Horizon", new Color(1f, 0.92f, 0.75f));
                     skyMat.SetFloat("_Clouds", 0.4f);
