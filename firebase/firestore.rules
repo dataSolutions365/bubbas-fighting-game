@@ -6,10 +6,11 @@ rules_version = '2';
 //
 //   settings   name, fighter, which specials and weapons are equipped
 //   purchase   spend exactly the catalog price on one new item
-//   start      open a match; the server stamps when it started
+//   start      open a match with an unlocked fighter; the server stamps when it started
 //   finish     close that match and add at most what it can pay
 //   trophy     add one trophy (no coins, so nothing to cheat)
 //   promote    spend the price of one fighter card power-up star
+//   owner      Preston's own account (by user ID) unlocks everything for free
 //
 // The finish move may also add fighter card XP (at most 2 fighters, at most
 // maxXpPerFight each). XP and star numbers must match
@@ -58,6 +59,13 @@ service cloud.firestore {
     }
 
     function startingCoins() { return 100; }
+
+    // Fighters everyone can play. The others need 'fighter-<id>' in owned.
+    function freeFighters() { return ['gorilla', 'hedgehog']; }
+
+    function fighterUnlocked(f, owned) {
+      return f is string && (f in freeFighters() || ('fighter-' + f) in owned);
+    }
 
     // Coins for a finished match (premium players get half again).
     function matchCoins(result) {
@@ -111,6 +119,10 @@ service cloud.firestore {
     // Most coins a player can earn per UTC day.
     function dailyCap(premium) { return premium ? 2000 : 1000; }
 
+    // Shortest match that pays, from start to finish on the server's clock.
+    // A best-of-three win takes two rounds, so a win needs longer.
+    function minMatchMs(result) { return result == 'win' ? 40000 : 20000; }
+
     // ---------- Helpers ----------
 
     function isOwner(uid) {
@@ -123,9 +135,26 @@ service cloud.firestore {
         + string(request.time.day());
     }
 
-    // Preston's own account gets everything unlocked.
+    // Preston's own account gets everything unlocked. This is the account's
+    // User UID from Firebase console > Authentication > Users, which nobody
+    // else can sign up as (a username can be taken if the account is ever
+    // deleted). Must match GameSession.OwnerUids in the game.
+    function ownerUids() {
+      return ['rLV6OSe5W0NyT6F3QyaS6yumSXC3'];
+    }
+
     function isOwnerAccount() {
-      return request.auth.token.get('email', '') == 'megaton@players.bubba.game';
+      return request.auth.uid in ownerUids();
+    }
+
+    // Usernames kept for the owner. If the owner's account is ever deleted and
+    // someone else signs up with one of these names, their account can't save.
+    function reservedEmails() {
+      return ['megaton@players.bubba.game'];
+    }
+
+    function isImpostor() {
+      return request.auth.token.get('email', '') in reservedEmails() && !isOwnerAccount();
     }
 
     // The owner's account may unlock every item for free (never removes any).
@@ -150,6 +179,12 @@ service cloud.firestore {
         && p.owned.hasAll(p.equippedWeapons);
     }
 
+    // A locked fighter can't be picked; one picked before these checks can stay.
+    function fighterChangeAllowed(before, after) {
+      return after.selectedFighter == before.selectedFighter
+        || fighterUnlocked(after.selectedFighter, after.owned);
+    }
+
     function isNewPlayer() {
       let p = request.resource.data;
       return p.keys().hasOnly(['displayName', 'fightPoints', 'isPremium', 'selectedFighter',
@@ -160,12 +195,14 @@ service cloud.firestore {
         && p.dailyDay == ''
         && p.dailyEarned == 0
         && p.createdAt == request.time
-        && validSettings(p);
+        && validSettings(p)
+        && fighterUnlocked(p.selectedFighter, p.owned);
     }
 
     function isSettings() {
       return changed().hasOnly(['displayName', 'selectedFighter', 'equippedAbilities', 'equippedWeapons'])
-        && validSettings(request.resource.data);
+        && validSettings(request.resource.data)
+        && fighterChangeAllowed(resource.data, request.resource.data);
     }
 
     function isPurchase() {
@@ -187,10 +224,12 @@ service cloud.firestore {
     function isMatchStart() {
       let m = request.resource.data.match;
       return changed().hasOnly(['match'])
-        && m.keys().hasOnly(['id', 'startedAt', 'open'])
+        && m.keys().hasOnly(['id', 'startedAt', 'open', 'fighter', 'opponent'])
         && m.id is string && m.id.size() >= 1 && m.id.size() <= 40
         && m.startedAt == request.time
-        && m.open == true;
+        && m.open == true
+        && fighterUnlocked(m.fighter, resource.data.owned)
+        && m.opponent is string && m.opponent.size() >= 1 && m.opponent.size() <= 24;
     }
 
     function isMatchFinish() {
@@ -205,12 +244,13 @@ service cloud.firestore {
         && m.open == true
         && (!('xp' in changed()) || (ms >= 20000 && ms <= 1800000
               && validXpGain(before.get('xp', {}), after.xp, after.lastXp)))
-        && after.match == { 'id': m.id, 'startedAt': m.startedAt, 'open': false }
+        && after.match.diff(m).affectedKeys().hasOnly(['open'])
+        && after.match.open == false
         && after.lastResult in ['win', 'loss', 'draw']
         && after.dailyDay == today()
         && gained >= 0
         && (gained == 0 || (
-              ms >= 20000 && ms <= 1800000
+              ms >= minMatchMs(after.lastResult) && ms <= 1800000
               && gained <= matchCoins(after.lastResult) * (premium ? 1.5 : 1.0)
               && earned + gained <= dailyCap(premium)))
         && after.dailyEarned == earned + gained;
@@ -235,8 +275,8 @@ service cloud.firestore {
 
     match /players/{uid} {
       allow read: if isOwner(uid);
-      allow create: if isOwner(uid) && isNewPlayer();
-      allow update: if isOwner(uid)
+      allow create: if isOwner(uid) && !isImpostor() && isNewPlayer();
+      allow update: if isOwner(uid) && !isImpostor()
         && (isSettings() || isPurchase() || isMatchStart() || isMatchFinish() || isOwnerGrant() || isTrophy() || isPromote());
       allow delete: if false;
 

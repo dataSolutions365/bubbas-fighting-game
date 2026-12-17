@@ -37,6 +37,23 @@ describe("shop catalog", () => {
     expect(bridge.ECONOMY.starterItems).toEqual(fromRules);
   });
 
+  it("names the same owner user IDs in the rules and the game", () => {
+    const list = (text: string) => text.match(/'([^']+)'|"([^"]+)"/g)!.map((q) => q.slice(1, -1));
+    const fromRules = list(rules.match(/function ownerUids\(\) \{\s*return \[([^\]]*)\];/)![1]);
+    const session = readFileSync(join(root, "game", "Assets", "Scripts", "Backend", "GameSession.cs"), "utf8");
+    const fromGame = list(session.match(/OwnerUids = \{([^}]*)\}/)![1]);
+    expect(fromGame).toEqual(fromRules);
+    expect(fromRules.length).toBeGreaterThan(0);
+  });
+
+  it("frees the same fighters in the rules and the web save", () => {
+    const fromRules = rules.match(/function freeFighters\(\) \{ return \[([^\]]*)\]; \}/)![1]
+      .match(/'([a-z-]+)'/g)!.map((s) => s.slice(1, -1));
+    expect(bridge.ECONOMY.freeFighters).toEqual(fromRules);
+    // Every other fighter is sold in the shop.
+    expect(fromRules).toEqual(["gorilla", "hedgehog"]);
+  });
+
   it("writes the day the same way the rules do", () => {
     expect(bridge.utcDay(Date.UTC(2026, 11, 9, 23, 59))).toBe("2026-12-9");
     expect(bridge.utcDay(Date.UTC(2027, 0, 1, 0, 0))).toBe("2027-1-1");
