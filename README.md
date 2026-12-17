@@ -116,6 +116,7 @@ gorilla on the left; the CPU gorilla is tinted red.
 | 1 / 2 | Equipped specials when the meter is full |
 | P | Tag team: tag your partner in |
 | T, R, C, M | Taunt, restart, change fighters, fill the meter (testing) |
+| Esc or the PAUSE button | Pause: Resume, Moves (your fighter's moves and specials) and Quit fight (asks first; back to the select screen, no points) |
 | Mouse wheel | Zoom |
 
 **Arenas** (pick with Q / E on the select screen): Boxing Ring, Street Fight (bricks and
@@ -127,6 +128,14 @@ They are built in code in `GorillaStage.cs`.
 health and 60 guard. When the blue guard bar runs out, the guard breaks.
 
 Combos to try: J J U, J J K, J U, F+J F+J U, K K K, F+K F+K.
+
+**Best of three.** The first to win two rounds wins the match. After a round's knockout the
+screen fades, both fighters are back on their marks (the one who was knocked out gets up off the
+mat), and the announcer calls "Round two!" and then "Fight!". The gold dots by the health bars
+are rounds won. Points, XP and the shop come once the match is won or lost, and the finisher only
+plays on the knockout that wins the match. Set **Rounds To Win** on **Gorilla Arena** to 1 for
+single-round fights. The announcer's lines are in `Resources/Sfx/Announcer` (swap in any recording
+with the same name). Quitting a fight reports nothing, so it earns no points.
 
 **Choose your fighter.** The game starts on a select screen: pick yourself (A/D or click)
 and the CPU rival (W/S), then press Enter. The Armored Gorilla is a 2.5 m boss with longer

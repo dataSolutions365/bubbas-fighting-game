@@ -181,7 +181,9 @@ namespace Bubba.Gorilla
             // The roar: head thrown up, jaw at its widest, shaking. The lunge: tipping forward from the hips, head
             // down onto them; then up again with a gulp.
             float roar = Ease(BDStop - 0.15f, BDStop + 0.1f, t) * (1f - Ease(BDRoarEnd - 0.1f, BDRoarEnd + 0.05f, t));
-            float lunge = Ease(BDRoarEnd, BDBite, t) * (1f - Ease(BDGulp + 0.05f, BDTurn, t));
+            float lunge = Ease(BDRoarEnd, BDBite, t) * (1f - Ease(BDBite + 0.05f, BDHold, t));
+            // After the bite: head up, holding them in its jaws for all to see, a shake, then the gulp.
+            float raise = Ease(BDBite + 0.05f, BDHold, t) * (1f - Ease(BDGulp + 0.1f, BDTurn, t));
             Turn(TB("Spine2"), Quaternion.AngleAxis(-5f * roar, right));
             Turn(TB("Neck"), Quaternion.AngleAxis(-14f * roar + 3f * roar * Mathf.Sin(t * 45f), right));
             if (lunge > 0f)
@@ -193,12 +195,19 @@ namespace Bubba.Gorilla
                 Turn(TB("Neck"), Quaternion.AngleAxis(18f * lunge, right));
                 Turn(TB("Head"), Quaternion.AngleAxis(10f * lunge, right));
                 // The rest of the way to them with the whole body (its feet stay where they are).
-                Vector3 target = new Vector3(spot.x, victim != null ? victim.height * 0.5f * S : 0.8f, spot.z);
+                // Its jaws close just behind them (seen from the camera), so its snout doesn't hide them.
+                Vector3 target = new Vector3(spot.x, victim != null ? victim.height * 0.5f * S : 0.8f, spot.z) - CamSide() * 0.25f * S;
                 Vector3 fix = (target - TRexMouth()) * lunge;
                 fix.y = Mathf.Max(fix.y, -0.06f * H);
                 Vector3 flat = new Vector3(fix.x, 0f, fix.z);
                 if (flat.magnitude > 0.22f * H) fix = flat.normalized * 0.22f * H + Vector3.up * fix.y;
                 trex.position += fix;
+            }
+            if (raise > 0f)
+            {
+                Turn(TB("Spine2"), Quaternion.AngleAxis(-6f * raise, right));
+                Turn(TB("Neck"), Quaternion.AngleAxis(-20f * raise, right));
+                Turn(TB("Head"), Quaternion.AngleAxis(-8f * raise, right) * Quaternion.AngleAxis(5f * raise * Mathf.Sin(t * 26f), face)); // a shake of its prey
             }
             if (t > BDGulp && t < BDTurn + 0.1f)
                 Turn(TB("Neck"), Quaternion.AngleAxis(-8f * Mathf.Sin((t - BDGulp) * 18f) * (1f - Ease(BDGulp, BDTurn + 0.1f, t)), right));
@@ -212,6 +221,7 @@ namespace Bubba.Gorilla
             open = Mathf.Max(open, roar * (0.95f + 0.05f * Mathf.Sin(t * 40f)));
             if (t >= BDRoarEnd - 0.1f && t < BDBite) open = Mathf.Max(open, 0.9f);
             if (t >= BDBite && t < BDGulp + 0.3f) open = Mathf.Lerp(0.9f, 0f, Ease(BDBite, BDBite + 0.06f, t));
+            if (t > BDGulp - 0.1f && t < BDGulp + 0.12f) open = 0.55f * Mathf.Sin(Mathf.PI * (t - (BDGulp - 0.1f)) / 0.22f); // the toss and gulp
             var jaw = TB("Jaw"); var head = TB("Head");
             if (jaw != null && head != null)
                 Swing(jaw, jaw.rotation * trexJawDir, head.rotation * trexHeadDir, (1f - open) * 30f);

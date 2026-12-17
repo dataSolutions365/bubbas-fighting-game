@@ -19,7 +19,7 @@ namespace Bubba.Gorilla
             if (finishState == 0)
             {
                 bool lastOne = rivalMate == null || rivalMate.IsKO;
-                rival.spareAtZero = lastOne && kind != null && !player.IsKO;
+                rival.spareAtZero = lastOne && kind != null && !player.IsKO && MatchPoint(true); // only on the match's last knockout
                 if (!rival.Spared) return;
                 finishState = 1;
                 finishUntil = Time.time + FinishWindow;

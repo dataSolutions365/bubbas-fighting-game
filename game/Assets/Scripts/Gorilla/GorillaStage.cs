@@ -50,6 +50,11 @@ namespace Bubba.Gorilla
         /// Seen from the side, with the fight on one line.
         public bool flat;
         public float Half { get; private set; } = 6.3f;
+        /// The Boxing Ring stands on a raised platform: how high its mat is above the arena floor (0 elsewhere).
+        public float RingDrop { get; private set; }
+        /// The outer edge of the ring's platform, and how far the floor around it goes.
+        public float ApronHalf { get; private set; }
+        public float FloorHalf { get; private set; }
         public Color sky = Color.black;
         /// Ropes and walls, hidden when the camera looks through them.
         public readonly List<Renderer> edges = new List<Renderer>();
@@ -168,21 +173,32 @@ namespace Bubba.Gorilla
             Sun(28f, 215f, 0.2f, new Color(0.65f, 0.78f, 1f), false);
             if (PaintedWild) Fog(new Color(0.22f, 0.2f, 0.17f), 22f, 70f); else Fog(new Color(0.16f, 0.14f, 0.12f), 30f, 160f);
             float edge = Half + 0.4f;
-            // 3D: styled like Preston's ring model, white ropes and red and blue corner pads.
+            // A real ring: a platform about waist high, so a fighter knocked through the ropes drops to the
+            // floor beside it, stands there, and climbs back up.
+            float drop = RingDrop = 1.1f;
+            ApronHalf = edge + 0.5f;
+            FloorHalf = ApronHalf + 3.3f;
+            Floor(-drop, 20f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.42f, 0.38f, 0.32f), 0.12f);
+            var cloth = Noise(0.85f, 1f, 60f);
+            // The skirt hangs from the edge of the apron down to the floor; the padded apron edge sits on top.
+            Box("Ring skirt", new Vector3(0f, -drop * 0.5f - 0.06f, 0f), new Vector3(ApronHalf * 2f, drop - 0.12f, ApronHalf * 2f), new Color(0.07f, 0.09f, 0.2f), cloth, 3f);
+            Box("Ring apron", new Vector3(0f, -0.065f, 0f), new Vector3(ApronHalf * 2f + 0.04f, 0.11f, ApronHalf * 2f + 0.04f), new Color(0.12f, 0.12f, 0.14f));
+            // A white stripe along the bottom of the skirt, so the edge of the platform reads at a glance.
+            Box("Ring skirt trim", new Vector3(0f, -drop + 0.09f, 0f), new Vector3(ApronHalf * 2f + 0.02f, 0.05f, ApronHalf * 2f + 0.02f), new Color(0.82f, 0.82f, 0.85f));
+            // 3D: styled like Preston's ring model, his canvas photo on the mat, white ropes and red and blue corner posts.
             Color rope = PaintedWild ? new Color(0.85f, 0.1f, 0.1f) : new Color(0.9f, 0.9f, 0.88f);
-            Floor(-0.52f, 20f, 30f, GorillaBackdrop.Ground.Concrete, new Color(0.42f, 0.38f, 0.32f), 0.12f);
-            Box("Ring floor", new Vector3(0f, -0.26f, 0f), new Vector3(edge * 2f + 1f, 0.5f, edge * 2f + 1f), new Color(0.1f, 0.1f, 0.12f));
             var canvas = PaintedWild ? null : Photo("ground-ring-canvas");
             if (canvas != null) Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.72f, 0.74f, 0.8f), canvas, 3f, 0.15f);
             else Box("Ring mat", new Vector3(0f, -0.005f, 0f), new Vector3(Half * 2f, 0.01f, Half * 2f), new Color(0.23f, 0.24f, 0.28f), Noise(0.92f, 1f, 40f), 6f);
             for (int i = -1; i <= 1; i += 2)
             {
-                for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, 0.8f, edge * j), new Vector3(0.3f, 2.1f, 0.3f), PaintedWild ? new Color(0.75f, 0.75f, 0.78f) : i * j > 0 ? new Color(0.75f, 0.1f, 0.1f) : i < 0 ? new Color(0.12f, 0.25f, 0.75f) : new Color(0.85f, 0.85f, 0.85f)));
+                // The corner posts stand on the floor and go up through the apron.
+                for (int j = -1; j <= 1; j += 2) edges.Add(Box("Post", new Vector3(edge * i, (1.85f - drop) * 0.5f, edge * j), new Vector3(0.3f, 1.85f + drop, 0.3f), PaintedWild ? new Color(0.75f, 0.75f, 0.78f) : i * j > 0 ? new Color(0.75f, 0.1f, 0.1f) : i < 0 ? new Color(0.12f, 0.25f, 0.75f) : new Color(0.85f, 0.85f, 0.85f)));
                 for (int h = 0; h < 3; h++)
                 {
                     float y = 0.6f + h * 0.5f;
-                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f, 0.06f, 0.06f), rope));
-                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f), rope));
+                    edges.Add(Box("Rope", new Vector3(0f, y, edge * i), new Vector3(edge * 2f + 0.3f, 0.06f, 0.06f), rope));
+                    edges.Add(Box("Rope", new Vector3(edge * i, y, 0f), new Vector3(0.06f, 0.06f, edge * 2f + 0.3f), rope));
                 }
             }
             Weather(new Color(1f, 0.95f, 0.85f, 0.25f), 25f, 8f, new Vector3(0.05f, 0.05f, 0f), new Vector2(0.02f, 0.05f), true); // dust in the spotlights

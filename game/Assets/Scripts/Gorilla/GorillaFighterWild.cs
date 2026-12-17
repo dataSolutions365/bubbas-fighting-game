@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         /// Being thrown onto a car, or lying on one.
         public bool IsOnCar => onCar != null;
 
-        public bool Busy => Current != null || onCar != null || flung || charging || falling || IsKO || IsBlocking || heldBy != null || Time.time < stunnedUntil;
+        public bool Busy => Current != null || InRingMove || onCar != null || flung || charging || falling || IsKO || IsBlocking || heldBy != null || Time.time < stunnedUntil;
         public bool OnGlobe { get; private set; }
         /// The camera stays with the other fighter during this.
         public bool IsWorldRunning => sigActive && activeSig == Signature.WorldRun;
@@ -422,7 +422,7 @@ namespace Bubba.Gorilla
 
         // ----- Cliffs and ice -----
 
-        private Vector3 ClampToArena(Vector3 p) =>
+        private Vector3 ClampToArena(Vector3 p) => outside && RaisedRing ? ClampOutside(p) :
             new Vector3(Mathf.Clamp(p.x, -arenaHalfWidth, arenaHalfWidth), 0f, Mathf.Clamp(p.z, -arenaHalfWidth, arenaHalfWidth));
 
         /// Walking on ice builds up and dies down slowly. Returns the move for this frame.

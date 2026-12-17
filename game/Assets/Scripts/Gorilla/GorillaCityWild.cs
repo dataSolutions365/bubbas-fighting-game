@@ -161,10 +161,10 @@ namespace Bubba.Gorilla
                 default: // Boxing
                 {
                     // The packed arena painted all round, light rigs hanging over the ring.
-                    Ground(new Color(0.24f, 0.22f, 0.2f), -0.53f, 60f);
+                    Ground(new Color(0.24f, 0.22f, 0.2f), -1.12f, 60f); // just under the arena floor round the raised ring
                     foreach (var (x, z) in new[] { (-5f, -3f), (5f, -3f), (-5f, 7f), (5f, 7f) })
                         Model("light-rig", new Vector3(x, 9f, z), 1.6f, 0f);
-                    PaintedFar("boxing_arena", 46f, 60f, 0.12f, -0.53f, 0.16f, 0.22f, new Color(1f, 0.97f, 0.92f));
+                    PaintedFar("boxing_arena", 46f, 60f, 0.12f, -1.1f, 0.16f, 0.22f, new Color(1f, 0.97f, 0.92f));
                     skyMat.SetColor("_Zenith", new Color(0.04f, 0.04f, 0.05f));
                     skyMat.SetColor("_Horizon", new Color(0.18f, 0.16f, 0.14f));
                     break;
