@@ -26,6 +26,7 @@ Push is the stagger step back away from the blow.
 | factory | combo bodycross | Speed Zinc → Metal Zinc | 148 | +10.6 | +1.1 | HitRib -1 | 12 cm | +1 | 17.9 cm |  | clear |
 | factory | combo flipkick | Speed Zinc → Metal Zinc | 160 | +2.9 | +1.4 | HitBody -1 | 12 cm | +0 | 6.7 cm |  | clear |
 | factory | saw strike | Metal Zinc → Speed Zinc | 197 | +7.5 | +1.1 | GuardBlock.001 -5 | 7 cm | +1 | 19.3 cm |  | clear |
+| shrine | fk slash | fireking → icequeen | 132 | +145.5 | +1.0 | GuardBlock -4 | 7 cm | -2 | 53.9 cm |  | clear |
 | castle | ph chop | Phantom → Aurelius | 11 | +170.0 | +0.9 | GuardBlock -5 | 7 cm | -8 | 28.4 cm |  | clear |
 | castle | ph flipslash | Phantom → Aurelius | 46 | +15.5 | +1.1 | GuardBlock.001 -2 | 7 cm | +0 | 14.6 cm |  | clear |
 | castle | drive 0 | Aurelius → Phantom | 71 | +169.7 | +1.2 | GuardBlock -5 | 7 cm | -6 | 66.4 cm |  | clear |
@@ -40,7 +41,7 @@ Push is the stagger step back away from the blow.
 | pit | p upper | Megaton → Jacke | 150 | +26.2 | +1.3 | HitHead -1 | 24 cm | +0 | 43.1 cm |  | behind jacke |
 | pit | p shoulder | Megaton → Jacke | 296 | +87.5 | +1.4 | Dying.001 -1 | moved by hand | -4 | 18.9 cm |  | clear |
 
-25 of 25 hits are within 5 cm after the fix. 25 of 25 have a reaction playing at contact.
+26 of 26 hits are within 5 cm after the fix. 26 of 26 have a reaction playing at contact.
 
 Not counted as hits:
 - Strikes that are meant to miss: the saw swings Speed Zinc ducks or sways out of (alley and factory), and Metal Zinc's punch he slips.

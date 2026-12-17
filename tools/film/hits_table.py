@@ -15,7 +15,7 @@ NAMES = {"speedzinc": "Speed Zinc", "phantom": "Phantom", "metalzinc": "Metal Zi
          "dino": "Intaragias", "megaton": "Megaton"}
 src, out = sys.argv[1], sys.argv[2]
 rows = []
-for b in ("alley", "factory", "castle", "volcano", "pit"):
+for b in ("alley", "factory", "shrine", "castle", "temple", "volcano", "pit"):
     p = os.path.join(src, b + "_hits.json")
     if os.path.exists(p): rows += json.load(open(p))
 def cm(v): return "never arrives" if v is None else ("%+.1f" % v)
