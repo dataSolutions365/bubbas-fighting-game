@@ -31,7 +31,7 @@ namespace Bubba.Gorilla
             AudioListener.volume = 0f;
             Time.captureFramerate = 30;
             int fails = 0;
-            log.AppendLine("fighter            hits  most-in-a-row  break-frees  longest-stuck-s  result");
+            log.AppendLine("fighter            hits  most-in-a-row  break-frees  longest-stuck-s  slowed-s  result");
             for (int k = 0; k < roster.Length; k++)
             {
                 arenaPick = ArenaKind.BoxingRing;
@@ -53,11 +53,12 @@ namespace Bubba.Gorilla
                 int hits = 0, mostInRow = 0, breakFrees = 0;
                 rival.GotHit += (who, taken, blocked) => { if (!blocked && taken > 0f) hits++; };
                 rival.Said += (who, text) => { if (text == "BREAK FREE!") breakFrees++; };
-                float stuckFrom = -1f, longest = 0f, t0 = Time.time;
+                float stuckFrom = -1f, longest = 0f, slowed = 0f, t0 = Time.time;
                 while (Time.time - t0 < 10f && player != null && rival != null)
                 {
                     yield return null;
                     mostInRow = Mathf.Max(mostInRow, rival.HitsInCombo);
+                    if (rival.IsSlowed) slowed += Time.deltaTime;
                     bool stuck = !rival.IsDown && (rival.Current != null || rival.IsDizzy);
                     if (stuck && stuckFrom < 0f) stuckFrom = Time.time;
                     if (!stuck && stuckFrom >= 0f) { longest = Mathf.Max(longest, Time.time - stuckFrom); stuckFrom = -1f; }
@@ -65,7 +66,7 @@ namespace Bubba.Gorilla
                 if (stuckFrom >= 0f) longest = Mathf.Max(longest, Time.time - stuckFrom);
                 bool ok = longest <= 3f;
                 if (!ok) fails++;
-                log.AppendLine($"{roster[k].displayName,-18} {hits,4}  {mostInRow,13}  {breakFrees,11}  {longest,15:0.0}  {(ok ? "ok" : "FAIL")}");
+                log.AppendLine($"{roster[k].displayName,-18} {hits,4}  {mostInRow,13}  {breakFrees,11}  {longest,15:0.0}  {slowed,8:0.0}  {(ok ? "ok" : "FAIL")}");
                 File.WriteAllText(Path.Combine(folder, "combo.txt"), log.ToString());
             }
             log.AppendLine(fails == 0 ? "\nALL OK" : $"\n{fails} FAIL");
