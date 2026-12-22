@@ -18,6 +18,16 @@
    "what": "mark"
   },
   {
+   "i": 85,
+   "kind": "thud",
+   "what": "land1_dust"
+  },
+  {
+   "i": 85,
+   "kind": "thud",
+   "what": "mark"
+  },
+  {
    "i": 142,
    "kind": "heavy",
    "what": "mark"
@@ -58,13 +68,28 @@
    "what": "push_dust"
   },
   {
+   "i": 236,
+   "kind": "boom",
+   "what": "land2_dust"
+  },
+  {
+   "i": 236,
+   "kind": "thud",
+   "what": "mark"
+  },
+  {
    "i": 259,
    "kind": "heavy",
    "what": "t_tail"
   },
   {
-   "i": 265,
-   "kind": "shimmer",
+   "i": 268,
+   "kind": "thud",
+   "what": "land3_dust"
+  },
+  {
+   "i": 268,
+   "kind": "thud",
    "what": "mark"
   }
  ]

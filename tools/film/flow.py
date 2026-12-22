@@ -750,20 +750,34 @@ def beat_temple(e, q):
     # 44-50 hurled into his side: it smashes (50), he staggers sideways
     cs.play("ThrowA", 40, 1.3, blend=3, part=(0.45, 0.85))
     dn.key_loc(44, (1.15, 1.0, 0))
-    dn.key_loc(50, (1.15, 1.0, 0)); dn.key_loc(58, (0.95, 1.6, 0))
-    dn.play("HitStomach", 49, part=(0, 0.8))
+    # BIG HIT 1: the chunk folds him and throws him off his feet, sideways up the stones; he lands hard and skids
+    dn.play("Thrown", 49, 1.3, blend=1, part=(0.05, 0.55))
+    dn.key_loc(50, (1.15, 1.0, 0), "LINEAR"); dn.key_loc(53, (1.0, 1.8, 0.55), "LINEAR"); dn.key_loc(56, (0.85, 2.5, 0.0), "LINEAR")
+    dn.key_loc(62, (0.8, 2.9, 0.0))
+    land1 = Vector((0.85, 2.5, 0.05))
+    cracks(tuple(land1), 56, 9, 2.4, seed=31); FX.ground_impact(tuple(land1), 56, 5.0, 1.0, (0.4, 0.37, 0.3), "land1_dust", seed=32)
+    burst((0.85, 2.6, 0.5), 56, 3.0, (0.42, 0.38, 0.3), 0.6, 50)
+    _rocks("land1_rock", land1 + Vector((0, 0, 0.2)), 56, 14, (0, 1, 0.8), 3.0, seed=33)
     hitp = dn.chest(50) + Vector((0.05, -0.35, 0.15))
     top.location = hitp; top.keyframe_insert("location", frame=50); top.rotation_euler = (1.6, 1.4, 1.5); top.keyframe_insert("rotation_euler", frame=50)
     for fr in (50, 51):
         top.hide_render = fr == 51; top.keyframe_insert("hide_render", frame=fr)
     shell.hide_render = False; shell.keyframe_insert("hide_render", frame=50); shell.hide_render = True; shell.keyframe_insert("hide_render", frame=51)
     burst(tuple(hitp), 50, 1.8, (0.42, 0.38, 0.3), 0.5, 40)
-    _rocks("block_rock", hitp, 50, 18, (0.3, 1, 0.4), 3.5, seed=7)
+    _rocks("block_rock", hitp, 50, 30, (0.2, 1, 0.6), 4.2, seed=7)
+    for i, (dx, dy, dz) in enumerate(((0.5, 1.8, 1.1), (-0.4, 2.0, 1.5), (0.9, 1.5, 0.6))):   # the chunk bursts into big pieces
+        pc = _stone("chunk_piece%d" % i, (0.15, 0.26), tuple(hitp), stone)
+        for k in range(0, 25, 3):
+            t = k / 30.0; q = hitp + Vector((dx, dy, dz)) * (t * 3.0) + Vector((0, 0, -4.9 * t * t))
+            if q.z < 0.2: q.z = 0.2
+            pc.location = q; pc.keyframe_insert("location", frame=50 + k)
+            pc.rotation_euler = (k * 0.4, k * 0.3 * (i - 1), k * 0.2); pc.keyframe_insert("rotation_euler", frame=50 + k)
+        pc.hide_render = True; pc.keyframe_insert("hide_render", frame=49); pc.hide_render = False; pc.keyframe_insert("hide_render", frame=50)
     # 50-66 he roars it off (freeze 58: INTARAGIAS, BOSS) while she glides out to the right, past the broken pillar
-    dn.play("RoarMutant", 54, 1.4, blend=4, part=(0.05, 0.55)); dn.key_loc(66, (1.1, 1.1, 0))
+    dn.play("RoarMutant", 58, 1.6, blend=4, part=(0.05, 0.5)); dn.key_loc(66, (0.9, 2.6, 0))
     cs.hover(28, 66, (2.0, -0.5, 0), (3.8, 1.3, 0))
     # 66-78 he charges; she flips over him (apex 79) and blasts the back of his head (84); he stumbles on
-    dn.walk("GorillaRun", 66, 80, (1.1, 1.1, 0), (3.0, 1.1, 0)); dn.play("ClawSwipe", 72, 1.3, blend=3)
+    dn.walk("GorillaRun", 66, 80, (0.9, 2.6, 0), (3.0, 1.1, 0)); dn.play("ClawSwipe", 72, 1.3, blend=3)
     for fr, p in ((70, (3.8, 1.3, 0.42)), (74, (3.5, 1.2, 1.7)), (79, (2.7, 1.2, 3.0)), (84, (1.7, 1.2, 2.5)), (90, (0.9, 1.2, 0.42))):
         cs.key_loc(fr, p)
     cs.play("FlipOver", 71, 1.05, blend=3); cs.key_yaw(73, -90); cs.key_yaw(87, 90)
@@ -803,7 +817,14 @@ def beat_temple(e, q):
     cs.play("ThrowA", 150, 1.5, blend=4, part=(0.3, 0.85))
     FX.palm_knot(cs, ((1, 0.3), (28, 0.9), (50, 0.4), (150, 0.4), (162, 1.6), (166, 0.3), (230, 0.3)))
     P = 164; d0 = dn.arm.location.copy(); sc.frame_set(P); d0 = dn.arm.location.copy()
-    dn.play("HitStomach", P - 1, part=(0, 0.8)); dn.key_loc(P, tuple(d0), "LINEAR"); dn.key_loc(P + 12, (d0.x + 3.0, d0.y, 0))
+    # BIG HIT 2: blown clean off his feet, flying back, slammed down on the stones metres away and skidding
+    dn.play("Thrown", P - 1, 1.2, blend=1, part=(0.05, 0.75))
+    dn.key_loc(P, tuple(d0), "LINEAR"); dn.key_loc(P + 4, (d0.x + 1.6, d0.y, 0.9), "LINEAR"); dn.key_loc(P + 8, (d0.x + 3.2, d0.y, 0.0), "LINEAR")
+    dn.key_loc(P + 14, (d0.x + 4.0, d0.y, 0))
+    land2 = Vector((d0.x + 3.2, d0.y, 0.05))
+    cracks(tuple(land2), P + 8, 11, 2.8, seed=41); FX.ground_impact(tuple(land2), P + 8, 6.0, 1.2, (0.4, 0.37, 0.3), "land2_dust", seed=42)
+    burst(tuple(land2 + Vector((0, 0, 0.5))), P + 8, 3.4, (0.42, 0.38, 0.3), 0.65, 50)
+    _rocks("land2_rock", land2 + Vector((0, 0, 0.2)), P + 8, 18, (1, 0, 0.8), 3.4, seed=43)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.35, minor_radius=0.05); ring = bpy.context.object; ring.name = "push_ring"
     ring.data.materials.append(_tk_mat("push_ring_m", 2.0, 0.3, TK_SHIELD)[0]); ring.rotation_euler = (0, math.radians(90), 0); _no_shadow(ring)
     h0 = cs.bone_world("RightHand", P - 2); c1 = dn.chest(P)
@@ -812,19 +833,25 @@ def beat_temple(e, q):
     FX._vis(ring, P - 2, P + 3)
     spark_burst("push_flash", tuple(c1), P, 260, TK, 5.0, 0.012, 14, 0.5)
     FX.splash("push_spl", c1, P, 90, 3.2, (1, 0, 0.3), 1.0, 1.2, seed=16, life=22)
-    for i, fr in enumerate((P + 1, P + 5, P + 9)):
+    for i, fr in enumerate((P + 9, P + 11, P + 13)):
         sc.frame_set(fr); burst((dn.arm.location.x, d0.y, 0.25), fr, 1.6, (0.42, 0.38, 0.3), 0.4, 36)
     FX.ground_impact((d0.x + 1.0, d0.y, 0.05), P + 2, 3.0, 0.5, (0.4, 0.37, 0.3), "push_dust", seed=17)
     # 176-200 he comes again: the tail spin swats her away (~195), then the cut through the spray
-    sc.frame_set(P + 12); d1 = dn.arm.location.copy(); sc.frame_set(176); cx = cs.arm.location.x
-    dn.walk("GorillaRun", P + 12, 188, (d1.x, d1.y, 0), (cx + 1.25, 1.1, 0))
+    sc.frame_set(P + 14); d1 = dn.arm.location.copy(); sc.frame_set(176); cx = cs.arm.location.x
+    dn.walk("GorillaRun", P + 14, 188, (d1.x, d1.y, 0), (cx + 1.25, 1.1, 0))
     tail2 = dn.play("TailSmack", 182, 1.5, blend=3)
     H.hit("t_tail", dn, ["Tail"], cs, 195, tail2, "heavy", lead=0)
-    cs.play("HitBody", 195, part=(0, 0.7))
+    # BIG HIT 3: the tail folds her and throws her across the temple; she slams into the stones and skids
+    cs.play("Thrown", 195, 1.2, blend=1, part=(0.05, 0.8))
     FX.splash("swat", cs.chest(195), 195, 160, 4.5, (-1, -0.3, 0.6), 0.7, 1.4, seed=9, life=28)
-    cs.hover(196, 206, (cx, 1.2, 0), (cx - 2.2, 1.4, 0))
+    cs.key_loc(196, (cx - 0.2, 1.2, 0.6), "LINEAR"); cs.key_loc(199, (cx - 1.6, 1.3, 1.3), "LINEAR"); cs.key_loc(202, (cx - 2.9, 1.4, 0.05), "LINEAR")
+    cs.key_loc(206, (cx - 3.5, 1.45, 0.05))
+    land3 = Vector((cx - 2.9, 1.4, 0.05))
+    cracks(tuple(land3), 202, 9, 2.2, seed=51); FX.ground_impact(tuple(land3), 202, 4.5, 1.0, (0.4, 0.37, 0.3), "land3_dust", seed=52)
+    burst(tuple(land3 + Vector((0, 0, 0.4))), 202, 2.6, (0.42, 0.38, 0.3), 0.55, 40)
+    FX.splash("land3_spl", land3 + Vector((0, 0, 0.3)), 202, 120, 3.6, (0, 0, 1), 1.0, 1.3, seed=53, life=24)
     MARKS["free"] = [(1, 116), (150, 206)]
-    MARKS["sfx"] = [(26, "boom"), (50, "heavy"), (84, "heavy"), (C, "block"), (C + 1, "shimmer"), (P, "boom"), (199, "shimmer")]
+    MARKS["sfx"] = [(26, "boom"), (50, "heavy"), (56, "thud"), (84, "heavy"), (C, "block"), (C + 1, "shimmer"), (P, "boom"), (P + 8, "thud"), (202, "thud")]
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
     sun("sun", (50, 0, 140), 3.2, (1, 0.92, 0.75), 2)
@@ -842,9 +869,9 @@ def beat_temple(e, q):
     cam.key(30, (b.x + 0.9, b.y - 3.4, 1.3), (b.x + 0.1, b.y + 0.2, 2.0), 26)           # on her in front, him behind
     cam.key(42, (b.x + 0.7, b.y - 3.2, 1.4), (b.x, b.y + 0.2, 2.2), 26)
     cam.key(48, (b.x + 0.2, b.y - 3.9, 1.3), (b.x - 0.6, b.y + 0.8, 1.6), 24)          # the throw into his side
-    h = dn.bone_world("Head", 58); cam.key(55, (h.x + 0.4, h.y - 3.0, 0.5), (h.x, h.y, h.z - 0.1), 26); cam.key(62, (h.x + 0.5, h.y - 2.8, 0.45), (h.x, h.y, h.z - 0.1), 26)
+    h = dn.bone_world("Head", 58); cam.key(55, (h.x + 0.6, h.y - 4.6, 0.8), (h.x, h.y, h.z - 0.2), 24); cam.key(62, (h.x + 0.7, h.y - 4.4, 0.75), (h.x, h.y, h.z - 0.2), 24)
     cam.shake(1, END, 0.012, 0.1)
-    for fr in (26, 50, 84, C, P, 195): cam.shake(fr, fr + 10, 0.09, 0.13)
+    for fr in (26, 84, C): cam.shake(fr, fr + 10, 0.09, 0.13)   # (the three big hits get their shake in the edit)
     MARKS["cam"] = cam
     H.solve("temple")
     slam(cam, 38, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
