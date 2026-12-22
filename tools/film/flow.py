@@ -920,6 +920,7 @@ def beat_finale(e, q, occasion=None):
     keys = ["chromesea", "icequeen", "speedzinc", "fireking", "jacke", "megaton", "dino", "aurelius", "phantom", "metalzinc"]
     C = 70   # the collision
     G = C + 8   # occasion: the group shot
+    X = 115     # occasion: the group shot runs 115 frames longer, for the occasion message
     # occasion group, facing the camera: the big three at the back, the rest in a loose front row
     SPOT = {"dino": (-2.2, 4.2), "megaton": (0.1, 4.0), "jacke": (2.3, 4.1), "phantom": (-3.4, 2.4), "aurelius": (3.5, 2.5),
             "fireking": (-1.9, 1.7), "icequeen": (1.9, 1.7), "speedzinc": (-0.65, 0.9), "metalzinc": (0.75, 1.0), "chromesea": (-1.05, 3.0)}
@@ -976,17 +977,18 @@ def beat_finale(e, q, occasion=None):
         for fc in _fcurves(f.arm.animation_data.action):
             for kp in fc.keyframe_points:
                 if int(kp.co.x) == G - 1: kp.interpolation = "CONSTANT"
-        f.play("FightIdle", G, blend=1, repeat=4)
-        cheer = next((c for c in CHEER.get(k, []) + ["Victory", "Taunt", "Flex"] if c in f.actions), None)
-        if cheer: f.play(cheer, G + 12 + (hash(k) % 5), blend=6, part=(0.0, 0.7))
-    MARKS["sfx"] = [(G + 14, "cheer")]
-    fade_plane(cam, ((1, 0), (C + 2, 0), (C + 3, 1.0), (G - 1, 1.0), (G, 0.0), (G + 80, 0.0), (G + 83, 1.0)), (0, 0, 0), "cut_black")
-    cam.key(G, (0, -5.6, 1.55), (0, 2.4, 1.45), 28, interp="CONSTANT"); cam.key(G + 80, (0, -4.9, 1.5), (0, 2.4, 1.45), 28)
+        f.play("FightIdle", G, blend=1, repeat=10)
+        opts = [c for c in CHEER.get(k, []) + ["Victory", "Taunt", "Flex"] if c in f.actions]
+        for n, at in enumerate((12, 62, 112, 162)):   # four rounds of cheering, so nobody stands still through the long shot
+            if opts: f.play(opts[(n + len(k)) % len(opts)], G + at + (hash(k) % 5) + n * (len(k) % 3), blend=6, part=(0.0, 0.7))
+    MARKS["sfx"] = [(G + 14, "cheer")]   # the group shout, occasion_shout.wav
+    fade_plane(cam, ((1, 0), (C + 2, 0), (C + 3, 1.0), (G - 1, 1.0), (G, 0.0), (G + X + 80, 0.0), (G + X + 83, 1.0)), (0, 0, 0), "cut_black")
+    cam.key(G, (0, -5.6, 1.55), (0, 2.4, 1.45), 28, interp="CONSTANT"); cam.key(G + X + 80, (0, -4.9, 1.5), (0, 2.4, 1.45), 28)
     for fc in _fcurves(cam.o.animation_data.action) + _fcurves(cam.target.animation_data.action):
         for kp in fc.keyframe_points:
             if int(kp.co.x) == C: kp.interpolation = "CONSTANT"
-    title_text("", G + 14, G + 82, cam, None, 0.062, 0.205, 0.0, "CENTER", style="gold")
-    T = G + 86
+    # no occasion text here: it is laid over in the final assembly, so this one render serves every version
+    T = G + X + 86
     title_text("BUBBA'S", T, T + 200, cam, None, 0.06, 0.15, 0.0, "CENTER", style="gold")
     title_text("CHAMPIONS", T + 2, T + 200, cam, None, 0.105, 0.065, 0.0, "CENTER", style="gold")
     title_text("~ OF THE ~", T + 6, T + 200, cam, None, 0.044, 0.01, 0.0, "CENTER", style="gold")
