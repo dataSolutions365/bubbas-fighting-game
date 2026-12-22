@@ -1,7 +1,8 @@
 # Finishes the intro film with no one at the keyboard. Runs beside render_flow_final.ps1 and checks every 2 minutes:
 #  - each scene video the render finishes is copied to media/intro/film/final/ and pushed;
-#  - once all 8 scenes are done it assembles the film with the music and hit sounds (tools/film/finish_film.py),
+#  - once all 9 scenes are done it assembles the regular film with the music and hit sounds (tools/film/finish_film.py),
 #    writes ..\Champions_Intro_FINAL.mp4 and a copy on the Desktop, and pushes media/intro/film/final/champions_intro_final.mp4.
+#    The occasion films are assembled in the cloud from the pushed scene videos (they need the text overlay).
 # It never deploys. Start it detached so it outlives the session that started it:
 #   Invoke-CimMethod Win32_Process -MethodName Create -Arguments @{CommandLine='powershell -ExecutionPolicy Bypass -File <repo>\tools\film\finish_watch.ps1'}
 param([string]$Render = "", [string]$Branch = "claude/project-thread-sup1hk")
@@ -49,14 +50,12 @@ while ($true) {
   Start-Sleep -Seconds 120
 }
 
-Say "all scenes rendered, assembling the films"
-$bday = Join-Path $final "champions_intro_occasion.mp4"; $reg = Join-Path $final "champions_intro_final.mp4"
-& $py (Join-Path $repo "tools\film\finish_film.py") $Render $bday $Render --occasion 2>&1 | ForEach-Object { Say "$_" }
+Say "all scenes rendered, assembling the regular film (the occasion films are assembled in the cloud, with the text overlay)"
+$reg = Join-Path $final "champions_intro_final.mp4"
 & $py (Join-Path $repo "tools\film\finish_film.py") $Render $reg $Render --regular 2>&1 | ForEach-Object { Say "$_" }
-if (-not (Test-Path $bday)) { Say "ASSEMBLY FAILED (see above)"; exit 1 }
-$top = Join-Path (Split-Path -Parent $repo) "Champions_Intro_OCCASION.mp4"
-Copy-Item $bday $top -Force
-if (Test-Path $reg) { Copy-Item $reg (Join-Path (Split-Path -Parent $repo) "Champions_Intro_FINAL.mp4") -Force }
-try { Copy-Item $bday (Join-Path ([Environment]::GetFolderPath("Desktop")) "Champions_Intro_OCCASION.mp4") -Force; Say "copied to the Desktop" } catch { Say "Desktop copy failed: $_" }
-Push-Paths @("media/intro/film/final/champions_intro_occasion.mp4", "media/intro/film/final/champions_intro_final.mp4") "Final intro film: occasion and regular versions, with music and hit sounds" | Out-Null
+if (-not (Test-Path $reg)) { Say "ASSEMBLY FAILED (see above)"; exit 1 }
+$top = Join-Path (Split-Path -Parent $repo) "Champions_Intro_FINAL.mp4"
+Copy-Item $reg $top -Force
+try { Copy-Item $reg (Join-Path ([Environment]::GetFolderPath("Desktop")) "Champions_Intro_FINAL.mp4") -Force; Say "copied to the Desktop" } catch { Say "Desktop copy failed: $_" }
+Push-Paths @("media/intro/film/final/champions_intro_final.mp4") "Final intro film: regular version, with music and hit sounds" | Out-Null
 Say "ALL_FINISHED $top"
