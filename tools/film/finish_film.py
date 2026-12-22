@@ -59,10 +59,15 @@ def main(scene_dir, out, marks_root=None, occasion=OCCASION):
     total = start - 1; secs = total / FPS
     # 3. the audio mix
     args = [ff, "-y", "-loglevel", "error", "-i", video, "-i", MUSIC]
-    vol = "volume='1'"
+    terms = []
     if dip:
         d = (dip - 1) / FPS
-        vol = "volume='if(between(t,%.3f,%.3f),0.45,1)':eval=frame" % (d + 0.06, d + 0.5)
+        terms.append("if(between(t,%.3f,%.3f),0.45,1)" % (d + 0.06, d + 0.5))
+    for f, kind in events:   # the music ducks about 10 dB under the occasion shout, so every word is clear
+        if kind == "cheer":
+            c = (f - 1) / FPS
+            terms.append("if(between(t,%.3f,%.3f),0.32,if(between(t,%.3f,%.3f),0.32+0.68*(t-%.3f)/0.3,1))" % (c - 0.15, c + 2.1, c + 2.1, c + 2.4, c + 2.1))
+    vol = "volume='%s':eval=frame" % ("*".join(terms) if terms else "1")
     chains = ["[1:a]atrim=0:%.3f,asetpts=N/SR/TB,%s,afade=t=out:st=%.3f:d=1.0,volume=0.8[m]" % (secs, vol, secs - 1.0)]
     used, n = {}, 2
     for f, kind in events:
