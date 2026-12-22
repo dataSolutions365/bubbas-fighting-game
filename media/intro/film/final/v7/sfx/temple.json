@@ -1,0 +1,21 @@
+{
+ "scene": "temple",
+ "frames": 238,
+ "events": [
+  {
+   "i": 52,
+   "kind": "thud",
+   "what": "stomp1"
+  },
+  {
+   "i": 216,
+   "kind": "heavy",
+   "what": "mark"
+  },
+  {
+   "i": 231,
+   "kind": "shimmer",
+   "what": "mark"
+  }
+ ]
+}

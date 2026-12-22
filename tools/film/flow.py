@@ -664,6 +664,7 @@ def beat_temple(e, q):
     dn.play("Idle", 172, blend=10)
     # 176 the cut, the way the other fights end: out of the swat, through the white of her blown-up water
     MARKS["free"] = [(170, 180)]
+    MARKS["sfx"] = [(158, "heavy"), (173, "shimmer")]   # the swat, the spray
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
     sun("sun", (50, 0, 140), 3.2, (1, 0.92, 0.75), 2)
