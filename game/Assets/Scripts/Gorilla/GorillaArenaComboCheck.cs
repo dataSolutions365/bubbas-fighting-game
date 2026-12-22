@@ -51,8 +51,9 @@ namespace Bubba.Gorilla
                 if (player == null || rival == null) continue;
                 rival.SetForTest(0f, 100000f); // can't be knocked out during the check
                 int hits = 0, mostInRow = 0, breakFrees = 0;
-                rival.GotHit += (who, taken, blocked) => { if (!blocked && taken > 0f) hits++; };
-                rival.Said += (who, text) => { if (text == "BREAK FREE!") breakFrees++; };
+                var stretch = new StringBuilder(); string worst = "";
+                rival.GotHit += (who, taken, blocked) => { if (!blocked && taken > 0f) { hits++; stretch.Append($" hit@{Time.time:0.00}(n={who.HitsInCombo})"); } };
+                rival.Said += (who, text) => { if (text == "BREAK FREE!") { breakFrees++; stretch.Append($" BREAK@{Time.time:0.00}"); } };
                 float stuckFrom = -1f, longest = 0f, slowed = 0f, t0 = Time.time;
                 while (Time.time - t0 < 10f && player != null && rival != null)
                 {
@@ -60,12 +61,18 @@ namespace Bubba.Gorilla
                     mostInRow = Mathf.Max(mostInRow, rival.HitsInCombo);
                     if (rival.IsSlowed) slowed += Time.deltaTime;
                     bool stuck = !rival.IsDown && (rival.Current != null || rival.IsDizzy);
-                    if (stuck && stuckFrom < 0f) stuckFrom = Time.time;
-                    if (!stuck && stuckFrom >= 0f) { longest = Mathf.Max(longest, Time.time - stuckFrom); stuckFrom = -1f; }
+                    if (stuck && stuckFrom < 0f) { stuckFrom = Time.time; stretch.Clear(); stretch.Append($"from {Time.time:0.00}:"); }
+                    if (!stuck && stuckFrom >= 0f)
+                    {
+                        float len = Time.time - stuckFrom;
+                        if (len > longest) { longest = len; worst = stretch + $" | free@{Time.time:0.00} clip-before={(rival.Current != null ? rival.Current.clip : "idle")}"; }
+                        stuckFrom = -1f;
+                    }
                 }
-                if (stuckFrom >= 0f) longest = Mathf.Max(longest, Time.time - stuckFrom);
+                if (stuckFrom >= 0f && Time.time - stuckFrom > longest) { longest = Time.time - stuckFrom; worst = stretch + " | (still stuck at the end)"; }
                 bool ok = longest <= 3f;
                 if (!ok) fails++;
+                if (!ok || longest > 2.5f) log.AppendLine($"   longest stretch {roster[k].displayName}: {worst}");
                 log.AppendLine($"{roster[k].displayName,-18} {hits,4}  {mostInRow,13}  {breakFrees,11}  {longest,15:0.0}  {slowed,8:0.0}  {(ok ? "ok" : "FAIL")}");
                 File.WriteAllText(Path.Combine(folder, "combo.txt"), log.ToString());
             }
