@@ -1,0 +1,71 @@
+{
+ "scene": "temple",
+ "frames": 272,
+ "events": [
+  {
+   "i": 26,
+   "kind": "thud",
+   "what": "pillar_dust"
+  },
+  {
+   "i": 26,
+   "kind": "boom",
+   "what": "mark"
+  },
+  {
+   "i": 79,
+   "kind": "heavy",
+   "what": "mark"
+  },
+  {
+   "i": 142,
+   "kind": "heavy",
+   "what": "mark"
+  },
+  {
+   "i": 167,
+   "kind": "block",
+   "what": "mark"
+  },
+  {
+   "i": 168,
+   "kind": "shimmer",
+   "what": "mark"
+  },
+  {
+   "i": 183,
+   "kind": "heavy",
+   "what": "t_claw"
+  },
+  {
+   "i": 197,
+   "kind": "punch",
+   "what": "t_kick"
+  },
+  {
+   "i": 209,
+   "kind": "punch",
+   "what": "t_fist"
+  },
+  {
+   "i": 228,
+   "kind": "boom",
+   "what": "mark"
+  },
+  {
+   "i": 230,
+   "kind": "thud",
+   "what": "push_dust"
+  },
+  {
+   "i": 259,
+   "kind": "heavy",
+   "what": "t_tail"
+  },
+  {
+   "i": 265,
+   "kind": "shimmer",
+   "what": "mark"
+  }
+ ]
+}

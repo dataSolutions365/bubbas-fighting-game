@@ -628,65 +628,231 @@ def dissolve(f, f0, f1, edge=(0.6, 0.85, 1.0)):
         o.hide_render = True; o.keyframe_insert("hide_render", frame=f1 + 1)
 
 
+TK = (0.55, 0.85, 1.0)   # Chrome Sea's telekinesis: blue-white
+TK_SHIELD = (0.25, 0.6, 1.0)
+
+
+def _temple_stone():
+    """Weathered temple stone: two greys broken up by noise, with a little bump."""
+    m = bpy.data.materials.new("temple_pillar"); m.use_nodes = True; N, Lk = m.node_tree.nodes, m.node_tree.links
+    b = N["Principled BSDF"]; b.inputs["Roughness"].default_value = 0.92
+    tc = N.new("ShaderNodeTexCoord"); nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 6.0; nz.inputs["Detail"].default_value = 8.0
+    Lk.new(tc.outputs["Object"], nz.inputs["Vector"])
+    rp = N.new("ShaderNodeValToRGB"); rp.color_ramp.elements[0].color = (0.05, 0.048, 0.04, 1); rp.color_ramp.elements[1].color = (0.16, 0.15, 0.12, 1)
+    Lk.new(nz.outputs["Fac"], rp.inputs[0]); Lk.new(rp.outputs[0], b.inputs["Base Color"])
+    bm = N.new("ShaderNodeBump"); bm.inputs["Strength"].default_value = 0.4; Lk.new(nz.outputs["Fac"], bm.inputs["Height"]); Lk.new(bm.outputs[0], b.inputs["Normal"])
+    return m
+
+
+def _tk_mat(name, strength=12.0, alpha=1.0, color=TK):
+    m = bpy.data.materials.new(name); m.use_nodes = True; N, Lk = m.node_tree.nodes, m.node_tree.links
+    for n in list(N): N.remove(n)
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*color, 1); em.inputs["Strength"].default_value = strength
+    out = N.new("ShaderNodeOutputMaterial")
+    if alpha < 1.0:
+        tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader"); mx.inputs[0].default_value = alpha
+        Lk.new(tr.outputs[0], mx.inputs[1]); Lk.new(em.outputs[0], mx.inputs[2]); Lk.new(mx.outputs[0], out.inputs["Surface"])
+        try: m.surface_render_method = "BLENDED"
+        except Exception: pass
+    else:
+        Lk.new(em.outputs[0], out.inputs["Surface"])
+    return m, em
+
+
+def _no_shadow(o):
+    try: o.visible_shadow = False
+    except Exception: pass
+
+
+def _bolt(name, src_fn, dst_fn, f0, f1):
+    """A blue-white bolt of her power from her palm (src_fn(frame)) into him (dst_fn(frame)), landing at f1."""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.12, segments=16, ring_count=8); b = bpy.context.object; b.name = name
+    b.data.materials.append(_tk_mat(name + "_m", 30.0)[0]); _no_shadow(b)
+    a = Vector(src_fn(f0)); z = Vector(dst_fn(f1))
+    for t in range(f0, f1 + 1):
+        u = (t - f0) / max(1, f1 - f0); b.location = a.lerp(z, u); b.keyframe_insert("location", frame=t)
+    FX._vis(b, f0, f1)
+    L = point_light(name + "_l", (0, 0, 0), 0, TK, 0.1); L.parent = b
+    light_key(L, ((f0 - 1, 0), (f0, 400), (f1, 600), (f1 + 1, 0)))
+    FX.water_stream(name + "_trail", a, z, f0, 10, 1.5, 0.06, thick=0.02, droplets=20, mist=2, seed=hash(name) % 50)
+    spark_burst(name + "_hit", tuple(z), f1, 160, TK, 4.0, 0.012, 12, 0.6)
+    FX.splash(name + "_spl", z, f1, 50, 2.2, tuple(z - a), 0.8, 1.0, seed=hash(name) % 31, life=18)
+    return z
+
+
+def _rocks(name, loc, f, n=14, direction=(0, 0, 1), speed=3.0, seed=1):
+    """Chunks of stone thrown off a break, falling under gravity."""
+    rnd = random.Random(seed); me = FX._rock_mesh(); d0 = Vector(direction).normalized()
+    for i in range(n):
+        o = bpy.data.objects.new(f"{name}{i}", me); bpy.context.scene.collection.objects.link(o)
+        s = rnd.uniform(2.5, 6.0); o.scale = (s, s, s)
+        v = (d0 + Vector((rnd.uniform(-0.8, 0.8), rnd.uniform(-0.8, 0.8), rnd.uniform(0.0, 0.9)))).normalized() * speed * rnd.uniform(0.6, 1.3)
+        p = Vector(loc)
+        for k in range(0, 31, 3):
+            t = k / 30.0; q = p + v * t + Vector((0, 0, -4.9 * t * t))
+            if q.z < 0.05: q.z = 0.05
+            o.location = q; o.keyframe_insert("location", frame=f + k)
+            o.rotation_euler = (k * 0.3 * (i % 3 - 1), k * 0.25, k * 0.2); o.keyframe_insert("rotation_euler", frame=f + k)
+        o.hide_render = True; o.keyframe_insert("hide_render", frame=f - 1); o.hide_render = False; o.keyframe_insert("hide_render", frame=f)
+
+
+def _stone(name, size, loc, mat):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=size[0], depth=size[1], location=loc); o = bpy.context.object
+    o.name = name; o.data.materials.append(mat)
+    return o
+
+
 def beat_temple(e, q):
-    """0:36 the jungle temple: Chrome Sea floats in and meets Intaragias stomping out of the jungle. She hits him
-    with streams of real water that burst off his hide; he roars through it, charges and his tail swats her water
-    aside and blows her back across the stones, and the scene cuts out through the spray."""
+    """0:36 the jungle temple, all action: Chrome Sea floats backwards fast with Intaragias chasing her, jaws
+    snapping; she slips aside and he crashes through a temple pillar. She catches the falling top of it in her
+    telekinetic grip and smashes it into his side. He roars it off and charges again; she flips over him and
+    blasts the back of his head; he spins his tail into her and she stops it on a shield, skidding back. Three
+    blows up close (his claws, her kick, her water-fist), a big telekinetic push that skids him metres back, and
+    he comes again with the tail and swats her away: the cut, through the spray."""
     reset(e, q); build_set("temple", exposure=0.95)
-    dn = Fighter("dino", (-6.5, 1.0, 0), 90)
-    cs = Fighter("chromesea", (4.8, 1.2, 0), -90)
-    # 1-40 he walks in from the jungle, 40 a stomp that shakes the stones
-    dn.walk("Walk", 1, 40, (-6.5, 1.0, 0), (-2.6, 1.0, 0)); dn.play("FootStomp", 40)
-    FX.ground_impact((-2.2, 1.0, 0.05), 52, 4.0, 0.6, (0.3, 0.3, 0.22), "stomp1", seed=3)
-    cs.play("FightIdle", 1, 0.5, repeat=2)
-    cs.float_legs(1, 400, upright=True)
-    cs.hover(1, 50, (4.8, 1.2, 0), (2.2, 1.2, 0)); cs.hover(50, 150, (2.2, 1.2, 0), (2.0, 1.2, 0)); cs.hover(150, 172, (2.0, 1.2, 0), (3.4, 1.4, 0))
-    # 60-104 her telekinesis: water streams into his chest; he staggers under them (freeze 84: CHROME SEA)
-    cs.play("ChokeLift", 58, 0.7, part=(0.2, 0.5)); cs.play("ThrowA", 88, 1.0, part=(0.3, 0.85))
-    dn.play("HitRib", 70, part=(0, 0.8)); dn.play("HitStomach", 92, part=(0, 0.8))
-    dn.key_loc(66, (-2.6, 1.0, 0)); dn.key_loc(100, (-3.3, 1.0, 0))
-    def tgt(t): return dn.chest(t)
-    FX.telekinesis(cs, tgt, 60, 104, every=5)
-    for i, t in enumerate((72, 82, 94, 102)):
-        FX.splash("hide_splash%d" % i, dn.chest(t), t, 60, 2.4, (-1, 0, 0.5), 0.8, 1.2, seed=i)
-    FX.palm_knot(cs, ((1, 0.25), (56, 0.3), (60, 0.8), (98, 1.0), (108, 0.6), (150, 0.9), (172, 0.3)))
-    FX.ground_spray(cs, ((24, 0.4), (62, 0.9), (82, 0.7), (100, 1.2)), 0.0)
-    FX.contact_shadow(cs, 1, 196); FX.mist_aura(cs, 1, 192)
-    # 108 he roars through the water (freeze 120: INTARAGIAS, BOSS)
-    dn.play("RoarMutant", 106, part=(0.0, 0.75))
-    # 140 he charges; the tail swats her last stream aside (152); she is blown back across the stones
-    dn.walk("GorillaRun", 136, 154, (-3.3, 1.0, 0), (-0.6, 1.0, 0), ease=True); dn.play("TailSmack", 146)
-    FX.telekinesis(cs, lambda t: dn.bone_world("Tail", t) if dn.find_bone("Tail") else dn.chest(t), 144, 156, every=4)
-    tail = next((n for n in ("Tail2", "Tail1", "Tail") if dn.find_bone(n)), None)
-    bpy.context.scene.frame_set(158); p = dn.bone_world(tail, 158) if tail else dn.chest(158)
-    FX.splash("swat", p, 158, 160, 4.5, (1, -0.3, 0.6), 0.7, 1.4, seed=9, life=28)
-    cs.play("HitBody", 160, part=(0, 0.7)); cs.play("FightIdle", 176, 0.5, blend=10, repeat=2)
-    dn.play("Idle", 172, blend=10)
-    # 176 the cut, the way the other fights end: out of the swat, through the white of her blown-up water
-    MARKS["free"] = [(170, 180)]
-    MARKS["sfx"] = [(158, "heavy"), (173, "shimmer")]   # the swat, the spray
+    dn = Fighter("dino", (-6.0, 1.0, 0), 90)
+    cs = Fighter("chromesea", (-2.0, 1.2, 0), -90)
+    sc = bpy.context.scene
+    cs.play("FightIdle", 1, 0.6, repeat=6); cs.float_legs(1, 400, upright=True)
+    FX.contact_shadow(cs, 1, 230); FX.mist_aura(cs, 1, 230)
+    stone = _temple_stone()
+    # 1-24 the chase: she floats backwards fast, he runs her down snapping (claws at 10)
+    dn.walk("GorillaRun", 1, 24, (-6.0, 1.0, 0), (1.3, 1.0, 0)); dn.play("ClawSwipe", 8, 1.3, blend=3)
+    cs.hover(1, 18, (-2.0, 1.2, 0), (1.4, 1.2, 0), ease=False)
+    # 18-26 she slips aside, up the steps; he can't stop and crashes into the pillar (26)
+    cs.hover(18, 28, (1.4, 1.2, 0), (2.0, -0.5, 0)); cs.play("FlipOver", 16, 1.4, blend=3, part=(0.1, 0.7))
+    pil = (2.5, 0.9)
+    stump = _stone("pillar_stump", (0.4, 0.8), (pil[0], pil[1], 0.4), stone)
+    mid = _stone("pillar_mid", (0.4, 0.9), (pil[0], pil[1], 1.25), stone)
+    top = _stone("pillar_top", (0.4, 1.0), (pil[0], pil[1], 2.2), stone)
+    dn.key_loc(24, (1.3, 1.0, 0)); dn.key_loc(26, (1.75, 1.0, 0), "LINEAR")
+    dn.play("HitHead", 26, part=(0, 0.8)); dn.key_loc(34, (1.15, 1.0, 0))
+    FX.ground_impact((pil[0], pil[1], 0.05), 26, 3.5, 0.6, (0.4, 0.37, 0.3), "pillar_dust", seed=21)
+    burst((pil[0] - 0.2, pil[1], 1.4), 26, 2.0, (0.42, 0.38, 0.3), 0.45, 40)
+    _rocks("pillar_rock", (pil[0] - 0.3, pil[1], 1.3), 26, 16, (1, -0.3, 0.6), 3.2, seed=4)
+    for o, keys in ((mid, ((26, (pil[0], pil[1], 1.25), (0, 0, 0)), (32, (pil[0] + 0.5, pil[1] + 0.2, 1.0), (0, 0.6, 0)),
+                           (38, (pil[0] + 1.0, pil[1] + 0.4, 0.4), (0, 1.5, 0.2)))),):
+        for fr, p, r in keys:
+            o.location = p; o.keyframe_insert("location", frame=fr); o.rotation_euler = r; o.keyframe_insert("rotation_euler", frame=fr)
+    # 26-42 she catches the falling top in her grip and lifts it (freeze 38: CHROME SEA)
+    cs.play("ChokeLift", 26, 0.9, blend=4, part=(0.2, 0.5))
+    tkey = ((26, (pil[0], pil[1], 2.2), (0, 0, 0)), (30, (pil[0] + 0.1, pil[1] + 0.2, 1.95), (0.3, 0.2, 0)),
+            (36, (2.4, -0.1, 2.5), (0.6, 0.5, 0.4)), (42, (2.3, -0.3, 2.9), (1.0, 0.9, 0.9)))
+    for fr, p, r in tkey:
+        top.location = p; top.keyframe_insert("location", frame=fr); top.rotation_euler = r; top.keyframe_insert("rotation_euler", frame=fr)
+    tm, tem = _tk_mat("pillar_grip", 0.0, 0.12, TK_SHIELD)
+    shell = _stone("pillar_grip", (0.46, 1.08), (0, 0, 0), tm); shell.parent = top; shell.location = (0, 0, 0); _no_shadow(shell)
+    for fr, s in ((29, 0.0), (31, 0.8), (42, 1.0), (49, 1.4), (50, 0.0)):
+        tem.inputs["Strength"].default_value = s; tem.inputs["Strength"].keyframe_insert("default_value", frame=fr)
+    gl = point_light("grip_glow", (0, 0, 0), 0, TK, 0.5); gl.parent = top
+    light_key(gl, ((29, 0), (31, 600), (49, 900), (50, 0)))
+    FX.telekinesis(cs, lambda t: (sc.frame_set(t), top.matrix_world.translation.copy())[1], 30, 48, every=6)
+    # 44-50 hurled into his side: it smashes (50), he staggers sideways
+    cs.play("ThrowA", 40, 1.3, blend=3, part=(0.45, 0.85))
+    dn.key_loc(44, (1.15, 1.0, 0))
+    dn.key_loc(50, (1.15, 1.0, 0)); dn.key_loc(58, (0.95, 1.6, 0))
+    dn.play("HitStomach", 49, part=(0, 0.8))
+    hitp = dn.chest(50) + Vector((0.05, -0.35, 0.15))
+    top.location = hitp; top.keyframe_insert("location", frame=50); top.rotation_euler = (1.6, 1.4, 1.5); top.keyframe_insert("rotation_euler", frame=50)
+    for fr in (50, 51):
+        top.hide_render = fr == 51; top.keyframe_insert("hide_render", frame=fr)
+    shell.hide_render = False; shell.keyframe_insert("hide_render", frame=50); shell.hide_render = True; shell.keyframe_insert("hide_render", frame=51)
+    burst(tuple(hitp), 50, 1.8, (0.42, 0.38, 0.3), 0.5, 40)
+    _rocks("block_rock", hitp, 50, 18, (0.3, 1, 0.4), 3.5, seed=7)
+    # 50-66 he roars it off (freeze 58: INTARAGIAS, BOSS) while she glides out to the right, past the broken pillar
+    dn.play("RoarMutant", 54, 1.4, blend=4, part=(0.05, 0.55)); dn.key_loc(66, (1.1, 1.1, 0))
+    cs.hover(28, 66, (2.0, -0.5, 0), (3.8, 1.3, 0))
+    # 66-78 he charges; she flips over him (apex 79) and blasts the back of his head (84); he stumbles on
+    dn.walk("GorillaRun", 66, 80, (1.1, 1.1, 0), (3.0, 1.1, 0)); dn.play("ClawSwipe", 72, 1.3, blend=3)
+    for fr, p in ((70, (3.8, 1.3, 0.42)), (74, (3.5, 1.2, 1.7)), (79, (2.7, 1.2, 3.0)), (84, (1.7, 1.2, 2.5)), (90, (0.9, 1.2, 0.42))):
+        cs.key_loc(fr, p)
+    cs.play("FlipOver", 71, 1.05, blend=3); cs.key_yaw(73, -90); cs.key_yaw(87, 90)
+    cs.play("Cross", 79, 1.2, blend=3)
+    _bolt("bolt_head", lambda t: cs.bone_world("RightHand", t), lambda t: dn.bone_world("Head", t), 81, 84)
+    dn.play("HitHead", 84, part=(0, 0.8)); dn.key_loc(80, (3.0, 1.1, 0)); dn.key_loc(84, (3.15, 1.1, 0)); dn.key_loc(90, (3.5, 1.1, 0))
+    # 90-98 he turns on her; the tail spin (contact ~109) meets her shield; she skids back
+    dn.key_yaw(90, 90); dn.key_yaw(98, -90)
+    ts = dn.play("TailSmack", 96, 1.5, blend=3)
+    tip_bone = next((n for n in ("Tail6", "Tail5", "Tail4") if dn.find_bone(n)), "Tail4")
+    best = min(range(102, 118), key=lambda t: dn.bone_world(tip_bone, t).x)
+    tip = dn.bone_world(tip_bone, best); C = best
+    me_x = tip.x - 0.6
+    cs.hover(90, C - 1, (0.9, 1.2, 0), (me_x, 1.2, 0)); cs.play("GuardBlock", C - 6, 1.2, blend=3, part=(0, 0.7))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.75, segments=32, ring_count=16, location=(tip.x - 0.12, 1.2, max(1.0, tip.z)))
+    sh = bpy.context.object; sh.name = "tk_shield"; shm, shem = _tk_mat("tk_shield_m", 0.0, 0.18, TK_SHIELD); sh.data.materials.append(shm); _no_shadow(sh)
+    for fr, s, st in ((C - 5, 0.01, 0.0), (C - 3, 1.0, 1.5), (C, 1.05, 5.0), (C + 4, 1.0, 2.0), (C + 9, 0.9, 0.0)):
+        sh.scale = (0.12 * s, s, 1.15 * s); sh.keyframe_insert("scale", frame=fr)
+        shem.inputs["Strength"].default_value = st; shem.inputs["Strength"].keyframe_insert("default_value", frame=fr)
+    FX._vis(sh, C - 5, C + 9)
+    spark_burst("shield_flash", (tip.x - 0.12, 1.2, tip.z), C, 220, TK, 4.5, 0.012, 14, 0.5)
+    FX.splash("shield_spl", Vector((tip.x - 0.15, 1.2, tip.z)), C, 60, 2.6, (-0.3, -0.6, 0.6), 0.9, 1.0, seed=12, life=20)
+    cs.hover(C, C + 10, (me_x, 1.2, 0), (me_x - 1.2, 1.2, 0))
+    FX.ground_spray(cs, ((C, 1.2), (C + 6, 0.8)), 0.0)
+    # 116-150 up close: his claws rake her (124), her kick to his ribs (136), her water-fist to his jaw (146)
+    x0 = me_x - 1.2
+    dn.walk("GorillaWalk", 112, 122, (3.5, 1.1, 0), (x0 + 1.6, 1.1, 0))
+    cs.hover(C + 10, 160, (x0, 1.2, 0), (x0 + 0.2, 1.2, 0))
+    H.hit("t_claw", dn, ["RightHand", "LeftHand"], cs, 124, dn.play("ClawSwipe", 116, 1.2, blend=3), "body", lead=1)
+    cs.play("HitHead", 124, part=(0, 0.7))
+    H.hit("t_kick", cs, ["RightFoot", "LeftFoot", "RightLeg", "LeftLeg"], dn, 136, cs.play("KickSide", 126, 1.3, blend=3), "heavy", lead=1)
+    dn.play("HitRib", 136, part=(0, 0.75))
+    H.hit("t_fist", cs, ["RightHand", "LeftHand"], dn, 146, cs.play("Cross", 140, 1.2, blend=3), "heavy", lead=1)
+    dn.play("HitHead", 146, part=(0, 0.75))
+    FX.splash("fist_spl", dn.bone_world("Head", 147), 147, 60, 2.8, (1, -0.2, 0.4), 0.8, 1.1, seed=14, life=20)
+    # 150-176 the big push: she gathers it (palm glow), throws both hands (164); he skids back metres in the dust
+    cs.play("ThrowA", 150, 1.5, blend=4, part=(0.3, 0.85))
+    FX.palm_knot(cs, ((1, 0.3), (28, 0.9), (50, 0.4), (150, 0.4), (162, 1.6), (166, 0.3), (230, 0.3)))
+    P = 164; d0 = dn.arm.location.copy(); sc.frame_set(P); d0 = dn.arm.location.copy()
+    dn.play("HitStomach", P - 1, part=(0, 0.8)); dn.key_loc(P, tuple(d0), "LINEAR"); dn.key_loc(P + 12, (d0.x + 3.0, d0.y, 0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.35, minor_radius=0.05); ring = bpy.context.object; ring.name = "push_ring"
+    ring.data.materials.append(_tk_mat("push_ring_m", 2.0, 0.3, TK_SHIELD)[0]); ring.rotation_euler = (0, math.radians(90), 0); _no_shadow(ring)
+    h0 = cs.bone_world("RightHand", P - 2); c1 = dn.chest(P)
+    for fr, p, s in ((P - 2, h0, 0.8), (P, c1, 2.0), (P + 3, c1 + Vector((0.6, 0, 0)), 3.0)):
+        ring.location = p; ring.keyframe_insert("location", frame=fr); ring.scale = (s, s, s); ring.keyframe_insert("scale", frame=fr)
+    FX._vis(ring, P - 2, P + 3)
+    spark_burst("push_flash", tuple(c1), P, 260, TK, 5.0, 0.012, 14, 0.5)
+    FX.splash("push_spl", c1, P, 90, 3.2, (1, 0, 0.3), 1.0, 1.2, seed=16, life=22)
+    for i, fr in enumerate((P + 1, P + 5, P + 9)):
+        sc.frame_set(fr); burst((dn.arm.location.x, d0.y, 0.25), fr, 1.6, (0.42, 0.38, 0.3), 0.4, 36)
+    FX.ground_impact((d0.x + 1.0, d0.y, 0.05), P + 2, 3.0, 0.5, (0.4, 0.37, 0.3), "push_dust", seed=17)
+    # 176-200 he comes again: the tail spin swats her away (~195), then the cut through the spray
+    sc.frame_set(P + 12); d1 = dn.arm.location.copy(); sc.frame_set(176); cx = cs.arm.location.x
+    dn.walk("GorillaRun", P + 12, 188, (d1.x, d1.y, 0), (cx + 1.25, 1.1, 0))
+    tail2 = dn.play("TailSmack", 182, 1.5, blend=3)
+    H.hit("t_tail", dn, ["Tail"], cs, 195, tail2, "heavy", lead=0)
+    cs.play("HitBody", 195, part=(0, 0.7))
+    FX.splash("swat", cs.chest(195), 195, 160, 4.5, (-1, -0.3, 0.6), 0.7, 1.4, seed=9, life=28)
+    cs.hover(196, 206, (cx, 1.2, 0), (cx - 2.2, 1.4, 0))
+    MARKS["free"] = [(1, 116), (150, 206)]
+    MARKS["sfx"] = [(26, "boom"), (50, "heavy"), (84, "heavy"), (C, "block"), (C + 1, "shimmer"), (P, "boom"), (199, "shimmer")]
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
     sun("sun", (50, 0, 140), 3.2, (1, 0.92, 0.75), 2)
     area_light("rim", (2, 4, 3), (0, 1, 1), 1500, (0.4, 0.8, 1.0), 2)
     area_light("front", (0, -5, 3), (0, 1, 1.5), 700, (0.95, 0.95, 1.0), 5)
     area_light("dino_rim", (-5, 5, 4), (-2.5, 1, 1.6), 2500, (1.0, 0.8, 0.55), 3)
-    cam = Cam(24, 3.0)
-    cam.key(1, (2.4, -3.2, 0.8), (3.8, 1.2, 1.1), 28); cam.key(30, (0.0, -5.2, 1.0), (-0.6, 1.1, 1.4), 24)
-    cam.key(60, (0.0, -5.2, 0.9), (0.0, 1.1, 1.3), 24)
-    cam.key(80, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30); cam.key(90, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30)   # in on her for her freeze
-    cam.key(110, (-1.0, -2.6, 0.5), (-3.2, 1.0, 1.9), 26); cam.key(124, (-1.3, -2.2, 0.4), (-3.3, 1.0, 2.0), 28)   # low on his roar
-    cam.key(150, (0.6, -4.2, 0.8), (0.4, 1.1, 1.3), 22); cam.key(166, (1.0, -4.4, 0.9), (1.2, 1.1, 1.3), 22)
-    cam.key(180, (1.1, -4.0, 1.0), (1.8, 1.2, 1.4), 24)   # pushing in on her blown back
-    cam.shake(1, 180, 0.01, 0.1); cam.shake(158, 166, 0.06, 0.12)
-    for fr in (52, 108): cam.shake(fr, fr + 12, 0.08, 0.14)
+    # the camera runs with them: keyed on the pair every 6 frames, in close for the two name freezes
+    cam = Cam(24, 3.0); END = 206
+    for f in list(range(1, END, 6)) + [END]:
+        if 23 <= f <= 47 or 53 <= f <= 63: continue
+        a, b = dn.chest(f), cs.chest(f); m = (a + b) / 2; sep = (Vector((a.x, a.y, 0)) - Vector((b.x, b.y, 0))).length
+        cam.key(f, (m.x + 0.4, m.y - (3.6 + 0.5 * sep), 0.85 + 0.08 * sep), (m.x, m.y + 0.3, m.z + 0.05), 24)
+    b = cs.chest(38); d = dn.chest(26)
+    cam.key(22, (d.x + 1.6, d.y - 4.6, 1.1), (d.x + 0.8, d.y + 0.3, 1.4), 24)          # wide on the crash into the pillar
+    cam.key(30, (b.x + 0.9, b.y - 3.4, 1.3), (b.x + 0.1, b.y + 0.2, 2.0), 26)           # on her in front, him behind
+    cam.key(42, (b.x + 0.7, b.y - 3.2, 1.4), (b.x, b.y + 0.2, 2.2), 26)
+    cam.key(48, (b.x + 0.2, b.y - 3.9, 1.3), (b.x - 0.6, b.y + 0.8, 1.6), 24)          # the throw into his side
+    h = dn.bone_world("Head", 58); cam.key(55, (h.x + 0.4, h.y - 3.0, 0.5), (h.x, h.y, h.z - 0.1), 26); cam.key(62, (h.x + 0.5, h.y - 2.8, 0.45), (h.x, h.y, h.z - 0.1), 26)
+    cam.shake(1, END, 0.012, 0.1)
+    for fr in (26, 50, 84, C, P, 195): cam.shake(fr, fr + 10, 0.09, 0.13)
     MARKS["cam"] = cam
-    slam(cam, 84, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
-    slam(cam, 120, "INTARAGIAS", (0.6, 1.0, 0.5), "BOSS", side="RIGHT")
-    readable(dn, 160, 180, key=40, rim=120, rim_cols=((1.0, 0.85, 0.6), (0.6, 0.85, 1.0)))
-    fade_plane(cam, ((1, 0), (172, 0), (176, 0.25), (180, 0.4)), (0.88, 0.94, 1.0), "spray_white")
+    H.solve("temple")
+    slam(cam, 38, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
+    slam(cam, 58, "INTARAGIAS", (0.6, 1.0, 0.5), "BOSS", side="RIGHT")
+    readable(dn, 1, END, key=40, rim=120, rim_cols=((1.0, 0.85, 0.6), (0.6, 0.85, 1.0)))
+    fade_plane(cam, ((1, 0), (198, 0), (202, 0.25), (206, 0.4)), (0.88, 0.94, 1.0), "spray_white")
     glare(0.3, 1.5)
-    return 1, 180, [84, 120]
+    return 1, END, [38, 58]
 
 
 def _boss_lights(at, warm=(1, 0.5, 0.2)):
