@@ -1086,7 +1086,7 @@ def _title_material(name, style, color, emit, frame_in, frame_out):
 
 
 def title_text(text, frame_in, frame_out, cam, color=(1, 1, 1), size=0.05, y=-0.3, x=0.0, align="CENTER", emit=1.0, font=None,
-               style="name", outline=None):
+               style="name", outline=None, near=1.0):
     """Words fixed in front of the camera, fading in and out, in the game's bold type with a dark outline.
     x, y and size are fractions of the frame width. style: name (the given colour), gold (the game's title gold
     with sheen), boss (red with a gold edge), plain (no outline)."""
@@ -1100,6 +1100,7 @@ def title_text(text, frame_in, frame_out, cam, color=(1, 1, 1), size=0.05, y=-0.
     made = []
     layers = [("fill", 0.97, 0.0)] + ([] if style == "plain" else [("edge", 0.975, ow * size)])
     for part, depth, off in layers:
+        depth = depth * near   # near < 1: in front of whatever the camera is focused on (a close-up's face)
         cu = bpy.data.curves.new("txt", "FONT"); cu.body = text; cu.align_x = align; cu.size = size
         if fnt: cu.font = fnt
         cu.extrude = 0.0; cu.offset = off; cu.space_character = 1.04

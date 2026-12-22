@@ -24,11 +24,11 @@ WATER = (0.35, 0.75, 1.0)
 
 # ------------------------------------------------------------------ titles on a freeze
 
-def slam(cam, F, name, color, sub=None, side="LEFT"):
+def slam(cam, F, name, color, sub=None, side="LEFT", near=1.0, y=-0.16):
     """The fighter's name slammed on screen for the freeze at frame F: in at F, punched in big and settling,
     gone at the end of the hold (keys at sub-frames of F)."""
     x = -0.40 if side == "LEFT" else 0.40
-    made = [title_text(name, F, F + 1, cam, color, 0.078, -0.16, x, side)]
+    made = [title_text(name, F, F + 1, cam, color, 0.078, y, x, side, near=near)]
     if sub: made.append(title_text(sub, F, F + 1, cam, None, 0.05, -0.24, x, side, style="boss"))
     objs = [o for o in bpy.context.scene.collection.objects if o.get("title")][-2 * len(made):]
     for o in objs:
@@ -537,7 +537,7 @@ def beat_shrine(e, q):
     cam.shake(1, 148, 0.012, 0.3); cam.shake(54, 62, 0.05, 0.12); cam.shake(124, 138, 0.06, 0.12)
     MARKS["cam"] = cam
     slam(cam, 52, "FIRE KING", (1, 0.62, 0.32))
-    slam(cam, 92, "ICE QUEEN", (0.75, 0.9, 1.0), side="RIGHT")
+    slam(cam, 92, "ICE QUEEN", (0.75, 0.9, 1.0), side="RIGHT", near=0.8, y=-0.2)   # in front of her, clear of her head
     face_light(iq, 1, 148, 16)
     readable(iq, 1, 148, key=3, rim=40, rim_cols=((0.6, 0.8, 1.0), (0.55, 0.75, 1.0)))
     sl = point_light("steam_glow", (1.0, 0.4, 1.3), 0, (1.0, 0.7, 0.45), 0.6)
