@@ -844,23 +844,43 @@ def beat_pit(e, q):
     H.hit("p_body", mg, ["RightHand"], jk, 128, mg.play("BodyCross", 120, 1.2), "heavy", lead=1); jk.play("HitStomach", 128, part=(0, 0.8))
     H.hit("p_upper", mg, ["RightHand", "LeftHand"], jk, 148, mg.play("Uppercut", 140, 1.2), "heavy", lead=2); jk.play("HitHead", 148, part=(0, 0.8))
     jk.play("Dizzy", 166, 1.0, part=(0.0, 0.25)); mg.play("FightIdle", 162, blend=6)
-    # 176 the chokeslam: by the throat (184), up to arm's length (200-228), slammed into the floor (238)
-    ck = mg.play("ChokeLift", 176, 1.2, part=(0.0, 0.84))
+    # 176 the chokeslam: by the throat (184), up to arm's length (219-228), then he drives him down: the arm
+    # swings to the floor and Megaton drops to one knee, his hand still on the throat; Jacke lands on his back (234).
+    # He holds him there (234-246), lets go and rises.
+    ck = mg.play("ChokeLift", 176, 1.2, part=(0.0, 0.606))
     mg.key_loc(170, (2.8, 1.2, 0)); mg.key_loc(180, (2.45, 1.2, 0))
+    mg.play("GroundPunch", 228, 1.0, blend=6, part=(0.123, 0.167))          # the drive down, to one knee
+    mg.play("GroundPunch", 234, 1.0 / 12, blend=1, part=(0.167, 0.176))     # the hold, arm extended to the floor
+    mg.play("FightIdle", 246, 1.2, blend=10)                                  # lets go and rises
+    # (the blends between standing and kneeling would sink his feet into the floor for a few frames: lift him there)
+    for t, z in ((228, 0.0), (230, 0.22), (232, 0.2), (234, 0.0), (246, 0.0), (248, 0.11), (250, 0.16), (252, 0.15)):
+        mg.key_loc(t, (2.45, 1.2, z))
     jk.play("HitHead", 184, 0.5, blend=2, part=(0.0, 0.5))
-    return dict(jk=jk, mg=mg, choke=(184, 236))
+    jk.play("KnockDown", 228, 2.5, blend=3, part=(0.057, 0.396))             # swung over in an arc onto his back
+    jk.play("KnockDown", 235, 1.0 / 26, blend=1, part=(0.396, 0.415))      # flat on his back, still
+    return dict(jk=jk, mg=mg, choke=(184, 246), impact=234)
 
 
-def _pit_finish(jk, mg, choke):
+def _pit_finish(jk, mg, choke, I):
+    """The hand stays on Jacke's throat from the grab (c0) to the release (c1), through the slam (I): each frame his
+    location is keyed so his neck sits just under Megaton's hand; a small bounce of his body right after the impact."""
     c0, c1 = choke
-    carry(mg, ("RightHand",), jk, c0, c1, "Neck" if jk.find_bone("Neck") else "Head", extra=(0.0, 0.0, -0.05))
-    bpy.context.scene.frame_set(c1); p = jk.arm.location.copy()
-    jk.play("KnockDown", c1, 1.4, blend=1, part=(0.45, 1.0))
-    fly(jk, c1, p, ((3, (-0.2, 0, -p.z * 0.6)), (5, (-0.3, 0, -p.z))))
-    S0 = c1 + 5; g = Vector((p.x - 0.3, 1.2, 0.0))
-    cracks(tuple(g), S0, 13, 2.8, seed=7)
-    burst(tuple(g + Vector((0, 0, 0.1))), S0, 3.6, (0.5, 0.45, 0.4), 0.9, 100)
-    FX.ground_impact(tuple(g), S0, 6.0, 1.1, (0.45, 0.4, 0.35), "chokeslam", seed=9)
+    sc = bpy.context.scene; nb = "Neck" if jk.find_bone("Neck") else "Head"
+    bounce = {I + 1: 0.05, I + 2: 0.07, I + 3: 0.04, I + 4: 0.015}
+    for t in range(c0, c1 + 1):
+        sc.frame_set(t)
+        hp = mg.bone_world("RightHand", t) + Vector((0.0, 0.0, -0.06 + bounce.get(t, 0.0)))
+        jk.key_loc(t, tuple(jk.arm.location + (hp - jk.bone_world(nb, t))), "LINEAR")
+    sc.frame_set(I); g = Vector((jk.arm.location.x, 1.2, 0.0)); n = jk.bone_world(nb, I)
+    S0 = I + 7   # (the finish below is timed from here, as before)
+    at = Vector((n.x - 0.4, 1.2, 0.0))   # under his back
+    cracks(tuple(at), I, 13, 2.8, seed=7)
+    burst(tuple(at + Vector((0, 0, 0.1))), I, 3.6, (0.5, 0.45, 0.4), 0.9, 100)
+    FX.ground_impact(tuple(at), I, 6.0, 0.7, (0.45, 0.4, 0.35), "chokeslam", seed=9)
+    fl = bpy.data.objects.get("chokeslam_flash")   # a small flash only, so the slam itself reads
+    if fl and fl.data.animation_data and fl.data.animation_data.action:
+        for fc in _fcurves(fl.data.animation_data.action):
+            for kp in fc.keyframe_points: kp.co.y *= 0.2; kp.handle_left.y *= 0.2; kp.handle_right.y *= 0.2
     return S0, g
 
 
@@ -885,10 +905,9 @@ def beat_pit_full(e, q):
     dust_motes((1.0, 1.2, 1.6), (8, 6, 3), 900)
     glare(0.35, 1.3)
     H.solve("pit")
-    S0, g = _pit_finish(jk, mg, d["choke"])
-    cam.shake(S0, S0 + 14, 0.16, 0.12)
+    S0, g = _pit_finish(jk, mg, d["choke"], d["impact"])
+    cam.shake(d["impact"], d["impact"] + 10, 0.16, 0.12)
     # the finish: he goes up and drops his shoulder into him on the floor (~S0+56)
-    mg.play("FightIdle", S0 + 2, 1.2)
     md = mg.play("MegaDrop", S0 + 12, 1.1)
     bpy.context.scene.frame_set(S0 + 12); m0 = mg.arm.location.copy()
     mg.key_loc(S0 + 12, tuple(m0), "LINEAR"); mg.key_loc(S0 + 52, (g.x + 0.45, 1.2, 0))
