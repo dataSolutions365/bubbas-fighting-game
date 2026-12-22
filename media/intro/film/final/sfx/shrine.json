@@ -1,11 +1,11 @@
 {
  "scene": "shrine",
- "frames": 230,
+ "frames": 206,
  "events": [
   {
-   "i": 190,
-   "kind": "block",
-   "what": "fk_slash"
+   "i": 184,
+   "kind": "boom",
+   "what": "mark"
   }
  ]
 }

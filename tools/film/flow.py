@@ -459,71 +459,95 @@ def beat_factory(e, q):
     return 1, 212, [54]
 
 
+def face_light(f, f0, f1, power=18, col=(0.95, 0.97, 1.0), every=2):
+    """A soft spot on a fighter's face from the camera side (lighting only that fighter), keyed every few frames."""
+    if os.environ.get("FILM_NOREAD"): return None
+    sc = bpy.context.scene; cam = sc.camera
+    rec = bpy.data.collections.new(f.key + "_facelit")
+    for o in f.meshes: rec.objects.link(o)
+    d = bpy.data.lights.new(f.key + "_face", "SPOT"); d.energy = power; d.color = col; d.shadow_soft_size = 0.35
+    d.spot_size = math.radians(32); d.spot_blend = 0.8; d.specular_factor = 0.3
+    L = bpy.data.objects.new(f.key + "_face", d); sc.collection.objects.link(L)
+    L.light_linking.receiver_collection = rec
+    aim = bpy.data.objects.new(f.key + "_face_aim", None); sc.collection.objects.link(aim)
+    c = aim.constraints.new("COPY_LOCATION"); c.target = f.arm; c.subtarget = f.find_bone("Head").name
+    t = L.constraints.new("TRACK_TO"); t.target = aim; t.track_axis = "TRACK_NEGATIVE_Z"; t.up_axis = "UP_Y"
+    for fr in list(range(f0, f1 + 1, every)) + [f1]:
+        sc.frame_set(fr)
+        hd = f.bone_world("Head", fr); cp = cam.matrix_world.translation
+        fwd = Vector((cp.x - hd.x, cp.y - hd.y, 0)); fwd = fwd.normalized() if fwd.length > 1e-3 else Vector((0, -1, 0))
+        L.location = hd + fwd * 1.1 + Vector((0, 0, 0.35)); L.keyframe_insert("location", frame=fr)
+    return L
+
+
 def beat_shrine(e, q):
-    """0:18 the snowy shrine: the last sparks become snow. Fire King's burning blade against Ice Queen's frost
-    wall; she fires back; fire and ice collide in a burst of steam."""
-    reset(e, q); build_set("shrine", exposure=0.8)
+    """0:18 the snowy shrine, in three clear beats: Fire King's flaming slash bites into Ice Queen's frost wall and
+    stops there; her frost blast knocks him back; his cut and her frost meet and the steam clash throws both apart.
+    Tighter and cleaner than before: a closer camera with a shallow focus, half the snow, shards and sparks, the
+    fighters kept apart so the long burning blade never passes through her, and a light on her face."""
+    reset(e, q); build_set("shrine", exposure=0.62)
     bpy.context.scene.eevee.volumetric_tile_size = "2"   # flames need fine volume detail
-    snow()
+    snow(count=1800)
+    X = 2.6   # where she stands: far enough that his long burning blade stops short of her
     fk = Fighter("fireking", (-1.4, 0, 0), 90); blade = fk.sword(glow=FIRE)
-    FX.blade_fire(blade, 1.05 * max(0.5, fk.height / 1.85), 0.13, ((1, 0.6), (36, 1.0), (52, 1.4), (70, 1.0), (146, 1.5), (170, 1.0)))
-    iq = Fighter("icequeen", (1.5, 0, 0), -90)
-    # the sparks falling out of the last shot, cooling to white as they drift down
-    embers((0, 0.5, 3.0), (3, 2), 300, -20, 14)
+    FX.blade_fire(blade, 1.05 * max(0.5, fk.height / 1.85), 0.13, ((1, 0.6), (36, 1.0), (52, 1.4), (70, 1.0), (124, 1.5), (148, 1.0)))
+    iq = Fighter("icequeen", (X, 0, 0), -90)
+    embers((0, 0.5, 3.0), (3, 2), 150, -20, 14)
     fk.play("SwordGuard", 1); iq.play("FightIdle", 1)
-    # 20 he charges in and cuts (freeze 52 mid cut)
+    # beat 1: he charges in and cuts; the blade bites into her frost wall and stops there (freeze 52 mid cut)
     fk.walk("GorillaRun", 18, 36, (-1.4, 0, 0), (-0.45, 0, 0), 1.2)
-    fk.play("SwordOutward", 38, part=(0.0, 0.85)); fk.key_loc(52, (-0.35, 0, 0))   # the cut stops at the wall, short of her
-    # 40 she throws up the frost wall between them
-    iq.play("SpellCast", 34, part=(0.0, 0.7)); iq.key_loc(30, (1.5, 0, 0))
-    wall = FX.frost_wall("wall", 0.85, -1.3, 1.3, 38)
+    fk.play("SwordOutward", 38, part=(0.0, 0.85)); fk.key_loc(52, (-0.35, 0, 0))
+    iq.play("SpellCast", 34, part=(0.0, 0.7)); iq.key_loc(30, (X, 0, 0))
+    WX = 1.3   # the wall, between his blade tip and her
+    wall = FX.frost_wall("wall", WX, -1.3, 1.3, 38)
     wall_m = bpy.data.materials["wall_ice"]
-    steam_burst((0.75, 0, 1.0), 54, 1.4, 3.0, 40, "cut_steam")
-    spark_burst("cut_sparks", (0.75, 0, 1.1), 54, 300, (1, 0.5, 0.15), 3.5)
-    # wall shatters as the blade drives through (70); she fires back with a frost bolt (freeze 92)
-    shards("wall_break", (0.85, 0, 1.0), 72, 18, (0.08, 0.08, 0.2), (2.2, 0, 1.2), 1.5, wall_m, life=30, shape="ico")
+    steam_burst((WX - 0.1, 0, 1.0), 54, 1.0, 2.0, 34, "cut_steam")
+    spark_burst("cut_sparks", (WX - 0.1, 0, 1.1), 54, 140, (1, 0.5, 0.15), 3.0)
+    shards("wall_break", (WX, 0, 1.0), 72, 9, (0.08, 0.08, 0.2), (2.0, 0, 1.0), 1.2, wall_m, life=28, shape="ico")
     for c in wall:
         c.hide_render = False; c.keyframe_insert("hide_render", frame=71)
         c.hide_render = True; c.keyframe_insert("hide_render", frame=72)
-    fk.play("SwordGuard", 66, blend=8)
+    fk.play("SwordGuard", 66, blend=8); fk.key_loc(66, (-0.35, 0, 0)); fk.key_loc(80, (-0.6, 0, 0))   # he draws the blade back out
+    # beat 2: her frost blast (freeze 92: ICE QUEEN, close on her) knocks him back
     iq.play("SpellCast2", 78, part=(0.0, 0.6))
     S.ice_fx(fk, iq, fk.find_bone("SwordTip").name, cast=86, hit=104)
-    # 104 her frost blast hits him square: he staggers back, frost smoking off him
-    fk.play("HitStomach", 103, blend=1, part=(0, 0.85)); fk.key_loc(103, (-0.35, 0, 0), "LINEAR"); fk.key_loc(112, (-1.0, 0, 0))
-    steam_burst((-0.6, 0, 1.2), 104, 1.2, 3.0, 30, "frost_hit")
-    # 114 he answers: steps in with a flaming overhead slash; she gets her frost-armoured guard up, it holds (half)
-    fk.play("SwordGuard", 112, blend=4); fk.key_loc(114, (-1.0, 0, 0)); fk.key_loc(122, (-0.4, 0, 0))
-    H.hit("fk_slash", fk, ["sword"], iq, 128, fk.play("SwordHeavy", 120), "metal", lead=4); iq.play("GuardBlock", 128, part=(0, 0.85))
-    steam_burst((0.6, 0, 1.3), 132, 1.2, 3.0, 30, "slash_steam")
-    # 136-150 the clash: his cut and her frost meet between them and blow up in steam; both are thrown back
-    fk.play("SwordOutward", 138, part=(0.0, 0.7)); iq.play("SpellCast2", 137, part=(0.1, 0.5))
-    fk.play("HitHead", 149, blend=1, part=(0, 0.8)); iq.play("HitHead", 149, blend=1, part=(0, 0.8))
-    fk.key_loc(148, (-0.4, 0, 0), "LINEAR"); fk.key_loc(158, (-1.0, 0, 0))
-    iq.key_loc(148, (1.5, 0, 0), "LINEAR"); iq.key_loc(158, (2.1, 0, 0))
-    # the steam billows between and behind them, never over the lens (it greyed the whole frame out)
-    steam_burst((0.4, 0.2, 1.2), 146, 2.4, 6.0, 64, "big_steam")
-    steam_burst((0.7, 1.0, 1.5), 152, 2.2, 5.0, 50, "big_steam2")
-    hand_vapour(iq, 1, 165, 1.0)
+    fk.play("HitStomach", 103, blend=1, part=(0, 0.85)); fk.key_loc(103, (-0.6, 0, 0), "LINEAR"); fk.key_loc(112, (-1.2, 0, 0))
+    steam_burst((-0.9, 0, 1.2), 104, 0.9, 2.0, 26, "frost_hit")
+    # beat 3: he comes straight back in; his cut and her frost meet between them and blow up in steam; both thrown back
+    fk.play("SwordGuard", 112, blend=4); fk.key_loc(114, (-1.2, 0, 0)); fk.key_loc(122, (-0.5, 0, 0))
+    fk.play("SwordOutward", 116, part=(0.0, 0.7)); iq.play("SpellCast2", 115, part=(0.1, 0.5))
+    fk.play("HitHead", 127, blend=1, part=(0, 0.8)); iq.play("HitHead", 127, blend=1, part=(0, 0.8))
+    fk.key_loc(126, (-0.5, 0, 0), "LINEAR"); fk.key_loc(136, (-1.2, 0, 0))
+    iq.key_loc(126, (X, 0, 0), "LINEAR"); iq.key_loc(136, (X + 0.6, 0, 0))
+    MARKS["sfx"] = [(126, "boom")]
+    # the clash: a contained puff between them (never more than about a third of the frame), lit from inside
+    steam_burst((1.0, 0.4, 1.2), 124, 1.0, 3.0, 44, "big_steam")
+    steam_burst((1.0, 1.3, 1.5), 130, 0.9, 2.5, 36, "big_steam2")
+    hand_vapour(iq, 1, 148, 1.0)
     sun("moon", (55, 0, 150), 1.2, (0.55, 0.65, 1.0), 1.5)
-    area_light("rim_cold", (3.5, 3.5, 3.2), (0.5, 0, 1.2), 1500, ICE, 1.5)
+    area_light("rim_cold", (4.0, 3.5, 3.2), (1.0, 0, 1.2), 1500, ICE, 1.5)
     area_light("rim_warm", (-3.5, 3.2, 3.0), (-1, 0, 1.2), 1300, (1.0, 0.55, 0.25), 1.5)
-    area_light("key", (0.5, -4.5, 3.2), (0, 0, 1.2), 300, (0.85, 0.85, 1.0), 3.0)
-    cam = Cam(28, 2.2)
-    cam.key(1, (0.2, -3.6, 2.6), (0.2, 0, 1.6)); cam.key(24, (-1.6, -3.0, 0.8), (-0.7, 0, 1.2), 30)
-    cam.key(52, (-0.8, -2.6, 0.9), (0.4, 0, 1.2), 32); cam.key(80, (1.0, -2.8, 0.9), (0.8, 0, 1.3), 30)
-    cam.key(104, (0.4, -3.2, 0.9), (0.5, 0, 1.1), 26); cam.key(150, (0.3, -2.6, 1.1), (0.4, 0, 1.2), 30); cam.key(170, (0.3, -2.1, 1.2), (0.4, 0, 1.2), 34)
-    cam.shake(1, 170, 0.012, 0.3); cam.shake(54, 62, 0.05, 0.12); cam.shake(146, 160, 0.06, 0.12)
+    area_light("key", (0.8, -4.5, 3.2), (0.4, 0, 1.2), 300, (0.85, 0.85, 1.0), 3.0)
+    cam = Cam(30, 1.8)
+    cam.key(1, (0.9, -4.2, 2.0), (1.0, 0, 1.3), 30); cam.key(24, (-1.0, -3.4, 0.9), (0.3, 0, 1.2), 30)
+    cam.key(52, (0.1, -3.3, 1.0), (0.9, 0, 1.2), 30); cam.key(76, (1.1, -3.3, 1.1), (1.2, 0, 1.3), 30)
+    cam.key(86, (1.45, -1.9, 1.6), (2.6, 0, 1.55), 52); cam.key(94, (1.45, -1.9, 1.6), (2.6, 0, 1.55), 52)   # close on her face for her name
+    cam.key(104, (0.6, -3.6, 1.0), (0.7, 0, 1.2), 30); cam.key(126, (0.85, -3.5, 1.15), (0.85, 0, 1.25), 30)
+    cam.key(148, (0.85, -3.9, 1.2), (0.85, 0, 1.25), 28)
+    cam.shake(1, 148, 0.012, 0.3); cam.shake(54, 62, 0.05, 0.12); cam.shake(124, 138, 0.06, 0.12)
+    MARKS["cam"] = cam
     slam(cam, 52, "FIRE KING", (1, 0.62, 0.32))
     slam(cam, 92, "ICE QUEEN", (0.75, 0.9, 1.0), side="RIGHT")
-    # the steam itself carries the cut: lit from inside, only the last two frames go near white
-    sl = point_light("steam_glow", (0.4, 0, 1.3), 0, (1.0, 0.7, 0.45), 0.6)
-    light_key(sl, ((144, 0), (148, 900), (160, 500), (170, 1400)))
-    sb = point_light("steam_back", (0.3, 1.8, 1.6), 0, (0.6, 0.8, 1.0), 0.8)
-    light_key(sb, ((144, 0), (150, 1500), (170, 2500)))
-    fade_plane(cam, ((1, 0), (162, 0), (167, 0.35), (169, 0.7), (170, 0.85)), (0.92, 0.94, 0.97), "steam_white")
+    face_light(iq, 1, 148, 16)
+    readable(iq, 1, 148, key=3, rim=40, rim_cols=((0.6, 0.8, 1.0), (0.55, 0.75, 1.0)))
+    sl = point_light("steam_glow", (1.0, 0.4, 1.3), 0, (1.0, 0.7, 0.45), 0.6)
+    light_key(sl, ((122, 0), (126, 600), (138, 300), (148, 500)))
+    sb = point_light("steam_back", (1.0, 1.8, 1.6), 0, (0.6, 0.8, 1.0), 0.8)
+    light_key(sb, ((122, 0), (128, 900), (148, 1200)))
+    fade_plane(cam, ((1, 0), (140, 0), (146, 0.2), (148, 0.3)), (0.92, 0.94, 0.97), "steam_white")
     glare(0.25, 2.0)
     H.solve("shrine")
-    return 1, 170, [52, 92]
+    return 1, 148, [52, 92]
 
 
 def beat_castle(e, q):
@@ -568,6 +592,42 @@ def beat_castle(e, q):
     return 1, 170, [46, 140]
 
 
+def dissolve(f, f0, f1, edge=(0.6, 0.85, 1.0)):
+    """The fighter breaks up and fades away between f0 and f1: a noise mask eats him from the edges in, with a thin
+    glowing rim on the breakup, until he is gone. Works on every material of his meshes and his props."""
+    mats = []
+    objs = list(f.meshes) + [c for h in f.props for c in h.children_recursive if c.type == "MESH"]
+    for o in objs:
+        for sl in o.material_slots:
+            if sl.material and sl.material not in mats: mats.append(sl.material)
+    for m in mats:
+        nt = m.node_tree; N, Lk = nt.nodes, nt.links
+        out = next((n for n in N if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
+        if out is None or not out.inputs["Surface"].is_linked: continue
+        src = out.inputs["Surface"].links[0].from_socket
+        tc = N.new("ShaderNodeTexCoord"); nz = N.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 9.0
+        nz.inputs["Detail"].default_value = 4.0; Lk.new(tc.outputs["Object"], nz.inputs["Vector"])
+        v = N.new("ShaderNodeValue"); v.name = "dissolve"
+        v.outputs[0].default_value = 0.0; v.outputs[0].keyframe_insert("default_value", frame=f0)
+        v.outputs[0].default_value = 1.0; v.outputs[0].keyframe_insert("default_value", frame=f1)
+        sub = N.new("ShaderNodeMath"); sub.operation = "SUBTRACT"          # >0 where gone
+        mul = N.new("ShaderNodeMath"); mul.operation = "MULTIPLY_ADD"; mul.inputs[1].default_value = 1.7; mul.inputs[2].default_value = -0.4
+        Lk.new(v.outputs[0], mul.inputs[0]); Lk.new(mul.outputs[0], sub.inputs[0]); Lk.new(nz.outputs["Fac"], sub.inputs[1])
+        gone = N.new("ShaderNodeMath"); gone.operation = "GREATER_THAN"; gone.inputs[1].default_value = 0.0; Lk.new(sub.outputs[0], gone.inputs[0])
+        rim = N.new("ShaderNodeMath"); rim.operation = "COMPARE"; rim.inputs[1].default_value = -0.03; rim.inputs[2].default_value = 0.03
+        Lk.new(sub.outputs[0], rim.inputs[0])
+        em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*edge, 1); em.inputs["Strength"].default_value = 2.5
+        mix1 = N.new("ShaderNodeMixShader"); Lk.new(rim.outputs[0], mix1.inputs[0]); Lk.new(src, mix1.inputs[1]); Lk.new(em.outputs[0], mix1.inputs[2])
+        tr = N.new("ShaderNodeBsdfTransparent")
+        mix2 = N.new("ShaderNodeMixShader"); Lk.new(gone.outputs[0], mix2.inputs[0]); Lk.new(mix1.outputs[0], mix2.inputs[1]); Lk.new(tr.outputs[0], mix2.inputs[2])
+        Lk.new(mix2.outputs[0], out.inputs["Surface"])
+        try: m.surface_render_method = "DITHERED"
+        except Exception: pass
+    for o in objs:   # gone for good after f1 (no stray rim pixels, no shadow)
+        o.hide_render = False; o.keyframe_insert("hide_render", frame=f1)
+        o.hide_render = True; o.keyframe_insert("hide_render", frame=f1 + 1)
+
+
 def beat_temple(e, q):
     """0:36 the jungle temple: Chrome Sea floats in and meets Intaragias stomping out of the jungle. She hits him
     with streams of real water that burst off his hide; he roars through it, charges and his tail swats her water
@@ -591,7 +651,7 @@ def beat_temple(e, q):
         FX.splash("hide_splash%d" % i, dn.chest(t), t, 60, 2.4, (-1, 0, 0.5), 0.8, 1.2, seed=i)
     FX.palm_knot(cs, ((1, 0.25), (56, 0.3), (60, 0.8), (98, 1.0), (108, 0.6), (150, 0.9), (172, 0.3)))
     FX.ground_spray(cs, ((24, 0.4), (62, 0.9), (82, 0.7), (100, 1.2)), 0.0)
-    FX.contact_shadow(cs, 1, 200); FX.mist_aura(cs, 1, 200)
+    FX.contact_shadow(cs, 1, 196); FX.mist_aura(cs, 1, 192)
     # 108 he roars through the water (freeze 120: INTARAGIAS, BOSS)
     dn.play("RoarMutant", 106, part=(0.0, 0.75))
     # 140 he charges; the tail swats her last stream aside (152); she is blown back across the stones
@@ -601,23 +661,17 @@ def beat_temple(e, q):
     bpy.context.scene.frame_set(158); p = dn.bone_world(tail, 158) if tail else dn.chest(158)
     FX.splash("swat", p, 158, 160, 4.5, (1, -0.3, 0.6), 0.7, 1.4, seed=9, life=28)
     cs.play("HitBody", 160, part=(0, 0.7)); cs.play("FightIdle", 176, 0.5, blend=10, repeat=2)
-    # 170-272 he turns for the volcano and goes on foot, in the sun: a heavy walk matched to his stride (every foot
-    # plants and stays planted; dust and a shake on each footfall, added from the foot locks), straight through a
-    # broken pillar in his way (232), and on out toward the smoke
-    dn.turn(166, 192, 90, 233); dn.walk("Walk", 176, 236, (-0.6, 1.0, 0), (-5.5, 4.7, 0))
-    dn.turn(234, 248, 233, 174); dn.walk("Walk", 236, 272, (-5.5, 4.7, 0), (-5.0, 9.6, 0))   # past the fern, clear of the statue
-    MARKS["footfalls"] = [(dn, 178, 272)]; MARKS["noface"] = [(166, 272)]; MARKS["solo"] = [(166, 272)]
-    pil = min((o for o in bpy.data.objects if o.name.startswith("prop_broken-pillar")),
-              key=lambda o: (o.location - Vector((-6.2, 5.2, 0))).length, default=None)
-    if pil is not None:
-        for o in pil.children_recursive:
-            if o.type == "MESH":
-                o.hide_render = False; o.keyframe_insert("hide_render", frame=231)
-                o.hide_render = True; o.keyframe_insert("hide_render", frame=232)
-        stone = mat_principled("pillar_stone", (0.42, 0.4, 0.34), 0.85, 0)
-        shards("pillar_break", tuple(pil.location + Vector((0, 0, 1.0))), 232, 22, (0.22, 0.18, 0.2), (-2.5, 2.0, 1.5), 1.4, stone, life=40, shape="ico")
-        burst(tuple(pil.location + Vector((0, 0, 0.3))), 232, 3.0, (0.4, 0.38, 0.3), 0.8)
-        FX.ground_impact(tuple(pil.location), 233, 4.0, 0.8, (0.3, 0.3, 0.22), "pillar_hit", seed=12)
+    dn.play("Idle", 172, blend=10)
+    # 182-202 both fade away where they stand: she into water spray, he into dust; the camera holds on the empty
+    # temple a beat, then the cut
+    D0, D1 = 182, 202
+    dissolve(cs, D0, D1, (0.55, 0.85, 1.0)); dissolve(dn, D0 + 2, D1 + 2, (1.0, 0.75, 0.45))
+    for i, t in enumerate(range(D0, D1, 5)):
+        FX.splash("fade_spray%d" % i, cs.chest(t), t, 50, 1.2, (0, 0, 1), 1.2, 1.0, seed=20 + i, life=24)
+        burst(tuple(dn.chest(t + 2)), t + 2, 1.6, (0.42, 0.38, 0.3), 0.35, 40)
+    burst(tuple(dn.chest(D0 + 8) - Vector((0, 0, 1.0))), D0 + 8, 2.4, (0.4, 0.36, 0.3), 0.4, 50)
+    MARKS["free"] = [(170, 222)]; MARKS["solo"] = [(170, 222)]
+    MARKS["sfx"] = [(D0 + 2, "shimmer"), (D0 + 6, "thud")]
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
     sun("sun", (50, 0, 140), 3.2, (1, 0.92, 0.75), 2)
@@ -630,16 +684,15 @@ def beat_temple(e, q):
     cam.key(80, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30); cam.key(90, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30)   # in on her for her freeze
     cam.key(110, (-1.0, -2.6, 0.5), (-3.2, 1.0, 1.9), 26); cam.key(124, (-1.3, -2.2, 0.4), (-3.3, 1.0, 2.0), 28)   # low on his roar
     cam.key(150, (0.6, -4.2, 0.8), (0.4, 1.1, 1.3), 22); cam.key(166, (1.0, -4.4, 0.9), (1.2, 1.1, 1.3), 22)
-    cam.key(186, (0.9, -2.4, 1.3), (-1.4, 2.0, 1.8), 24); cam.key(214, (0.0, -1.0, 1.4), (-3.9, 3.8, 1.9), 24)
-    cam.key(232, (-1.6, 0.9, 1.3), (-5.8, 5.0, 1.6), 24); cam.key(272, (-3.4, 3.0, 1.5), (-4.6, 14.0, 3.6), 24)
-    cam.shake(1, 272, 0.01, 0.1); cam.shake(232, 246, 0.12, 0.13)
+    cam.key(190, (0.9, -4.0, 1.0), (0.9, 1.4, 1.5), 22); cam.key(222, (0.7, -3.7, 1.1), (0.4, 2.5, 1.9), 22)   # holds on the empty temple
+    cam.shake(1, 222, 0.01, 0.1)
     for fr in (52, 108): cam.shake(fr, fr + 12, 0.08, 0.14)
     MARKS["cam"] = cam
     slam(cam, 84, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
     slam(cam, 120, "INTARAGIAS", (0.6, 1.0, 0.5), "BOSS", side="RIGHT")
-    readable(dn, 160, 272, key=40, rim=120, rim_cols=((1.0, 0.85, 0.6), (0.6, 0.85, 1.0)))
+    readable(dn, 160, 222, key=40, rim=120, rim_cols=((1.0, 0.85, 0.6), (0.6, 0.85, 1.0)))
     glare(0.3, 1.5)
-    return 1, 272, [84, 120]
+    return 1, 222, [84, 120]
 
 
 def _boss_lights(at, warm=(1, 0.5, 0.2)):
@@ -855,18 +908,30 @@ def beat_pit_full(e, q):
     return 1, F + 50, [150]
 
 
-def beat_finale(e, q):
-    """1:03 all ten charge in from every side and collide in one wide shot; smash cut to the title."""
+OCCASION = True   # Bubba's occasion version of the finale ("finale" renders it; "finale_regular" is the everyday one)
+
+
+def beat_finale(e, q, occasion=None):
+    """1:03 all ten charge in from every side and collide in one wide shot; smash cut to the title.
+    Occasion version: after the collision, a cut to the ten together facing the camera, arms up, shouting
+    "", then the title CHAMPIONS OF THE REALM."""
+    occasion = OCCASION if occasion is None else occasion
     reset(e, q); build_set("pit", exposure=0.75)
     keys = ["chromesea", "icequeen", "speedzinc", "fireking", "jacke", "megaton", "dino", "aurelius", "phantom", "metalzinc"]
     C = 70   # the collision
+    G = C + 8   # occasion: the group shot
+    # occasion group, facing the camera: the big three at the back, the rest in a loose front row
+    SPOT = {"dino": (-2.2, 4.2), "megaton": (0.1, 4.0), "jacke": (2.3, 4.1), "phantom": (-3.4, 2.4), "aurelius": (3.5, 2.5),
+            "fireking": (-1.9, 1.7), "icequeen": (1.9, 1.7), "speedzinc": (-0.65, 0.9), "metalzinc": (0.75, 1.0), "chromesea": (-1.05, 3.0)}
+    CHEER = {"dino": ["RoarMutant"], "megaton": ["Victory", "Taunt"], "jacke": ["Flex", "Victory"]}
+    fs = {}
     for i, k in enumerate(keys):
         a = i / len(keys) * 2 * math.pi + 0.3
         start = Vector((math.cos(a) * 8, 2.5 + math.sin(a) * 6, 0)); end = Vector((math.cos(a) * 1.1, 2.5 + math.sin(a) * 1.1, 0))
         yaw = math.degrees(math.atan2(end.y - start.y, end.x - start.x)) + 90   # yaw 0 faces -Y, 90 faces +X
-        f = Fighter(k, tuple(start), yaw)
+        f = Fighter(k, tuple(start), yaw); fs[k] = f
         if k == "chromesea":
-            f.play("FightIdle", 1, 0.5); f.play("ThrowA", C - 10, part=(0.3, 0.85)); f.float_legs(1, 200, upright=True)
+            f.play("FightIdle", 1, 0.5); f.play("ThrowA", C - 10, part=(0.3, 0.85)); f.float_legs(1, 400, upright=True)
             f.hover(1, C, tuple(start), tuple(end), 0.6)
             hand_glow(f, ((1, 0.4), (C, 1.5), (C + 20, 0.5)))
         else:
@@ -892,17 +957,47 @@ def beat_finale(e, q):
     cam.key(1, (0, -6.2, 2.4), (0, 2.5, 0.9), 20); cam.key(C - 24, (0, -4.6, 1.9), (0, 2.5, 1.0), 22)
     cam.key(C, (0, -3.1, 1.5), (0, 2.5, 1.1), 22)
     cam.shake(C, C + 8, 0.2, 0.1)
-    # smash cut: black at C+3, then the title in the game's gold
-    fade_plane(cam, ((1, 0), (C + 2, 0), (C + 3, 1.0)), (0, 0, 0), "cut_black")
-    title_text("CHAMPIONS", C + 6, C + 200, cam, None, 0.105, 0.075, 0.0, "CENTER", style="gold")
-    title_text("~ OF THE ~", C + 10, C + 200, cam, None, 0.044, 0.02, 0.0, "CENTER", style="gold")
-    title_text("REALM", C + 12, C + 200, cam, None, 0.105, -0.075, 0.0, "CENTER", style="gold")
+    if not occasion:
+        # smash cut: black at C+3, then the title in the game's gold
+        fade_plane(cam, ((1, 0), (C + 2, 0), (C + 3, 1.0)), (0, 0, 0), "cut_black")
+        title_text("CHAMPIONS", C + 6, C + 200, cam, None, 0.105, 0.075, 0.0, "CENTER", style="gold")
+        title_text("~ OF THE ~", C + 10, C + 200, cam, None, 0.044, 0.02, 0.0, "CENTER", style="gold")
+        title_text("REALM", C + 12, C + 200, cam, None, 0.105, -0.075, 0.0, "CENTER", style="gold")
+        glare(0.3, 1.5)
+        return 1, C + 120, []
+    # occasion: black for a beat, then all ten together facing the camera; arms up and the shout
+    for k, f in fs.items():
+        x, y = SPOT[k]
+        z = 0.6 if k == "chromesea" else 0.0
+        f.arm.location = f.arm.location; f.arm.keyframe_insert("location", frame=G - 1)
+        f.arm.location = (x, y, z); f.arm.keyframe_insert("location", frame=G)
+        f.arm.rotation_euler.z = f.arm.rotation_euler.z; f.arm.keyframe_insert("rotation_euler", index=2, frame=G - 1)
+        f.arm.rotation_euler.z = math.radians(-6 * x); f.arm.keyframe_insert("rotation_euler", index=2, frame=G)
+        for fc in _fcurves(f.arm.animation_data.action):
+            for kp in fc.keyframe_points:
+                if int(kp.co.x) == G - 1: kp.interpolation = "CONSTANT"
+        f.play("FightIdle", G, blend=1, repeat=4)
+        cheer = next((c for c in CHEER.get(k, []) + ["Victory", "Taunt", "Flex"] if c in f.actions), None)
+        if cheer: f.play(cheer, G + 12 + (hash(k) % 5), blend=6, part=(0.0, 0.7))
+    MARKS["sfx"] = [(G + 14, "cheer")]
+    fade_plane(cam, ((1, 0), (C + 2, 0), (C + 3, 1.0), (G - 1, 1.0), (G, 0.0), (G + 80, 0.0), (G + 83, 1.0)), (0, 0, 0), "cut_black")
+    cam.key(G, (0, -5.6, 1.55), (0, 2.4, 1.45), 28, interp="CONSTANT"); cam.key(G + 80, (0, -4.9, 1.5), (0, 2.4, 1.45), 28)
+    for fc in _fcurves(cam.o.animation_data.action) + _fcurves(cam.target.animation_data.action):
+        for kp in fc.keyframe_points:
+            if int(kp.co.x) == C: kp.interpolation = "CONSTANT"
+    title_text("", G + 14, G + 82, cam, None, 0.062, 0.205, 0.0, "CENTER", style="gold")
+    T = G + 86
+    title_text("BUBBA'S", T, T + 200, cam, None, 0.06, 0.15, 0.0, "CENTER", style="gold")
+    title_text("CHAMPIONS", T + 2, T + 200, cam, None, 0.105, 0.065, 0.0, "CENTER", style="gold")
+    title_text("~ OF THE ~", T + 6, T + 200, cam, None, 0.044, 0.01, 0.0, "CENTER", style="gold")
+    title_text("REALM", T + 8, T + 200, cam, None, 0.105, -0.085, 0.0, "CENTER", style="gold")
     glare(0.3, 1.5)
-    return 1, C + 120, []
+    return 1, T + 114, []
 
 
 BEATS = [("alley", beat_alley), ("factory", beat_factory), ("shrine", beat_shrine), ("castle", beat_castle),
-         ("temple", beat_temple), ("volcano", beat_volcano_full), ("pit", beat_pit_full), ("finale", beat_finale)]
+         ("temple", beat_temple), ("volcano", beat_volcano_full), ("pit", beat_pit_full), ("finale", beat_finale),
+         ("finale_regular", lambda e, q: beat_finale(e, q, False))]
 
 
 MARKS = {}

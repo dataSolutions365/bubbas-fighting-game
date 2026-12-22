@@ -13,7 +13,7 @@ function Say($m) { $l = "{0:yyyy-MM-dd HH:mm} {1}" -f (Get-Date), $m
 Add-Type -Namespace W -Name Power2 -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
 [W.Power2]::SetThreadExecutionState([uint32]2147483715) | Out-Null   # keep the screen on so a Modern Standby laptop doesn't suspend
 $py = "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe"
-$scenes = @("alley", "factory", "shrine", "castle", "temple", "volcano", "pit", "finale")
+$scenes = @("alley", "factory", "shrine", "castle", "temple", "volcano", "pit", "finale", "finale_regular")
 $final = Join-Path $repo "media\intro\film\final"
 New-Item -ItemType Directory -Force $final | Out-Null
 Set-Location $repo
@@ -49,12 +49,14 @@ while ($true) {
   Start-Sleep -Seconds 120
 }
 
-Say "all 8 scenes rendered, assembling the film"
-$out = Join-Path $final "champions_intro_final.mp4"
-& $py (Join-Path $repo "tools\film\finish_film.py") $Render $out $Render 2>&1 | ForEach-Object { Say "$_" }
-if (-not (Test-Path $out)) { Say "ASSEMBLY FAILED (see above)"; exit 1 }
-$top = Join-Path (Split-Path -Parent $repo) "Champions_Intro_FINAL.mp4"
-Copy-Item $out $top -Force
-try { Copy-Item $out (Join-Path ([Environment]::GetFolderPath("Desktop")) "Champions_Intro_FINAL.mp4") -Force; Say "copied to the Desktop" } catch { Say "Desktop copy failed: $_" }
-Push-Paths @("media/intro/film/final/champions_intro_final.mp4") "Final intro film: assembled with music and hit sounds" | Out-Null
+Say "all scenes rendered, assembling the films"
+$bday = Join-Path $final "champions_intro_occasion.mp4"; $reg = Join-Path $final "champions_intro_final.mp4"
+& $py (Join-Path $repo "tools\film\finish_film.py") $Render $bday $Render --occasion 2>&1 | ForEach-Object { Say "$_" }
+& $py (Join-Path $repo "tools\film\finish_film.py") $Render $reg $Render --regular 2>&1 | ForEach-Object { Say "$_" }
+if (-not (Test-Path $bday)) { Say "ASSEMBLY FAILED (see above)"; exit 1 }
+$top = Join-Path (Split-Path -Parent $repo) "Champions_Intro_OCCASION.mp4"
+Copy-Item $bday $top -Force
+if (Test-Path $reg) { Copy-Item $reg (Join-Path (Split-Path -Parent $repo) "Champions_Intro_FINAL.mp4") -Force }
+try { Copy-Item $bday (Join-Path ([Environment]::GetFolderPath("Desktop")) "Champions_Intro_OCCASION.mp4") -Force; Say "copied to the Desktop" } catch { Say "Desktop copy failed: $_" }
+Push-Paths @("media/intro/film/final/champions_intro_occasion.mp4", "media/intro/film/final/champions_intro_final.mp4") "Final intro film: occasion and regular versions, with music and hit sounds" | Out-Null
 Say "ALL_FINISHED $top"

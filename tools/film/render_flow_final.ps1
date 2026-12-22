@@ -7,7 +7,8 @@
 # (zero flow flags, every hit within 5 cm). Blender runs at below-normal priority and is restarted if it crashes.
 # Frames go to ..\film_render_v6\<scene>\ (outside the repo); each finished scene is encoded to
 # ..\film_render_v6\<scene>.mp4 (960x540 frames, upscaled to 1280x720). Progress lines go to ..\film_render_v6\progress.log.
-param([int]$Percent = 50, [string]$Out = "")
+param([int]$Percent = 50, [string]$Out = "", [string]$Only = "", [int]$Samples = 64, [double]$Thresh = 0.05)
+$env:FILM_SAMPLES = "$Samples"; $env:FILM_THRESH = "$Thresh"
 $ErrorActionPreference = "Stop"
 # Keep the laptop from sleeping while this runs (for this process only; no power settings are changed).
 # Start it detached so it outlives the window or session that launched it:
@@ -22,8 +23,10 @@ function Say($m) { $l = "{0:yyyy-MM-dd HH:mm} {1}" -f (Get-Date), $m; Write-Host
   for ($k = 0; $k -lt 10; $k++) { try { Add-Content -Path $log -Value $l -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } }
 $blender = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 $py = "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe"
-$scenes = @(@("alley", 213), @("factory", 253), @("shrine", 230), @("castle", 236), @("temple", 330),
-            @("volcano", 335), @("pit", 382), @("finale", 190))
+# frame counts after hit-pauses and freeze-frames (shrine and temple were reworked and shortened on Dec 21;
+# "finale" is the occasion finale, "finale_regular" the everyday one, which shares the occasion one's first 72 frames)
+$scenes = @(@("alley", 213), @("factory", 253), @("castle", 236), @("volcano", 335), @("pit", 382),
+            @("shrine", 206), @("temple", 280), @("finale", 278), @("finale_regular", 190))
 $env:FILM_HITS = "fix"
 Set-Location $repo
 function Run-Low($argList, $stdout, $stderr) {
@@ -32,12 +35,18 @@ function Run-Low($argList, $stdout, $stderr) {
   try { $p.PriorityClass = "BelowNormal" } catch {}
   $p.WaitForExit()
 }
+if ($Only) { $pick = $Only.Split(","); $scenes = @($scenes | Where-Object { $pick -contains $_[0] }) }
 foreach ($s in $scenes) {
   $name = $s[0]; $want = $s[1]
   $dir = Join-Path $Out $name; New-Item -ItemType Directory -Force $dir | Out-Null
   $mp4 = Join-Path $Out ($name + ".mp4")
   if (Test-Path $mp4) { Write-Host "$name already done"; continue }
-  if ($name -ne "finale") {
+  if ($name -eq "finale_regular") {   # the collision is the same in both finales: reuse the occasion one's frames
+    $src = Join-Path $Out "finale"
+    for ($i = 1; $i -le 72; $i++) { $f = "f{0:D4}.jpg" -f $i; $a = Join-Path $src $f; $b = Join-Path $dir $f
+      if ((Test-Path $a) -and -not (Test-Path $b) -and (Get-Item $a).Length -gt 0) { Copy-Item $a $b } }
+  }
+  if (-not $name.StartsWith("finale")) {
     $chk = Join-Path $Out ($name + "_check.log")
     Run-Low @("-b", "-P", "tools/film/flowcheck_run.py", "--", $name, (Join-Path $Out ($name + "_flags.json"))) $chk ($chk + ".err")
     $txt = Get-Content $chk -Raw

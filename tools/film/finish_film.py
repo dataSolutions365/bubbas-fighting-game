@@ -10,7 +10,8 @@ All sounds are Pixabay (Pixabay Content License), credited in media/intro/film/f
 import json, os, shutil, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ORDER = ["alley", "factory", "shrine", "castle", "temple", "volcano", "pit", "finale"]
+OCCASION = True   # the occasion finale (group "" and BUBBA'S title); False: the everyday finale
+BASE = ["alley", "factory", "shrine", "castle", "temple", "volcano", "pit"]
 SFX = os.path.join(ROOT, "game", "Assets", "Resources", "Sfx")
 MUSIC = os.path.join(ROOT, "game", "Assets", "Resources", "Music", "theme_epic.mp3")
 MAPS = os.path.join(ROOT, "media", "intro", "film", "final", "sfx")
@@ -21,6 +22,8 @@ KINDS = {   # kind: (sound files to rotate through, volume)
     "block": (["block_knock_00.wav", "block_knock_01.wav", "block_knock_02.wav"], 0.8),
     "boom":  (["boom_cinematic05.wav", "slam_ground.wav"], 1.0),
     "thud":  (["impact_ground.wav", "body_thump_00.wav", "body_thump_01.wav"], 0.7),
+    "shimmer": (["magic_whoosh03.wav"], 0.8),
+    "cheer": ([os.path.join(ROOT, "media", "intro", "film", "final", "occasion_shout.wav")], 1.0),
 }
 FPS = 30
 
@@ -34,7 +37,8 @@ def ffmpeg():
     sys.exit("ffmpeg not found")
 
 
-def main(scene_dir, out, marks_root=None):
+def main(scene_dir, out, marks_root=None, occasion=OCCASION):
+    ORDER = BASE + ["finale" if occasion else "finale_regular"]
     t0 = time.time(); ff = ffmpeg()
     work = out + ".work"; os.makedirs(work, exist_ok=True)
     # 1. the scenes, joined without re-encoding (they were all encoded the same way)
@@ -78,4 +82,6 @@ def main(scene_dir, out, marks_root=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    bd = OCCASION if "--regular" not in sys.argv and "--occasion" not in sys.argv else "--occasion" in sys.argv
+    main(a[0], a[1], a[2] if len(a) > 2 else None, bd)

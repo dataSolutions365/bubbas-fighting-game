@@ -39,5 +39,7 @@ for r in H.RESULTS:
     ev.append({"i": at(r["frame"]), "kind": kind, "what": hit})
 for f, strength, nm in impacts:
     if f0 <= f <= f1: ev.append({"i": at(f), "kind": "boom" if strength >= 6 else "thud", "what": nm})
+for f, kind in flow.MARKS.get("sfx", []):
+    if f0 <= f <= f1: ev.append({"i": at(f), "kind": kind, "what": "mark"})
 json.dump({"scene": name, "frames": len(seq), "events": sorted(ev, key=lambda e: e["i"])}, open(out, "w"), indent=1)
 print("SFXMAP", name, len(seq), "frames", len(ev), "events", flush=True)

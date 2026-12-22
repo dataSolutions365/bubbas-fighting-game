@@ -1,6 +1,6 @@
 {
  "scene": "temple",
- "frames": 330,
+ "frames": 280,
  "events": [
   {
    "i": 52,
@@ -8,9 +8,14 @@
    "what": "stomp1"
   },
   {
-   "i": 291,
+   "i": 242,
+   "kind": "shimmer",
+   "what": "mark"
+  },
+  {
+   "i": 246,
    "kind": "thud",
-   "what": "pillar_hit"
+   "what": "mark"
   }
  ]
 }

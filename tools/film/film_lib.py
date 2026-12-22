@@ -48,8 +48,9 @@ def reset(engine="eevee", quality="final", res=(1920, 1080)):
         sc.render.use_overwrite = False; sc.render.use_placeholder = True
         sc.cycles.device = "CPU"
         cy = sc.cycles
-        cy.samples = 16 if quality == "draft" else 64
+        cy.samples = 16 if quality == "draft" else int(os.environ.get("FILM_SAMPLES", 64))
         cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.05 if quality != "draft" else 0.1; cy.adaptive_min_samples = 12
+        if quality != "draft" and os.environ.get("FILM_THRESH"): cy.adaptive_threshold = float(os.environ["FILM_THRESH"])
         cy.use_denoising = True
         for k, v in (("denoiser", "OPENIMAGEDENOISE"), ("denoising_input_passes", "RGB_ALBEDO_NORMAL"), ("denoising_prefilter", "ACCURATE"),
                      ("use_light_tree", True), ("max_bounces", 8), ("diffuse_bounces", 2), ("glossy_bounces", 3), ("transmission_bounces", 6),

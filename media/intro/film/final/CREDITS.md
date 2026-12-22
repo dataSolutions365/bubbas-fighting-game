@@ -15,3 +15,4 @@ clash, block knock, ground impact and cinematic boom sounds from that list.
 - tools/film/sfx_map.py writes where each hit and impact lands in a scene (sfx/<scene>.json).
 - tools/film/finish_film.py joins the scenes and mixes the music and hit sounds with ffmpeg.
 - tools/film/finish_watch.ps1 runs both of the above on its own and pushes the results.
+
