@@ -51,6 +51,8 @@ namespace Bubba.Gorilla
                 Destroy(iceBlock);
                 iceBlock = null;
             }
+            // The attacker's hit streak starts over too, or its slow-motion reward would pin them again.
+            if (opponent != null) opponent.Streak = 0;
             Said?.Invoke(this, "BREAK FREE!");
         }
 

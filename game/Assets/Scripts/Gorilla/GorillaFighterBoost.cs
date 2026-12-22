@@ -74,7 +74,7 @@ namespace Bubba.Gorilla
                 speedyUntil = Time.time + speedSeconds;
                 Boosted?.Invoke(this, Streak + " HITS IN A ROW! SPEED BOOST!");
             }
-            else if (Streak >= hitsForSlowMotion && opponent != null && !opponent.IsKO)
+            else if (Streak >= hitsForSlowMotion && opponent != null && !opponent.IsKO && !opponent.BreakingFree)
             {
                 Streak = 0;
                 speedyUntil = Time.time + slowSeconds;
