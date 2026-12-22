@@ -121,7 +121,7 @@ namespace Bubba.Gorilla
                 int me = System.Array.FindIndex(roster, d => d.fighterId == id);
                 if (me < 0) continue;
                 arenaPick = ArenaKind.BoxingRing; playerPick = me; rivalPick = jacke; testNextArena = -1;
-                int step = 0; float at = 0f, hp0 = 0f;
+                int step = 0; float at = 0f, hp0 = 0f, near = 0f;
                 testRivalDriver = r =>
                 {
                     var c = GorillaCommand.None;
@@ -136,14 +136,14 @@ namespace Bubba.Gorilla
                     if (step == 1)
                     {
                         if (Time.time - at < 2.5f || f.Busy) return c; // Jacke has walked right up to him by now
-                        hp0 = f.opponent.Health;
+                        hp0 = f.opponent.Health; near = f.Distance;
                         c.ultimate = true; step = 2; at = Time.time;
                         return c;
                     }
                     if (step == 2 && Time.time - at > 0.5f && !f.InSpecial && !f.Busy)
                     {
                         float dealt = hp0 - f.opponent.Health;
-                        log.AppendLine($"{roster[me].displayName}: {GorillaFighter.SignatureName(f.ultimate)} with Jacke right up close, punching: {(dealt > 5f ? "HIT" : "MISSED")}, {dealt:0.0} damage, {Time.time - at:0.0} s");
+                        log.AppendLine($"{roster[me].displayName}: {GorillaFighter.SignatureName(f.ultimate)} with Jacke {near:0.00} m away, punching: {(dealt > 5f ? "HIT" : "MISSED")}, {dealt:0.0} damage, {Time.time - at:0.0} s");
                         step = 3;
                     }
                     return c;
