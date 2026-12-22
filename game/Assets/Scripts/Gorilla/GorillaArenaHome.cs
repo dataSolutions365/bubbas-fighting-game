@@ -97,7 +97,16 @@ namespace Bubba.Gorilla
             return false;
         }
 
-        private static bool OccasionToday => IsOccasion(System.DateTime.UtcNow);
+        /// Only Bubba's private copy has his name (Preston, 22 Dec 2026): the public
+        /// game is always plain "Champions of the Realm". The private build adds BUBBA_PRIVATE to the
+        /// scripting defines (Player Settings > Scripting Define Symbols, WebGL).
+#if BUBBA_PRIVATE
+        public const bool OccasionEdition = true;
+#else
+        public const bool OccasionEdition = false;
+#endif
+
+        private static bool OccasionToday => OccasionEdition && IsOccasion(System.DateTime.UtcNow);
 
         /// CHAMPIONS / OF THE / REALM in gold letters with a black outline. On Bubba's occasion
         /// BUBBA'S goes on top, and the letters shrink so the logo stays the same height.
