@@ -131,8 +131,8 @@ namespace Bubba.Gorilla
             moveDuration = 30f; // ends when the super says so
             wildAt = moveElapsed = 0f;
             if (HammerDrawn) SetHammer(true, false);
-            // Everyone else freezes while it powers up.
-            if (opponent != null) opponent.Hitstop(0.85f);
+            // Everyone else freezes while it powers up, and whatever they were doing stops: a super can't be stopped or blocked.
+            if (opponent != null) opponent.CaughtBySuper(0.85f);
             if (activeSig == Signature.OverclockBarrage) MegatonPowerUp();
             GorillaSuperFx.Aura(transform, height, SuperColor(activeSig), 0.85f);
             if (activeSig == Signature.AbsoluteZero)
@@ -169,9 +169,7 @@ namespace Bubba.Gorilla
                 SuperDistance = Mathf.Lerp(SuperDistance, 6.5f + Distance * 0.4f, Dt * 4f);
                 SuperYaw = Mathf.Lerp(SuperYaw, 0f, Dt * 3f);
                 TurnToward(ToOpponent);
-                Slide(ToOpponent * Mathf.Min(14f * Dt, Mathf.Max(0f, Distance - Gap)));
-                if (t > 1.6f) { Missed(); return; }
-                if (Distance > Gap + 0.35f || opponent.Helpless || !opponent.Seizable) return;
+                if (!SuperReaches(t)) return;
                 Connect();
                 return;
             }
@@ -260,6 +258,7 @@ namespace Bubba.Gorilla
             var victim = opponent;
             Vector3 spot = ClampToArena(victim.transform.position);
             victim.LetGo();
+            victim.IsBlocking = false; // a super can't be blocked
             victim.transform.position = spot;
             if (victim.body != null) victim.body.localPosition = Vector3.zero;
             victim.TakeHit(damage * Strength * power, true, 0.5f, transform.position, special: true, force: damage);

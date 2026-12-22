@@ -373,6 +373,8 @@ namespace Bubba.Gorilla
                 if (!StrikeLands(IceSig ? "RightHand" : (Bone("SwordTip") != null ? "SwordTip" : "RightHand"), !IceSig, kneel ? 0.45f : 0.2f, kneel ? 0.8f : 0.85f)) return;
                 wildPhase = 1;
                 wildAt = moveElapsed;
+                // Aim where they are now, not where they were when he started (they may have crossed over).
+                wildDir = ToOpponent;
                 var tip = Bone(IceSig ? "RightHand" : "SwordTip") ?? Bone("RightHand");
                 geyserAt = tip != null ? tip.position + wildDir * 0.3f * scale : transform.position + Forward * (Radius + 0.4f * scale);
                 geyserAt.y = 0f;
@@ -393,7 +395,12 @@ namespace Bubba.Gorilla
                 geyserAt = ClampToArena(geyserAt);
                 Burst(geyserAt, 1f);
                 Vector3 them = opponent.transform.position; them.y = 0f;
-                if (OpponentHittable && Vector3.Distance(them, geyserAt) < opponent.Radius + 0.6f)
+                // Anyone standing between him and the newest geyser is caught too: up close the first geyser
+                // already bursts past them, and the fire used to go off behind them.
+                Along(transform.position, dir, out float along, out float off);
+                Vector3 reached = geyserAt - transform.position; reached.y = 0f;
+                bool onPath = along > 0f && along <= Vector3.Dot(reached, dir) + opponent.Radius && off < opponent.Radius + 0.6f;
+                if (OpponentHittable && (onPath || Vector3.Distance(them, geyserAt) < opponent.Radius + 0.6f))
                 {
                     sigHit = true;
                     Burst(them, 1.6f);

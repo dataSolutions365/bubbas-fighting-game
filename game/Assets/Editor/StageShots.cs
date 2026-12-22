@@ -118,6 +118,23 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// Every super against a guard 6 m away that fires back, plus Fire King's and Ice Queen's G up close
+    /// (see GorillaArenaSureSuperClip.cs): frames, captions and supers.txt.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.SureSuperClipFromCommandLine -sureOut <folder> [-sureOnly fireking,dino]
+    public static void SureSuperClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/sure-super");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-sureOut") folder = args[i + 1];
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-sureOnly") Environment.SetEnvironmentVariable("BUBBA_SURE_ONLY", args[i + 1]);
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_SURE_SUPER", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     /// A review clip of Megaton's rework (see GorillaArenaMegatonClip.cs): frames and captions.
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.MegatonClipFromCommandLine -megatonOut <folder>
     public static void MegatonClipFromCommandLine()

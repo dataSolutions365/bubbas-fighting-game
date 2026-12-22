@@ -149,7 +149,7 @@ namespace Bubba.Gorilla
                 // The blade hits the floor in front of him and the fire sets off from there.
                 wildPhase = 1;
                 wildAt = t;
-                Vector3 dir = wildDir; dir.y = 0f; dir.Normalize();
+                Vector3 dir = ToOpponent; // where they are now
                 wildDir = dir;
                 ownStart = transform.position + dir * (Radius + 0.3f * scale);
                 ownStart.y = 0f;
@@ -173,7 +173,8 @@ namespace Bubba.Gorilla
             if (!sigHit)
             {
                 Along(ownStart, wildDir, out float along, out float off);
-                if (along > 0f && went >= along - 0.2f && went <= along + 0.6f && off < 1.1f * scale + opponent.Radius
+                // (along is from where the fire starts, so someone right up against him is a little behind it and still caught)
+                if (along > -(Radius + 0.3f * scale + 0.2f) && went >= along - 0.2f && went <= along + 0.6f && off < 1.1f * scale + opponent.Radius
                     && !opponent.IsKO && !opponent.IsDown && !OpponentHigh)
                 {
                     sigHit = true;
