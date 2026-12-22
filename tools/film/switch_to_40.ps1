@@ -14,7 +14,7 @@ foreach ($r in $run) {
   $all | Where-Object { $_.ProcessId -eq $r.ParentProcessId -and $_.Name -eq "cmd.exe" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 }
 Start-Sleep 3
-Get-ChildItem (Join-Path $out "shrine") -Filter "f*.jpg" -ErrorAction SilentlyContinue | Remove-Item -Force
+foreach ($sc in "shrine", "castle") { Get-ChildItem (Join-Path $out $sc) -Filter "f*.jpg" -ErrorAction SilentlyContinue | Remove-Item -Force }
 Say "switching the remaining scenes to the 40% render size (32 samples / 0.08), upscaled to 1280x720 like the rest"
 Invoke-CimMethod Win32_Process -MethodName Create -Arguments @{ CommandLine = "cmd.exe /c powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\tools\film\render_flow_final.ps1`" -Percent 40 -Samples 32 -Thresh 0.08 >> `"$out\runner.log`" 2>&1"; CurrentDirectory = $repo } | Out-Null
 # Pace check on the first 10 frames at 40%: over 28 s a frame, restart at 24 samples (same 0.08 threshold, OIDN).
