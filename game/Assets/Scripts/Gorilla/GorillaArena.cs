@@ -468,7 +468,7 @@ namespace Bubba.Gorilla
             // The next round of a best of three keeps the match record it already has.
             bool keep = keepMatch;
             if (!keep) ResetRounds();
-            BeginReady();
+            BeginReady(versus: !keep);
             matchReported = false;
             if (!keep) matchId = null;
             int round = ++roundSerial;
@@ -1077,6 +1077,7 @@ namespace Bubba.Gorilla
             }
             if (player == null || rival == null) return;
 
+            VersusTick(); // the VERSUS screen at the start of a match
             if (QuitTick()) return; // QUIT asked: the fight is paused until they answer
             touch.tagLabel = TagButtonText();
             touch.tagReady = CanTag(true);
@@ -1416,10 +1417,12 @@ namespace Bubba.Gorilla
 
         private void OnGUI()
         {
+            VersusInput();
             DrawGui();
             SuperGui();
             DrawLightsOut();
             if (!selecting) DrawRoundFade();
+            DrawVersus();
             if (Time.time >= whiteUntil || selecting) return;
             // A white flash while one arena is swapped for another.
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((whiteUntil - Time.time) / 0.35f));

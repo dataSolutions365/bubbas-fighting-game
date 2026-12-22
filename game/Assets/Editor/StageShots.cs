@@ -226,6 +226,22 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// Pictures of the VERSUS screen for every fighter (see GorillaArenaVersusShots.cs).
+    /// Run it WITHOUT -batchmode: the screen is drawn by the Game view, which batch mode doesn't have.
+    ///   Unity -projectPath game -executeMethod StageShots.VersusShotsFromCommandLine -versusOut <folder>
+    public static void VersusShotsFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/versus");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-versusOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_VERSUS_SHOTS", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     [InitializeOnLoadMethod]
     private static void Hook()
     {
@@ -242,6 +258,7 @@ public static class StageShots
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ALLEY", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ROOFTOP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ROUNDS_CLIP", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_VERSUS_SHOTS", null);
         };
     }
 }
