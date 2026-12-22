@@ -135,7 +135,7 @@ namespace Bubba.Gorilla
                     if (step == 0) { f.SetForTest(3f); step = 1; at = Time.time; return c; }
                     if (step == 1)
                     {
-                        if (f.Distance / Mathf.Max(0.01f, f.scale) > 1.1f || Time.time - at < 1f || f.Busy) return c;
+                        if (Time.time - at < 2.5f || f.Busy) return c; // Jacke has walked right up to him by now
                         hp0 = f.opponent.Health;
                         c.ultimate = true; step = 2; at = Time.time;
                         return c;
