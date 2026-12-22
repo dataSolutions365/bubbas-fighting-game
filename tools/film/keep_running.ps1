@@ -15,6 +15,6 @@ function Start-Detached($cmd) {
 $prog = Join-Path $out "progress.log"
 $renderDone = (Test-Path $prog) -and (Select-String -Path $prog -Pattern "ALL_DONE" -Quiet)
 if (-not $renderDone -and -not ($procs | Where-Object { $_ -like "*render_flow_final.ps1*" })) {
-  Start-Detached ("cmd.exe /c powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\tools\film\render_flow_final.ps1`" -Percent 40 -Samples 32 -Thresh 0.08 >> `"$out\runner.log`" 2>&1") }
+  Start-Detached ("cmd.exe /c powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$repo\tools\film\render_flow_final.ps1`" -Percent 40 -Samples 24 -Thresh 0.08 -Engine eevee >> `"$out\runner.log`" 2>&1") }
 if (-not ($procs | Where-Object { $_ -like "*finish_watch.ps1*" })) {
   Start-Detached ("powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$repo\tools\film\finish_watch.ps1`"") }

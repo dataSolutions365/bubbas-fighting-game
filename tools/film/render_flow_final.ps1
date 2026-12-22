@@ -7,7 +7,7 @@
 # (zero flow flags, every hit within 5 cm). Blender runs at below-normal priority and is restarted if it crashes.
 # Frames go to ..\film_render_v6\<scene>\ (outside the repo); each finished scene is encoded to
 # ..\film_render_v6\<scene>.mp4 (960x540 frames, upscaled to 1280x720). Progress lines go to ..\film_render_v6\progress.log.
-param([int]$Percent = 50, [string]$Out = "", [string]$Only = "", [int]$Samples = 64, [double]$Thresh = 0.05)
+param([int]$Percent = 50, [string]$Out = "", [string]$Only = "", [int]$Samples = 64, [double]$Thresh = 0.05, [string]$Engine = "cycles")
 $env:FILM_SAMPLES = "$Samples"; $env:FILM_THRESH = "$Thresh"
 $ErrorActionPreference = "Stop"
 # Keep the laptop from sleeping while this runs (for this process only; no power settings are changed).
@@ -60,7 +60,7 @@ foreach ($s in $scenes) {
   for ($try = 1; $have -lt $want -and $try -le 8; $try++) {
     Get-ChildItem $dir -Filter "f*.jpg" | Where-Object { $_.Length -eq 0 } | Remove-Item -Force
     Say ("{0}: {1}/{2} frames on disk, rendering (try {3})" -f $name, $have, $want, $try)
-    Run-Low @("-b", "-P", "tools/film/flow.py", "--", $name, $dir, "cycles", "film", "$Percent") (Join-Path $Out ($name + ".log")) (Join-Path $Out ($name + ".err"))
+    Run-Low @("-b", "-P", "tools/film/flow.py", "--", $name, $dir, $Engine, "film", "$Percent") (Join-Path $Out ($name + ".log")) (Join-Path $Out ($name + ".err"))
     $have = @(Get-ChildItem $dir -Filter "f*.jpg" | Where-Object { $_.Length -gt 0 }).Count
   }
   if ($have -lt $want) { Say "$name STOPPED: only $have/$want frames after 8 tries"; exit 1 }
