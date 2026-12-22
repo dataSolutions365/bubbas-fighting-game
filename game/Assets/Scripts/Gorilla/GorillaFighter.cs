@@ -1218,7 +1218,8 @@ namespace Bubba.Gorilla
                 var set = toHead ? moves.headFlinchClips : moves.bodyFlinchClips;
                 string clip = PickFlinch(set);
                 // Light hits are a quick jolt; heavy ones play out in full.
-                Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f) * (force >= 9f ? 0.85f : 1f)) { endAt = breakFree ? 0.5f : force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
+                flinchMove = new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f) * (force >= 9f ? 0.85f : 1f)) { endAt = breakFree ? 0.5f : force < 5f ? 0.6f : force < 9f ? 0.7f : 1f };
+                Begin(flinchMove, aim: false);
             }
             reacting = false;
             return taken;

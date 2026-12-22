@@ -44,7 +44,9 @@ namespace Bubba.Gorilla
         private int flinches;
         private float popSpeed; // thrown up off the floor by a heavy hit
 
-        private float SlowMul => IsSlowed && !Helpless && !IsGrappling ? slowTo : 1f;
+        /// Slowed fighters walk and swing slowly, but shake off a hit at normal speed
+        /// (a slowed flinch let fast fighters chain hits with no way out).
+        private float SlowMul => IsSlowed && !Helpless && !IsGrappling && (Current == null || Current != flinchMove) ? slowTo : 1f;
         /// This fighter's own time step: smaller in slow motion.
         private float Dt => Time.deltaTime * SlowMul;
         private float Strength => powerMul * (IsRaging ? ragePower : 1f) * homeBoost;
