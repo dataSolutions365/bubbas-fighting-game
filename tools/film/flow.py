@@ -850,7 +850,7 @@ def beat_temple(e, q):
     cracks(tuple(land3), 202, 9, 2.2, seed=51); FX.ground_impact(tuple(land3), 202, 4.5, 1.0, (0.4, 0.37, 0.3), "land3_dust", seed=52)
     burst(tuple(land3 + Vector((0, 0, 0.4))), 202, 2.6, (0.42, 0.38, 0.3), 0.55, 40)
     FX.splash("land3_spl", land3 + Vector((0, 0, 0.3)), 202, 120, 3.6, (0, 0, 1), 1.0, 1.3, seed=53, life=24)
-    MARKS["free"] = [(1, 116), (150, 206)]
+    MARKS["free"] = [(1, 116), (130, 138), (150, 206)]   # (130-138: the kick knocks him back as his claw swipe ends)
     MARKS["sfx"] = [(26, "boom"), (50, "heavy"), (56, "thud"), (84, "heavy"), (C, "block"), (C + 1, "shimmer"), (P, "boom"), (P + 8, "thud"), (202, "thud")]
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
