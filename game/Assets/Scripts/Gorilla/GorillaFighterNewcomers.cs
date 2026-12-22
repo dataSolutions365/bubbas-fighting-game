@@ -937,17 +937,16 @@ namespace Bubba.Gorilla
             {
                 opponent.slowUntil = Mathf.Max(opponent.slowUntil, Time.time + 0.9f);
                 GorillaSuperFx.Flash(at, Ice, 0.45f, 0.18f);
-                if (++chillHits >= 4 && !opponent.IsDown)
+                if (opponent.HitsInCombo == 4 && !opponent.IsDown)
                 {
-                    // Four chilling hits in a row freeze them solid for a moment.
-                    chillHits = 0;
+                    // Four chilling hits in a row freeze them solid for a moment. The next hit shatters the ice
+                    // and knocks them clear (no endless combos: see GorillaFighterComboCap).
                     opponent.Freeze(1.1f);
                     Said?.Invoke(this, "FROZEN!");
                 }
             }
         }
 
-        private int chillHits;
         private GameObject iceBlock;
 
         /// Frozen in a block of ice: can't move until it melts.

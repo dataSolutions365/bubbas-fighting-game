@@ -132,6 +132,21 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// No endless combos: every fighter mashes attacks at a rival that never hits back (see GorillaArenaComboCheck.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.ComboCheckFromCommandLine -comboOut <folder>
+    public static void ComboCheckFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/combo");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-comboOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_COMBO_CHECK", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     /// Why a Dizzy Dash sometimes doesn't make them dizzy (see GorillaArenaDizzyProbe.cs).
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.DizzyProbeFromCommandLine -dizzyOut <folder>
     public static void DizzyProbeFromCommandLine()
@@ -205,6 +220,7 @@ public static class StageShots
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_METER_CLIP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_MEGATON_CLIP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_DIZZY_PROBE", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_COMBO_CHECK", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ALLEY", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ROOFTOP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ROUNDS_CLIP", null);
