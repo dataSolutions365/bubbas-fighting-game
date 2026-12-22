@@ -9,7 +9,7 @@ namespace Bubba.Gorilla
     /// Editor only: no endless combos (BUBBA_COMBO_CHECK=<folder>, StageShots.ComboCheckFromCommandLine).
     /// Every fighter mashes normal attacks for 10 s at a rival that never fights back or blocks
     /// (the worst case). Logs the most clean hits in a row, how often the rival broke free, and the
-    /// longest the rival was stuck (flinching, dazed or frozen) while standing. Lying on the floor is
+    /// longest the rival was stuck, from the first hit of a run until it can act again (flinching, dazed or frozen) while standing. Lying on the floor is
     /// left out: stomps on someone down are allowed. FAIL if any fighter keeps the rival stuck over 3 s.
     public partial class GorillaArena
     {
@@ -52,16 +52,16 @@ namespace Bubba.Gorilla
                 rival.SetForTest(0f, 100000f); // can't be knocked out during the check
                 int hits = 0, mostInRow = 0, breakFrees = 0;
                 var stretch = new StringBuilder(); string worst = "";
-                rival.GotHit += (who, taken, blocked) => { if (!blocked && taken > 0f) { hits++; stretch.Append($" hit@{Time.time:0.00}(n={who.HitsInCombo})"); } };
-                rival.Said += (who, text) => { if (text == "BREAK FREE!") { breakFrees++; stretch.Append($" BREAK@{Time.time:0.00}"); } };
                 float stuckFrom = -1f, longest = 0f, slowed = 0f, t0 = Time.time;
+                rival.GotHit += (who, taken, blocked) => { if (!blocked && taken > 0f) { hits++; if (stuckFrom < 0f) { stuckFrom = Time.time; stretch.Clear(); stretch.Append($"from {Time.time:0.00}:"); } stretch.Append($" hit@{Time.time:0.00}(n={who.HitsInCombo})"); } };
+                rival.Said += (who, text) => { if (text == "BREAK FREE!") { breakFrees++; stretch.Append($" BREAK@{Time.time:0.00}"); } };
                 while (Time.time - t0 < 10f && player != null && rival != null)
                 {
                     yield return null;
                     mostInRow = Mathf.Max(mostInRow, rival.HitsInCombo);
                     if (rival.IsSlowed) slowed += Time.deltaTime;
                     bool stuck = !rival.IsDown && (rival.Current != null || rival.IsDizzy);
-                    if (stuck && stuckFrom < 0f) { stuckFrom = Time.time; stretch.Clear(); stretch.Append($"from {Time.time:0.00}:"); }
+                    // A stretch starts with a hit (turning round as she skims past is not being pinned).
                     if (!stuck && stuckFrom >= 0f)
                     {
                         float len = Time.time - stuckFrom;
