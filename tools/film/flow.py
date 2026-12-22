@@ -357,7 +357,7 @@ def beat_alley(e, q):
     mz.play("FightIdle", 1, repeat=2); mz.turn(8, 24, 195, 270)
     # 22 the saw-arm hook at his head; he drops under it (miss by a hair, no contact), and comes up
     mz.play("Hook", 22, 1.1)
-    sz.play("Sweep", 26, 1.4, part=(0.0, 0.42))
+    sz.play("Sweep", 26, 1.1, part=(0.0, 0.24))   # just the drop into a low crouch (tilt under 60 degrees), not the flat spin
     # 38 the uppercut out of the crouch (freeze 50: SPEED ZINC)
     H.hit("uppercut", sz, HANDS, mz, 48, sz.play("Uppercut", 38), "metal"); mz.play("HitHead", 48, part=(0, 0.8))
     sz.play("FightIdle", 62); mz.play("FightIdle", 64)
@@ -953,10 +953,13 @@ def beat_volcano(e, q):
     H.hit("v_mega_hook", mg, ["RightHand", "LeftHand"], jk, 236, mg.play("Hook", 228, 1.2), "heavy", lead=1); jk.play("HitHead", 236, part=(0, 0.6))
     # 246 the throw: Jacke grabs him round the chest with both hands, swings him round once off his feet and hurls
     # him away with his arms (release 273)
-    mg.play("HitBody", 249, blend=2, part=(0, 0.5)); mg.play("Thrown", 256, 0.35, blend=6, part=(0.05, 0.3))
+    # (one continuous motion: Jacke's hands close on him and lock at 252 and stay locked, no re-grip, until the
+    # release; Megaton takes one held "caught" pose from the grab to the release, so nothing snaps mid-swing)
+    mg.play("Thrown", 247, 1.0 / 60, blend=5, part=(0.12, 0.135))
     jk.key_loc(242, (0.6, 1.2, 0)); jk.key_loc(250, (0.75, 1.3, 0))
-    jk.play("Grab", 244, 1.4); jk.play("Grab", 255, 1.0 / 30, blend=2, part=(0.92, 1.0))   # arms locked round him
-    jk.play("Fling", 266, 1.0, blend=4, part=(0.62, 1.0))                                  # the heave and the throw
+    jk.play("Grab", 244, 1.4, part=(0.0, 0.92)); jk.play("Grab", 252, 1.0 / 60, blend=2, part=(0.92, 0.94))   # arms locked round him
+    fl0 = float(os.environ.get("VOL_FLING_PART", "0.74"))
+    jk.play("Fling", 272, 1.0, blend=2, part=(fl0, 1.0))                                   # the throw, straight out of the swing
     jk.play("FightIdle", 286, blend=8, repeat=2)
     return dict(jk=jk, mg=mg, lift=(250, 273))
 
@@ -967,26 +970,44 @@ def _volcano_finish(e, q, jk, mg, lift):
     off the way Jacke's arms throw."""
     L0, L1 = lift; sc = bpy.context.scene
     S0 = 254
-    for t, y in ((L0, 90), (S0, 90)): jk.key_yaw(t, y)
-    for i in range(0, 7):
-        u = i / 6; t = S0 + round(u * (L1 - S0)); ease = u * u * (3 - 2 * u)
-        jk.key_yaw(t, 90 + 340 * ease)
-    jk.key_yaw(L1 + 10, 430)
-    rest = None
-    for t in range(L0, L1 + 1):
+    # (engage() has already keyed his yaw on every frame, so the swing is keyed on every frame too: keying only a
+    # few frames left the in-between frames at 90 degrees and the swing strobed back and forth)
+    for t in range(L0 - 4, L1 + 17):
+        u = min(1.0, max(0.0, (t - S0) / (L1 - S0))); ease = u * u * (3 - 2 * u)
+        v = min(1.0, max(0.0, (t - L1 - 4) / 12))   # then settling the last 20 degrees back to face the way he threw
+        jk.key_yaw(t, 90 + 340 * ease + 20 * v * v * (3 - 2 * v))
+    rest = None; G = 252; sc.frame_set(L0 - 4); start = mg.arm.location.copy()
+    for t in range(L0 - 4, L1 + 1):
         sc.frame_set(t)
         hs = (jk.bone_world("RightHand", t) + jk.bone_world("LeftHand", t)) / 2
         yaw = jk.arm.rotation_euler.z
         face = Vector((math.sin(yaw), -math.cos(yaw), 0.0))
         vb = mg.bone_world("Spine2", t)
         if rest is None: rest = vb.z
-        lift_z = 0.0 if t < S0 + 4 else min(0.32, 0.32 * (t - S0 - 4) / 10)
+        u = min(1.0, max(0.0, (t - S0 - 4) / 12)); lift_z = 0.32 * u * u * (3 - 2 * u)
         goal = Vector((hs.x, hs.y, rest + lift_z)) + face * 0.45   # his chest out past the hands, at arm's length
-        mg.key_loc(t, tuple(mg.arm.location + (goal - vb)), "LINEAR")
+        target = mg.arm.location + (goal - vb)
+        if t < G:   # eased from where he stands into the locked grip (no snap at the grab)
+            w = (t - (L0 - 4)) / (G - (L0 - 4)); w = w * w * (3 - 2 * w)
+            target = start.lerp(target, w)
+        mg.key_loc(t, tuple(target), "LINEAR")
         mg.key_yaw(t, math.degrees(yaw) - 180)
     sc.frame_set(L1); p = mg.arm.location.copy()
     mg.play("Thrown", L1, 0.9, blend=2, part=(0.15, 0.9))
-    mg.key_yaw(L1 + 12, 430 - 180 + 40)
+    for t in range(L1 + 1, L1 + 13):   # every frame: engage() keyed every frame before this ran
+        mg.key_yaw(t, 250 + 20 * (t - L1) / 12)
+    # unwrap both yaw curves (each key within 180 degrees of the one before) so no frame's motion blur spins a
+    # full turn between 430 and 90, or 250 and -90
+    for f in (jk, mg):
+        for fc in _fcurves(f.arm.animation_data.action):
+            if fc.data_path == "rotation_euler" and fc.array_index == 2:
+                kps = sorted(fc.keyframe_points, key=lambda k: k.co[0]); prev = None
+                for k in kps:
+                    if prev is not None:
+                        while k.co[1] - prev > math.pi: k.co[1] -= 2 * math.pi; k.handle_left[1] -= 2 * math.pi; k.handle_right[1] -= 2 * math.pi
+                        while k.co[1] - prev < -math.pi: k.co[1] += 2 * math.pi; k.handle_left[1] += 2 * math.pi; k.handle_right[1] += 2 * math.pi
+                    prev = k.co[1]
+                fc.update()
     # hurled forward, the way his arms throw (Megaton stays on the right of the screen, Jacke on the left)
     fly(mg, L1, p, ((6, (1.6, -0.6, 0.7)), (14, (3.6, -1.4, 1.0)), (24, (6.5, -2.6, 0.5))))
     FX.ground_impact((jk.arm.location.x, 1.25, 0.05), L1 + 2, 3.0, 0.5, (0.25, 0.2, 0.18), "toss_step", seed=11)
