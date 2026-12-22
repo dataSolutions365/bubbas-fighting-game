@@ -30,14 +30,14 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s);
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s) || IsOwnSig(s);
 
         private static bool IsNewcomerSuper(Signature s) =>
             s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || IsRound2Super(s) || s == Signature.OverclockBarrage;
 
         /// Fire King's blade is out for these (it moves from his back to his hand).
         private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.FireTornado
-            || s == Signature.GoldenLance || s == Signature.RoyalJoust;
+            || s == Signature.GoldenLance || s == Signature.RoyalJoust || s == Signature.FlameWave || s == Signature.KnightsRiposte;
 
         private static string NewcomerName(Signature s) => s switch
         {
@@ -62,6 +62,7 @@ namespace Bubba.Gorilla
         };
 
         private static Color NewcomerColor(Signature s) =>
+            IsOwnSig(s) ? OwnColor(s) :
             IsGoldSig(s) ? Gold :
             s == Signature.SparkPlug ? GorillaMegatonArms.Static : s == Signature.RocketFist ? GorillaMegatonArms.Vent : s == Signature.OverclockBarrage ? GorillaMegatonArms.Molten :
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball || s == Signature.FireTornado ? Lava
@@ -127,6 +128,10 @@ namespace Bubba.Gorilla
                 case Signature.SparkPlug: case Signature.RocketFist:
                     StartMegaton();
                     break;
+                case Signature.FlameWave: case Signature.ChromeWhip: case Signature.MercuryGeyser: case Signature.FrostNova:
+                case Signature.Blizzard: case Signature.KnightsRiposte: case Signature.JavelinRain:
+                    StartOwn();
+                    break;
                 default: // Megaton Drop: timed in seconds (see RunMegatonDrop), not by the clip
                     Begin(new GorillaMove(Clip("MegaDrop", "JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 1f) { passThrough = true, solid = true, airFrom = DropCrouch / 6f, airTo = (DropCrouch + DropRise + DropFall) / 6f });
                     moveDuration = 6f; // RunMegatonDrop ends it
@@ -157,6 +162,8 @@ namespace Bubba.Gorilla
                 case Signature.SawDash: case Signature.BuzzSaw: case Signature.JavelinThrow: case Signature.GoldenLance: RunRound2(); break;
                 case Signature.SawFrenzy: case Signature.FrisbeeSaws: case Signature.GatlingArms: case Signature.MagnetPull: case Signature.RocketStomp: RunZinc(); break;
                 case Signature.SparkPlug: case Signature.RocketFist: RunMegaton(); break;
+                case Signature.FlameWave: case Signature.ChromeWhip: case Signature.MercuryGeyser: case Signature.FrostNova:
+                case Signature.Blizzard: case Signature.KnightsRiposte: case Signature.JavelinRain: RunOwn(); break;
                 default: RunMegatonDrop(); break;
             }
         }
@@ -168,6 +175,7 @@ namespace Bubba.Gorilla
             DropTornado();
             Round2Cleanup();
             MegatonCleanup();
+            OwnCleanup();
         }
 
         /// A clean hit from a special: damage, a little meter back, a short freeze.

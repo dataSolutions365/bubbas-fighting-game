@@ -22,7 +22,8 @@ namespace Bubba.Gorilla
         public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
             || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes
             || s == Signature.BuzzSaw || s == Signature.GoldenLance || s == Signature.FireTornado
-            || s == Signature.FrisbeeSaws || s == Signature.GatlingArms || s == Signature.RocketFist ? 2 : 1;
+            || s == Signature.FrisbeeSaws || s == Signature.GatlingArms || s == Signature.RocketFist
+            || s == Signature.MercuryGeyser || s == Signature.Blizzard || s == Signature.JavelinRain ? 2 : 1;
         public static int BarsFor(Bubba.Abilities.AbilityDefinition a) => a == null ? 1 : Mathf.Clamp(a.bars, 1, 2);
         public static string TierName(int bars) => bars >= 3 ? "SUPER" : bars == 2 ? "HEAVY" : "LIGHT";
         public bool CanAfford(int bars) => Bars >= bars;

@@ -102,6 +102,21 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// A review clip of every fighter's own two specials (see GorillaArenaOwnSpecialsClip.cs): frames, captions, specials.txt.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.OwnSpecialsClipFromCommandLine -ownOut <folder>
+    public static void OwnSpecialsClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/own-specials");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-ownOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_OWN_CLIP", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     /// A review clip of Megaton's rework (see GorillaArenaMegatonClip.cs): frames and captions.
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.MegatonClipFromCommandLine -megatonOut <folder>
     public static void MegatonClipFromCommandLine()

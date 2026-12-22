@@ -24,7 +24,7 @@ namespace Bubba.Gorilla
             Signature.GatlingArms => "Gatling Arms",
             Signature.MagnetPull => "Magnet Pull",
             Signature.RocketStomp => "Rocket Stomp",
-            _ => "",
+            _ => OwnName(s),
         };
 
         private Transform gunLeft, gunRight;
