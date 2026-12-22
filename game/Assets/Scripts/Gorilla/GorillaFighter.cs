@@ -1220,6 +1220,8 @@ namespace Bubba.Gorilla
                 // Light hits are a quick jolt; heavy ones play out in full.
                 flinchMove = new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f) * (force >= 9f ? 0.85f : 1f)) { endAt = breakFree ? 0.5f : force < 5f ? 0.6f : force < 9f ? 0.7f : 1f };
                 Begin(flinchMove, aim: false);
+                // Breaking free: safe until they are back on their feet, and half a second more to act.
+                if (breakFree) KeepFreeAfterFlinch(moveDuration * flinchMove.endAt);
             }
             reacting = false;
             return taken;

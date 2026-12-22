@@ -58,6 +58,13 @@ namespace Bubba.Gorilla
             Said?.Invoke(this, "BREAK FREE!");
         }
 
+        /// The break-free window lasts until the hit reaction ends plus this, so a fast attacker
+        /// who closes the gap at once still can't land the next hit before they can act.
+        [Range(0.2f, 1f)] public float breakFreeAfterFlinch = 0.5f;
+
+        private void KeepFreeAfterFlinch(float flinchSeconds) =>
+            breakFreeUntil = Mathf.Max(breakFreeUntil, Time.time + Mathf.Min(1.5f, flinchSeconds) + breakFreeAfterFlinch);
+
         private void ResetComboCap()
         {
             ResetCombo();
