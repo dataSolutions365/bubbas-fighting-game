@@ -23,9 +23,9 @@ function Say($m) { $l = "{0:yyyy-MM-dd HH:mm} {1}" -f (Get-Date), $m; Write-Host
   for ($k = 0; $k -lt 10; $k++) { try { Add-Content -Path $log -Value $l -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } }
 $blender = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 $py = "C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe"
-# frame counts after hit-pauses and freeze-frames (shrine and temple were reworked and shortened on Dec 21;
+# frame counts after hit-pauses and freeze-frames (shrine and temple were reworked and shortened on Dec 21, temple again on Dec 22;
 # "finale" is the occasion finale, "finale_regular" the everyday one, which shares the occasion one's first 72 frames)
-$scenes = @(@("alley", 213), @("factory", 253), @("shrine", 206), @("temple", 280), @("finale", 393), @("finale_regular", 190),
+$scenes = @(@("alley", 213), @("factory", 253), @("shrine", 206), @("temple", 238), @("finale", 393), @("finale_regular", 190),
             @("castle", 236), @("volcano", 335), @("pit", 382))   # the scenes with the most new content go first
 $env:FILM_HITS = "fix"
 Set-Location $repo

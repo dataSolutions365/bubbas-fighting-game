@@ -631,7 +631,7 @@ def dissolve(f, f0, f1, edge=(0.6, 0.85, 1.0)):
 def beat_temple(e, q):
     """0:36 the jungle temple: Chrome Sea floats in and meets Intaragias stomping out of the jungle. She hits him
     with streams of real water that burst off his hide; he roars through it, charges and his tail swats her water
-    aside; he stomps off toward the smoke of the volcano on the horizon and the ground shakes."""
+    aside and blows her back across the stones, and the scene cuts out through the spray."""
     reset(e, q); build_set("temple", exposure=0.95)
     dn = Fighter("dino", (-6.5, 1.0, 0), 90)
     cs = Fighter("chromesea", (4.8, 1.2, 0), -90)
@@ -662,16 +662,8 @@ def beat_temple(e, q):
     FX.splash("swat", p, 158, 160, 4.5, (1, -0.3, 0.6), 0.7, 1.4, seed=9, life=28)
     cs.play("HitBody", 160, part=(0, 0.7)); cs.play("FightIdle", 176, 0.5, blend=10, repeat=2)
     dn.play("Idle", 172, blend=10)
-    # 182-202 both fade away where they stand: she into water spray, he into dust; the camera holds on the empty
-    # temple a beat, then the cut
-    D0, D1 = 182, 202
-    dissolve(cs, D0, D1, (0.55, 0.85, 1.0)); dissolve(dn, D0 + 2, D1 + 2, (1.0, 0.75, 0.45))
-    for i, t in enumerate(range(D0, D1, 5)):
-        FX.splash("fade_spray%d" % i, cs.chest(t), t, 50, 1.2, (0, 0, 1), 1.2, 1.0, seed=20 + i, life=24)
-        burst(tuple(dn.chest(t + 2)), t + 2, 1.6, (0.42, 0.38, 0.3), 0.35, 40)
-    burst(tuple(dn.chest(D0 + 8) - Vector((0, 0, 1.0))), D0 + 8, 2.4, (0.4, 0.36, 0.3), 0.4, 50)
-    MARKS["free"] = [(170, 222)]; MARKS["solo"] = [(170, 222)]
-    MARKS["sfx"] = [(D0 + 2, "shimmer"), (D0 + 6, "thud")]
+    # 176 the cut, the way the other fights end: out of the swat, through the white of her blown-up water
+    MARKS["free"] = [(170, 180)]
     col = smoke((-9, 20, 6), (3, 3, 7), 0.5, (0.22, 0.18, 0.16))
     point_light("horizon_glow", (-9, 19.5, 0.5), 6000, (1, 0.35, 0.1), 3)
     sun("sun", (50, 0, 140), 3.2, (1, 0.92, 0.75), 2)
@@ -684,15 +676,16 @@ def beat_temple(e, q):
     cam.key(80, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30); cam.key(90, (2.6, -2.4, 0.9), (1.8, 1.2, 1.3), 30)   # in on her for her freeze
     cam.key(110, (-1.0, -2.6, 0.5), (-3.2, 1.0, 1.9), 26); cam.key(124, (-1.3, -2.2, 0.4), (-3.3, 1.0, 2.0), 28)   # low on his roar
     cam.key(150, (0.6, -4.2, 0.8), (0.4, 1.1, 1.3), 22); cam.key(166, (1.0, -4.4, 0.9), (1.2, 1.1, 1.3), 22)
-    cam.key(190, (0.9, -4.0, 1.0), (0.9, 1.4, 1.5), 22); cam.key(222, (0.7, -3.7, 1.1), (0.4, 2.5, 1.9), 22)   # holds on the empty temple
-    cam.shake(1, 222, 0.01, 0.1)
+    cam.key(180, (1.1, -4.0, 1.0), (1.8, 1.2, 1.4), 24)   # pushing in on her blown back
+    cam.shake(1, 180, 0.01, 0.1); cam.shake(158, 166, 0.06, 0.12)
     for fr in (52, 108): cam.shake(fr, fr + 12, 0.08, 0.14)
     MARKS["cam"] = cam
     slam(cam, 84, "CHROME SEA", (0.55, 0.85, 1.0), side="LEFT")
     slam(cam, 120, "INTARAGIAS", (0.6, 1.0, 0.5), "BOSS", side="RIGHT")
-    readable(dn, 160, 222, key=40, rim=120, rim_cols=((1.0, 0.85, 0.6), (0.6, 0.85, 1.0)))
+    readable(dn, 160, 180, key=40, rim=120, rim_cols=((1.0, 0.85, 0.6), (0.6, 0.85, 1.0)))
+    fade_plane(cam, ((1, 0), (172, 0), (176, 0.25), (180, 0.4)), (0.88, 0.94, 1.0), "spray_white")
     glare(0.3, 1.5)
-    return 1, 222, [84, 120]
+    return 1, 180, [84, 120]
 
 
 def _boss_lights(at, warm=(1, 0.5, 0.2)):
@@ -723,8 +716,8 @@ def fly(f, f0, p0, frames):
 def beat_volcano(e, q):
     """0:44 the volcano: Jacke drops out of the sky onto his hammer; Megaton crashes down to meet him. They trade:
     Megaton blocks the hammer, his fist rocks Jacke; Jacke's double-fist slam splits the ground and blows Megaton
-    back; Megaton's hook lands, and Jacke answers with pure gorilla strength: he picks Megaton up off the ground,
-    lifts him overhead and hurls him away."""
+    back; Megaton's hook lands, and Jacke answers with pure gorilla strength: he grabs Megaton round the chest,
+    swings him once round off his feet and hurls him away with his arms."""
     reset(e, q); build_set("volcano", exposure=0.9, tall=2.6)
     jk = Fighter("jacke", (-1.0, 1.2, 0), 90)
     mg = Fighter("megaton", (1.4, 1.4, 0), -90)
@@ -764,21 +757,45 @@ def beat_volcano(e, q):
     mg.key_loc(220, (2.5, 1.4, 0)); mg.key_loc(228, (2.15, 1.35, 0))
     mg.key_loc(244, (2.15, 1.35, 0))
     H.hit("v_mega_hook", mg, ["RightHand", "LeftHand"], jk, 236, mg.play("Hook", 228, 1.2), "heavy", lead=1); jk.play("HitHead", 236, part=(0, 0.6))
-    # 246 the lift: Jacke scoops him up (ThrowA), raises him overhead and hurls him over his shoulder (release 286)
-    mg.play("HitBody", 249, blend=2, part=(0, 0.5)); mg.play("Thrown", 258, 0.5, blend=6, part=(0.05, 0.6))
+    # 246 the throw: Jacke grabs him round the chest with both hands, swings him round once off his feet and hurls
+    # him away with his arms (release 273)
+    mg.play("HitBody", 249, blend=2, part=(0, 0.5)); mg.play("Thrown", 256, 0.35, blend=6, part=(0.05, 0.3))
     jk.key_loc(242, (0.6, 1.2, 0)); jk.key_loc(250, (0.75, 1.3, 0))
-    jk.play("Grab", 244, 1.4); th = jk.play("ThrowA", 250, 1.0, part=(0.0, 0.8))
-    return dict(jk=jk, mg=mg, lift=(250, 286))
+    jk.play("Grab", 244, 1.4); jk.play("Grab", 255, 1.0 / 30, blend=2, part=(0.92, 1.0))   # arms locked round him
+    jk.play("Fling", 266, 1.0, blend=4, part=(0.62, 1.0))                                  # the heave and the throw
+    jk.play("FightIdle", 286, blend=8, repeat=2)
+    return dict(jk=jk, mg=mg, lift=(250, 273))
 
 
 def _volcano_finish(e, q, jk, mg, lift):
-    L0, L1 = lift
-    carry(jk, ("RightHand", "LeftHand"), mg, L0, L1, "Spine2", up=1.3, low=0.9)
-    bpy.context.scene.frame_set(L1); p = mg.arm.location.copy()
+    """The swing: Jacke turns once on the spot (90 to 430 degrees, eased) with Megaton held at arm's length in both
+    hands, his feet coming off the ground as the swing builds; Megaton always faces him; at the release he flies
+    off the way Jacke's arms throw."""
+    L0, L1 = lift; sc = bpy.context.scene
+    S0 = 254
+    for t, y in ((L0, 90), (S0, 90)): jk.key_yaw(t, y)
+    for i in range(0, 7):
+        u = i / 6; t = S0 + round(u * (L1 - S0)); ease = u * u * (3 - 2 * u)
+        jk.key_yaw(t, 90 + 340 * ease)
+    jk.key_yaw(L1 + 10, 430)
+    rest = None
+    for t in range(L0, L1 + 1):
+        sc.frame_set(t)
+        hs = (jk.bone_world("RightHand", t) + jk.bone_world("LeftHand", t)) / 2
+        yaw = jk.arm.rotation_euler.z
+        face = Vector((math.sin(yaw), -math.cos(yaw), 0.0))
+        vb = mg.bone_world("Spine2", t)
+        if rest is None: rest = vb.z
+        lift_z = 0.0 if t < S0 + 4 else min(0.32, 0.32 * (t - S0 - 4) / 10)
+        goal = Vector((hs.x, hs.y, rest + lift_z)) + face * 0.45   # his chest out past the hands, at arm's length
+        mg.key_loc(t, tuple(mg.arm.location + (goal - vb)), "LINEAR")
+        mg.key_yaw(t, math.degrees(yaw) - 180)
+    sc.frame_set(L1); p = mg.arm.location.copy()
     mg.play("Thrown", L1, 0.9, blend=2, part=(0.15, 0.9))
+    mg.key_yaw(L1 + 12, 430 - 180 + 40)
     # hurled forward, the way his arms throw (Megaton stays on the right of the screen, Jacke on the left)
-    fly(mg, L1, p, ((6, (1.6, -0.4, 0.9)), (14, (3.6, -1.2, 1.2)), (24, (6.5, -2.4, 0.6))))
-    shake = FX.ground_impact((jk.arm.location.x, 1.25, 0.05), L1 + 2, 3.0, 0.5, (0.25, 0.2, 0.18), "toss_step", seed=11)
+    fly(mg, L1, p, ((6, (1.6, -0.6, 0.7)), (14, (3.6, -1.4, 1.0)), (24, (6.5, -2.6, 0.5))))
+    FX.ground_impact((jk.arm.location.x, 1.25, 0.05), L1 + 2, 3.0, 0.5, (0.25, 0.2, 0.18), "toss_step", seed=11)
 
 
 def beat_volcano_full(e, q):
@@ -807,7 +824,7 @@ def beat_volcano_full(e, q):
     slam(cam, 50, "JACKE NELSON", (1, 0.8, 0.5), "BOSS", side="LEFT")
     fade_plane(cam, ((1, 0), (292, 0), (297, 0.7), (300, 1.0)), (0.55, 0.42, 0.32), "dust_out")
     glare(0.3, 1.5)
-    MARKS["free"] = [(1, 50), (62, 114), (244, 300)]   # the drops from the sky, the lift and toss
+    MARKS["free"] = [(1, 50), (62, 114), (244, 300)]   # the drops from the sky, the swing and throw
     H.solve("volcano")
     _volcano_finish(e, q, jk, mg, d["lift"])
     return 1, 300, [50]
