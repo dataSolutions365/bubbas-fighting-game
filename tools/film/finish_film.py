@@ -66,7 +66,7 @@ def main(scene_dir, out, marks_root=None, occasion=OCCASION):
     for f, kind in events:   # the music ducks about 10 dB under the occasion shout, so every word is clear
         if kind == "cheer":
             c = (f - 1) / FPS
-            terms.append("if(between(t,%.3f,%.3f),0.32,if(between(t,%.3f,%.3f),0.32+0.68*(t-%.3f)/0.3,1))" % (c - 0.15, c + 2.1, c + 2.1, c + 2.4, c + 2.1))
+            terms.append("if(between(t,%.3f,%.3f),0.32,if(between(t,%.3f,%.3f),0.32+0.68*(t-%.3f)/0.6,1))" % (c - 0.15, c + 1.5, c + 1.5, c + 2.1, c + 1.5))
     vol = "volume='%s':eval=frame" % ("*".join(terms) if terms else "1")
     chains = ["[1:a]atrim=0:%.3f,asetpts=N/SR/TB,%s,afade=t=out:st=%.3f:d=1.0,volume=0.8[m]" % (secs, vol, secs - 1.0)]
     used, n = {}, 2
