@@ -1,0 +1,63 @@
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// No endless combos. After maxComboHits clean normal hits in a row (no hit back, no block),
+    /// the last one knocks the fighter clear instead: chill, freeze and daze are shaken off, and for a
+    /// moment normal strikes can't land on them, so they get a chance to respond.
+    /// Not counted: specials (a multi-hit special plays out in full), stomps on someone lying down,
+    /// and punches from a mount or the T-Rex's back (those don't go through TakeHit's hit path).
+    public partial class GorillaFighter
+    {
+        [Header("No endless combos")]
+        [Range(3, 10)] public int maxComboHits = 5;
+        /// Hits further apart than this start a new count.
+        [Range(0.5f, 2f)] public float comboHitGap = 1.1f;
+        /// After breaking free, normal strikes miss them for this long.
+        [Range(0.3f, 2f)] public float breakFreeSeconds = 0.9f;
+
+        private ComboCounter comboTaken;
+        private float breakFreeUntil;
+
+        /// Clean hits taken in the current run (the Ice Queen freezes on the 4th).
+        public int HitsInCombo => comboTaken != null ? comboTaken.Count : 0;
+        /// Just broke out of a combo: normal strikes don't land yet.
+        public bool BreakingFree => Time.time < breakFreeUntil;
+
+        private ComboCounter ComboTaken => comboTaken ??= new ComboCounter();
+
+        /// A clean normal hit landed on this fighter. True when it is the one that breaks the combo.
+        private bool CountComboHit()
+        {
+            var c = ComboTaken;
+            c.MaxHits = maxComboHits;
+            c.Gap = comboHitGap;
+            return c.Hit(Time.time);
+        }
+
+        private void ResetCombo() => comboTaken?.Reset();
+
+        /// Shakes off everything that was keeping them stuck, and is safe from normal strikes for a moment.
+        private void BreakFree()
+        {
+            breakFreeUntil = Time.time + breakFreeSeconds;
+            slowUntil = 0f;
+            stunnedUntil = 0f;
+            spinUntil = 0f;
+            if (stars != null) Destroy(stars);
+            if (iceBlock != null)
+            {
+                GorillaIce.Shatter(transform.position + Vector3.up * height * 0.35f, height * 0.7f, 14);
+                Destroy(iceBlock);
+                iceBlock = null;
+            }
+            Said?.Invoke(this, "BREAK FREE!");
+        }
+
+        private void ResetComboCap()
+        {
+            ResetCombo();
+            breakFreeUntil = 0f;
+        }
+    }
+}

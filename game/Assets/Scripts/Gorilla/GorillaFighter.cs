@@ -1125,6 +1125,7 @@ namespace Bubba.Gorilla
         {
             lastBlocked = false;
             if (Untouchable || Helpless || OtherLevel) return 0f;
+            if (!special && BreakingFree) return 0f; // just broke out of a combo: normal strikes miss
             if (!IsKO && ShrugsOff(big, special))
             {
                 float through = damage * damageTakenMul * (InSpecial ? 0.5f : 1f);
@@ -1151,6 +1152,8 @@ namespace Bubba.Gorilla
             bool fromBehind = !special && Vector3.Dot(Forward, -away) < -0.3f;
             bool blocked = IsBlocking && Current == null && !fromBehind;
             lastBlocked = blocked;
+            // Hitting back ends the run of hits you were taking.
+            if (!blocked && opponent != null) opponent.ResetCombo();
             float taken = damage * damageTakenMul * (blocked ? (special ? moves.blockedSpecialDamage : moves.blockedDamage) : 1f) * (fromBehind ? backHitMultiplier * (opponent != null ? opponent.backstab : 1f) : 1f);
             Health = Mathf.Max(0f, Health - taken);
             GainForHurt(taken);
@@ -1187,22 +1190,27 @@ namespace Bubba.Gorilla
                     stunnedUntil = Mathf.Max(stunnedUntil, Time.time + 1f);
                     GuardBroke?.Invoke(this);
                 }
+                ResetCombo(); // blocking ends a combo
                 return taken;
             }
+            // No endless combos: the last of too many clean hits in a row knocks them clear instead.
+            bool breakFree = !special && CountComboHit();
+            if (breakFree) { big = false; BreakFree(); }
             // The heavy finisher of three hits in a row knocks them down.
-            if (!big && !special && Crumples(force)) big = true;
+            if (!big && !special && !breakFree && Crumples(force)) big = true;
             // A much bigger fighter staggers instead of flying off its feet, until it's worn out.
             if (big && opponent != null && height > opponent.height * 1.15f && Health > moves.maxHealth * 0.35f && !special) big = false;
             if (UnityEngine.Random.value < disarmChance) DropWeapon();
             // Harder hits push further, and small fighters get pushed further than big ones.
             float heavy = opponent != null && !special ? opponent.impact : 1f;
-            Knockback(away, (big ? 5.5f : Mathf.Lerp(1.1f, 4f, force / 12f)) * heavy / Mathf.Max(0.6f, scale));
+            Knockback(away, (big ? 5.5f : breakFree ? 5f : Mathf.Lerp(1.1f, 4f, force / 12f)) * heavy / Mathf.Max(0.6f, scale));
             if (big && heavy > 1.5f && flat) popSpeed = 4f; // off their feet
             // Turn to face whoever hit you (the hit reaction plays facing them).
             if (body != null) body.rotation = Quaternion.LookRotation(-away);
             // The head or chest snaps away from the hit, harder for heavier hits.
             if (feel != null) feel.Recoil(away, big ? 1f : Mathf.Clamp(force / 12f, 0.3f, 0.85f) * Mathf.Lerp(1f, 1.25f, heavy - 1f), toHead);
             reacting = true;
+            if (big) ResetCombo(); // knocked down: that run is over
             if (big && anim.Has(moves.knockdown.clip)) Begin(moves.knockdown, aim: false);
             else
             {
@@ -1210,7 +1218,7 @@ namespace Bubba.Gorilla
                 var set = toHead ? moves.headFlinchClips : moves.bodyFlinchClips;
                 string clip = PickFlinch(set);
                 // Light hits are a quick jolt; heavy ones play out in full.
-                Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f) * (force >= 9f ? 0.85f : 1f)) { endAt = force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
+                Begin(new GorillaMove(clip, moves.flinchSpeed * (heavy > 1.5f ? 0.8f : 1f) * (force >= 9f ? 0.85f : 1f)) { endAt = breakFree ? 0.5f : force < 5f ? 0.6f : force < 9f ? 0.7f : 1f }, aim: false);
             }
             reacting = false;
             return taken;

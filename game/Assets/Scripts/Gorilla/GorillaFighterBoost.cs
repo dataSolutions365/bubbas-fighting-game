@@ -58,6 +58,7 @@ namespace Bubba.Gorilla
         private void ResetBoost()
         {
             Streak = flinches = 0;
+            ResetComboCap();
             Rage = rageUntil = speedyUntil = slowUntil = steadyUntil = popSpeed = wishUntil = 0f;
         }
 
