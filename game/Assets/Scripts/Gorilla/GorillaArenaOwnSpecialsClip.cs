@@ -66,6 +66,9 @@ namespace Bubba.Gorilla
                 ("icequeen", "frost-nova", 1.8f), ("icequeen", "blizzard", 3f),
                 ("siraurelius", "knights-riposte", 1.6f), ("siraurelius", "javelin-rain", 4f),
             };
+            // BUBBA_OWN_ONLY=megaton-drop,piston-punch records just those.
+            string only = System.Environment.GetEnvironmentVariable("BUBBA_OWN_ONLY");
+            if (!string.IsNullOrEmpty(only)) { var keep = only.Split(','); plan = plan.Where(x => keep.Contains(x.id)).ToArray(); }
             foreach (var p in plan)
             {
                 int me = System.Array.FindIndex(roster, d => d.fighterId == p.fighter);

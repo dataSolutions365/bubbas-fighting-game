@@ -109,6 +109,7 @@ public static class StageShots
         string folder = Path.GetFullPath("Recordings/own-specials");
         var args = Environment.GetCommandLineArgs();
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-ownOut") folder = args[i + 1];
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-ownOnly") Environment.SetEnvironmentVariable("BUBBA_OWN_ONLY", args[i + 1]);
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
         Directory.CreateDirectory(folder);
         EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");

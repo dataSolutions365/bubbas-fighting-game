@@ -533,6 +533,8 @@ namespace Bubba.Gorilla
         private const float DropCrouch = 0.3f, DropRise = 0.5f, DropFall = 0.34f, DropLie = 0.45f, DropRiseUp = 0.6f;
 
         private const float MegaDropSpeed = 1.15f;
+        /// Megaton Drop's extra height (metres at the top) and the part of the leap it's added over.
+        private const float MegaExtraHigh = 1.6f, MegaHighFrom = 0.2f, MegaHighTo = 0.48f;
         private Vector3 dropFrom, dropHips, dropDir;
         private float dropShift, dropK;
 
@@ -568,6 +570,13 @@ namespace Bubba.Gorilla
             bool off = lf != null && rf != null && Mathf.Min(lf.position.y, rf.position.y) - transform.position.y > 0.14f * scale;
             if (off && !sigHit) dropK = Mathf.Min(1f, dropK + Dt / Mathf.Max(0.2f, moveDuration * 0.16f));
             RideAlong(this, dropFrom + dropDir * dropShift * Mathf.SmoothStep(0f, 1f, dropK), dropHips);
+            if (activeSig == Signature.MegatonDrop && body != null)
+            {
+                // Megaton goes much higher than the recording: an extra arc on top of the leap, back to the
+                // recording's own height before his fists come down (Preston asked for a higher jump).
+                float a = Mathf.InverseLerp(MegaHighFrom, MegaHighTo, p);
+                if (a > 0f && a < 1f) body.localPosition += Vector3.up * MegaExtraHigh * Mathf.Max(1f, scale * 0.8f) * Mathf.Sin(a * Mathf.PI);
+            }
             if (!sigHit)
             {
                 if (!StrikeLands("RightHand", true, 0.35f, 0.75f)) return;
