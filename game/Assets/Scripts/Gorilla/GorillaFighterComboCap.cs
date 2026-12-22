@@ -17,6 +17,8 @@ namespace Bubba.Gorilla
         [Range(0.3f, 2f)] public float breakFreeSeconds = 0.9f;
 
         private ComboCounter comboTaken;
+        /// The hit reaction playing now, if any (it isn't slowed down by chill or slow motion).
+        private GorillaMove flinchMove;
         private float breakFreeUntil;
 
         /// Clean hits taken in the current run (the Ice Queen freezes on the 4th).
