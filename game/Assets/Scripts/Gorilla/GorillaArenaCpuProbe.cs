@@ -52,7 +52,10 @@ namespace Bubba.Gorilla
             var rt = new RenderTexture(W, H, 24) { antiAliasing = 2 };
             string only = System.Environment.GetEnvironmentVariable("BUBBA_CPU_PROBE_RIVALS");
             var rivals = new List<string>(string.IsNullOrEmpty(only) ? new[] { "megaton", "gorilla", "fireking", "icequeen", "hedgehog" } : only.Split(','));
-            int me = System.Array.FindIndex(roster, d => d.fighterId == "hedgehog");
+            string playerId = System.Environment.GetEnvironmentVariable("BUBBA_CPU_PROBE_PLAYER");
+            if (string.IsNullOrEmpty(playerId)) playerId = "hedgehog";
+            int me = System.Array.FindIndex(roster, d => d.fighterId == playerId);
+            if (me < 0) { log.AppendLine($"no player fighter {playerId}, using Speed Zinc"); me = System.Array.FindIndex(roster, d => d.fighterId == "hedgehog"); }
             var arenas = new[] { ArenaKind.BoxingRing, ArenaKind.Street, ArenaKind.Foundry }; // Foundry: Megaton's home on the ladder
             int trial = 0;
             foreach (var rid in rivals)
@@ -80,7 +83,7 @@ namespace Bubba.Gorilla
                         StartFight();
                         var strip = new List<Texture2D>();
                         string name = $"{trial:00}_{rid}_{arenaPick}_{(mode == 0 ? "still" : mode == 1 ? "punching" : "pushing")}";
-                        log.AppendLine($"=== {name}: rival {rival.displayName} scale={rival.scale:0.000} radius={rival.Radius:0.00} flat={rival.flat}; player scale={player.scale:0.000} radius={player.Radius:0.00}");
+                        log.AppendLine($"=== {name}: player {player.displayName} vs rival {rival.displayName} scale={rival.scale:0.000} radius={rival.Radius:0.00} flat={rival.flat}; player scale={player.scale:0.000} radius={player.Radius:0.00}");
                         float t0 = Time.time, nextLog = 0f;
                         for (int i = 0; i < 30 * 20; i++)
                         {
