@@ -118,7 +118,10 @@ namespace Bubba.Gorilla
         private float Warp(float u)
         {
             if (!warped) return u;
-            u = Mathf.Clamp01(u);
+            // The ends are exact: the curve's sum can land a hair short of 1 (0.99999994), and a move
+            // that ends at 1 then never finished: the fighter stood frozen in it until something hit them.
+            if (u >= 1f) return 1f;
+            if (u <= 0f) return 0f;
             int i = 0;
             while (i < 4 && u > warpU[i + 1]) i++;
             float w = warpU[i + 1] - warpU[i];
