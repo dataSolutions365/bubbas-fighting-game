@@ -45,6 +45,11 @@ namespace Bubba.Gorilla
         private float bhRobotShoulder, bhSrcShoulder, bhRobotHips, bhSrcHips, bhG = 1f, bhUnit = 1f;
         private bool bhOn, bhShown, bhBack, bhBurst;
         private float bhPuff;
+        // Checks (editor clip): BUBBA_BEHEMOTH_GHOST=1 keeps Megaton visible and stands the robot 3 m to his side;
+        // BUBBA_BEHEMOTH_DEBUG=<file> writes where each arm bone of both is, a few times in the finisher.
+        private static readonly bool bhGhost = System.Environment.GetEnvironmentVariable("BUBBA_BEHEMOTH_GHOST") == "1";
+        private static readonly string bhDebug = System.Environment.GetEnvironmentVariable("BUBBA_BEHEMOTH_DEBUG");
+        private int bhDebugNext;
 
         /// Critical Mass's own clock, after the transformation's head start.
         private float CMT(float t) => bhOn ? Mathf.Max(0f, t - BHPre) : t;
@@ -168,7 +173,7 @@ namespace Bubba.Gorilla
         /// Megaton's own meshes (and the leaping copy's) off while the robot stands in for him. Effects stay.
         private void HideMegaton()
         {
-            if (winner == null) return;
+            if (winner == null || bhGhost) return;
             foreach (var r in winner.GetComponentsInChildren<Renderer>())
             {
                 if (!r.enabled || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
@@ -293,7 +298,7 @@ namespace Bubba.Gorilla
             UseSource(src);
             // Shoulder to shoulder: the robot is put so its shoulders are as high as his (its legs are shorter).
             float k = bhSrcShoulder / Mathf.Max(0.01f, bhRobotShoulder);
-            bhRoot.SetPositionAndRotation(src.position, src.rotation);
+            bhRoot.SetPositionAndRotation(src.position + (bhGhost ? Side * 3f * WS : Vector3.zero), src.rotation);
             bhRoot.localScale = src.lossyScale * k;
             bhUnit = src.lossyScale.y * k; // one robot model unit, in metres
             Quaternion srcInv = Quaternion.Inverse(src.rotation);
@@ -318,8 +323,9 @@ namespace Bubba.Gorilla
                 var want = winner.Bone(side + "Hand");
                 if (cmCopy && giant != null) want = CopyBone(side + "Hand") ?? want;
                 if (want == null) continue;
-                TwoBone(Bh(side + "Arm"), Bh(side + "ForeArm"), Bh(side + "Hand"), want.position);
+                TwoBone(Bh(side + "Arm"), Bh(side + "ForeArm"), Bh(side + "Hand"), want.position + (bhGhost ? Side * 3f * WS : Vector3.zero));
             }
+            if (!string.IsNullOrEmpty(bhDebug)) DebugDump(t, src);
             // The emissive glow throbs, hottest in the big beats.
             if (bhMat != null && bhMat.HasProperty("_EmissionColor"))
             {
@@ -334,6 +340,25 @@ namespace Bubba.Gorilla
                 var mh = winner.Bone("Head"); var rh = Bh("Head");
                 if (mh != null && rh != null) { Vector3 d = rh.position - mh.position; ShotPos += d * 1.2f; ShotLook += d; }
             }
+        }
+
+        private void DebugDump(float t, Transform src)
+        {
+            float[] at = { 0.3f, BHPre + 0.1f, BHPre + CMCatch + 0.3f, BHPre + CMBarrage + 0.3f, BHPre + CMTakeoff + 0.2f };
+            if (bhDebugNext >= at.Length || t < at[bhDebugNext]) return;
+            bhDebugNext++;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"--- t={t:F2} src={src.name} srcScale={src.lossyScale.x:F3} robotScale={bhRoot.lossyScale.x:F3} grow={bhG:F2}");
+            foreach (var n in new[] { "Hips", "Spine2", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand", "Head" })
+            {
+                bhSrcBones.TryGetValue(n, out var sbn); var live = winner.Bone(n); var rb = Bh(n);
+                int dupS = 0; foreach (var x in src.GetComponentsInChildren<Transform>(true)) if (x.name == n) dupS++;
+                int dupW = 0; foreach (var x in winner.GetComponentsInChildren<Transform>(true)) if (x.name == n) dupW++;
+                string path(Transform x) { if (x == null) return "null"; string p = x.name; var q = x.parent; int k = 0; while (q != null && k++ < 12) { p = q.name + "/" + p; q = q.parent; } return p; }
+                Vector3 off = bhGhost ? Side * 3f * WS : Vector3.zero;
+                sb.AppendLine($"{n}: srcSkinBone={path(sbn)} liveBone={(live == sbn ? "same" : path(live))} dupInSrc={dupS} dupInWinner={dupW} src={(sbn != null ? sbn.position : Vector3.zero)} robot-off={(rb != null ? rb.position - off : Vector3.zero)} srcRot={(sbn != null ? sbn.rotation.eulerAngles : Vector3.zero)} robRot={(rb != null ? rb.rotation.eulerAngles : Vector3.zero)}");
+            }
+            System.IO.File.AppendAllText(bhDebug, sb.ToString());
         }
 
         private Transform Bh(string n) => bhBones.TryGetValue(n, out var b) ? b : null;
