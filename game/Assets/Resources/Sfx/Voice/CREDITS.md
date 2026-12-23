@@ -17,3 +17,7 @@ Each fighter's grunts, groans and yells are cut from these recordings. Jacke Nel
 | kaiju_growl | https://pixabay.com/sound-effects/film-special-effects-kaiju-short-growl-368670/ |
 | short_growl | https://pixabay.com/sound-effects/film-special-effects-short-growl-sfx-368668/ |
 | beast_growl | https://pixabay.com/sound-effects/horror-beast-growl-sound-376873/ |
+
+## Ice Queen's win laugh (icequeen/win_00.wav)
+
+Cut from "Laughter(s)" by sagetyrtle (https://freesound.org/people/sagetyrtle/sounds/33658/, copy on Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Laughter(s).ogg), released under CC0 1.0 (public domain, free for any use, commercial too). Two of her laughs joined, cleaned up, pitched down a little (voice character kept), slowed a touch and given a cold hall echo.
