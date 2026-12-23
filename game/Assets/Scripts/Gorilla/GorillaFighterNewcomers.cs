@@ -222,6 +222,9 @@ namespace Bubba.Gorilla
                 var hand = Bone("RightHand") ?? Bone("LeftHand"); // Cross throws the right hand
                 Vector3 from = hand != null ? hand.position : transform.position + Vector3.up * height * 0.6f;
                 from += wildDir * 0.3f * scale;
+                // Side-on fights: it flies in the fighters' own line. From the hand it could start a hand's width off
+                // that line and pass beside a slim fighter (Chrome Sea) without touching her.
+                if (flat) from.z = opponent.transform.position.z;
                 Vector3 chestHigh = opponent.transform.position + Vector3.up * opponent.height * 0.6f;
                 Vector3 dir = chestHigh - from; if (flat) dir.z = 0f;
                 GorillaFireball.Throw(this, from, dir.normalized, scale);

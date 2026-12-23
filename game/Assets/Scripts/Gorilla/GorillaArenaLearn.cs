@@ -144,7 +144,7 @@ namespace Bubba.Gorilla
 
         private static float MoveGap(string name) => name switch
         {
-            "Frost Nova" => 1.8f, "Knight's Riposte" => 1.6f, "Spark Plug" => 1.5f, "Saw Frenzy" => 1.6f, "Roar" => 1.8f, "Quill Burst" => 1.8f,
+            "Frost Nova" => 1.8f, "Knight's Riposte" => 1.6f, "Spark Plug" => 1.5f, "Saw Frenzy" => 1.2f, "Tail Whirl" => 1.8f, "Roar" => 1.8f, "Quill Burst" => 1.8f,
             "Fireball" => 4.5f, "Flame Wave" => 4.5f, "Chrome Whip" => 4.5f, "Rocket Fist" => 5f, "Horn Beam" => 4.5f,
             "Shuriken" => 4.5f, "Javelin Throw" => 4.5f, "Buzz Saw" => 4.5f, "Frost Bolt" => 4.5f, "Frisbee Saws" => 4.5f,
             _ => 3f,
