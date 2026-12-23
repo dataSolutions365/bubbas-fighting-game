@@ -146,6 +146,7 @@ namespace Bubba.Gorilla
         /// Under the picked card: how to level up and the POWER UP button.
         private void CardsScreen(float s)
         {
+            if (PhoneMenus) { CardsScreenPhone(s); return; }
             float w = Screen.width, h = Screen.height;
             Fill(new Rect(0, 0, w, h), new Color(0.04f, 0.035f, 0.05f, 0.95f));
             var title = new GUIStyle(GUI.skin.label) { fontSize = (int)(42 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };

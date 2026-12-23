@@ -228,7 +228,7 @@ namespace Bubba.Gorilla
             learnFoe = Mathf.Clamp(learnFoe, 0, n - 1);
 
             // Left: every fighter's picture. Tap one to see their moves.
-            float top = 64 * s, leftW = Mathf.Min(w * 0.42f, 520 * s), pad = 16 * s;
+            float top = PhoneMenus ? Mathf.Max(64 * s, 54 * PhoneUnit(s)) : 64 * s, leftW = Mathf.Min(w * 0.42f, 520 * s), pad = 16 * s;
             int cols = n <= 6 ? 3 : 4, rows = Mathf.CeilToInt(n / (float)cols);
             float gap = 8 * s, oppH = 96 * s;
             float tile = Mathf.Min((leftW - gap * (cols - 1)) / cols, (h - top - oppH - pad * 2 - gap * (rows - 1)) / rows / 1.2f);

@@ -1557,6 +1557,7 @@ namespace Bubba.Gorilla
         {
             var list = session.Catalog.Where(a => a.UsableBy(def.fighterId) && def.abilities.Contains(a.id)).ToList();
             var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == def.fighterId).ToList();
+            if (top >= 0f && shopLeft >= 0f) { ShopPhone(session, s, def, top, list, weapons); return; }
             if (touch.Active) s *= 1.25f; // rows big enough for a finger
             float rowH = 28 * s, width = Mathf.Min(760 * s, Screen.width * 0.9f);
             int rows = list.Count + (weapons.Count > 0 ? weapons.Count + 1 : 0) + 2;

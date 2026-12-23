@@ -321,6 +321,7 @@ namespace Bubba.Gorilla
         /// The small HOME button in the top left of the select screen and the shop.
         private void HomeButton(float s)
         {
+            if (PhoneMenus) { PhoneHomeButton(s); return; }
             var style = new GUIStyle(GUI.skin.button) { fontSize = (int)(16 * s), fontStyle = FontStyle.Bold };
             GUI.backgroundColor = new Color(0.35f, 0.35f, 0.4f);
             if (GUI.Button(new Rect(10 * s, 10 * s, (touch.Active ? 110 : 150) * s, 34 * s), touch.Active ? "HOME" : "HOME  (Esc)", style)) GoHome();
@@ -337,15 +338,24 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(0, h * 0.03f, w, 56 * s), "SHOP", title);
             HomeButton(s);
 
-            float cardsW = Mathf.Min(520 * s, w * 0.6f);
-            var cardsArea = new Rect((w - cardsW) / 2f, h * 0.03f + 58 * s, cardsW, 0);
-            int clicked = FighterCards(cardsArea, shopPick, s, out float cardsH, true);
+            bool phone = PhoneMenus;
+            float u = PhoneUnit(s);
+            float cardsW = phone ? w * 0.36f : Mathf.Min(520 * s, w * 0.6f);
+            var cardsArea = phone ? new Rect(8 * u, 56 * u, cardsW, 0) : new Rect((w - cardsW) / 2f, h * 0.03f + 58 * s, cardsW, 0);
+            int clicked = FighterCards(cardsArea, shopPick, phone ? Mathf.Max(s, cardsW / 520f) : s, out float cardsH, true, -1, phone ? 4 : 0);
             if (clicked >= 0 && clicked != shopPick)
             {
                 shopPick = clicked;
                 loadoutTried = null;
             }
             float top = cardsArea.y + cardsH + 10 * s;
+            if (phone)
+            {
+                // On a phone the shop sits to the right of the fighters, from just under the title.
+                shopLeft = cardsArea.xMax + 10 * u;
+                top = 56 * u;
+            }
+            else shopLeft = -1f;
 
             var session = Session;
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(18 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
