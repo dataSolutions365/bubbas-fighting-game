@@ -63,18 +63,22 @@ namespace Bubba.Gorilla
                 FreeVersusPictures();
                 var me = roster[Mathf.Clamp(playerPick, 0, roster.Length - 1)];
                 var them = roster[Mathf.Clamp(rivalPick, 0, roster.Length - 1)];
-                // Both pictures share one scale, set by the taller fighter, so a boss towers over a regular
-                // fighter as in the ring. If either is too wide for its picture, both step back together.
+                // Both pictures are sized against the taller fighter, so a boss towers over a regular fighter
+                // as in the ring. A fighter too wide for its picture (a tail, a hammer) steps back a little on
+                // its own; past that its tail is cut rather than shrinking it.
                 float tallest = Mathf.Max(me.height, them.height);
                 var tintR = PlayerTeam.Contains(rivalPick) ? rivalTint : Color.white;
                 versusLeft = VersusPicture(me, Color.white, true, out float needL, tallest);
                 versusRight = VersusPicture(them, tintR, false, out float needR, tallest);
-                float zoom = Mathf.Min(1.5f, Mathf.Max(needL, needR));
-                if (zoom > 1.01f)
+                if (needL > 1.01f)
                 {
-                    FreeVersusPictures();
-                    versusLeft = VersusPicture(me, Color.white, true, out _, tallest, zoom);
-                    versusRight = VersusPicture(them, tintR, false, out _, tallest, zoom);
+                    if (versusLeft != null) { versusLeft.Release(); Destroy(versusLeft); }
+                    versusLeft = VersusPicture(me, Color.white, true, out _, tallest, Mathf.Min(1.2f, needL));
+                }
+                if (needR > 1.01f)
+                {
+                    if (versusRight != null) { versusRight.Release(); Destroy(versusRight); }
+                    versusRight = VersusPicture(them, tintR, false, out _, tallest, Mathf.Min(1.2f, needR));
                 }
                 // The pictures took a moment: start the clock now, so the slide-in isn't skipped.
                 float late = Time.time - versusStart;
