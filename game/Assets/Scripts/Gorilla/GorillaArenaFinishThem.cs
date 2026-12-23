@@ -57,7 +57,9 @@ namespace Bubba.Gorilla
         private Light[] dimmedLights;
         private float[] dimmedFrom;
         private Color ambSky, ambEquator, ambGround;
-        private Light finisherSpot;
+        private Light finisherSpot, finisherFace;
+        /// How much of the arena's own light stays on during LIGHTS OUT, and the face light's strength.
+        private const float HouseLights = 0.4f, HouseAmbient = 0.55f, FaceLight = 1.3f;
         private const float BlackIn = 0.12f, BlackHold = 0.4f, BlackOut = 0.55f;
 
         private System.Collections.IEnumerator LightsOut(GorillaFighter victim, GorillaFighter winner, GorillaFinisher.Kind kind)
@@ -81,11 +83,12 @@ namespace Bubba.Gorilla
             dimmedLights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None); // the CI compile check (older Unity references)
 #endif
             dimmedFrom = new float[dimmedLights.Length];
-            for (int i = 0; i < dimmedLights.Length; i++) { dimmedFrom[i] = dimmedLights[i].intensity; dimmedLights[i].intensity *= 0.2f; }
+            // The house lights drop, but not so far that the fighters' faces go black (at 20% and 30% they did on phones).
+            for (int i = 0; i < dimmedLights.Length; i++) { dimmedFrom[i] = dimmedLights[i].intensity; dimmedLights[i].intensity *= HouseLights; }
             ambSky = RenderSettings.ambientSkyColor; ambEquator = RenderSettings.ambientEquatorColor; ambGround = RenderSettings.ambientGroundColor;
-            RenderSettings.ambientSkyColor = ambSky * 0.3f;
-            RenderSettings.ambientEquatorColor = ambEquator * 0.3f;
-            RenderSettings.ambientGroundColor = ambGround * 0.3f;
+            RenderSettings.ambientSkyColor = ambSky * HouseAmbient;
+            RenderSettings.ambientEquatorColor = ambEquator * HouseAmbient;
+            RenderSettings.ambientGroundColor = ambGround * HouseAmbient;
             Vector3 mid = (winner.transform.position + victim.transform.position) * 0.5f;
             var go = new GameObject("Finisher spotlight");
             go.transform.position = mid + Vector3.up * 6f * Mathf.Max(1f, winner.scale);
@@ -97,6 +100,27 @@ namespace Bubba.Gorilla
             finisherSpot.intensity = 3.2f;
             finisherSpot.color = new Color(1f, 0.93f, 0.82f);
             finisherSpot.shadows = LightShadows.Soft;
+            // Phones draw only one light per pixel (the dimmed sun took it), so this spot fell back to rough per-vertex
+            // light and barely lit anyone: the finisher played in near darkness. Always drawn per pixel now.
+            finisherSpot.renderMode = LightRenderMode.ForcePixel;
+
+            // A soft key light from the camera's side, so the faces (under the gorilla's brow too) are never in shadow
+            // from the overhead spot. It rides on the camera, so it follows every finisher's camera moves.
+            if (cam != null)
+            {
+                var key = new GameObject("Finisher face light");
+                key.transform.SetParent(cam.transform, false);
+                key.transform.localPosition = new Vector3(0f, 0.6f, 0f);
+                key.transform.localRotation = Quaternion.Euler(4f, 0f, 0f);
+                finisherFace = key.AddComponent<Light>();
+                finisherFace.type = LightType.Spot;
+                finisherFace.spotAngle = 70f;
+                finisherFace.range = Vector3.Distance(cam.transform.position, mid) + 10f * Mathf.Max(1f, winner.scale);
+                finisherFace.intensity = FaceLight;
+                finisherFace.color = new Color(1f, 0.95f, 0.88f);
+                finisherFace.shadows = LightShadows.None;
+                finisherFace.renderMode = LightRenderMode.ForcePixel;
+            }
         }
 
         private void Undim()
@@ -111,6 +135,8 @@ namespace Bubba.Gorilla
             dimmedLights = null;
             if (finisherSpot != null) Destroy(finisherSpot.gameObject);
             finisherSpot = null;
+            if (finisherFace != null) Destroy(finisherFace.gameObject);
+            finisherFace = null;
         }
 
         /// How much of the screen each film bar covers right now (0 to 0.11), for the clip recorders, which
