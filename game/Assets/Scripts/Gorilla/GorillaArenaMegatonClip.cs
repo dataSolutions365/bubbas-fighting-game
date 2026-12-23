@@ -68,6 +68,11 @@ namespace Bubba.Gorilla
             int step = 0; float at = 0f;
             testNextArena = -1;
 
+            // -megatonFinisherOnly (or BUBBA_MEGATON_FINISHER_ONLY=1): just the LIGHTS OUT scenes (4 and 5).
+            bool finisherOnly = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-megatonFinisherOnly") >= 0
+                                || System.Environment.GetEnvironmentVariable("BUBBA_MEGATON_FINISHER_ONLY") == "1";
+            if (!finisherOnly)
+            {
             // ----- 1: Spark Plug, cancelled into Rocket Fist as it lands -----
             arenaPick = ArenaKind.BoxingRing; playerPick = mega; rivalPick = zinc;
             testRivalDriver = f => GorillaCommand.None;
@@ -135,6 +140,8 @@ namespace Bubba.Gorilla
             }
             log.AppendLine($"3 overclock: Speed Zinc health {rival.Health:0}, overheated now={player.Overheated}");
 
+            }
+
             // ----- 4 and 5: Critical Mass -----
             foreach (int who in new[] { zinc, jacke })
             {
@@ -151,7 +158,7 @@ namespace Bubba.Gorilla
                     return c;
                 };
                 StartFight();
-                for (int i = 0; i < 420; i++)
+                for (int i = 0; i < 420 + (int)(GorillaFinisher.BehemothPre * 30f) + 30; i++)
                 {
                     yield return null;
                     Caption(step < 3 ? (who == zinc ? "4. Knockout, then the finisher: CRITICAL MASS" : "5. CRITICAL MASS on a big one (Jacke Nelson, 9 ft)")

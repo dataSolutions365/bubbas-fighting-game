@@ -22,7 +22,7 @@ namespace Bubba.Gorilla
         private static int bhAvailable = -1;
 
         /// The transformation's head start before Critical Mass's own timeline (0 when there's no robot).
-        private static float BehemothPre
+        internal static float BehemothPre
         {
             get
             {
