@@ -212,8 +212,10 @@ namespace Bubba.Gorilla
                     }
                 }
                 float midX = (upper.Min(p => p.x) + upper.Max(p => p.x)) / 2f, midZ = (upper.Min(p => p.z) + upper.Max(p => p.z)) / 2f;
-                float across = 2f * all.Max(p => Mathf.Max(Mathf.Abs(p.x - midX), Mathf.Abs(p.z - midZ)));
-                across = Mathf.Min(across, tall * 1.6f); // a huge prop (a horse's whole body) mustn't shrink the fighter to nothing
+                // Only what is within reach of the body: a prop parked away from the fighter (Jacke Nelson's model
+                // carries one) mustn't shrink the picture.
+                float Off(Vector3 p) => Mathf.Max(Mathf.Abs(p.x - midX), Mathf.Abs(p.z - midZ));
+                float across = 2f * all.Select(Off).Where(d => d < tall * 0.7f).DefaultIfEmpty(0f).Max();
                 float vHalf = Mathf.Tan(shot.fieldOfView * 0.5f * Mathf.Deg2Rad);
                 float away = Mathf.Max(span / 2f / vHalf, across * 1.1f / 2f / (vHalf * shot.aspect));
                 // Models face +Z. Seen from a little to one side so they turn toward the middle.
