@@ -331,7 +331,7 @@ namespace Bubba.Gorilla
         {
             if (kind == Voice.KO) return fighterId == "warrior" ? new[] { "ko_scream" } : fighterId == "gorilla" ? new[] { "ko_monster" } : fighterId == "dino" ? new[] { "ko_dragon" } : new string[0];
             if (kind == Voice.Win) return fighterId == "warrior" ? new[] { "win_victory", "win_laugh_deep" } : fighterId == "gorilla" ? new[] { "win_laugh_deep" }
-                : fighterId == "dino" ? new[] { "ko_dragon" } : new[] { "win_laugh_evil" };
+                : fighterId == "dino" ? new[] { "ko_dragon" } : fighterId == "icequeen" ? new string[0] : new[] { "win_laugh_evil" }; // Ice Queen laughs in her own (a woman's) voice: Voice/icequeen/win_00
             return new string[0];
         }
         private readonly System.Collections.Generic.Dictionary<string, AudioClip[][]> voices = new System.Collections.Generic.Dictionary<string, AudioClip[][]>();
