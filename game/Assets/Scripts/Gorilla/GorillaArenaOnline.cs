@@ -314,6 +314,9 @@ namespace Bubba.Gorilla
             if (onlinePlays) lockstep.Advance(out onlineHostInput, out onlineGuestInput);
             onlineQueued = false;
             GorillaClock.StepOnline(onlinePlays);
+            // Nothing plays on this frame: what the random numbers are now is what the next tick starts from
+            // (this is also where a newly built fight's seed is taken up).
+            if (!onlinePlays) onlineRandom = Random.state;
         }
 
         private void OnlineLobbyTick()
