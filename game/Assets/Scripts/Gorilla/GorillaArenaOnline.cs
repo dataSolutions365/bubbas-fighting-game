@@ -426,6 +426,7 @@ namespace Bubba.Gorilla
                 uint hash = OnlineHash();
                 lockstep.ReportHash(hash);
                 onlineTickLog?.Invoke(lockstep.Tick, hash);
+                OnlineTrace(hash);
                 // A line every ten seconds or so: with both devices' logs side by side, the checksums must match.
                 if (lockstep.Tick % 600 == 0) Debug.Log($"Online fight: tick {lockstep.Tick} checksum {hash:x8} score {playerWins}-{rivalWins}");
                 if (onlineTestInput != null) onlineLatched = onlineTestInput(lockstep.Tick);
@@ -435,15 +436,18 @@ namespace Bubba.Gorilla
             if (lockstep.Desynced)
             {
                 Debug.LogWarning($"Online: the two fights differed at tick {lockstep.DesyncTick}.");
+                OnlineTraceDump(lockstep.DesyncTick);
                 OnlineBackToRoom("The two games got out of step. Sorry! Start the fight again.");
                 return;
             }
 
-            // One tick per 1/60 s (or 1/30) of real time at most, however fast this screen refreshes.
+            // One tick per 1/60 s (or 1/30) of real time at most, however fast this screen refreshes. A tick is
+            // due from half its time on, and then owes the rest: a frame that comes a hair early still plays, so
+            // a 60 Hz screen plays every frame, while the long-run rate stays one tick per tick's time.
             double t = Now, tickSeconds = onlineStart.tickMicros / 1000000.0;
             onlineCredit = System.Math.Min(onlineCredit + (t - onlineLastFrame), tickSeconds * 2.0);
             onlineLastFrame = t;
-            bool due = onlineCredit >= tickSeconds * 0.98 || onlineTestInput != null; // the check runs as fast as it can
+            bool due = onlineCredit >= tickSeconds * 0.5 || onlineTestInput != null; // the check runs as fast as it can
             onlineNextPlays = due && lockstep.CanAdvance;
             if (onlineNextPlays) onlineCredit -= tickSeconds;
             GorillaClock.PlanNext(onlineNextPlays);
@@ -454,6 +458,47 @@ namespace Bubba.Gorilla
 
         /// Waiting on the other player's buttons for long enough to say so.
         private bool OnlineWaiting => OnlineFight && lockstep != null && !lockstep.CanAdvance && Now - onlineFrozenSince > 0.6;
+
+        // The last ticks in full, kept only so that a fight that got out of step can say where: both
+        // devices print theirs, and the first line that differs is the tick it went wrong.
+        private const int TraceTicks = 900;
+        private readonly string[] onlineTrace = new string[TraceTicks];
+        private readonly int[] onlineTraceTick = new int[TraceTicks];
+
+        private void OnlineTrace(uint hash)
+        {
+            int tick = lockstep.Tick, slot = ((tick % TraceTicks) + TraceTicks) % TraceTicks;
+            var sb = new System.Text.StringBuilder(200);
+            sb.Append(tick).Append(' ').Append(hash.ToString("x8"))
+              .Append(" in ").Append(onlineHostInput.Pack().ToString("x")).Append('/').Append(onlineGuestInput.Pack().ToString("x"))
+              .Append(" rnd ").Append(((uint)JsonUtility.ToJson(Random.state).GetHashCode()).ToString("x8"))
+              .Append(" t ").Append(Bits(GorillaClock.time));
+            foreach (var f in new[] { player, rival })
+            {
+                var p = f.transform.position;
+                sb.Append(" | ").Append(Bits(p.x)).Append(' ').Append(Bits(p.y)).Append(' ').Append(Bits(p.z))
+                  .Append(" hp ").Append(Bits(f.Health)).Append(" sp ").Append(Bits(f.Special))
+                  .Append(' ').Append(f.Current != null ? f.Current.clip : "-");
+            }
+            onlineTrace[slot] = sb.ToString();
+            onlineTraceTick[slot] = tick;
+        }
+
+        private static string Bits(float f) => System.BitConverter.SingleToInt32Bits(f).ToString("x8");
+
+        /// Prints the ticks from the last matching checksum up to the one that differed.
+        private void OnlineTraceDump(int badTick)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int tick = badTick - LockstepSession.HashEvery - 2; tick <= badTick + 2; tick++)
+            {
+                int slot = ((tick % TraceTicks) + TraceTicks) % TraceTicks;
+                if (tick < 0 || onlineTraceTick[slot] != tick || onlineTrace[slot] == null) continue;
+                sb.Append("TRACE ").Append(onlineTrace[slot]).Append('\n');
+                if (sb.Length > 3000) { Debug.Log(sb.ToString()); sb.Clear(); }
+            }
+            if (sb.Length > 0) Debug.Log(sb.ToString());
+        }
 
         /// A checksum of the fight: where both fighters are, their health and power, what they're doing, the score.
         private uint OnlineHash()
