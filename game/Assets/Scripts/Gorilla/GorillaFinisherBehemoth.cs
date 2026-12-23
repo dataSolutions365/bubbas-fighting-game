@@ -331,11 +331,19 @@ namespace Bubba.Gorilla
                 if (!bhForeScale.ContainsKey(rfb)) bhForeScale[rfb] = rfb.localScale;
                 bool rocketOut = mb.lossyScale.x < ma.lossyScale.x * 0.3f;
                 rfb.localScale = rocketOut ? bhForeScale[rfb] * 0.001f : bhForeScale[rfb];
-                Quaternion hand = rc.rotation;
+                // Each arm piece starts from its rest pose on the piece above it (shoulder on the chest, upper arm on
+                // the shoulder, forearm on the upper arm, claw on the forearm) and is then only swung to point where his
+                // does. Copying his turns gave the pieces a wrong twist (up to half a turn), so the big gauntlet and
+                // shoulder plates stood up behind the back like a slab.
+                Transform rs = Bh(side + "Shoulder"), chest = Bh("Spine2");
+                if (rs != null && chest != null) RestOn(rs, chest);
+                if (rs != null) RestOn(ra, rs);
+                RestOn(rfb, ra); RestOn(rc, rfb);
                 Aim(ra, rfb.position - ra.position, mb.position - ma.position);
                 if (rocketOut) continue;
+                RestOn(rfb, ra); RestOn(rc, rfb);
                 Aim(rfb, rc.position - rfb.position, mc.position - mb.position);
-                rc.rotation = hand;
+                RestOn(rc, rfb);
                 TwoBone(ra, rfb, rc, mc.position + (bhGhost ? Side * 3f * WS : Vector3.zero));
             }
             if (!string.IsNullOrEmpty(bhDebug)) DebugDump(t, src);
@@ -377,6 +385,14 @@ namespace Bubba.Gorilla
         private Transform Bh(string n) => bhBones.TryGetValue(n, out var b) ? b : null;
 
         /// Turns a bone so the way it points (from) becomes the way it should (to).
+        // Puts a robot bone in its rest pose relative to its parent piece (world rotation only).
+        private void RestOn(Transform bone, Transform parent)
+        {
+            if (bone == null || parent == null) return;
+            if (!bhRest.TryGetValue(bone.name, out var rb) || !bhRest.TryGetValue(parent.name, out var rp)) return;
+            bone.rotation = parent.rotation * (Quaternion.Inverse(rp) * rb);
+        }
+
         private static void Aim(Transform bone, Vector3 from, Vector3 to)
         {
             if (from.sqrMagnitude < 1e-8f || to.sqrMagnitude < 1e-8f) return;
