@@ -103,13 +103,16 @@ public static class StageShots
     }
 
     /// LEARN MOVES: plays every fighter's moves through the learn screen's demo and logs which landed.
-    ///   Unity -projectPath game -executeMethod StageShots.LearnClipFromCommandLine -learnOut <folder> [-learnOnly dino,icequeen]
+    ///   Unity -projectPath game -executeMethod StageShots.LearnClipFromCommandLine -learnOut <folder> [-learnOnly dino,icequeen] [-learnFinishers] [-learnArenas BoxingRing,Street] [-phoneLights]
     public static void LearnClipFromCommandLine()
     {
         string folder = Path.GetFullPath("Recordings/learn-moves");
         var args = Environment.GetCommandLineArgs();
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnOut") folder = args[i + 1];
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnOnly") Environment.SetEnvironmentVariable("BUBBA_LEARN_ONLY", args[i + 1]);
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnArenas") Environment.SetEnvironmentVariable("BUBBA_LEARN_ARENAS", args[i + 1]);
+        foreach (var a in args) if (a == "-learnFinishers") Environment.SetEnvironmentVariable("BUBBA_LEARN_FINISHERS", "1");
+        foreach (var a in args) if (a == "-phoneLights") Environment.SetEnvironmentVariable("BUBBA_PHONE_LIGHTS", "1");
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
         Directory.CreateDirectory(folder);
         EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");

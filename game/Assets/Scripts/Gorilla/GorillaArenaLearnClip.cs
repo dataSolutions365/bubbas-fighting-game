@@ -36,6 +36,13 @@ namespace Bubba.Gorilla
             };
             Application.logMessageReceived += grab;
             LeaveHomeScene();
+            // BUBBA_PHONE_LIGHTS=1: the light limits a phone runs with (see BuildArena), to judge how dark a scene looks there.
+            if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BUBBA_PHONE_LIGHTS")))
+            {
+                QualitySettings.pixelLightCount = 1;
+                QualitySettings.shadows = ShadowQuality.HardOnly;
+                QualitySettings.shadowDistance = 22f;
+            }
             AudioListener.volume = 0f;
             Time.captureFramerate = 30;
             const int W = 960, H = 540;
@@ -61,6 +68,11 @@ namespace Bubba.Gorilla
 
             string only = System.Environment.GetEnvironmentVariable("BUBBA_LEARN_ONLY");
             var keep = string.IsNullOrEmpty(only) ? null : only.Split(',');
+            // BUBBA_LEARN_FINISHERS=1 plays only the LIGHTS OUT demos; BUBBA_LEARN_ARENAS=BoxingRing,Street plays them in each.
+            bool finishersOnly = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BUBBA_LEARN_FINISHERS"));
+            string arenaList = System.Environment.GetEnvironmentVariable("BUBBA_LEARN_ARENAS");
+            var arenas = string.IsNullOrEmpty(arenaList) ? new ArenaKind?[] { null }
+                : arenaList.Split(',').Select(a => (ArenaKind?)(ArenaKind)System.Enum.Parse(typeof(ArenaKind), a.Trim())).ToArray();
             int missed = 0, total = 0;
             for (int me = 0; me < roster.Length; me++)
             {
@@ -68,14 +80,16 @@ namespace Bubba.Gorilla
                 OpenLearn();
                 learnPick = me;
                 learnFoe = (me + 1) % roster.Length;
-                foreach (var m in LearnMoves(roster[me]).Where(x => x.watch))
+                foreach (var arena in arenas)
+                foreach (var m in LearnMoves(roster[me]).Where(x => x.watch && (!finishersOnly || x.finisher)))
                 {
                     int hits = 0;
+                    if (arena != null) arenaPick = arena.Value;
                     StartDemo(m);
                     if (!demoing || player == null || rival == null) { log.AppendLine($"{roster[me].displayName}: {m.name}: demo did not start"); missed++; continue; }
                     rival.GotHit += (v, dmg, blocked) => hits++;
                     player.Grappled += (who, text, at, slam) => { if (text == "THROWN!" || slam) hits++; }; // a throw lands through Grappled, not GotHit
-                    for (int i = 0; i < 1200 && demoStep < 3; i++) { yield return null; Shoot($"{roster[me].displayName.ToUpper()}: {m.name.ToUpper()} on {roster[learnFoe].displayName.ToUpper()}"); }
+                    for (int i = 0; i < 1200 && demoStep < 3; i++) { yield return null; Shoot($"{roster[me].displayName.ToUpper()}: {m.name.ToUpper()} on {roster[learnFoe].displayName.ToUpper()}{(arena != null ? " in " + arena.Value : "")}"); }
                     for (int i = 0; i < 20; i++) { yield return null; Shoot(caption); }
                     total++;
                     if (m.finisher) hits = finishState == 2 && rival.IsKO ? 1 : 0; // LIGHTS OUT: did the finisher play
