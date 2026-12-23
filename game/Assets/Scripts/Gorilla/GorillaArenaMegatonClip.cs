@@ -71,6 +71,7 @@ namespace Bubba.Gorilla
             // -megatonFinisherOnly (or BUBBA_MEGATON_FINISHER_ONLY=1): just the LIGHTS OUT scenes (4 and 5).
             bool finisherOnly = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-megatonFinisherOnly") >= 0
                                 || System.Environment.GetEnvironmentVariable("BUBBA_MEGATON_FINISHER_ONLY") == "1";
+            playerPick = mega; // set here too: scene 1, which sets it, is skipped with -megatonFinisherOnly
             if (!finisherOnly)
             {
             // ----- 1: Spark Plug, cancelled into Rocket Fist as it lands -----
