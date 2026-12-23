@@ -38,6 +38,6 @@ namespace Bubba.Gorilla
             return root;
         }
 
-        private void Update() => transform.Rotate(0f, -25f * Time.deltaTime, 0f);
+        private void Update() { if (GorillaClock.Frozen) return; transform.Rotate(0f, -25f * Time.deltaTime, 0f); }
     }
 }

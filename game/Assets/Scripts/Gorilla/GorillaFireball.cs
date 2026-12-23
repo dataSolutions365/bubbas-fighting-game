@@ -58,6 +58,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             transform.position += velocity * Time.deltaTime;
             // It flickers: the glow swells and shrinks a little, the light with it.
             float flick = 1f + 0.12f * Mathf.Sin(GorillaClock.time * 37f) + 0.08f * Mathf.Sin(GorillaClock.time * 23f + 1.3f);

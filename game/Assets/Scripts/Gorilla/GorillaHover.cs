@@ -36,6 +36,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (fighter == null || model == null) return;
             // Lying flat or held by someone: no floating.
             bool ground = fighter.IsKO || fighter.heldBy != null || fighter.IsDown || (fighter.pose != null && fighter.pose.free);

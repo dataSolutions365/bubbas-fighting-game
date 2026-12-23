@@ -7,6 +7,6 @@ namespace Bubba.Gorilla
     {
         public float speed = 360f;
 
-        private void Update() => transform.Rotate(0f, speed * Time.deltaTime, 0f, Space.Self);
+        private void Update() { if (GorillaClock.Frozen) return; transform.Rotate(0f, speed * Time.deltaTime, 0f, Space.Self); }
     }
 }

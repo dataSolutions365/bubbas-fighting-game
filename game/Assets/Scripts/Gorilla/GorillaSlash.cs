@@ -85,6 +85,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             float k = (GorillaClock.time - born) / life;
             if (k >= 1f) { Destroy(mat); Destroy(gameObject); return; }
             k = Mathf.Max(0f, k);

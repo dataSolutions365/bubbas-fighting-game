@@ -73,6 +73,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             bool alarm = GorillaClock.time < alarmUntil;
             if (!alarm && horn != null && horn.isPlaying) horn.Stop();
             bool on = alarm && Mathf.Repeat(GorillaClock.time * 2.5f, 1f) < 0.5f;

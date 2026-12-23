@@ -110,6 +110,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (done) return;
             float dt = Time.deltaTime;
             transform.position += velocity * dt;

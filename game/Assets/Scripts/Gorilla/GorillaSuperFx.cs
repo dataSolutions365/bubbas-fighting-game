@@ -203,6 +203,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             float k = (GorillaClock.time - born) / Mathf.Max(0.01f, life);
             if (k < 0f) { transform.localScale = Vector3.zero; return; }
             if (k >= 1f) { Destroy(gameObject); return; }
@@ -279,6 +280,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             float age = GorillaClock.time - born;
             if (age > Life) { Destroy(gameObject); return; }
             vel.y -= 14f * Time.deltaTime;

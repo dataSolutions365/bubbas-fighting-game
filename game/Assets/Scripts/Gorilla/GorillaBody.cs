@@ -191,7 +191,7 @@ namespace Bubba.Gorilla
             return most;
         }
 
-        private void LateUpdate() => Settle();
+        private void LateUpdate() { if (GorillaClock.Frozen) return; Settle(); }
 
         /// Finishes this frame's pose (once a frame, whoever asks first).
         public void Settle()

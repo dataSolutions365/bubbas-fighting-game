@@ -30,6 +30,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             float dt = Time.deltaTime;
             if (root == null || bones.Length == 0 || dt <= 0f) return;
             Vector3 fwd = Vector3.ProjectOnPlane(root.forward, Vector3.up);

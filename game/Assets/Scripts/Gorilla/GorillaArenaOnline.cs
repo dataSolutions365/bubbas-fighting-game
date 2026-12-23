@@ -41,7 +41,7 @@ namespace Bubba.Gorilla
         private StartInfo onlineStart;
         private int onlineArm; // 1: the clock stops this frame, 2: the fight is built next frame
         private NetInput onlineHostInput = NetInput.None, onlineGuestInput = NetInput.None, onlineLatched = NetInput.None;
-        private bool onlinePlays, onlineNextPlays, onlineQueued, onlinePrevFrozen;
+        private bool onlinePlays, onlineNextPlays, onlineQueued;
         private Random.State onlineRandom;
         private double onlineLastFrame, onlineCredit, onlineFrozenSince;
         private bool onlineRematchMine, onlineRematchTheirs;
@@ -291,8 +291,10 @@ namespace Bubba.Gorilla
         public void OnlineFrameStart()
         {
             if (net == null || !OnlineOpen) return;
-            // Whatever drew random numbers while the fight stood still mustn't change the fight's own.
-            if (OnlineFight && onlinePrevFrozen) Random.state = onlineRandom;
+            // The fight's random numbers are the ones as they stood when its last tick ended. Whatever drew
+            // more since then (screens drawn in OnGUI, which runs a different number of times on each
+            // device, or anything on a frame where the fight stood still) mustn't change them.
+            if (OnlineFight) Random.state = onlineRandom;
             net.Poll();
             if (!OnlineOpen) return;
 
@@ -312,8 +314,6 @@ namespace Bubba.Gorilla
             if (onlinePlays) lockstep.Advance(out onlineHostInput, out onlineGuestInput);
             onlineQueued = false;
             GorillaClock.StepOnline(onlinePlays);
-            if (!onlinePlays) onlineRandom = Random.state;
-            onlinePrevFrozen = !onlinePlays;
         }
 
         private void OnlineLobbyTick()
@@ -414,6 +414,7 @@ namespace Bubba.Gorilla
         public void OnlineFrameEnd()
         {
             if (!OnlineFight || lockstep == null || player == null || rival == null) return;
+            if (onlinePlays) onlineRandom = Random.state;
             // A press made while waiting isn't lost: presses add up until they're sent; held buttons are as they are now.
             var now = OnlineInput(ReadKeys());
             onlineLatched.buttons = ((onlineLatched.buttons | now.buttons) & ~HeldButtons) | (now.buttons & HeldButtons);

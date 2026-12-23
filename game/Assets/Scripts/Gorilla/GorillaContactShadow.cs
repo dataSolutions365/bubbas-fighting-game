@@ -36,6 +36,7 @@ namespace Bubba.Gorilla
 
         void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (patch == null) return;
             var at = hips != null ? hips.position : transform.position;
             // Jumping or knocked high: the patch shrinks and fades.

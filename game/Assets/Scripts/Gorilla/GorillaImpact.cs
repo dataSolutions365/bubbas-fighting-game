@@ -407,6 +407,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             foreach (var pair in mouths)
             {
                 var f = pair.Key; var m = pair.Value;

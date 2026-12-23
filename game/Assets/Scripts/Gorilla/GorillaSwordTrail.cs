@@ -31,6 +31,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             bool on = fighter != null && fighter.SwordOut;
             if (on && !trail.emitting) trail.Clear();
             trail.emitting = on;

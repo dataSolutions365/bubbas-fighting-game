@@ -116,12 +116,14 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             // The forearm is folded away only while it's drawn: the animation and the arm IK always see a whole arm.
             if (armOff && foreArm != null) foreArm.localScale = foreArmScale;
         }
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (f == null) return;
             if (GorillaClock.time > holdUntil) levelTo = 0f;
             level = Mathf.MoveTowards(level, levelTo, Time.deltaTime / (levelTo > level ? 0.12f : fadeSeconds));

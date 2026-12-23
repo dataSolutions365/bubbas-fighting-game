@@ -39,6 +39,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             float step = Vector3.Distance(transform.position, last), speed = step / Mathf.Max(0.0001f, Time.deltaTime);
             last = transform.position;
             bool jump = step > 8f; // moved to another scene: don't draw a line across the world

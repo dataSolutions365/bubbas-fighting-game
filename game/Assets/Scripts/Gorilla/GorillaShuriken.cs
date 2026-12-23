@@ -50,6 +50,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             transform.position += velocity * Time.deltaTime;
             transform.Rotate(0f, 0f, 1800f * Time.deltaTime, Space.Self);
             var target = thrower != null ? thrower.opponent : null;

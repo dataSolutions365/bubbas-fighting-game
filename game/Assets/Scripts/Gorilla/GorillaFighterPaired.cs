@@ -166,6 +166,7 @@ namespace Bubba.Gorilla
         /// add a second offset). The facing holds still meanwhile, then turns toward the other fighter as usual.
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (settling) SettleLate();
             MountFix();
             ZincLate();

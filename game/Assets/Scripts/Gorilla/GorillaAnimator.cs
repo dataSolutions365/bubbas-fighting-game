@@ -123,6 +123,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (!graph.IsValid() || !current.IsValid()) return;
             float len = Length(CurrentClip);
             if (Driven) time = len * Mathf.Clamp01(DrivenPart);

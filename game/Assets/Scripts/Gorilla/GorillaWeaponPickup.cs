@@ -29,6 +29,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (Landed)
             {
                 // Bob gently so it's easy to spot.

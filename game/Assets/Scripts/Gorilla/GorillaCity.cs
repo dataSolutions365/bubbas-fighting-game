@@ -1346,6 +1346,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             var cam = Camera.main;
             if (cam == null) return;
             Follow(cam);

@@ -66,6 +66,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             SuperCamera();
 #if UNITY_EDITOR
             afterCamera?.Invoke();

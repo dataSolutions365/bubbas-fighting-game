@@ -68,6 +68,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (jaw == null || fighter == null) return;
             float want = Want();
             // Opens fast, closes a little slower (the victory roar's own ease is gentler than both).

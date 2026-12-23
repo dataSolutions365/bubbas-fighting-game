@@ -167,6 +167,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (victim == null) { Destroy(this); return; }
             if (!victim.IsKO) { Restore(); Destroy(this); return; }
             float t = GorillaClock.time - start;
@@ -175,6 +176,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (victim == null || !victim.IsKO) return;
             float t = GorillaClock.time - start;
             if (kind == Kind.Underworld)
@@ -422,6 +424,6 @@ namespace Bubba.Gorilla
     public class GorillaFinisherUndo : MonoBehaviour
     {
         [System.NonSerialized] public GorillaFinisher finisher;
-        private void Update() { if (finisher != null) finisher.Unsink(); }
+        private void Update() { if (GorillaClock.Frozen) return; if (finisher != null) finisher.Unsink(); }
     }
 }

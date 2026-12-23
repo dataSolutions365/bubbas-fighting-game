@@ -54,6 +54,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (holder != null)
             {
                 var hand = holder.Bone("RightHand");

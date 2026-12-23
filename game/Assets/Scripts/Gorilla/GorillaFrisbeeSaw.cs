@@ -39,6 +39,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             float t = GorillaClock.time - born;
             look.Rotate(0f, 1600f * Time.deltaTime, 0f, Space.Self);
             Vector3 home = hand != null ? hand.position : from;

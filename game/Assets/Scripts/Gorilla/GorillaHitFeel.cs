@@ -73,6 +73,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (fighter == null) return;
             float dt = Time.deltaTime;
             if (frozen && !fighter.InHitstop) frozen = false;

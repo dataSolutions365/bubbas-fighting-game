@@ -143,6 +143,7 @@ namespace Bubba.Gorilla
 
         private void LateUpdate()
         {
+            if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (fighter == null || sword == null) return;
             // Hidden with the fighter (vanishing into smoke), shown again with him.
             bool show = (body == null || body.enabled) && !thrown;
