@@ -38,6 +38,7 @@ namespace Bubba.Gorilla
         private bool wasHeld;
         private float mash;
         private bool sawDown, chaseDown;
+        private float lastHealth = -1f, hurtAt = -99f, counterReadyAt;
 
         /// pickup: where a dropped hammer lies, or null.
         public GorillaCommand Decide(GorillaFighter me, Vector3? pickup)
@@ -113,6 +114,28 @@ namespace Bubba.Gorilla
                 return cmd;
             }
             if (me.Current == null) { comboPending = false; pressedFor = null; }
+
+            // Being hit: fight back the moment it can move again, instead of waiting for its next think.
+            // Without this a fighter that kept getting punched just flinched, stepped in and got punched again
+            // (Preston, Dec 23: the computer Megaton walked up and never did anything while he kept hitting him).
+            // Bosses (tough) mostly punch straight back: their attacks power through light hits. Others put the
+            // guard up about half the time.
+            if (lastHealth >= 0f && me.Health < lastHealth - 0.01f) hurtAt = Time.time;
+            lastHealth = me.Health;
+            if (Time.time - hurtAt < 1.2f && me.Current == null && !me.IsBlocking && Time.time >= counterReadyAt && foe != null && !foe.IsDown && dist <= reach)
+            {
+                counterReadyAt = Time.time + 0.35f;
+                if (!me.tough && !me.GuardBroken && Random.value < 0.45f) { blockUntil = Time.time + Random.Range(0.35f, 0.7f); cmd.block = true; return cmd; }
+                float r = Random.value;
+                if (foe.IsBlocking && r < 0.5f) cmd.grab = true;
+                else if (r < 0.4f) { cmd.swing = true; comboPending = true; comboKick = false; }
+                else if (r < 0.7f) cmd.heavy = true;
+                else if (r < 0.85f) { cmd.kick = true; comboPending = true; comboKick = true; }
+                else cmd.grab = true;
+                blockUntil = 0f;
+                nextThink = Mathf.Max(nextThink, Time.time + 0.4f);
+                return cmd;
+            }
 
             // Put the guard up against an incoming attack (sometimes).
             // It sees specials coming about half the time.
