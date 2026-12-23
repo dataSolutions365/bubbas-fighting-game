@@ -158,7 +158,7 @@ namespace Bubba.Gorilla
                 // A wide fighter (wings, a tail, a horse) still has to fit across.
                 float across = Mathf.Max(upper.Max(p => p.x) - upper.Min(p => p.x), upper.Max(p => p.z) - upper.Min(p => p.z));
                 float vHalf = Mathf.Tan(shot.fieldOfView * 0.5f * Mathf.Deg2Rad);
-                float away = Mathf.Max(span / 2f / vHalf, across * 1.05f / 2f / (vHalf * shot.aspect));
+                float away = Mathf.Max(span / 2f / vHalf, across * 1.2f / 2f / (vHalf * shot.aspect));
                 // Models face +Z. Seen from a little to one side so they turn toward the middle.
                 var dir = Quaternion.Euler(4f, onLeft ? 30f : -30f, 0f) * Vector3.forward;
                 shot.transform.position = aim + dir * away;
@@ -177,10 +177,10 @@ namespace Bubba.Gorilla
                     return l;
                 }
                 float side = onLeft ? 1f : -1f;
-                AddLight(new Vector3(-side * 0.35f, -0.45f, -1f), new Color(1f, 0.95f, 0.88f), 1.3f);                                       // key, from the camera side
-                AddLight(new Vector3(side * 0.6f, -0.1f, -0.5f), new Color(0.55f, 0.6f, 0.85f), 0.45f);                                     // soft fill
-                AddLight(new Vector3(side * 0.8f, -0.3f, 0.6f), onLeft ? new Color(1f, 0.55f, 0.2f) : new Color(0.35f, 0.65f, 1f), 1.6f);  // rim from behind, toward the middle
-                AddLight(new Vector3(-side * 0.8f, -0.2f, 0.6f), onLeft ? new Color(1f, 0.35f, 0.15f) : new Color(0.25f, 0.45f, 1f), 0.9f); // rim on the outer edge
+                AddLight(new Vector3(-side * 0.35f, -0.45f, -1f), new Color(1f, 0.95f, 0.88f), 0.95f);                                       // key, from the camera side
+                AddLight(new Vector3(side * 0.6f, -0.1f, -0.5f), new Color(0.55f, 0.6f, 0.85f), 0.3f);                                     // soft fill
+                AddLight(new Vector3(side * 0.8f, -0.3f, 0.6f), onLeft ? new Color(1f, 0.55f, 0.2f) : new Color(0.35f, 0.65f, 1f), 1.2f);  // rim from behind, toward the middle
+                AddLight(new Vector3(-side * 0.8f, -0.2f, 0.6f), onLeft ? new Color(1f, 0.35f, 0.15f) : new Color(0.25f, 0.45f, 1f), 0.7f); // rim on the outer edge
 
                 var rt = new RenderTexture(VersusPicW, VersusPicH, 24, RenderTextureFormat.ARGB32)
                 {
@@ -188,9 +188,23 @@ namespace Bubba.Gorilla
                     antiAliasing = Application.isMobilePlatform ? 1 : 4,
                     filterMode = FilterMode.Bilinear,
                 };
-                shot.targetTexture = rt;
-                shot.Render();
-                shot.targetTexture = null;
+                // Only this rig's lights: the arena's own lights would wash out white and silver fighters.
+                var others = FindObjectsByType<Light>().Where(l => l.transform.parent != rig.transform).ToArray();
+                var masks = others.Select(l => l.cullingMask).ToArray();
+                foreach (var l in others) l.cullingMask &= ~(1 << PortraitLayer);
+                var ambient = RenderSettings.ambientIntensity;
+                RenderSettings.ambientIntensity = ambient * 0.6f;
+                try
+                {
+                    shot.targetTexture = rt;
+                    shot.Render();
+                    shot.targetTexture = null;
+                }
+                finally
+                {
+                    for (int i = 0; i < others.Length; i++) if (others[i] != null) others[i].cullingMask = masks[i];
+                    RenderSettings.ambientIntensity = ambient;
+                }
                 return rt;
             }
             catch (System.Exception e)
@@ -239,7 +253,7 @@ namespace Bubba.Gorilla
             // The fighters slide in from each side.
             float slide = Ease(Mathf.Clamp01(t / VersusSlideIn));
             float picH = h * 0.95f, picW = picH * VersusPicW / VersusPicH;
-            float cxL = Mathf.Min(w * 0.25f, w * 0.5f - picW * 0.32f), cxR = w - cxL;
+            float cxL = Mathf.Min(w * 0.22f, w * 0.5f - picW * 0.4f), cxR = w - cxL;
             var left = new Rect(Mathf.Lerp(-picW, cxL - picW / 2f, slide), h - picH, picW, picH);
             var right = new Rect(Mathf.Lerp(w, cxR - picW / 2f, slide), h - picH, picW, picH);
             // A slow drift toward the middle while it holds, so it doesn't look frozen.
@@ -250,7 +264,7 @@ namespace Bubba.Gorilla
             if (versusRight != null) GUI.DrawTexture(right, versusRight, ScaleMode.StretchToFill, true);
 
             // The arena's name, small, at the top.
-            var arenaStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(10, (int)(h * 0.035f)), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+            var arenaStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(10, (int)(h * 0.045f)), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
             Outlined(new Rect(0, h * 0.025f, w, h * 0.06f), versusArenaName, arenaStyle, A(new Color(0.95f, 0.95f, 1f)), A(new Color(0f, 0f, 0f, 0.85f)), Mathf.Max(1f, h * 0.002f));
 
             // The name plates slide in under them.
@@ -267,10 +281,10 @@ namespace Bubba.Gorilla
                 float k = Mathf.Clamp01((t - (VersusSlamAt - 0.12f)) / 0.12f);
                 float scale = Mathf.Lerp(2.6f, 1f, k * k);
                 float shake = t > VersusSlamAt && t < VersusSlamAt + 0.25f ? (1f - (t - VersusSlamAt) / 0.25f) * h * 0.012f : 0f;
-                float vh = h * 0.42f * scale, vw = vh * versusVs.width / versusVs.height;
+                float vh = h * 0.32f * scale, vw = vh * versusVs.width / versusVs.height;
                 float pulse = 1f + 0.025f * Mathf.Sin(Mathf.Max(0f, t - VersusSlamAt) * 7f);
                 vh *= pulse; vw *= pulse;
-                var vs = new Rect(w / 2f - vw / 2f + Random.Range(-shake, shake), h * 0.44f - vh / 2f + Random.Range(-shake, shake), vw, vh);
+                var vs = new Rect(w / 2f - vw / 2f + Random.Range(-shake, shake), h * 0.5f - vh / 2f + Random.Range(-shake, shake), vw, vh);
                 GUI.color = A(new Color(1f, 1f, 1f, k));
                 GUI.DrawTexture(vs, versusVs, ScaleMode.ScaleToFit, true);
             }
