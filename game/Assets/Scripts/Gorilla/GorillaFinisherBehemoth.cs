@@ -38,6 +38,7 @@ namespace Bubba.Gorilla
         private readonly Dictionary<string, Transform> bhBones = new Dictionary<string, Transform>();
         private readonly Dictionary<string, Quaternion> bhRest = new Dictionary<string, Quaternion>(); // robot rest, root space
         private readonly List<Transform> bhOrder = new List<Transform>();
+        private readonly Dictionary<Transform, Vector3> bhForeScale = new Dictionary<Transform, Vector3>();
         private readonly List<Renderer> bhHidden = new List<Renderer>();
         private Transform bhSrcRoot;
         private readonly Dictionary<string, Transform> bhSrcBones = new Dictionary<string, Transform>();
@@ -325,8 +326,14 @@ namespace Bubba.Gorilla
                 bhSrcBones.TryGetValue(side + "Arm", out var ma); bhSrcBones.TryGetValue(side + "ForeArm", out var mb); bhSrcBones.TryGetValue(side + "Hand", out var mc);
                 Transform ra = Bh(side + "Arm"), rfb = Bh(side + "ForeArm"), rc = Bh(side + "Hand");
                 if (ma == null || mb == null || mc == null || ra == null || rfb == null || rc == null) continue;
+                // Rocket Fist: while his forearm is off on its chain (folded to nothing), the robot's is too, and the
+                // flying fist leaves from its elbow. Aiming at a forearm that isn't there folded the arm into a board.
+                if (!bhForeScale.ContainsKey(rfb)) bhForeScale[rfb] = rfb.localScale;
+                bool rocketOut = mb.lossyScale.x < ma.lossyScale.x * 0.3f;
+                rfb.localScale = rocketOut ? bhForeScale[rfb] * 0.001f : bhForeScale[rfb];
                 Quaternion hand = rc.rotation;
                 Aim(ra, rfb.position - ra.position, mb.position - ma.position);
+                if (rocketOut) continue;
                 Aim(rfb, rc.position - rfb.position, mc.position - mb.position);
                 rc.rotation = hand;
                 TwoBone(ra, rfb, rc, mc.position + (bhGhost ? Side * 3f * WS : Vector3.zero));
@@ -411,7 +418,7 @@ namespace Bubba.Gorilla
             ShowMegaton();
             SetRobotVisible(false);
             bhOn = false;
-            bhBones.Clear(); bhRest.Clear(); bhOrder.Clear(); bhSrcBones.Clear(); bhSrcRest.Clear();
+            bhBones.Clear(); bhRest.Clear(); bhOrder.Clear(); bhSrcBones.Clear(); bhSrcRest.Clear(); bhForeScale.Clear();
             bhSrcRoot = null;
         }
     }
