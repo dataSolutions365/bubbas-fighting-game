@@ -26,7 +26,7 @@ namespace Bubba.Gorilla
             Kind.MeteorDrop => MeteorLength,
             Kind.DragonForm => DragonLength,
             Kind.HydraulicSlam => SlamLength,
-            Kind.CriticalMass => CMLength,
+            Kind.CriticalMass => CMLength + BehemothPre,
             _ => 2.6f + GunDraw - 0.25f, // Tommy Gun (the draw used to take 0.25 s)
         };
 
@@ -40,7 +40,7 @@ namespace Bubba.Gorilla
             Kind.MeteorDrop => MeteorHit,
             Kind.DragonForm => DragonBlast,
             Kind.HydraulicSlam => SlamHit,
-            Kind.CriticalMass => CMHit,
+            Kind.CriticalMass => CMHit + BehemothPre,
             _ => GunDraw + 0.05f,
         };
 
@@ -166,7 +166,7 @@ namespace Bubba.Gorilla
                 case Kind.MeteorDrop: RunMeteor(t); break;
                 case Kind.DragonForm: RunDragon(t); break;
                 case Kind.HydraulicSlam: RunSlam(t); break;
-                case Kind.CriticalMass: RunCriticalMass(t); break;
+                case Kind.CriticalMass: RunCriticalMass(CMT(t)); RunBehemoth(t); break;
                 default: RunTommyGun(t); break;
             }
         }
@@ -224,7 +224,7 @@ namespace Bubba.Gorilla
                     move = SlamMove(t);
                     break;
                 case Kind.CriticalMass:
-                    move = CriticalMassMove(t);
+                    move = CriticalMassMove(CMT(t));
                     break;
                 case Kind.BigDaddy:
                     move = BigDaddyLift(t);
@@ -946,7 +946,7 @@ namespace Bubba.Gorilla
             if (kind == Kind.F5) F5Shot(t);
             if (kind == Kind.RoyalDecree) DecreeShot(t);
             if (kind == Kind.HydraulicSlam) SlamShot(t);
-            if (kind == Kind.CriticalMass) LateCriticalMass(t);
+            if (kind == Kind.CriticalMass) { LateCriticalMass(CMT(t)); LateBehemoth(t); }
             if (kind == Kind.TommyGun) LateGun(t);
         }
 

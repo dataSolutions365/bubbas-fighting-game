@@ -72,6 +72,7 @@ namespace Bubba.Gorilla
             winner.FinisherMove(1f, "BoxIdle", "FightIdle", "Idle");
             winner.Announce("CRITICAL MASS.");
             cmArms.Glow(4, 0.5f, 1f);
+            BeginBehemoth(); // Protocol: Behemoth, the robot form, when its model is in the build
         }
 
         // ----- where things are -----
@@ -101,10 +102,11 @@ namespace Bubba.Gorilla
         /// The piledriver grip: their hips at his chest (carried), driven down to his knees at the hit.
         private Vector3 PileAt(float t)
         {
-            float chest = winner.height * 0.55f, low = winner.height * 0.36f;
+            float g = BhGrowth; // bigger as the robot
+            float chest = winner.height * 0.55f * g, low = winner.height * 0.36f * g;
             float drive = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - (CMHit - 0.22f)) / 0.22f));
             float h = Mathf.Lerp(chest, low, drive);
-            return WinnerFloor + away * (0.42f * WS + victim.Radius * 0.6f) + Vector3.up * h;
+            return WinnerFloor + away * (0.42f * WS * g + victim.Radius * 0.6f) + Vector3.up * h;
         }
 
         /// How high he is off the floor in the leap (with a crouch before it and after the landing).
@@ -568,6 +570,7 @@ namespace Bubba.Gorilla
 
         private void ReleaseCriticalMass()
         {
+            ReleaseBehemoth();
             UnturnVictim();
             if (cmFroze) { winner?.HoldPose(false); victim?.HoldPose(false); }
             if (cmArms != null) cmArms.Relock(false);
