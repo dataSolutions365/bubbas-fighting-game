@@ -21,3 +21,11 @@ Each fighter's grunts, groans and yells are cut from these recordings. Jacke Nel
 ## Ice Queen's win laugh (icequeen/win_00.wav)
 
 Cut from "Laughter(s)" by sagetyrtle (https://freesound.org/people/sagetyrtle/sounds/33658/, copy on Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Laughter(s).ogg), released under CC0 1.0 (public domain, free for any use, commercial too). Two of her laughs joined, cleaned up, pitched down a little (voice character kept), slowed a touch and given a cold hall echo.
+
+## Voices for Fire King, Chrome Sea, Megaton, Ice Queen, Metal Zinc and Sir Aurelius
+
+Their hit, knock-down and knockout sounds are made from the voices above (Pixabay Content License): Ice Queen's from Phantom Warrior's and Chrome Sea's from Speed Zinc's, both shifted up into a woman's range (Chrome Sea's with a liquid-metal shimmer); Fire King's pitched down and rougher; Sir Aurelius' a little lower with a hall echo; Megaton's (from Jacke Nelson's) and Metal Zinc's (from Speed Zinc's) made robotic.
+
+- Chrome Sea's win laugh (chromesea/win_00): two more laughs from sagetyrtle's "Laughter(s)" (CC0, links above), with a metallic shimmer.
+- Sir Aurelius' win (siraurelius/win_00): "Victory is ours" (Apple Hill Studios, Pixabay, see ../CREDITS.md) a little lower, over a short trumpet fanfare made for the game, with a hall echo.
+- Megaton's win (megaton/win_00): the deep laugh (dianasue500, Pixabay) made robotic. Metal Zinc's win (metalzinc/win_00): the evil laugh (Pixabay) made robotic.
