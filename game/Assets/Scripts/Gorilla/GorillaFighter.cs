@@ -627,6 +627,8 @@ namespace Bubba.Gorilla
         }
         private AbilityDefinition roarAbility;
         private float Progress => Warp(moveDuration <= 0f ? 1f : moveElapsed / moveDuration);
+        /// Test logs only: the inner state that decides whether the current move moves on.
+        public string DebugState => $"p={Progress:0.00} el={moveElapsed:0.00} dur={moveDuration:0.00} hitstop={InHitstop} slow={SlowMul:0.00} sig={sigActive} grab={grab} heldBy={(heldBy != null)} flung={flung} ring={InRingMove} down={IsDown} stunned={Time.time < stunnedUntil} anim={(anim != null ? anim.Paused.ToString() : "-")}";
 
         public void Hitstop(float seconds) => hitstopUntil = Mathf.Max(hitstopUntil, Time.time + seconds);
         /// Pushes this gorilla along dir (flat) at the given speed, slowing down quickly.

@@ -65,6 +65,7 @@ namespace Bubba.Gorilla
                         GorillaCommand last = GorillaCommand.None;
                         int attacksBegun = 0, specials = 0, thinkAttacks = 0, walkFrames = 0, frames = 0, blocks = 0, hitsTaken = 0;
                         GorillaMove prev = null; bool wasSpecial = false; float hp0 = -1f;
+                        GorillaMove prevLogged = null; float sameSince = 0f;
                         float punchAt = 0f, lastAttackAt = -1f, longestQuiet = 0f;
                         testRivalDriver = f => { last = cpu.Decide(f, null); return last; };
                         testDriver = f =>
@@ -89,6 +90,7 @@ namespace Bubba.Gorilla
                             if (hp0 < 0f) hp0 = player.Health;
                             frames++;
                             var cur = rival.Current;
+                            if (cur != prevLogged) { prevLogged = cur; sameSince = Time.time; }
                             bool began = (cur != null && cur != prev && cur.damage > 0f) || (rival.InSpecial && !wasSpecial);
                             if (cur != null && cur != prev && cur.damage > 0f) attacksBegun++;
                             if (lastAttackAt < 0f) lastAttackAt = Time.time;
@@ -105,6 +107,8 @@ namespace Bubba.Gorilla
                             {
                                 nextLog += 0.5f;
                                 log.AppendLine($"  t={t,5:0.0} dist={rival.Distance:0.00} dist/scale={rival.Distance / Mathf.Max(0.01f, rival.scale):0.00} bars={rival.Bars} overheat={rival.Overheated} cmd=[{CmdText(last)}] clip={(cur != null ? cur.clip : "none")} block={rival.IsBlocking} busy={rival.Busy} special={rival.InSpecial} hp={rival.Health:0}/{player.Health:0}");
+                                if (cur != null && cur == prevLogged && Time.time - sameSince > 3f)
+                                    log.AppendLine($"      STUCK? rival {rival.DebugState} | player clip={(player.Current != null ? player.Current.clip : "none")} {player.DebugState}");
                             }
                             if (i % 15 == 0 && strip.Count < 40)
                             {
