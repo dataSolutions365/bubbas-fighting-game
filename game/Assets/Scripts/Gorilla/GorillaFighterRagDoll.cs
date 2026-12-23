@@ -13,7 +13,7 @@ namespace Bubba.Gorilla
     public partial class GorillaFighter
     {
         private const float RagYank = 0.32f, RagToss = 0.22f;
-        private static readonly float[] RagSwing = { 0.62f, 0.5f, 0.4f };
+        private static readonly float[] RagSwing = { 0.5f, 0.4f, 0.32f }; // faster each time (was 0.62, 0.5, 0.4: Preston found it weak)
         private static readonly float[] RagDamage = { 6f, 7f, 8f };
         /// How far past flat the hand goes at the bottom of a swing (so the body comes down onto the mat).
         private const float RagLow = 0.75f;
@@ -182,8 +182,12 @@ namespace Bubba.Gorilla
                     Vector3 headAt = RagHand(side) + FloorDir(RagHand(side), Mathf.Sign(Mathf.Cos(side))) * ragLen;
                     headAt.y = transform.position.y;
                     WildDamage(RagDamage[i], headAt);
-                    v.Hitstop(0.06f + 0.02f * i);
-                    Hitstop(0.06f + 0.02f * i);
+                    // A hard stop on each impact, and the mat takes it: a crack, dust, a heavy thud and the camera shaking.
+                    v.Hitstop(0.11f + 0.03f * i);
+                    Hitstop(0.11f + 0.03f * i);
+                    float size = 0.8f + 0.25f * i;
+                    GorillaSuperFx.Crater(headAt, size * 0.7f);
+                    SuperImpact?.Invoke(this, headAt, size, new Color(0.7f, 0.64f, 0.56f));
                     if (i == RagSwing.Length - 1) Grappled?.Invoke(this, "RAG DOLL SLAM!", headAt + Vector3.up * 0.3f, false);
                 }
             }
