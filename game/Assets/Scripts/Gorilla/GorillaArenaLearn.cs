@@ -170,12 +170,12 @@ namespace Bubba.Gorilla
                 (0f, (ref GorillaCommand c) => c.heavy = true));
             Basic("J J U", "PUNCH PUNCH POWER", "Uppercut", "Two punches, then power for an uppercut.",
                 (0f, (ref GorillaCommand c) => c.swing = true), (0.35f, (ref GorillaCommand c) => c.swing = true), (0.75f, (ref GorillaCommand c) => c.heavy = true));
-            Basic("F + K, F + K", "", "Low kick and sweep", "Low kick, then again for a sweep that knocks them down.",
+            Basic("F + K, F + K", "STICK DOWN + KICK, twice", "Low kick and sweep", "Low kick, then again for a sweep that knocks them down.",
                 (0f, (ref GorillaCommand c) => { c.low = true; c.kick = true; }), (0.5f, (ref GorillaCommand c) => { c.low = true; c.kick = true; }));
             Basic("O, then O", "GRAB, THROW", "Grab and throw", "A grab goes straight through a block. Press again to throw them.",
                 (0f, (ref GorillaCommand c) => c.grab = true), (0.8f, (ref GorillaCommand c) => c.grab = true));
-            Basic("L", "", "Charge punch", "Charges in and punches.", (0f, (ref GorillaCommand c) => c.lunge = true)).gap = 3f;
-            Basic("I", "", "Flip kick", "A flipping kick.", (0f, (ref GorillaCommand c) => c.flipKick = true));
+            Basic("L", "KEYBOARD ONLY (L)", "Charge punch", "Charges in and punches.", (0f, (ref GorillaCommand c) => c.lunge = true)).gap = 3f;
+            Basic("I", "KEYBOARD ONLY (I)", "Flip kick", "A flipping kick.", (0f, (ref GorillaCommand c) => c.flipKick = true));
             if (def.hasHammer || def.hasSword || !string.IsNullOrEmpty(def.swordProp))
                 Basic("H", "HAMMER", def.hasHammer ? "Hammer swing" : "Sword swing", "Swing your weapon.", (0f, (ref GorillaCommand c) => c.hammer = true));
 
