@@ -76,6 +76,9 @@ namespace Bubba.Online
             // The App ID goes into a copy of the settings, made here at runtime, so it is never saved into an asset.
             var settings = PhotonAppSettings.Global.AppSettings.GetCopy();
             settings.AppIdFusion = appId;
+            // One fixed region, so both players always land on the same servers (left to itself Photon picked
+            // "asia" for a laptop in the US, with slow round trips). "us" = US East.
+            settings.FixedRegion = "us";
 
             StartGameResult result;
             try
