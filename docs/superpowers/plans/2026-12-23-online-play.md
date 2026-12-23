@@ -86,13 +86,14 @@ public sealed class LockstepSession {
     public LockstepSession(bool isHost, int delayTicks, Action<byte[]> send);
     public int Tick { get; }                 // last tick played, -1 before the first
     public bool CanAdvance { get; }          // both inputs for Tick+1 are here
-    public void QueueLocal(NetInput input);  // call once per played tick (and once per delay tick at the start): schedules for tick Tick+1+delay, sends it with up to 7 earlier ones
+    public void QueueLocal(NetInput input);  // once after each played tick: schedules for tick Tick+delay, sends it with up to 7 earlier ones
     public void Advance(out NetInput host, out NetInput guest); // plays Tick+1; throws if !CanAdvance
-    public void Receive(byte[] message);     // Input and Hash messages; anything else ignored
+    public void Receive(byte[] message, double now); // Input and Hash messages; anything else ignored
     public void ReportHash(uint hash);       // our state after the tick just played; sent every 30th tick
     public bool Desynced { get; }            // a peer hash for a tick differed from ours
     public int DesyncTick { get; }
-    public double SecondsSincePeer(double now); public void NoteTime(double now); // stall watchdog
+    public void Start(double now); public double SecondsSincePeer(double now); // stall watchdog
+    public static int DelayFor(int pingMs, int tickMicros);
 }
 ```
 The first `delayTicks` ticks play `NetInput.None` for both sides.
