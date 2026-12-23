@@ -149,7 +149,7 @@ namespace Bubba.Gorilla
             var mat = new Material(shader) { color = Color.white };
             if (color != null) { mat.mainTexture = color; if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", color); }
             if (normal != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", normal); mat.EnableKeyword("_NORMALMAP"); }
-            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.55f);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.2f); // low: in the dark arenas a mirror-like metal shows only black
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.45f);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.45f);
             if (glow != null && mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap", glow);
