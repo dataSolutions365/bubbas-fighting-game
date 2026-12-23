@@ -1,1 +1,0 @@
-poses_megaton.jpg (left to right): megaton_BoxIdle_00.png megaton_FightIdle_00.png megaton_FightIdle_50.png megaton_Flex_40.png megaton_Flex_70.png megaton_Idle_30.png megaton_Taunt_30.png megaton_Taunt_60.png megaton_Victory_40.png megaton_Victory_80.png 
