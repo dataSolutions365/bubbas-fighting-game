@@ -71,9 +71,10 @@ namespace Bubba.Gorilla
                     if (!demoing || player == null || rival == null) { log.AppendLine($"{roster[me].displayName}: {m.name}: demo did not start"); missed++; continue; }
                     rival.GotHit += (v, dmg, blocked) => hits++;
                     player.Grappled += (who, text, at, slam) => { if (text == "THROWN!" || slam) hits++; }; // a throw lands through Grappled, not GotHit
-                    for (int i = 0; i < 600 && demoStep < 3; i++) { yield return null; Shoot($"{roster[me].displayName.ToUpper()}: {m.name.ToUpper()} on {roster[learnFoe].displayName.ToUpper()}"); }
+                    for (int i = 0; i < 1200 && demoStep < 3; i++) { yield return null; Shoot($"{roster[me].displayName.ToUpper()}: {m.name.ToUpper()} on {roster[learnFoe].displayName.ToUpper()}"); }
                     for (int i = 0; i < 20; i++) { yield return null; Shoot(caption); }
                     total++;
+                    if (m.finisher) hits = finishState == 2 && rival.IsKO ? 1 : 0; // LIGHTS OUT: did the finisher play
                     bool ok = hits > 0 || m.name == "Thick Hide" || m.name == "Frenzy" || m.name == "Chest Beat";
                     if (!ok) missed++;
                     log.AppendLine($"{roster[me].displayName} vs {roster[learnFoe].displayName}: [{m.key}] {m.name}: {(ok ? "LANDED" : "NO HIT")} ({hits} hits){(demoStep < 3 ? ", did not finish" : "")}");

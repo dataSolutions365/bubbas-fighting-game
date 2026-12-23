@@ -114,7 +114,8 @@ namespace Bubba.Gorilla
             public (float at, Press press)[] presses = new (float, Press)[0];
             public bool fullMeter;                  // fills the meter first (the specials)
             public float foeSwingAt = -1f;          // the opponent swings this long after the move starts (Knight's Riposte)
-            public bool watch = true;               // false: listed only (LIGHTS OUT)
+            public bool watch = true;               // false: listed only
+            public bool finisher;                   // LIGHTS OUT: knock them out with a punch, then the finisher plays
         }
 
         private bool learnOpen;
@@ -124,7 +125,7 @@ namespace Bubba.Gorilla
         private bool demoing, demoNext;
         private LearnMove demoMove;
         private int demoStep, demoPress;
-        private float demoAt;
+        private float demoAt, demoPressAt = -99f;
         private int demoSavedPlayer, demoSavedRival;
         private ArenaKind demoSavedArena;
 
@@ -203,7 +204,7 @@ namespace Bubba.Gorilla
             }
             list.Add(new LearnMove
             {
-                key = "LIGHTS OUT", phoneKey = "LIGHTS OUT", name = "LIGHTS OUT", watch = false,
+                key = "LIGHTS OUT", phoneKey = "LIGHTS OUT", name = "LIGHTS OUT", finisher = true, gap = 1.1f,
                 tip = (TipFor("LIGHTS OUT " + def.fighterId) + " Win the last round: they stand there dazed. Press J (or tap PUNCH) fast.").Trim(),
             });
             return list;
@@ -327,6 +328,7 @@ namespace Bubba.Gorilla
             demoMove = m;
             demoStep = 0;
             demoPress = 0;
+            demoPressAt = -99f;
             demoAt = Time.time;
             testRivalDriver = DemoFoe;
             testDriver = DemoDrive;
@@ -386,11 +388,16 @@ namespace Bubba.Gorilla
             if (!demoing) return false;
             // Nobody gets knocked out while learning.
             if (player != null && !player.IsKO) player.DemoRefill(-1f);
-            if (rival != null && !rival.IsKO) rival.DemoRefill(-1f);
+            if (rival != null && !rival.IsKO && !(demoMove != null && demoMove.finisher)) rival.DemoRefill(-1f);
+            if (DemoFinisherPlaying) return false; // wait for the finisher to end before BACK or REPLAY
             if (Key(KeyCode.Escape, true) || Key(KeyCode.Backspace, true)) { EndDemo(); return true; }
             if (Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) ReplayDemo();
             return false;
         }
+
+        /// LIGHTS OUT is on screen (BACK and REPLAY wait for it, but never longer than 30 s).
+        private bool DemoFinisherPlaying => demoMove != null && demoMove.finisher && demoStep == 2 && finishState == 2
+                                            && (slowMo != null || lightsOutAt >= 0f) && Time.time - demoAt < 30f;
 
         private GorillaCommand DemoDrive(GorillaFighter f)
         {
@@ -417,11 +424,22 @@ namespace Bubba.Gorilla
                     if (t < 4f && gap < m.gap - 0.35f) { c.worldMove = -to; return c; }
                     if (t < 0.6f || f.Busy || f.opponent.IsDown) return c;
                     if (m.fullMeter) f.DemoRefill(GorillaFighter.MaxBars);
+                    if (m.finisher) f.opponent.DemoRefill(-1f, 1f); // one punch knocks them out (and leaves them dazed)
                     demoStep = 2;
                     demoPress = 0;
                     demoAt = Time.time;
                     return c;
                 }
+                case 2 when m.finisher:
+                    // Punch until they're dazed (LIGHTS OUT!), punch once more for the finisher, then wait for it to end.
+                    if (finishState == 0 && t < 5f && !f.Busy && Time.time - demoPressAt > 0.6f) { c.swing = true; demoPressAt = Time.time; }
+                    else if (finishState == 1 && Time.time - demoPressAt > 0.5f) { c.swing = true; demoPressAt = Time.time; }
+                    if ((finishState == 2 && slowMo == null && lightsOutAt < 0f && t > 1f) || (finishState == 0 && f.opponent.IsKO && slowMo == null && t > 2f) || t > 30f)
+                    {
+                        demoStep = 3;
+                        demoAt = Time.time;
+                    }
+                    return c;
                 case 2:
                     while (demoPress < m.presses.Length && t >= m.presses[demoPress].at)
                     {
@@ -472,6 +490,7 @@ namespace Bubba.Gorilla
             var tip = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };
             GUI.Label(new Rect(panel.x + 10 * s, panel.y + 58 * s, pw - 20 * s, 32 * s), m.tip, tip);
 
+            if (DemoFinisherPlaying) return; // the finisher has the screen; BACK and REPLAY come back after it
             var button = new GUIStyle(GUI.skin.button) { fontSize = (int)(20 * s), fontStyle = FontStyle.Bold };
             float bw = Mathf.Min(220 * s, (w - 60 * s) / 2f), bh = 58 * s, by = h - bh - 18 * s;
             if (GUI.Button(new Rect(w / 2f - bw - 10 * s, by, bw, bh), phone ? "BACK" : "BACK (Esc)", button)) { EndDemo(); return; }
@@ -483,10 +502,10 @@ namespace Bubba.Gorilla
 
     public partial class GorillaFighter
     {
-        /// LEARN MOVES only: full health, and the meter set in bars (negative keeps it as it is).
-        public void DemoRefill(float bars)
+        /// LEARN MOVES only: full health (or the health given), and the meter set in bars (negative keeps it as it is).
+        public void DemoRefill(float bars, float health = -1f)
         {
-            Health = moves.maxHealth;
+            Health = health > 0f ? health : moves.maxHealth;
             if (bars >= 0f) Special = Mathf.Clamp(bars, 0f, MaxBars) * (moves.specialMax / MaxBars);
         }
     }
