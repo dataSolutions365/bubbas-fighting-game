@@ -55,13 +55,13 @@ namespace Bubba.Gorilla
             // The pose grid: every fighter in every pose it has, as the left-hand picture (poses/<fighter>_<clip>_<at>.png).
             string poseDir = Path.Combine(folder, "poses");
             Directory.CreateDirectory(poseDir);
-            foreach (var def in roster)
+            foreach (var def in System.Environment.GetCommandLineArgs().Contains("-versusPoses") ? roster : new FighterDef[0])
             {
                 var clipNames = Resources.LoadAll<AnimationClip>(def.folder).Select(c => c.name).Where(n => !n.StartsWith("__preview__")).ToArray();
                 log.AppendLine($"{def.fighterId} clips: {string.Join(", ", clipNames)}");
                 foreach (var (clip, at) in VersusPoseTries)
                 {
-                    var rt = VersusPicture(def, Color.white, true, clip, at);
+                    var rt = VersusPicture(def, Color.white, true, out _, def.height, 1f, clip, at);
                     if (rt == null) continue;
                     var prev = RenderTexture.active;
                     RenderTexture.active = rt;
@@ -76,15 +76,20 @@ namespace Bubba.Gorilla
                 }
                 yield return null;
             }
-            for (int i = 0; i < roster.Length; i++)
+            // Every fighter on each side once, then bosses against each other.
+            var pairs = Enumerable.Range(0, roster.Length).Select(i => (i, (i + 1) % roster.Length)).ToList();
+            int Find(string id) => System.Array.FindIndex(roster, d => d.fighterId == id);
+            foreach (var (a, b) in new[] { ("gorilla", "dino"), ("megaton", "dino"), ("dino", "chromesea"), ("megaton", "gorilla") })
+                if (Find(a) >= 0 && Find(b) >= 0) pairs.Add((Find(a), Find(b)));
+            for (int i = 0; i < pairs.Count; i++)
             {
-                playerPick = i;
-                rivalPick = (i + 1) % roster.Length;
+                playerPick = pairs[i].Item1;
+                rivalPick = pairs[i].Item2;
                 arenaPick = (ArenaKind)arenas[i % arenas.Length];
                 StartFight();
                 yield return null; // the pictures are taken in this frame's Update
                 yield return null;
-                log.AppendLine($"{roster[i].displayName} vs {roster[rivalPick].displayName}: versus {(Versusing ? "showing" : "NOT SHOWING")}, pictures {(versusLeft != null ? "ok" : "MISSING")}/{(versusRight != null ? "ok" : "MISSING")}");
+                log.AppendLine($"{roster[playerPick].displayName} vs {roster[rivalPick].displayName}: versus {(Versusing ? "showing" : "NOT SHOWING")}, pictures {(versusLeft != null ? "ok" : "MISSING")}/{(versusRight != null ? "ok" : "MISSING")}");
                 if (i == 0)
                 {
                     yield return Wait(0.18f);
@@ -93,7 +98,7 @@ namespace Bubba.Gorilla
                     yield return Shoot("slam.png");
                 }
                 yield return Wait(1.6f - (Time.time - versusStart));
-                yield return Shoot($"{i:00}_{Safe(roster[i].displayName)}_vs_{Safe(roster[rivalPick].displayName)}.png");
+                yield return Shoot($"{i:00}_{Safe(roster[playerPick].displayName)}_vs_{Safe(roster[rivalPick].displayName)}.png");
                 if (i == 0)
                 {
                     float until = Time.time + 8f;

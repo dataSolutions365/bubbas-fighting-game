@@ -59,8 +59,19 @@ namespace Bubba.Gorilla
                 FreeVersusPictures();
                 var me = roster[Mathf.Clamp(playerPick, 0, roster.Length - 1)];
                 var them = roster[Mathf.Clamp(rivalPick, 0, roster.Length - 1)];
-                versusLeft = VersusPicture(me, Color.white, true);
-                versusRight = VersusPicture(them, PlayerTeam.Contains(rivalPick) ? rivalTint : Color.white, false);
+                // Both pictures share one scale, set by the taller fighter, so a boss towers over a regular
+                // fighter as in the ring. If either is too wide for its picture, both step back together.
+                float tallest = Mathf.Max(me.height, them.height);
+                var tintR = PlayerTeam.Contains(rivalPick) ? rivalTint : Color.white;
+                versusLeft = VersusPicture(me, Color.white, true, out float needL, tallest);
+                versusRight = VersusPicture(them, tintR, false, out float needR, tallest);
+                float zoom = Mathf.Min(1.5f, Mathf.Max(needL, needR));
+                if (zoom > 1.01f)
+                {
+                    FreeVersusPictures();
+                    versusLeft = VersusPicture(me, Color.white, true, out _, tallest, zoom);
+                    versusRight = VersusPicture(them, tintR, false, out _, tallest, zoom);
+                }
                 // The pictures took a moment: start the clock now, so the slide-in isn't skipped.
                 float late = Time.time - versusStart;
                 versusStart += late;
@@ -141,8 +152,12 @@ namespace Bubba.Gorilla
             ("Taunt", 0.3f), ("Taunt", 0.6f), ("Flex", 0.4f), ("Flex", 0.7f), ("Victory", 0.4f), ("Victory", 0.8f),
         };
 
-        private RenderTexture VersusPicture(FighterDef def, Color tint, bool onLeft, string poseClip = null, float poseAt = 0f)
+        /// tallest: the taller fighter's height in metres (both pictures use it, so sizes compare).
+        /// zoom: steps the camera back (1 = knees of the taller fighter to just over its head).
+        /// need: the zoom this fighter needs to fit across its picture.
+        private RenderTexture VersusPicture(FighterDef def, Color tint, bool onLeft, out float need, float tallest, float zoom = 1f, string poseClip = null, float poseAt = 0f)
         {
+            need = 1f;
             var prefab = Resources.Load<GameObject>(def.folder + "/" + def.folder);
             if (prefab == null) return null;
             if (cam != null) cam.cullingMask &= ~(1 << PortraitLayer);
@@ -192,14 +207,19 @@ namespace Bubba.Gorilla
                 Destroy(baked);
                 float low = points.Min(p => p.y), high = points.Max(p => p.y), tall = high - low;
                 var upper = points.Where(p => p.y > low + tall * 0.3f).ToArray();
-                float span = tall * 0.8f; // knees (0.3) to a little over the head (1.1)
-                var aim = new Vector3((upper.Min(p => p.x) + upper.Max(p => p.x)) / 2f, low + tall * 0.7f, (upper.Min(p => p.z) + upper.Max(p => p.z)) / 2f);
+                // The model's own units per metre of the fighter's real height in the game.
+                float perMetre = tall / Mathf.Max(0.5f, def.height);
+                float refTall = Mathf.Max(tallest, def.height) * perMetre;
+                float span = refTall * 0.8f * zoom; // the taller fighter's knees (0.3) to a little over its head (1.1)
+                var aim = new Vector3((upper.Min(p => p.x) + upper.Max(p => p.x)) / 2f, low + refTall * 0.7f, (upper.Min(p => p.z) + upper.Max(p => p.z)) / 2f);
                 // A wide fighter (wings, a tail) still has to fit across. Props aren't measured (some models
                 // carry parts parked away from the body); a fighter who holds one out gets extra room instead.
-                float across = Mathf.Max(upper.Max(p => p.x) - upper.Min(p => p.x), upper.Max(p => p.z) - upper.Min(p => p.z));
+                var chest = points.Where(p => p.y > low + tall * 0.45f).ToArray(); // above a tail
+                float across = Mathf.Max(chest.Max(p => p.x) - chest.Min(p => p.x), chest.Max(p => p.z) - chest.Min(p => p.z));
                 if (VersusRoom.TryGetValue(def.fighterId, out var room)) across *= room;
                 float vHalf = Mathf.Tan(shot.fieldOfView * 0.5f * Mathf.Deg2Rad);
-                float away = Mathf.Max(span / 2f / vHalf, across * 1.3f / 2f / (vHalf * shot.aspect));
+                need = across * 1.3f / shot.aspect / (refTall * 0.8f);
+                float away = span / 2f / vHalf;
                 // Models face +Z. Seen from a little to one side so they turn toward the middle.
                 var dir = Quaternion.Euler(-2f, (onLeft ? 1f : -1f) * (VersusTurn.TryGetValue(def.fighterId, out var turn) ? turn : 26f), 0f) * Vector3.forward;
                 shot.transform.position = aim + dir * away;
