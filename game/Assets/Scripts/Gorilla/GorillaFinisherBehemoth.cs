@@ -314,16 +314,22 @@ namespace Bubba.Gorilla
                     Vector3 hp = RootPoint(src, sb.position);
                     hp *= src.lossyScale.y; // into metres in the source root's frame
                     hp.y *= (bhRobotHips * bhUnit) / Mathf.Max(0.01f, bhSrcHips * src.lossyScale.y);
-                    rb.position = src.position + src.rotation * hp;
+                    rb.position = src.position + src.rotation * hp + (bhGhost ? Side * 3f * WS : Vector3.zero);
                 }
             }
-            // The wrists go where his hands are, so the grabs, hits and the piledriver grip line up.
+            // The arms by where his are, not by turning: the upper arm points where his upper arm points, the forearm
+            // where his forearm points (copying the upper arm's turn could leave it pointing backwards, the "slab" in
+            // the first clip), then the wrists go where his hands are, so the grabs, hits and piledriver grip line up.
             foreach (var side in new[] { "Left", "Right" })
             {
-                var want = winner.Bone(side + "Hand");
-                if (cmCopy && giant != null) want = CopyBone(side + "Hand") ?? want;
-                if (want == null) continue;
-                TwoBone(Bh(side + "Arm"), Bh(side + "ForeArm"), Bh(side + "Hand"), want.position + (bhGhost ? Side * 3f * WS : Vector3.zero));
+                bhSrcBones.TryGetValue(side + "Arm", out var ma); bhSrcBones.TryGetValue(side + "ForeArm", out var mb); bhSrcBones.TryGetValue(side + "Hand", out var mc);
+                Transform ra = Bh(side + "Arm"), rfb = Bh(side + "ForeArm"), rc = Bh(side + "Hand");
+                if (ma == null || mb == null || mc == null || ra == null || rfb == null || rc == null) continue;
+                Quaternion hand = rc.rotation;
+                Aim(ra, rfb.position - ra.position, mb.position - ma.position);
+                Aim(rfb, rc.position - rfb.position, mc.position - mb.position);
+                rc.rotation = hand;
+                TwoBone(ra, rfb, rc, mc.position + (bhGhost ? Side * 3f * WS : Vector3.zero));
             }
             if (!string.IsNullOrEmpty(bhDebug)) DebugDump(t, src);
             // The emissive glow throbs, hottest in the big beats.
@@ -363,6 +369,13 @@ namespace Bubba.Gorilla
 
         private Transform Bh(string n) => bhBones.TryGetValue(n, out var b) ? b : null;
 
+        /// Turns a bone so the way it points (from) becomes the way it should (to).
+        private static void Aim(Transform bone, Vector3 from, Vector3 to)
+        {
+            if (from.sqrMagnitude < 1e-8f || to.sqrMagnitude < 1e-8f) return;
+            bone.rotation = Quaternion.FromToRotation(from, to) * bone.rotation;
+        }
+
         /// Turns the upper and lower arm so the wrist reaches the point (or as close as the arm is long).
         private static void TwoBone(Transform a, Transform b, Transform c, Vector3 target)
         {
@@ -382,7 +395,8 @@ namespace Bubba.Gorilla
             if (axis0.sqrMagnitude < 1e-8f) return;
             axis0.Normalize();
             Vector3 axis1 = Vector3.Cross(pc - pa, target - pa);
-            Quaternion r2 = axis1.sqrMagnitude > 1e-8f ? Quaternion.AngleAxis(acat0 * Mathf.Rad2Deg, axis1.normalized) : Quaternion.identity;
+            if (axis1.sqrMagnitude < 1e-8f) axis1 = acat0 > 1f ? axis0 : Vector3.up; // pointing straight away: turn round in the arm's own plane
+            Quaternion r2 = Quaternion.AngleAxis(acat0 * Mathf.Rad2Deg, axis1.normalized);
             Quaternion r0 = Quaternion.AngleAxis((acab1 - acab0) * Mathf.Rad2Deg, axis0);
             Quaternion r1 = Quaternion.AngleAxis((babc1 - babc0) * Mathf.Rad2Deg, axis0);
             Quaternion handWas = c.rotation;
