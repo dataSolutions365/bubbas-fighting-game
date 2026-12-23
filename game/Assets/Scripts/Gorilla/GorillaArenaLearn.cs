@@ -125,7 +125,7 @@ namespace Bubba.Gorilla
         private bool demoing, demoNext;
         private LearnMove demoMove;
         private int demoStep, demoPress;
-        private float demoAt, demoPressAt = -99f;
+        private float demoAt, demoPressAt = -99f, demoFinishAt = -99f;
         private int demoSavedPlayer, demoSavedRival;
         private ArenaKind demoSavedArena;
 
@@ -242,7 +242,11 @@ namespace Bubba.Gorilla
                 Fill(r, new Color(0.09f, 0.08f, 0.1f));
                 var pic = new Rect(r.x, r.y, r.width, r.height - 22 * s);
                 if (portraits != null && i < portraits.Length && portraits[i] != null) GUI.DrawTexture(pic, portraits[i], ScaleMode.ScaleAndCrop);
-                GUI.Label(new Rect(r.x, r.yMax - 22 * s, r.width, 22 * s), roster[i].displayName.ToUpper(), name);
+                string label0 = roster[i].displayName.ToUpper();
+                var fit = new GUIStyle(name);
+                float nw = fit.CalcSize(new GUIContent(label0)).x;
+                if (nw > r.width - 6 * s) fit.fontSize = Mathf.Max(7, (int)(fit.fontSize * (r.width - 6 * s) / nw));
+                GUI.Label(new Rect(r.x, r.yMax - 22 * s, r.width, 22 * s), label0, fit);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none) && learnPick != i)
                 {
                     learnPick = i;
@@ -274,7 +278,7 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(px, top + 28 * s, pw, 22 * s), phone ? "Tap a move to watch it." : "Click a move to watch it.", hint);
 
             var moves = LearnMoves(def);
-            float rowH = 58 * s, listTop = top + 54 * s;
+            float rowH = 72 * s, listTop = top + 54 * s;
             var view = new Rect(px, listTop, pw, h - listTop - pad);
             var content = new Rect(0, 0, view.width - 18 * s, rowH * moves.Count);
 
@@ -290,9 +294,9 @@ namespace Bubba.Gorilla
             var keyStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold, wordWrap = true, alignment = TextAnchor.MiddleLeft };
             keyStyle.normal.textColor = Gold;
             var moveName = new GUIStyle(GUI.skin.label) { fontSize = (int)(16 * s), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
-            var tipStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(13 * s), wordWrap = true, clipping = TextClipping.Clip };
+            var tipStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(12.5f * s), wordWrap = true, clipping = TextClipping.Clip };
             tipStyle.normal.textColor = new Color(0.82f, 0.82f, 0.82f);
-            var play = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
+            var play = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight, wordWrap = false, clipping = TextClipping.Overflow };
             play.normal.textColor = Gold;
             float keyW = Mathf.Min(150 * s, pw * 0.28f);
             learnScroll = GUI.BeginScrollView(view, learnScroll, content, false, content.height > view.height);
@@ -303,10 +307,10 @@ namespace Bubba.Gorilla
                 Fill(r, i % 2 == 0 ? new Color(1f, 1f, 1f, 0.06f) : new Color(1f, 1f, 1f, 0.03f));
                 string key = phone && !string.IsNullOrEmpty(m.phoneKey) ? m.phoneKey : m.key;
                 GUI.Label(new Rect(r.x + 8 * s, r.y, keyW - 8 * s, r.height), key, keyStyle);
-                float tx = r.x + keyW + 6 * s, tw = r.width - keyW - 6 * s - 70 * s;
+                float tx = r.x + keyW + 6 * s, tw = r.width - keyW - 6 * s - 80 * s;
                 GUI.Label(new Rect(tx, r.y + 3 * s, tw, 22 * s), m.name, moveName);
                 GUI.Label(new Rect(tx, r.y + 23 * s, tw, r.height - 24 * s), m.tip, tipStyle);
-                GUI.Label(new Rect(r.xMax - 70 * s, r.y, 62 * s, r.height), m.watch ? "WATCH >" : "", play);
+                GUI.Label(new Rect(r.xMax - 80 * s, r.y, 72 * s, r.height), m.watch ? "WATCH" : "", play);
                 if (m.watch && GUI.Button(r, GUIContent.none, GUIStyle.none) && learnDrag < 12f * s) StartDemo(m);
             }
             GUI.EndScrollView();
@@ -329,6 +333,7 @@ namespace Bubba.Gorilla
             demoStep = 0;
             demoPress = 0;
             demoPressAt = -99f;
+            demoFinishAt = -99f;
             demoAt = Time.time;
             testRivalDriver = DemoFoe;
             testDriver = DemoDrive;
@@ -396,8 +401,9 @@ namespace Bubba.Gorilla
         }
 
         /// LIGHTS OUT is on screen (BACK and REPLAY wait for it, but never longer than 30 s).
+        /// (LIGHTS OUT's film bars go when the finisher is over; the slowMo handle stays set after its coroutine ends.)
         private bool DemoFinisherPlaying => demoMove != null && demoMove.finisher && demoStep == 2 && finishState == 2
-                                            && (slowMo != null || lightsOutAt >= 0f) && Time.time - demoAt < 30f;
+                                            && (lightsOutAt >= 0f || Time.time - demoFinishAt < 1.5f) && Time.time - demoAt < 30f;
 
         private GorillaCommand DemoDrive(GorillaFighter f)
         {
@@ -433,8 +439,8 @@ namespace Bubba.Gorilla
                 case 2 when m.finisher:
                     // Punch until they're dazed (LIGHTS OUT!), punch once more for the finisher, then wait for it to end.
                     if (finishState == 0 && t < 5f && !f.Busy && Time.time - demoPressAt > 0.6f) { c.swing = true; demoPressAt = Time.time; }
-                    else if (finishState == 1 && Time.time - demoPressAt > 0.5f) { c.swing = true; demoPressAt = Time.time; }
-                    if ((finishState == 2 && slowMo == null && lightsOutAt < 0f && t > 1f) || (finishState == 0 && f.opponent.IsKO && slowMo == null && t > 2f) || t > 30f)
+                    else if (finishState == 1 && Time.time - demoPressAt > 0.5f) { c.swing = true; demoPressAt = Time.time; demoFinishAt = Time.time; }
+                    if ((finishState == 2 && lightsOutAt < 0f && Time.time - demoFinishAt > 1.5f) || (finishState == 0 && f.opponent.IsKO && t > 3f) || t > 30f)
                     {
                         demoStep = 3;
                         demoAt = Time.time;
