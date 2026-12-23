@@ -214,11 +214,17 @@ namespace Bubba.Gorilla
             SuperYaw = 0f;
         }
 
+        /// How high off the mat someone lying flat is held (share of their height): their back's on the mat, not in it.
+        private const float LieClearance = 0.16f;
+
         /// Puts the other fighter somewhere in the air (y = metres off the floor), turned by rot.
         private void HoldAt(Vector3 ground, float y, Quaternion rot)
         {
             var p = ClampToArena(ground);
-            p.y = y;
+            // Lying flat (on the back, or face down) their body turns about their feet, so its back would sink half into
+            // the mat: keep it on top. (Preston saw Speed Zinc vanish into the mat at Canopy Crash's landing and pop out.)
+            float flatness = 1f - Mathf.Abs(Vector3.Dot(rot * Vector3.up, Vector3.up));
+            p.y = Mathf.Max(y, flatness * opponent.height * LieClearance);
             opponent.transform.position = p;
             if (opponent.body != null) opponent.body.rotation = rot;
         }
