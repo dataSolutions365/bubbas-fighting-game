@@ -207,7 +207,12 @@ namespace Bubba.Gorilla
                 key = "LIGHTS OUT", phoneKey = "LIGHTS OUT", name = "LIGHTS OUT", finisher = true, gap = 1.1f,
                 tip = (TipFor("LIGHTS OUT " + def.fighterId) + " Win the last round: they stand there dazed. Press J (or tap PUNCH) fast.").Trim(),
             });
-            return list;
+            // The big ones first (LIGHTS OUT, SUPER!, then the specials), so they're on screen without scrolling.
+            var fin = list.Where(x => x.finisher);
+            var superRow = list.Where(x => !x.finisher && x.fullMeter && x.key == "V");
+            var specials = list.Where(x => !x.finisher && x.fullMeter && x.key != "V");
+            var basics = list.Where(x => !x.finisher && !x.fullMeter);
+            return fin.Concat(superRow).Concat(specials).Concat(basics).ToList();
         }
 
         // ----- The screen -----
@@ -278,28 +283,47 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(px, top + 28 * s, pw, 22 * s), phone ? "Tap a move to watch it." : "Click a move to watch it.", hint);
 
             var moves = LearnMoves(def);
-            float rowH = 72 * s, listTop = top + 54 * s;
+            // On a phone everything in the list is bigger (PhoneUnit), and UP / DOWN buttons scroll it a page at a
+            // time, since a drag on a sideways-turned phone page may not reach the game the right way round.
+            float q = PhoneMenus ? PhoneUnit(s) : s;
+            float rowH = (PhoneMenus ? 66f : 72f) * q, listTop = top + (PhoneMenus ? 34f * q + 28f * s : 54f * s);
             var view = new Rect(px, listTop, pw, h - listTop - pad);
-            var content = new Rect(0, 0, view.width - 18 * s, rowH * moves.Count);
+            float barW = PhoneMenus ? 0f : 18f * s;
+            var content = new Rect(0, 0, view.width - barW, rowH * moves.Count + rowH * 0.6f); // room after the last row
+            float maxScroll = Mathf.Max(0f, content.height - view.height);
+            if (PhoneMenus && maxScroll > 0f)
+            {
+                var step = new GUIStyle(GUI.skin.button) { fontSize = (int)(16 * q), fontStyle = FontStyle.Bold };
+                float bw = 84f * q, bh = 32f * q, by = listTop - bh - 2f * s;
+                GUI.enabled = learnScroll.y > 0f;
+                if (GUI.Button(new Rect(px + pw - bw * 2f - 8f * s, by, bw, bh), "UP", step)) learnScroll.y = Mathf.Max(0f, learnScroll.y - view.height * 0.75f);
+                GUI.enabled = learnScroll.y < maxScroll;
+                if (GUI.Button(new Rect(px + pw - bw, by, bw, bh), "DOWN", step)) learnScroll.y = Mathf.Min(maxScroll, learnScroll.y + view.height * 0.75f);
+                GUI.enabled = true;
+            }
 
-            // Drag to scroll (fingers can't use the scroll bar well). A drag isn't a tap.
+            // Drag to scroll (fingers can't use a scroll bar well). A drag isn't a tap.
             var e = Event.current;
             if (e.type == EventType.MouseDown && view.Contains(e.mousePosition)) learnDrag = 0f;
             if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition))
             {
-                learnScroll.y = Mathf.Clamp(learnScroll.y - e.delta.y, 0f, Mathf.Max(0f, content.height - view.height));
-                learnDrag += Mathf.Abs(e.delta.y);
+                learnScroll.y = Mathf.Clamp(learnScroll.y - e.delta.y, 0f, maxScroll);
+                learnDrag += Mathf.Abs(e.delta.y) + Mathf.Abs(e.delta.x);
             }
+            learnScroll.y = Mathf.Clamp(learnScroll.y, 0f, maxScroll);
 
-            var keyStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s), fontStyle = FontStyle.Bold, wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            var keyStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * q), fontStyle = FontStyle.Bold, wordWrap = true, alignment = TextAnchor.MiddleLeft };
             keyStyle.normal.textColor = Gold;
-            var moveName = new GUIStyle(GUI.skin.label) { fontSize = (int)(16 * s), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
-            var tipStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)(12.5f * s), wordWrap = true, clipping = TextClipping.Clip };
+            var moveName = new GUIStyle(GUI.skin.label) { fontSize = (int)(16 * q), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Clip };
+            var tipStyle = new GUIStyle(GUI.skin.label) { fontSize = (int)((PhoneMenus ? 12f : 12.5f) * q), wordWrap = true, clipping = TextClipping.Clip };
             tipStyle.normal.textColor = new Color(0.82f, 0.82f, 0.82f);
-            var play = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight, wordWrap = false, clipping = TextClipping.Overflow };
+            var play = new GUIStyle(GUI.skin.label) { fontSize = (int)(14 * q), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight, wordWrap = false, clipping = TextClipping.Overflow };
             play.normal.textColor = Gold;
-            float keyW = Mathf.Min(150 * s, pw * 0.28f);
-            learnScroll = GUI.BeginScrollView(view, learnScroll, content, false, content.height > view.height);
+            float keyW = Mathf.Min(150 * q, pw * 0.26f), watchW = 72f * q;
+            // No sideways scroll bar, ever; the up-and-down one only on a computer.
+            learnScroll = PhoneMenus || content.height <= view.height
+                ? GUI.BeginScrollView(view, learnScroll, content, GUIStyle.none, GUIStyle.none)
+                : GUI.BeginScrollView(view, learnScroll, content, GUIStyle.none, GUI.skin.verticalScrollbar);
             for (int i = 0; i < moves.Count; i++)
             {
                 var m = moves[i];
@@ -307,10 +331,11 @@ namespace Bubba.Gorilla
                 Fill(r, i % 2 == 0 ? new Color(1f, 1f, 1f, 0.06f) : new Color(1f, 1f, 1f, 0.03f));
                 string key = phone && !string.IsNullOrEmpty(m.phoneKey) ? m.phoneKey : m.key;
                 GUI.Label(new Rect(r.x + 8 * s, r.y, keyW - 8 * s, r.height), key, keyStyle);
-                float tx = r.x + keyW + 6 * s, tw = r.width - keyW - 6 * s - 80 * s;
-                GUI.Label(new Rect(tx, r.y + 3 * s, tw, 22 * s), m.name, moveName);
-                GUI.Label(new Rect(tx, r.y + 23 * s, tw, r.height - 24 * s), m.tip, tipStyle);
-                GUI.Label(new Rect(r.xMax - 80 * s, r.y, 72 * s, r.height), m.watch ? "WATCH" : "", play);
+                float tx = r.x + keyW + 6 * s, tw = r.width - keyW - 6 * s - watchW - 8 * s;
+                float nameH = moveName.fontSize * 1.45f;
+                GUI.Label(new Rect(tx, r.y + 2 * s, tw, nameH), m.name, moveName);
+                GUI.Label(new Rect(tx, r.y + 2 * s + nameH, tw, r.height - nameH - 3 * s), m.tip, tipStyle);
+                GUI.Label(new Rect(r.xMax - watchW - 6 * s, r.y, watchW, r.height), m.watch ? "WATCH" : "", play);
                 if (m.watch && GUI.Button(r, GUIContent.none, GUIStyle.none) && learnDrag < 12f * s) StartDemo(m);
             }
             GUI.EndScrollView();
