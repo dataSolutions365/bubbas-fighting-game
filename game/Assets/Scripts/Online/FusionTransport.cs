@@ -22,7 +22,13 @@ namespace Bubba.Online
             if (id == null || string.IsNullOrWhiteSpace(id.text)) return;
             appId = id.text.Trim();
             OnlineTransports.Factory = () => new FusionTransport();
+            OnlineTransports.SlackMs = SlackMs;
         }
+
+        // How late a message can be beyond half the ping: it waits up to two Fusion ticks (62 ms) for the
+        // next bundle, and the relay hands it on at its own next send. Measured with two browsers through
+        // the "us" region (ping about 310 ms): 70 gave 57.5 ticks a second, 90 and 110 both about 58.6.
+        private const int SlackMs = 90;
 
         private static string appId;
 
@@ -36,10 +42,20 @@ namespace Bubba.Online
         private PlayerRef peer = PlayerRef.None;
         private bool peerAnnounced;
 
-        // Each message carries a running number in its key, and is handed out strictly in that order.
+        // Each bundle carries a running number in its key, and is handed out strictly in that order.
         private int sendSeq;
         private int nextReceiveSeq;
         private readonly Dictionary<int, byte[]> early = new Dictionary<int, byte[]>();
+
+        // The relay passes on about one reliable buffer per send (every 2nd Fusion tick: 16 a second at
+        // 32 ticks). A fight sends one message per tick (60 a second), so one buffer each would queue up
+        // and hold the fight to 16 ticks a second. Instead everything sent between two sends travels in
+        // one bundle: [count: u16] then per message [length: u16][bytes].
+        private const int TicksPerBundle = 2;
+        private readonly List<byte[]> outbox = new List<byte[]>();
+        private int outboxBytes;
+        private int lastBundleTick;
+        private bool bundleSent; // a bundle has gone out on this runner, at lastBundleTick
 
         private readonly Queue<Action> pending = new Queue<Action>();
 
@@ -63,6 +79,8 @@ namespace Bubba.Online
             sendSeq = 0;
             nextReceiveSeq = 0;
             early.Clear();
+            ClearOutbox();
+            bundleSent = false;
             phase = Phase.Starting;
 
             var go = new GameObject("Online relay");
@@ -127,11 +145,13 @@ namespace Bubba.Online
 
         public void Leave()
         {
+            SendBundle(true); // a last "leave" message mustn't wait for the next send
             var r = runner;
             runner = null;
             peer = PlayerRef.None;
             peerAnnounced = false;
             early.Clear();
+            ClearOutbox();
             if (phase != Phase.Idle) phase = Phase.Done;
             if (r) r.Shutdown(true, ShutdownReason.Ok);
         }
@@ -139,8 +159,10 @@ namespace Bubba.Online
         public void Send(byte[] message)
         {
             if (!HasPeer || message == null) return;
-            var key = ReliableKey.FromInts(KeyMagic, sendSeq++, 0, 0);
-            runner.SendReliableDataToPlayer(peer, key, message);
+            if (message.Length > ushort.MaxValue) { Debug.LogWarning("Online relay: message too long, not sent."); return; }
+            outbox.Add(message);
+            outboxBytes += 2 + message.Length;
+            SendBundle(false);
         }
 
         public void Poll()
@@ -148,7 +170,63 @@ namespace Bubba.Online
             // Players already in the room aren't always reported to a newcomer as joining, so the
             // room's own list of players is the truth, checked here once a frame.
             if (Connected) FindPeer();
+            SendBundle(false);
             while (pending.Count > 0) pending.Dequeue()();
+        }
+
+        /// Sends what's waiting as one bundle, unless one already went out in the last TicksPerBundle ticks.
+        private void SendBundle(bool now)
+        {
+            if (outbox.Count == 0 || !HasPeer) return;
+            int tick = runner.Tick.Raw;
+            if (!now && bundleSent && tick >= lastBundleTick && tick - lastBundleTick < TicksPerBundle) return;
+            lastBundleTick = tick;
+            bundleSent = true;
+
+            var bundle = new byte[2 + outboxBytes];
+            int at = 0;
+            Put(bundle, ref at, outbox.Count);
+            foreach (var m in outbox)
+            {
+                Put(bundle, ref at, m.Length);
+                Buffer.BlockCopy(m, 0, bundle, at, m.Length);
+                at += m.Length;
+            }
+            ClearOutbox();
+            var key = ReliableKey.FromInts(KeyMagic, sendSeq++, 0, 0);
+            runner.SendReliableDataToPlayer(peer, key, bundle);
+        }
+
+        private void ClearOutbox()
+        {
+            outbox.Clear();
+            outboxBytes = 0;
+        }
+
+        private static void Put(byte[] b, ref int at, int v)
+        {
+            b[at++] = (byte)v;
+            b[at++] = (byte)(v >> 8);
+        }
+
+        /// The messages in a bundle, in the order they were sent; null if it isn't a whole bundle.
+        private static List<byte[]> Unbundle(byte[] b)
+        {
+            if (b.Length < 2) return null;
+            int count = b[0] | (b[1] << 8), at = 2;
+            var list = new List<byte[]>(count);
+            for (int i = 0; i < count; i++)
+            {
+                if (at + 2 > b.Length) return null;
+                int len = b[at] | (b[at + 1] << 8);
+                at += 2;
+                if (at + len > b.Length) return null;
+                var m = new byte[len];
+                Buffer.BlockCopy(b, at, m, 0, len);
+                at += len;
+                list.Add(m);
+            }
+            return at == b.Length ? list : null;
         }
 
         private void FindPeer()
@@ -163,6 +241,7 @@ namespace Bubba.Online
             {
                 peer = found;
                 if (!peerAnnounced) { peerAnnounced = true; pending.Enqueue(() => PeerJoined?.Invoke()); }
+                DeliverInOrder();
             }
             else if (found == PlayerRef.None && peer != PlayerRef.None)
             {
@@ -189,17 +268,30 @@ namespace Bubba.Online
 
         private void OnData(NetworkRunner r, PlayerRef from, ReliableKey key, ReadOnlySpan<byte> data)
         {
-            if (r != runner || from != peer) return;
+            // In Shared mode the relay hands data over marked with *our own* PlayerRef, not the sender's
+            // (seen with SDK 2.1.4 in the browser). The room holds two players, so data marked as ours
+            // is the other player's; only a third PlayerRef would be a stranger's.
+            if (r != runner || (from != peer && from != r.LocalPlayer && peer != PlayerRef.None)) return;
             key.GetInts(out int magic, out int seq, out _, out _);
             if (magic != KeyMagic || seq < nextReceiveSeq) return;
 
-            var copy = data.ToArray();
-            early[seq] = copy;
-            while (early.TryGetValue(nextReceiveSeq, out var next))
+            early[seq] = data.ToArray();
+            DeliverInOrder();
+        }
+
+        /// Hands out the messages that are next in line. Data can arrive before the other player shows up
+        /// in the room's list; it waits here until they do, so the game hears PeerJoined first and no
+        /// message is lost (one lost number would hold back every later one).
+        private void DeliverInOrder()
+        {
+            if (peer == PlayerRef.None) return;
+            while (early.TryGetValue(nextReceiveSeq, out var bundle))
             {
                 early.Remove(nextReceiveSeq);
                 nextReceiveSeq++;
-                pending.Enqueue(() => Received?.Invoke(next));
+                var messages = Unbundle(bundle);
+                if (messages == null) { Debug.LogWarning("Online relay: a broken bundle was dropped."); continue; }
+                foreach (var m in messages) pending.Enqueue(() => Received?.Invoke(m));
             }
         }
 
