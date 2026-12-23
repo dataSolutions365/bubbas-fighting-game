@@ -53,6 +53,8 @@ namespace Bubba.Gorilla
             : wish.signature ? (signature != Signature.None ? BarsFor(signature) : 99)
             : wish.special >= 0 && wish.special < specials.Length && specials[wish.special] != null ? BarsFor(specials[wish.special]) : 99;
         private float superLift;     // how high this fighter is off the floor during the super
+        /// Someone is up in the air in the super (the camera follows faster then).
+        public bool SuperAirborne => InSuper && (superLift > 0.3f || (opponent != null && opponent.transform.position.y > 0.3f));
         private Vector3 superBase;   // where on the floor the other fighter was launched from
         private GameObject twister;
         private int shadowHits;
@@ -191,10 +193,13 @@ namespace Bubba.Gorilla
             var hips = Bone("Hips");
             var theirHips = opponent.Bone("Hips");
             Vector3 them0 = opponent.transform.position;
-            Vector3 me = hips != null && hidden.Count == 0 ? hips.position : them0;
             Vector3 them = theirHips != null ? theirHips.position : opponent.transform.position + Vector3.up * opponent.height * 0.4f;
+            // While hidden (Hundred Shadows) there's only them to look at, not the empty floor under them.
+            Vector3 me = hips != null && hidden.Count == 0 ? hips.position : them;
             float apart = Vector3.Distance(me, them);
-            SuperFocus = Vector3.Lerp(SuperFocus, (me + them) * 0.5f, 0.5f);
+            // Aim at their bodies, not their feet: the supers set SuperFocus at the height they're lifted to, which
+            // left the top of a tall fighter (the dino in Meteor Stomp) cut off, or an empty ring in Hundred Shadows.
+            SuperFocus = Vector3.Lerp(SuperFocus, (me + them) * 0.5f, 0.85f);
             SuperDistance = Mathf.Max(SuperDistance, 4.5f + apart * 1.6f + Mathf.Max(height, opponent.height) * 0.8f);
         }
 

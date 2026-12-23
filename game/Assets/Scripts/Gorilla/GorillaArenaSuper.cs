@@ -90,8 +90,10 @@ namespace Bubba.Gorilla
                 float d = who.SuperDistance * Mathf.Clamp(1.6f / Mathf.Max(0.1f, cam.aspect), 1f, 1.6f);
                 Vector3 want = who.SuperFocus - dir * d + Vector3.up * (0.6f + d * 0.08f);
                 want.y = Mathf.Max(want.y, 0.6f);
-                superCamPos = Vector3.Lerp(superCamPos, want, 1f - Mathf.Exp(-9f * dt));
-                superLook = Vector3.Lerp(superLook, who.SuperFocus, 1f - Mathf.Exp(-14f * dt));
+                // Faster while someone is flying up or down, so a fast rise doesn't leave them above the shot.
+                bool air = who.SuperAirborne;
+                superCamPos = Vector3.Lerp(superCamPos, want, 1f - Mathf.Exp(-(air ? 14f : 9f) * dt));
+                superLook = Vector3.Lerp(superLook, who.SuperFocus, 1f - Mathf.Exp(-(air ? 20f : 14f) * dt));
             }
             float k = Mathf.SmoothStep(0f, 1f, superBlend);
             Vector3 shake = Shake(cam.transform.right, Vector3.up) * 0.6f;
