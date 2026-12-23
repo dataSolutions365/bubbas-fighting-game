@@ -58,3 +58,9 @@ game/Assets/Resources/*/Paired/
 game/Assets/Resources/*/Paired.meta
 game/Assets/ThirdParty/
 game/Assets/ThirdParty.meta
+ci/OnlineTests/bin/
+ci/OnlineTests/obj/
+# The Photon App ID and SDK stay on the build machine, never in the repo
+game/Assets/Resources/OnlineAppId.txt*
+game/Assets/Photon/
+game/Assets/Photon.meta
