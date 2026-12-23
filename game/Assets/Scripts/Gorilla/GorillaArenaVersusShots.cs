@@ -52,6 +52,30 @@ namespace Bubba.Gorilla
             tagMode = false;
             var arenas = Enumerable.Range(0, GorillaStage.Names.Length).Where(i => GorillaStage.Ready((ArenaKind)i)).ToArray();
             log.AppendLine($"{roster.Length} fighters: {string.Join(", ", roster.Select(d => d.displayName))}");
+            // The pose grid: every fighter in every pose it has, as the left-hand picture (poses/<fighter>_<clip>_<at>.png).
+            string poseDir = Path.Combine(folder, "poses");
+            Directory.CreateDirectory(poseDir);
+            foreach (var def in roster)
+            {
+                var clipNames = Resources.LoadAll<AnimationClip>(def.folder).Select(c => c.name).Where(n => !n.StartsWith("__preview__")).ToArray();
+                log.AppendLine($"{def.fighterId} clips: {string.Join(", ", clipNames)}");
+                foreach (var (clip, at) in VersusPoseTries)
+                {
+                    var rt = VersusPicture(def, Color.white, true, clip, at);
+                    if (rt == null) continue;
+                    var prev = RenderTexture.active;
+                    RenderTexture.active = rt;
+                    var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false);
+                    tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                    tex.Apply();
+                    RenderTexture.active = prev;
+                    File.WriteAllBytes(Path.Combine(poseDir, $"{def.fighterId}_{clip}_{at * 100:00}.png"), tex.EncodeToPNG());
+                    Destroy(tex);
+                    rt.Release();
+                    Destroy(rt);
+                }
+                yield return null;
+            }
             for (int i = 0; i < roster.Length; i++)
             {
                 playerPick = i;

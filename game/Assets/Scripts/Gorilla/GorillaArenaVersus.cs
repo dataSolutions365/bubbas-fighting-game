@@ -110,7 +110,21 @@ namespace Bubba.Gorilla
 
         /// A tall picture of one fighter from the knees up, in its fighting stance, turned toward the
         /// middle of the screen, with a warm (left) or cool (right) rim light to match the background.
-        private RenderTexture VersusPicture(FighterDef def, Color tint, bool onLeft)
+        /// Each fighter's pose on the versus screen: a clip (matched by the end of its name) and how far into it,
+        /// picked from the review grid (StageShots.VersusShotsFromCommandLine writes poses/*.png).
+        /// A fighter not listed stands in FightIdle, or its guard.
+        private static readonly System.Collections.Generic.Dictionary<string, (string clip, float at)> VersusPoses = new System.Collections.Generic.Dictionary<string, (string clip, float at)>
+        {
+        };
+
+        /// The pose candidates the review grid tries for every fighter.
+        private static readonly (string clip, float at)[] VersusPoseTries =
+        {
+            ("FightIdle", 0f), ("FightIdle", 0.5f), ("BoxIdle", 0f), ("Idle", 0.3f), ("SwordGuard", 0f), ("SwordIdle", 0.3f),
+            ("Taunt", 0.3f), ("Taunt", 0.6f), ("Flex", 0.4f), ("Flex", 0.7f), ("Victory", 0.4f), ("Victory", 0.8f),
+        };
+
+        private RenderTexture VersusPicture(FighterDef def, Color tint, bool onLeft, string poseClip = null, float poseAt = 0f)
         {
             var prefab = Resources.Load<GameObject>(def.folder + "/" + def.folder);
             if (prefab == null) return null;
@@ -137,9 +151,17 @@ namespace Bubba.Gorilla
                 made.Add(model);
                 foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = PortraitLayer;
                 var clips = Resources.LoadAll<AnimationClip>(def.folder).Where(c => !c.name.StartsWith("__preview__")).ToArray();
-                var stance = clips.FirstOrDefault(c => c.name.EndsWith(def.hasSword ? "SwordGuard" : "BoxIdle"))
-                             ?? clips.FirstOrDefault(c => c.name.EndsWith("Idle"));
-                if (stance != null) stance.SampleAnimation(model, 0f);
+                if (poseClip == null && VersusPoses.TryGetValue(def.fighterId, out var pose)) { poseClip = pose.clip; poseAt = pose.at; }
+                AnimationClip stance = null;
+                if (poseClip != null)
+                {
+                    stance = clips.FirstOrDefault(c => c.name.EndsWith("|" + poseClip) || c.name == poseClip);
+                    if (stance == null) return null; // a review try this fighter has no clip for
+                }
+                stance ??= clips.FirstOrDefault(c => c.name.EndsWith("FightIdle"))
+                           ?? clips.FirstOrDefault(c => c.name.EndsWith(def.hasSword ? "SwordGuard" : "BoxIdle"))
+                           ?? clips.FirstOrDefault(c => c.name.EndsWith("Idle"));
+                if (stance != null) stance.SampleAnimation(model, stance.length * poseAt);
                 var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r => !r.name.Contains("Hammer")).ToArray<Renderer>();
                 if (skins.Length == 0) return null;
                 made.Add(ApplyMaterial(def.folder, skins, tint));
@@ -160,7 +182,7 @@ namespace Bubba.Gorilla
                 float vHalf = Mathf.Tan(shot.fieldOfView * 0.5f * Mathf.Deg2Rad);
                 float away = Mathf.Max(span / 2f / vHalf, across * 1.2f / 2f / (vHalf * shot.aspect));
                 // Models face +Z. Seen from a little to one side so they turn toward the middle.
-                var dir = Quaternion.Euler(4f, onLeft ? 30f : -30f, 0f) * Vector3.forward;
+                var dir = Quaternion.Euler(-2f, onLeft ? 26f : -26f, 0f) * Vector3.forward;
                 shot.transform.position = aim + dir * away;
                 shot.transform.rotation = Quaternion.LookRotation(aim - shot.transform.position);
 
