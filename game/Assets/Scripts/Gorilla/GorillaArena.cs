@@ -269,6 +269,7 @@ namespace Bubba.Gorilla
         /// Builds both fighters from the picks on the select screen and starts the fight.
         private void StartFight()
         {
+            DemoBeforeFight(); // LEARN MOVES: a demo starts, or any other fight leaves demo mode
             selecting = false;
             camReady = false;
             // In the ladder the game picks the arena: the opponent's home.
@@ -478,6 +479,7 @@ namespace Bubba.Gorilla
             var mateDef = PartnerDef;
             me.specials = def.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
             if (mate != null) mate.specials = mateDef.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
+            if (demoing) return; // LEARN MOVES: a demo saves nothing, equips nothing and opens no match
 
             var session = GameSession.Instance;
             while (session != null && !session.Ready) await System.Threading.Tasks.Task.Yield();
@@ -1045,6 +1047,7 @@ namespace Bubba.Gorilla
         {
             if (selecting)
             {
+                StopDemo(); // back on a menu: the demo is over
                 if (portraits == null) MakePortraits();
                 if (HomeKeys())
                 {
@@ -1078,6 +1081,7 @@ namespace Bubba.Gorilla
             if (player == null || rival == null) return;
 
             VersusTick(); // the VERSUS screen at the start of a match
+            if (DemoKeys()) return; // LEARN MOVES: watching a move (Esc back, Enter replay)
             if (QuitTick()) return; // QUIT asked: the fight is paused until they answer
             touch.tagLabel = TagButtonText();
             touch.tagReady = CanTag(true);
@@ -1091,7 +1095,7 @@ namespace Bubba.Gorilla
                 return;
             }
             touch.rematchLabel = RematchLabel;
-            if ((Key(KeyCode.R, true) || touch.Pressed("Rematch")) && !RoundBreak) Rematch(); // not between rounds: that's no win yet
+            if ((Key(KeyCode.R, true) || touch.Pressed("Rematch")) && !RoundBreak && !demoing) Rematch(); // not between rounds: that's no win yet
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
 #if UNITY_EDITOR
             if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing, in the Unity editor only: F9 knocks out the rival
@@ -1448,6 +1452,7 @@ namespace Bubba.Gorilla
                 else if (shopOpen) HomeShop(s);
                 else if (trophyCaseOpen) TrophyCase(s);
                 else if (cardsOpen) CardsScreen(s);
+                else if (learnOpen) LearnScreen(s);
                 else SelectScreen(s);
                 return;
             }
@@ -1457,6 +1462,7 @@ namespace Bubba.Gorilla
                 return;
             }
             if (player == null || rival == null) return;
+            if (demoing) { DemoGui(s); return; } // LEARN MOVES: no fight HUD, just the move and REPLAY / BACK
             if (touch.Active) s *= 1.35f; // phones are small: bigger words
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             var small = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };

@@ -102,6 +102,22 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// LEARN MOVES: plays every fighter's moves through the learn screen's demo and logs which landed.
+    ///   Unity -projectPath game -executeMethod StageShots.LearnClipFromCommandLine -learnOut <folder> [-learnOnly dino,icequeen]
+    public static void LearnClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/learn-moves");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnOut") folder = args[i + 1];
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnOnly") Environment.SetEnvironmentVariable("BUBBA_LEARN_ONLY", args[i + 1]);
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_LEARN_CLIP", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     /// A review clip of every fighter's own two specials (see GorillaArenaOwnSpecialsClip.cs): frames, captions, specials.txt.
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.OwnSpecialsClipFromCommandLine -ownOut <folder>
     public static void OwnSpecialsClipFromCommandLine()

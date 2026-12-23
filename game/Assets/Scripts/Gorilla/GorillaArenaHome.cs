@@ -46,6 +46,7 @@ namespace Bubba.Gorilla
             shopOpen = false;
             trophyCaseOpen = false;
             cardsOpen = false;
+            learnOpen = false;
             trophyNew = null;
         }
 
@@ -60,6 +61,7 @@ namespace Bubba.Gorilla
                 else if (Key(KeyCode.T, true)) OpenSelect(false, true);
                 else if (Key(KeyCode.Y, true)) OpenTrophyCase();
                 else if (Key(KeyCode.F, true)) OpenCards();
+                else if (Key(KeyCode.M, true)) OpenLearn();
                 return true;
             }
             if (Key(KeyCode.Escape, true))
@@ -67,7 +69,7 @@ namespace Bubba.Gorilla
                 GoHome();
                 return true;
             }
-            return shopOpen || trophyCaseOpen || cardsOpen;
+            return shopOpen || trophyCaseOpen || cardsOpen || learnOpen;
         }
 
         // Champions of the Realm art (1920 x 1080). Unity may resize the files to a square on
@@ -237,6 +239,8 @@ namespace Bubba.Gorilla
             if (MenuRow(trophyRow, "TROPHIES", won == 0 ? "Win the Campaign to earn one" : $"{won} won. See your Trophy Case", s, touch.Active)) OpenTrophyCase();
             DrawTrophy(new Rect(trophyRow.xMax - 46 * s, trophyRow.y + 8 * s, 36 * s, 44 * s), won > 0);
             y += 70 * s;
+            if (MenuRow(new Rect(colX, y, colW, 60 * s), "LEARN MOVES", "Watch every fighter's moves", s, touch.Active)) OpenLearn();
+            y += 70 * s;
 
             // The big gold battle button, bottom middle, under the fighters' feet.
             float bw = Mathf.Min(400 * s, w * 0.4f), bh = 88 * s;
@@ -250,7 +254,7 @@ namespace Bubba.Gorilla
             note.normal.textColor = new Color(0.8f, 0.8f, 0.8f);
             // "Signed in (Firebase)" is the guest's hidden sign-in, which reads oddly next to "Guest".
             string status = ready && !session.Status.StartsWith("Signed in (") ? session.Status : "";
-            if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "\n") + "Enter Battle  L Campaign  T Tag  F Cards  Y Trophies";
+            if (!touch.Active) status = (string.IsNullOrEmpty(status) ? "" : status + "\n") + "Enter Battle  L Campaign  T Tag  F Cards  Y Trophies  M Moves";
             GUI.Label(new Rect(colX, Mathf.Max(y, h - 60 * s), colW, 50 * s), status, note);
         }
 
