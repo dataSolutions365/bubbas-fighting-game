@@ -187,6 +187,8 @@ namespace Bubba.Gorilla
             if (sigActive && wildPhase >= 4 && wildPhase < 50) FrameBoth();
         }
 
+        private const float SuperMaxDistance = 10f;
+
         /// In the air: keep both fighters in the shot, wherever the animations have put them.
         private void FrameBoth()
         {
@@ -200,7 +202,10 @@ namespace Bubba.Gorilla
             // Aim at their bodies, not their feet: the supers set SuperFocus at the height they're lifted to, which
             // left the top of a tall fighter (the dino in Meteor Stomp) cut off, or an empty ring in Hundred Shadows.
             SuperFocus = Vector3.Lerp(SuperFocus, (me + them) * 0.5f, 0.85f);
-            SuperDistance = Mathf.Max(SuperDistance, 4.5f + apart * 1.6f + Mathf.Max(height, opponent.height) * 0.8f);
+            // Just far enough back for both of them (the lens shows about 0.34 x the distance above and below the
+            // middle), and never further: pulling right back left them as dots at the top edge.
+            float span = apart + Mathf.Max(height, opponent.height) * 0.6f;
+            SuperDistance = Mathf.Clamp(span * 1.6f + 1.5f, 5.5f, SuperMaxDistance);
         }
 
         /// Got hold of them: off we go.
