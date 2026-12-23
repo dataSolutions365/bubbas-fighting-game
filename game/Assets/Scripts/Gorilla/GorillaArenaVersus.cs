@@ -137,12 +137,15 @@ namespace Bubba.Gorilla
             // His saw hands come up in front of his face in the fight stance: near the end of his victory pose
             // he stands tall with the saws down and his face clear.
             { "metalzinc", ("Victory", 0.8f) },
+            // Wide-legged in the fight stance his jeans pull open at the seam, seen head on: standing ready instead.
+            { "megaton", ("Idle", 0.3f) },
         };
 
         /// How far each picture turns toward the middle (degrees). Most look best at 26.
         private static readonly System.Collections.Generic.Dictionary<string, float> VersusTurn = new System.Collections.Generic.Dictionary<string, float>
         {
             { "metalzinc", 12f },
+            { "megaton", 34f },
         };
 
         /// Extra room across the picture for a fighter holding something out (Jacke Nelson's hammer).
