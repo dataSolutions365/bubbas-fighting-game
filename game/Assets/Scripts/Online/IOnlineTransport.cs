@@ -31,6 +31,8 @@ namespace Bubba.Online
     {
         /// Set by the relay's own script when it's part of this build (see FusionTransport.cs).
         public static Func<IOnlineTransport> Factory;
+        /// How unevenly this relay's messages arrive, in ms (see LockstepSession.DelayFor). The transport sets it.
+        public static int SlackMs = 20;
 
         /// Null when this build can't play online: the ONLINE button isn't drawn then.
         public static IOnlineTransport Create() => Factory?.Invoke();

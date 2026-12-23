@@ -47,11 +47,14 @@ namespace Bubba.Online
         /// How many of the other player's ticks are waiting to be played.
         public int Buffered => remote.Count;
 
-        /// Half the round trip plus 20 ms of slack, in ticks, and one spare: 2 to 12.
-        public static int DelayFor(int pingMs, int tickMicros)
+        /// Half the round trip plus the slack, in ticks, and one spare: at least 2 ticks, at most 0.4 s.
+        /// The slack covers the wobble in arrival times: 20 ms on a direct route, more through a relay
+        /// that hands messages on in batches. Too little and the fight runs in slow motion, waiting.
+        public static int DelayFor(int pingMs, int tickMicros, int slackMs = 20)
         {
-            double ticks = Math.Ceiling((pingMs / 2.0 + 20.0) * 1000.0 / tickMicros) + 1;
-            return (int)Math.Max(2, Math.Min(12, ticks));
+            double ticks = Math.Ceiling((pingMs / 2.0 + slackMs) * 1000.0 / tickMicros) + 1;
+            int most = Math.Max(2, (int)Math.Round(400000.0 / tickMicros));
+            return (int)Math.Max(2, Math.Min(most, ticks));
         }
 
         public void Start(double now) => lastHeard = now;

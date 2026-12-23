@@ -258,7 +258,7 @@ namespace Bubba.Gorilla
             {
                 seed = onlineTestSeed != 0 ? onlineTestSeed : new System.Random().Next(),
                 tickMicros = tickMicros,
-                delayTicks = (byte)LockstepSession.DelayFor(pingMs < 0 ? 120 : pingMs, tickMicros),
+                delayTicks = (byte)LockstepSession.DelayFor(pingMs < 0 ? 120 : pingMs, tickMicros, OnlineTransports.SlackMs),
                 arena = (byte)arenaPick,
                 hostFighter = roster[myOnlinePick].fighterId,
                 guestFighter = roster[peerPick].fighterId,

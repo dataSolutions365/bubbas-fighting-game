@@ -188,9 +188,19 @@ public class LockstepTests
     [InlineData(0, 16667, 3)]
     [InlineData(80, 33333, 3)]
     [InlineData(0, 33333, 2)]
-    [InlineData(2000, 16667, 12)] // never more than 12
+    [InlineData(2000, 16667, 24)] // never more than 0.4 s
+    [InlineData(2000, 33333, 12)]
     public void DelayComesFromThePing(int pingMs, int tickMicros, int expected)
     {
         Assert.Equal(expected, LockstepSession.DelayFor(pingMs, tickMicros));
+    }
+
+    [Theory]
+    [InlineData(300, 16667, 70, 15)] // a relay that hands messages on in batches: 150 + 70 ms = 14 ticks, and one spare
+    [InlineData(300, 33333, 70, 8)]
+    [InlineData(80, 16667, 20, 5)]
+    public void ARelayThatBatchesGetsMoreSlack(int pingMs, int tickMicros, int slackMs, int expected)
+    {
+        Assert.Equal(expected, LockstepSession.DelayFor(pingMs, tickMicros, slackMs));
     }
 }
