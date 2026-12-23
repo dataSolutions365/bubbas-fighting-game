@@ -115,8 +115,9 @@ namespace Bubba.Gorilla
         /// A fighter not listed stands in FightIdle, or its guard.
         private static readonly System.Collections.Generic.Dictionary<string, (string clip, float at)> VersusPoses = new System.Collections.Generic.Dictionary<string, (string clip, float at)>
         {
-            // His saw hands come up in front of his face in the fight stance: standing ready shows it.
-            { "metalzinc", ("Idle", 0.3f) },
+            // His saw hands come up in front of his face in the fight stance: near the end of his victory pose
+            // he stands tall with the saws down and his face clear.
+            { "metalzinc", ("Victory", 0.8f) },
         };
 
         /// How far each picture turns toward the middle (degrees). Most look best at 26.
