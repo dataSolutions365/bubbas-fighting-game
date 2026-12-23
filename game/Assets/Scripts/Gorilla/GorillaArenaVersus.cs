@@ -188,10 +188,34 @@ namespace Bubba.Gorilla
                 var upper = points.Where(p => p.y > low + tall * 0.3f).ToArray();
                 float span = tall * 0.8f; // knees (0.3) to a little over the head (1.1)
                 var aim = new Vector3((upper.Min(p => p.x) + upper.Max(p => p.x)) / 2f, low + tall * 0.7f, (upper.Min(p => p.z) + upper.Max(p => p.z)) / 2f);
-                // A wide fighter (wings, a tail, a horse) still has to fit across.
-                float across = Mathf.Max(upper.Max(p => p.x) - upper.Min(p => p.x), upper.Max(p => p.z) - upper.Min(p => p.z));
+                // A wide fighter (wings, a tail, a hammer held out) still has to fit across: measure every part
+                // above the knees, the props too, from the middle of the body.
+                var all = new System.Collections.Generic.List<Vector3>(upper);
+                foreach (var r in model.GetComponentsInChildren<Renderer>().Where(r => r.enabled && (r is MeshRenderer || r is SkinnedMeshRenderer)))
+                {
+                    if (r == skins[0]) continue;
+                    if (r is SkinnedMeshRenderer smr2)
+                    {
+                        var m = new Mesh();
+                        smr2.BakeMesh(m, true);
+                        all.AddRange(m.vertices.Select(v => smr2.transform.TransformPoint(v)).Where(p => p.y > low + tall * 0.3f));
+                        Destroy(m);
+                    }
+                    else
+                    {
+                        var bb = r.bounds;
+                        for (int c = 0; c < 8; c++)
+                        {
+                            var p = new Vector3((c & 1) == 0 ? bb.min.x : bb.max.x, (c & 2) == 0 ? bb.min.y : bb.max.y, (c & 4) == 0 ? bb.min.z : bb.max.z);
+                            if (p.y > low + tall * 0.3f) all.Add(p);
+                        }
+                    }
+                }
+                float midX = (upper.Min(p => p.x) + upper.Max(p => p.x)) / 2f, midZ = (upper.Min(p => p.z) + upper.Max(p => p.z)) / 2f;
+                float across = 2f * all.Max(p => Mathf.Max(Mathf.Abs(p.x - midX), Mathf.Abs(p.z - midZ)));
+                across = Mathf.Min(across, tall * 1.6f); // a huge prop (a horse's whole body) mustn't shrink the fighter to nothing
                 float vHalf = Mathf.Tan(shot.fieldOfView * 0.5f * Mathf.Deg2Rad);
-                float away = Mathf.Max(span / 2f / vHalf, across * 1.3f / 2f / (vHalf * shot.aspect));
+                float away = Mathf.Max(span / 2f / vHalf, across * 1.1f / 2f / (vHalf * shot.aspect));
                 // Models face +Z. Seen from a little to one side so they turn toward the middle.
                 var dir = Quaternion.Euler(-2f, (onLeft ? 1f : -1f) * (VersusTurn.TryGetValue(def.fighterId, out var turn) ? turn : 26f), 0f) * Vector3.forward;
                 shot.transform.position = aim + dir * away;
