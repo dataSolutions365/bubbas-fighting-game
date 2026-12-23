@@ -107,6 +107,7 @@ namespace Bubba.Gorilla
         private void OnlineStop(string why)
         {
             if (!OnlineOpen) return;
+            if (!string.IsNullOrEmpty(why)) Debug.Log("Online stopped: " + why);
             OnlineEndFight();
             if (net != null && net.Connected) net.Leave();
             onlineStage = OnlineStage.Menu;
@@ -354,6 +355,7 @@ namespace Bubba.Gorilla
             Random.InitState(s.seed ^ 0x5bd1e995);
             keepMatch = false;
             orbitYaw = 0f;
+            Debug.Log($"Online fight starts: {s.hostFighter} vs {s.guestFighter}, {(onlineHost ? "opened the room" : "joined")}, tick {s.tickMicros} us, delay {s.delayTicks} ticks, ping {pingMs} ms");
             StartFight();
             selecting = false;
         }
@@ -424,6 +426,8 @@ namespace Bubba.Gorilla
                 uint hash = OnlineHash();
                 lockstep.ReportHash(hash);
                 onlineTickLog?.Invoke(lockstep.Tick, hash);
+                // A line every ten seconds or so: with both devices' logs side by side, the checksums must match.
+                if (lockstep.Tick % 600 == 0) Debug.Log($"Online fight: tick {lockstep.Tick} checksum {hash:x8} score {playerWins}-{rivalWins}");
                 if (onlineTestInput != null) onlineLatched = onlineTestInput(lockstep.Tick);
                 lockstep.QueueLocal(onlineLatched);
                 onlineLatched = NetInput.None;
