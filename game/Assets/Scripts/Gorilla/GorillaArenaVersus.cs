@@ -18,7 +18,7 @@ namespace Bubba.Gorilla
         private bool versusPicturesDue, versusAnnounceDue, versusBoomed;
         private RenderTexture versusLeft, versusRight;
         private string versusLeftName, versusRightName, versusLeftSub, versusRightSub, versusArenaName;
-        private Texture2D versusBg, versusVs, versusPlateRed, versusPlateBlue;
+        private Texture2D versusBg, versusVs, versusPlateRed, versusPlateBlue, versusTint, versusArenaPic;
 
         private bool Versusing => versusStart >= 0f && Time.time < versusUntil;
 
@@ -31,6 +31,10 @@ namespace Bubba.Gorilla
             versusVs ??= Resources.Load<Texture2D>("Versus/versus_vs");
             versusPlateRed ??= Resources.Load<Texture2D>("Versus/versus_plate_red");
             versusPlateBlue ??= Resources.Load<Texture2D>("Versus/versus_plate_blue");
+            versusTint ??= Resources.Load<Texture2D>("Versus/versus_tint");
+            // The arena they're about to fight in, behind them (its painted picture), darkened and tinted
+            // red and blue at the sides. Without one, the stadium lights.
+            versusArenaPic = (int)arenaPick < GorillaStage.Pictures.Length ? Resources.Load<Texture2D>("Backdrops/" + GorillaStage.Pictures[(int)arenaPick]) : null;
 
             var me = roster[Mathf.Clamp(playerPick, 0, roster.Length - 1)];
             var them = roster[Mathf.Clamp(rivalPick, 0, roster.Length - 1)];
@@ -305,10 +309,14 @@ namespace Bubba.Gorilla
             Color A(Color c) => new Color(c.r, c.g, c.b, c.a * fade);
             GUI.color = A(Color.black);
             GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
-            if (versusBg != null)
+            var back = versusArenaPic != null && versusTint != null ? versusArenaPic : versusBg;
+            if (back != null)
             {
                 GUI.color = A(Color.white);
-                GUI.DrawTexture(new Rect(0, 0, w, h), versusBg, ScaleMode.ScaleAndCrop);
+                // A slow push in on the arena while it holds.
+                float push = 1f + 0.04f * Mathf.Clamp01(t / VersusTime);
+                GUI.DrawTexture(new Rect(w / 2f - w * push / 2f, h / 2f - h * push / 2f, w * push, h * push), back, ScaleMode.ScaleAndCrop);
+                if (back == versusArenaPic) GUI.DrawTexture(new Rect(0, 0, w, h), versusTint, ScaleMode.StretchToFill, true);
             }
 
             // The fighters slide in from each side.
