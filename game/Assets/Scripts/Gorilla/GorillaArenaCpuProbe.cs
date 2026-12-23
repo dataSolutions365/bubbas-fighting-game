@@ -43,17 +43,21 @@ namespace Bubba.Gorilla
             LeaveHomeScene();
             onHome = false;
             AudioListener.volume = 0f;
-            Time.captureFramerate = 30;
+            int fps = 30;
+            int.TryParse(System.Environment.GetEnvironmentVariable("BUBBA_CPU_PROBE_FPS") ?? "", out fps);
+            if (fps <= 0) fps = 30;
+            Time.captureFramerate = fps; // a phone can run at 20 or less
+            log.AppendLine($"frame rate {fps}");
             const int W = 480, H = 270;
             var rt = new RenderTexture(W, H, 24) { antiAliasing = 2 };
             string only = System.Environment.GetEnvironmentVariable("BUBBA_CPU_PROBE_RIVALS");
             var rivals = new List<string>(string.IsNullOrEmpty(only) ? new[] { "megaton", "gorilla", "fireking", "icequeen", "hedgehog" } : only.Split(','));
             int me = System.Array.FindIndex(roster, d => d.fighterId == "hedgehog");
-            var arenas = new[] { ArenaKind.BoxingRing, ArenaKind.Street };
+            var arenas = new[] { ArenaKind.BoxingRing, ArenaKind.Street, ArenaKind.Foundry }; // Foundry: Megaton's home on the ladder
             int trial = 0;
             foreach (var rid in rivals)
                 for (int a = 0; a < arenas.Length; a++)
-                    for (int mode = 0; mode < 2; mode++) // 0 test player stands still, 1 it walks in and keeps punching
+                    for (int mode = 0; mode < 3; mode++) // 0 test player stands still, 1 it walks in and keeps punching, 2 it holds the stick into them and punches (a thumb on the joystick)
                     {
                         int ri = System.Array.FindIndex(roster, d => d.fighterId == rid);
                         if (ri < 0) { log.AppendLine($"no fighter {rid}"); continue; }
@@ -61,19 +65,20 @@ namespace Bubba.Gorilla
                         GorillaCommand last = GorillaCommand.None;
                         int attacksBegun = 0, specials = 0, thinkAttacks = 0, walkFrames = 0, frames = 0, blocks = 0, hitsTaken = 0;
                         GorillaMove prev = null; bool wasSpecial = false; float hp0 = -1f;
-                        float punchAt = 0f;
+                        float punchAt = 0f, lastAttackAt = -1f, longestQuiet = 0f;
                         testRivalDriver = f => { last = cpu.Decide(f, null); return last; };
                         testDriver = f =>
                         {
                             var c = GorillaCommand.None;
                             if (mode == 0) return c;
+                            if (mode == 2) c.worldMove = f.ToOpponent;
                             if (f.Distance > 1.6f * f.scale) { c.worldMove = f.ToOpponent; return c; }
                             if (Time.time > punchAt && !f.Busy) { c.swing = true; punchAt = Time.time + 0.25f; }
                             return c;
                         };
                         StartFight();
                         var strip = new List<Texture2D>();
-                        string name = $"{trial:00}_{rid}_{arenaPick}_{(mode == 0 ? "still" : "punching")}";
+                        string name = $"{trial:00}_{rid}_{arenaPick}_{(mode == 0 ? "still" : mode == 1 ? "punching" : "pushing")}";
                         log.AppendLine($"=== {name}: rival {rival.displayName} scale={rival.scale:0.000} radius={rival.Radius:0.00} flat={rival.flat}; player scale={player.scale:0.000} radius={player.Radius:0.00}");
                         float t0 = Time.time, nextLog = 0f;
                         for (int i = 0; i < 30 * 20; i++)
@@ -84,7 +89,11 @@ namespace Bubba.Gorilla
                             if (hp0 < 0f) hp0 = player.Health;
                             frames++;
                             var cur = rival.Current;
+                            bool began = (cur != null && cur != prev && cur.damage > 0f) || (rival.InSpecial && !wasSpecial);
                             if (cur != null && cur != prev && cur.damage > 0f) attacksBegun++;
+                            if (lastAttackAt < 0f) lastAttackAt = Time.time;
+                            if (began) lastAttackAt = Time.time;
+                            longestQuiet = Mathf.Max(longestQuiet, Time.time - lastAttackAt);
                             prev = cur;
                             if (rival.InSpecial && !wasSpecial) specials++;
                             wasSpecial = rival.InSpecial;
@@ -104,7 +113,7 @@ namespace Bubba.Gorilla
                             }
                         }
                         if (player != null && hp0 >= 0f) hitsTaken = Mathf.RoundToInt(hp0 - player.Health);
-                        string line = $"{name}: rival chose an attack on {thinkAttacks} frames, began {attacksBegun} attacks and {specials} specials, walked {walkFrames}/{frames} frames, blocked {blocks} frames; test player lost {hitsTaken} health";
+                        string line = $"{name}: rival chose an attack on {thinkAttacks} frames, began {attacksBegun} attacks and {specials} specials, walked {walkFrames}/{frames} frames, blocked {blocks} frames; longest time without starting an attack {longestQuiet:0.0} s; test player lost {hitsTaken} health";
                         summary.AppendLine(line);
                         log.AppendLine(line);
                         WriteStrip(strip, W, H, 8, Path.Combine(folder, name + ".jpg"));
