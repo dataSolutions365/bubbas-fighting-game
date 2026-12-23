@@ -70,7 +70,7 @@ namespace Bubba.Gorilla
             paired = m;
             pairedThuds = pairedBlows = 0;
             grab = Grab.Paired;
-            grabAt = Time.time;
+            grabAt = GorillaClock.time;
             grabStep = 0;
             ClearHands();
             v.ClearHands();
@@ -155,9 +155,9 @@ namespace Bubba.Gorilla
             if (f == null || f.body == null) return;
             f.settleHips = hipsWas;
             f.settleTurn = turnWas;
-            f.settleAt = Time.time;
+            f.settleAt = GorillaClock.time;
             f.settling = true;
-            f.slowLaneUntil = Time.time + 0.8f;
+            f.slowLaneUntil = GorillaClock.time + 0.8f;
 
         }
 
@@ -175,7 +175,7 @@ namespace Bubba.Gorilla
         {
             var hips = Bone("Hips");
             if (body == null || hips == null) { settling = false; return; }
-            float e = Mathf.Clamp01((Time.time - settleAt) / SettleTime);
+            float e = Mathf.Clamp01((GorillaClock.time - settleAt) / SettleTime);
             e = e * e * (3f - 2f * e); // starts and ends at rest: no kick on the hand-off frame
             body.rotation = settleTurn;
             body.localPosition = Vector3.zero;

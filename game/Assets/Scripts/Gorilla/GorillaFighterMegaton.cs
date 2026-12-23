@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         public string ActiveSpecialName => sigActive ? SignatureName(activeSig).ToUpper() : "";
 
         /// His arms overheated after Overclock Barrage: no specials until they cool down.
-        public bool Overheated => Time.time < overheatUntil;
+        public bool Overheated => GorillaClock.time < overheatUntil;
 
         private void StartMegaton()
         {
@@ -80,7 +80,7 @@ namespace Bubba.Gorilla
             if (wildPhase == 0)
             {
                 // The reactor coil in the forearm flashes, and he steps in behind the jab.
-                if (coil != null && Time.frameCount % 3 == 0) GorillaSuperFx.Flash(coil.position, GorillaMegatonArms.Static, (0.2f + 0.3f * t / megaHitT) * scale, 0.1f);
+                if (coil != null && GorillaClock.frame % 3 == 0) GorillaSuperFx.Flash(coil.position, GorillaMegatonArms.Static, (0.2f + 0.3f * t / megaHitT) * scale, 0.1f);
                 if (t >= SparkClench && anim.Speed < 0.5f) anim.Speed = 0.85f;
                 float want = Distance - (Gap + 0.75f * scale);
                 if (want > 0f) Slide(ToOpponent * Mathf.Min(want, 3.5f * Dt));
@@ -109,7 +109,7 @@ namespace Bubba.Gorilla
                 return;
             }
             // Combo flow: once it has landed, Rocket Fist or Overclock Barrage cut the recovery short.
-            if (sigHit && t > megaHitT + 0.06f && (wish.ultimate || wish.super) && Time.time < wishUntil && Bars >= WishBars && !SpecialLocked)
+            if (sigHit && t > megaHitT + 0.06f && (wish.ultimate || wish.super) && GorillaClock.time < wishUntil && Bars >= WishBars && !SpecialLocked)
             {
                 EndWild();
                 StartWish();
@@ -157,7 +157,7 @@ namespace Bubba.Gorilla
                 rocketTravel += RocketSpeed * Mathf.Max(1f, scale * 0.6f) * Dt;
                 Vector3 end = rocketFrom + rocketDir * rocketTravel;
                 a.Fly(end, rocketDir, GorillaMegatonArms.Vent);
-                if (!a.ArmOut && Time.frameCount % 2 == 0) GorillaSuperFx.Streak(rocketFrom, end, GorillaMegatonArms.Vent, 0.12f * scale, 0.1f);
+                if (!a.ArmOut && GorillaClock.frame % 2 == 0) GorillaSuperFx.Streak(rocketFrom, end, GorillaMegatonArms.Vent, 0.12f * scale, 0.1f);
                 Vector3 tip = a.ArmOut ? a.FistAt : end;
                 if (OpponentHittable && !opponent.IsDucking)
                 {
@@ -337,7 +337,7 @@ namespace Bubba.Gorilla
                 if (t < up + down) return;
                 Impact(under, 1.6f);
                 // Spent: the arms overheat, and nothing else comes out of them until they cool.
-                overheatUntil = Time.time + OverheatSeconds;
+                overheatUntil = GorillaClock.time + OverheatSeconds;
                 Arms.Heat(GorillaMegatonArms.Reactor, 0.8f, 0.2f, 4);
                 Arms.Glow(4, 0.8f, 0.2f, OverheatSeconds);
                 Arms.Steam(OverheatSeconds, 1.3f);

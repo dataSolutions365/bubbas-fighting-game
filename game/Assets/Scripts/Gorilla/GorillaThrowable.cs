@@ -23,7 +23,7 @@ namespace Bubba.Gorilla
         {
             thrower = f;
             damage = power;
-            releaseAt = Time.time + 0.14f; // leaves the hand as the arm comes through
+            releaseAt = GorillaClock.time + 0.14f; // leaves the hand as the arm comes through
         }
 
         private void Drop()
@@ -38,7 +38,7 @@ namespace Bubba.Gorilla
         private void Settle(float ground)
         {
             resting = true;
-            restedAt = Time.time;
+            restedAt = GorillaClock.time;
             Vector3 along = new Vector3(velocity.x, 0f, velocity.z);
             if (along.sqrMagnitude < 0.01f) along = Vector3.right;
             Vector3 pos = transform.position + along.normalized * 0.15f;
@@ -74,7 +74,7 @@ namespace Bubba.Gorilla
                     Drop();
                     return;
                 }
-                if (thrower == null || Time.time < releaseAt) return;
+                if (thrower == null || GorillaClock.time < releaseAt) return;
                 if (heavy && holder.pose != null) holder.pose.grip = 0f;
                 holder = null;
                 flying = true;
@@ -94,8 +94,8 @@ namespace Bubba.Gorilla
             if (resting)
             {
                 // Lies there a while, then sinks out of sight.
-                if (Time.time > restedAt + 5f) transform.position += Vector3.down * 0.25f * Time.deltaTime;
-                if (Time.time > restedAt + 7f) Destroy(gameObject);
+                if (GorillaClock.time > restedAt + 5f) transform.position += Vector3.down * 0.25f * Time.deltaTime;
+                if (GorillaClock.time > restedAt + 7f) Destroy(gameObject);
                 return;
             }
             velocity.y -= 9.8f * Time.deltaTime;

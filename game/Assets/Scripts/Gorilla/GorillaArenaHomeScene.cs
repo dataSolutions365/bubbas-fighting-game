@@ -64,7 +64,7 @@ namespace Bubba.Gorilla
                 var (model, pose, hold) = lineupModels[i];
                 if (model == null || pose == null || pose.length <= 0f) continue;
                 // Held poses breathe a little around their best moment; the sword guard just loops.
-                float at = hold < 0f ? Time.time % pose.length : pose.length * Mathf.Clamp01(hold + 0.025f * Mathf.Sin(Time.time * 1.7f + i * 1.3f));
+                float at = hold < 0f ? GorillaClock.time % pose.length : pose.length * Mathf.Clamp01(hold + 0.025f * Mathf.Sin(GorillaClock.time * 1.7f + i * 1.3f));
                 pose.SampleAnimation(model, at);
             }
             // Nothing parked or lying in front of anyone's legs.
@@ -103,7 +103,7 @@ namespace Bubba.Gorilla
             float tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), aspect = Mathf.Max(0.3f, cam.aspect);
             float away = Mathf.Max(4.6f, LineupWidth / (free * 2f * tan * aspect));
             float wide = 2f * away * tan * aspect;
-            float x = LineupCenterX + (0.5f - free / 2f) * wide + Mathf.Sin(Time.time * 0.3f) * 0.1f; // a slow drift so it feels alive
+            float x = LineupCenterX + (0.5f - free / 2f) * wide + Mathf.Sin(GorillaClock.time * 0.3f) * 0.1f; // a slow drift so it feels alive
             // The floor under the front fighters sits 6% up from the bottom of the screen.
             float front = away - 0.4f, y = 0.88f * front * tan;
             cam.transform.position = new Vector3(x, y, LineupZ - away);

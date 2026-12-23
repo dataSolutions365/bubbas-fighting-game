@@ -22,23 +22,23 @@ namespace Bubba.Gorilla
                 rival.spareAtZero = lastOne && kind != null && !player.IsKO && MatchPoint(true); // only on the match's last knockout
                 if (!rival.Spared) return;
                 finishState = 1;
-                finishUntil = Time.time + FinishWindow;
+                finishUntil = GorillaClock.time + FinishWindow;
                 rival.Daze(FinishWindow + 1f);
                 banner = touch.Active ? "LIGHTS OUT! TAP PUNCH" : "LIGHTS OUT! PRESS J";
                 bannerUntil = finishUntil;
-                hitFlashUntil = Time.time + 0.3f;
+                hitFlashUntil = GorillaClock.time + 0.3f;
                 shakeSize = 0.1f;
             }
             if (finishState != 1) return;
             bool go = keys.AnyAttack && !player.IsKO;
-            bool late = Time.time >= finishUntil || player.IsKO;
+            bool late = GorillaClock.time >= finishUntil || player.IsKO;
             keys = GorillaCommand.None; // no swinging at them while they stand there: the press is the finisher
             if (!go && !late) return;
             finishState = 2;
-            bannerUntil = Time.time;
+            bannerUntil = GorillaClock.time;
             // The tommy gun's draw takes a second: they stay on their feet, dazed, until the first shots hit them.
             rival.KnockOut(fall: !(go && (kind == GorillaFinisher.Kind.TommyGun || kind == GorillaFinisher.Kind.HydraulicSlam || kind == GorillaFinisher.Kind.CriticalMass)));
-            hitFlashUntil = Time.time + 0.5f;
+            hitFlashUntil = GorillaClock.time + 0.5f;
             shakeSize = 0.16f;
             if (slowMo != null) StopCoroutine(slowMo);
             slowMo = StartCoroutine(go && kind != null ? LightsOut(rival, player, kind.Value) : KnockoutSlowMotion());
@@ -56,11 +56,11 @@ namespace Bubba.Gorilla
         private System.Collections.IEnumerator LightsOut(GorillaFighter victim, GorillaFighter winner, GorillaFinisher.Kind kind)
         {
             slowMoDone = true;
-            lightsOutAt = Time.unscaledTime;
-            yield return new WaitForSecondsRealtime(BlackIn);
+            lightsOutAt = GorillaClock.unscaledTime;
+            yield return GorillaClock.WaitReal(BlackIn);
             // In the dark: the house lights drop and one hard spotlight comes on over the two of them.
             Dim(winner, victim);
-            yield return new WaitForSecondsRealtime(BlackHold);
+            yield return GorillaClock.WaitReal(BlackHold);
             yield return FinisherSlowMotion(victim, winner, kind);
             Undim();
         }
@@ -110,7 +110,7 @@ namespace Bubba.Gorilla
         private void DrawLightsOut()
         {
             if (lightsOutAt < 0f) return;
-            float t = Time.unscaledTime - lightsOutAt;
+            float t = GorillaClock.unscaledTime - lightsOutAt;
             float black = t < BlackIn ? t / BlackIn : t < BlackIn + BlackHold ? 1f : 1f - (t - BlackIn - BlackHold) / BlackOut;
             float bars = dimmedLights != null ? Mathf.Clamp01((t - BlackIn) / 0.3f) : 0f;
             float h = Screen.height * 0.11f * bars;

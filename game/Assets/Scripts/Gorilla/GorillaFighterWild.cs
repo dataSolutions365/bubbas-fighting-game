@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         /// Being thrown onto a car, or lying on one.
         public bool IsOnCar => onCar != null;
 
-        public bool Busy => Current != null || InRingMove || onCar != null || flung || charging || falling || IsKO || IsBlocking || heldBy != null || Time.time < stunnedUntil;
+        public bool Busy => Current != null || InRingMove || onCar != null || flung || charging || falling || IsKO || IsBlocking || heldBy != null || GorillaClock.time < stunnedUntil;
         public bool OnGlobe { get; private set; }
         /// The camera stays with the other fighter during this.
         public bool IsWorldRunning => sigActive && activeSig == Signature.WorldRun;
@@ -60,11 +60,11 @@ namespace Bubba.Gorilla
         public bool Burn(float damage)
         {
             Health = Mathf.Max(0f, Health - damage);
-            burnUntil = Time.time + 0.7f;
+            burnUntil = GorillaClock.time + 0.7f;
             if (flames == null) flames = GorillaStage.Flames(transform, Vector3.up * 0.5f * height, new Vector3(0.5f, height * 0.6f, 0.5f), 70f, 0.55f);
             if (IsKO) Collapse();
-            if (Time.time < burnSaidAt + 3f) return false;
-            burnSaidAt = Time.time;
+            if (GorillaClock.time < burnSaidAt + 3f) return false;
+            burnSaidAt = GorillaClock.time;
             return true;
         }
 
@@ -97,7 +97,7 @@ namespace Bubba.Gorilla
             if (flames != null)
             {
                 var e = flames.emission;
-                e.enabled = Time.time < burnUntil;
+                e.enabled = GorillaClock.time < burnUntil;
             }
             if (falling)
             {
@@ -188,7 +188,7 @@ namespace Bubba.Gorilla
             if (pose != null) { pose.free = false; pose.grip = 0f; }
             if (body != null) { body.localPosition = Vector3.zero; body.rotation = Quaternion.LookRotation(ToOpponent); }
             Current = null;
-            lastMoveEnd = Time.time;
+            lastMoveEnd = GorillaClock.time;
             PlayIdle();
         }
 
@@ -343,11 +343,11 @@ namespace Bubba.Gorilla
         /// Knocked hard into something at the edge of the street.
         private bool Crashes(Vector3 p)
         {
-            if (propAt == null || onCar != null || knockVel.magnitude < 1.3f * (opponent != null ? opponent.impact : 1f) || Time.time < smashedAt + 1f) return false;
+            if (propAt == null || onCar != null || knockVel.magnitude < 1.3f * (opponent != null ? opponent.impact : 1f) || GorillaClock.time < smashedAt + 1f) return false;
             if (Mathf.Abs(p.x) < arenaHalfWidth && Mathf.Abs(p.z) < arenaHalfWidth) return false;
             var prop = propAt(p, Radius);
             if (prop == null) return false;
-            smashedAt = Time.time;
+            smashedAt = GorillaClock.time;
             if (prop.car && !IsKO) { ThrowOnto(prop, 9f); return true; }
             Vector3 push = knockVel;
             knockVel *= -0.3f; // bounce off
@@ -367,7 +367,7 @@ namespace Bubba.Gorilla
         {
             onCar = car;
             carFrom = transform.position;
-            carAt = Time.time;
+            carAt = GorillaClock.time;
             carDamage = damage;
             carLanded = false;
             StopJump();
@@ -384,7 +384,7 @@ namespace Bubba.Gorilla
         private void CarTick()
         {
             const float fly = 0.55f, rest = 1f, off = 0.4f;
-            float t = Time.time - carAt;
+            float t = GorillaClock.time - carAt;
             Vector3 roof = onCar.transform.position; roof.y = 0f;
             anim.Paused = false;
             if (t < fly)

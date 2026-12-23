@@ -58,7 +58,7 @@ namespace Bubba.Gorilla
             // In the air: hit on the way down.
             if (me.IsJumping)
             {
-                if (airPlan > 0 && Time.time > airAt) { cmd.kick = airPlan == 1; cmd.heavy = airPlan == 2; airPlan = 0; }
+                if (airPlan > 0 && GorillaClock.time > airAt) { cmd.kick = airPlan == 1; cmd.heavy = airPlan == 2; airPlan = 0; }
                 return cmd;
             }
             Vector3 side = Vector3.Cross(Vector3.up, to);
@@ -119,12 +119,12 @@ namespace Bubba.Gorilla
             if (foe != null && foe.InSpecial != sawSpecial)
             {
                 sawSpecial = foe.InSpecial;
-                if (sawSpecial && !me.GuardBroken && Random.value < 0.5f) blockUntil = Time.time + 2.2f;
-                else if (!sawSpecial) blockUntil = Mathf.Min(blockUntil, Time.time + 0.1f);
+                if (sawSpecial && !me.GuardBroken && Random.value < 0.5f) blockUntil = GorillaClock.time + 2.2f;
+                else if (!sawSpecial) blockUntil = Mathf.Min(blockUntil, GorillaClock.time + 0.1f);
             }
-            if (foe != null && foe.IsAttacking && dist < 2.5f && Time.time >= blockUntil && Random.value < blockChance * Time.deltaTime * 5f)
-                blockUntil = Time.time + Random.Range(0.4f, 0.9f);
-            if (Time.time < blockUntil)
+            if (foe != null && foe.IsAttacking && dist < 2.5f && GorillaClock.time >= blockUntil && Random.value < blockChance * Time.deltaTime * 5f)
+                blockUntil = GorillaClock.time + Random.Range(0.4f, 0.9f);
+            if (GorillaClock.time < blockUntil)
             {
                 cmd.block = true;
                 return cmd;
@@ -140,7 +140,7 @@ namespace Bubba.Gorilla
                 return cmd;
             }
 
-            if (Time.time < retreatUntil)
+            if (GorillaClock.time < retreatUntil)
             {
                 cmd.worldMove = -to;
                 return cmd;
@@ -149,20 +149,20 @@ namespace Bubba.Gorilla
             if (me.Current != null && me.Current.damage > 0f && me.Current != breathedFor)
             {
                 breathedFor = me.Current;
-                nextThink = Mathf.Max(nextThink, Time.time + Random.Range(breatherMin, breatherMax));
+                nextThink = Mathf.Max(nextThink, GorillaClock.time + Random.Range(breatherMin, breatherMax));
             }
             if (me.Current == null) breathedFor = null;
             // Sizing them up: stand its ground in its guard for a moment.
-            if (Time.time < holdUntil) return cmd;
-            if (Time.time < circleUntil)
+            if (GorillaClock.time < holdUntil) return cmd;
+            if (GorillaClock.time < circleUntil)
             {
                 cmd.worldMove = (side * circleSign + to * (dist > reach ? 0.4f : 0f)).normalized;
                 return cmd;
             }
 
-            if (Time.time >= nextThink)
+            if (GorillaClock.time >= nextThink)
             {
-                nextThink = Time.time + thinkEvery * Random.Range(0.6f, 1.5f);
+                nextThink = GorillaClock.time + thinkEvery * Random.Range(0.6f, 1.5f);
                 if ((me.Bars >= GorillaFighter.MaxBars || (me.SpecialReady && Random.value < 0.12f)) && dist < 3f && (foe == null || (!foe.InSpecial && !foe.IsDizzy && !foe.IsDown)))
                 {
                     float roll = Random.value;
@@ -198,22 +198,22 @@ namespace Bubba.Gorilla
                         }
                         else if (dist <= 2.5f) cmd.slam = true;
                         break;
-                    case 14: holdUntil = Time.time + Random.Range(0.3f, 0.7f); break;
+                    case 14: holdUntil = GorillaClock.time + Random.Range(0.3f, 0.7f); break;
                     case 3: if (dist < 3.2f && me.LungeReadyIn <= 0f) cmd.lunge = true; break;
                     case 10: cmd.heavy = true; break;
                     case 13: cmd.grab = true; break;
                     case 11: cmd.swing = cmd.low = true; comboPending = true; comboKick = false; break;
                     case 12: if (me.HasWeapon) cmd.hammer = true; else cmd.heavy = true; break;
-                    case 4: retreatUntil = Time.time + Random.Range(0.4f, 0.8f); break;
+                    case 4: retreatUntil = GorillaClock.time + Random.Range(0.4f, 0.8f); break;
                     case 6: cmd.kick = true; break;
                     case 7: cmd.kick = true; cmd.low = Random.value < 0.5f; comboPending = true; comboKick = true; break;
                     case 8: cmd.flipKick = true; break;
                     case 9 when me.flat:
                         // No circling on a line: hop over them now and then, or step back.
                         if (Random.value < hopOverChance && dist < 2.6f) { cmd.slam = true; Hop(ref cmd, to); }
-                        else retreatUntil = Time.time + Random.Range(0.25f, 0.6f);
+                        else retreatUntil = GorillaClock.time + Random.Range(0.25f, 0.6f);
                         break;
-                    case 9: circleUntil = Time.time + Random.Range(0.6f, 1.4f); circleSign = Random.value < 0.5f ? -1f : 1f; break;
+                    case 9: circleUntil = GorillaClock.time + Random.Range(0.6f, 1.4f); circleSign = Random.value < 0.5f ? -1f : 1f; break;
                 }
             }
 
@@ -228,7 +228,7 @@ namespace Bubba.Gorilla
         {
             cmd.worldMove = to;
             airPlan = Random.Range(0, 3);
-            airAt = Time.time + Random.Range(0.4f, 0.55f);
+            airAt = GorillaClock.time + Random.Range(0.4f, 0.55f);
         }
 
         /// Random choice that avoids doing the same thing twice in a row when it can.

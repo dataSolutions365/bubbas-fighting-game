@@ -140,9 +140,9 @@ namespace Bubba.Gorilla
             // On fire on the way down: a fiery glow round him and a trail of flame and smoke behind.
             if (Flying(t) || (t > MeteorTop && t < MeteorDive))
             {
-                if (Time.time > meteorTrail)
+                if (GorillaClock.time > meteorTrail)
                 {
-                    meteorTrail = Time.time + 0.025f;
+                    meteorTrail = GorillaClock.time + 0.025f;
                     float size = (Flying(t) ? 1.6f : 2.6f) * big; // a big red star while he hangs up there
                     GorillaSuperFx.Flash(core, MeteorRed, size, 0.18f);
                     if (Flying(t))

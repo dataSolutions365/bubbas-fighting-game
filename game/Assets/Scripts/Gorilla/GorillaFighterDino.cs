@@ -42,7 +42,7 @@ namespace Bubba.Gorilla
 
         private bool IsClampMove(GorillaMove m) => m != null && m.clip == "JawClampSpin";
         /// The power move has a cooldown for some fighters: use the uppercut meanwhile.
-        private GorillaMove PowerMove => Time.time >= ReadyAt(moves.power) ? moves.power : moves.uppercut;
+        private GorillaMove PowerMove => GorillaClock.time >= ReadyAt(moves.power) ? moves.power : moves.uppercut;
 
         /// Where the jaws close on the other fighter: between his jaw and their chest.
         private Vector3 BitePoint()
@@ -356,7 +356,7 @@ namespace Bubba.Gorilla
             }
             else
             {
-                opponent.stunnedUntil = Mathf.Max(opponent.stunnedUntil, Time.time + 0.45f);
+                opponent.stunnedUntil = Mathf.Max(opponent.stunnedUntil, GorillaClock.time + 0.45f);
                 opponent.Knockback(new Vector3(dir.x, 0f, dir.z), 0.9f);
             }
             if (opponent.Health - d <= 0f)
@@ -367,8 +367,8 @@ namespace Bubba.Gorilla
             }
             opponent.Health -= d;
             beamHurt += d;
-            if (Time.time - beamShownAt < 0.25f) return;
-            beamShownAt = Time.time;
+            if (GorillaClock.time - beamShownAt < 0.25f) return;
+            beamShownAt = GorillaClock.time;
             opponent.GotHit?.Invoke(opponent, beamHurt, guard);
             beamHurt = 0f;
         }
@@ -385,7 +385,7 @@ namespace Bubba.Gorilla
             }
             hornGlow.transform.position = at;
             hornGlow.transform.localScale = Vector3.one * size * scale * 0.5f;
-            float s = Mathf.PingPong(Time.time * 3f, 1f);
+            float s = Mathf.PingPong(GorillaClock.time * 3f, 1f);
             hornGlow.GetComponent<Renderer>().material.color = Color.Lerp(new Color(1f, 0.85f, 0.3f, 0.85f), new Color(1f, 0.45f, 0.75f, 0.85f), s);
         }
 

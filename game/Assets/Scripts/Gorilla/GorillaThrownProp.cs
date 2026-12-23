@@ -42,7 +42,7 @@ namespace Bubba.Gorilla
             var go = new GameObject(kind == Kind.Saw ? "Saw blade" : "Javelin");
             go.transform.position = from;
             var p = go.AddComponent<GorillaThrownProp>();
-            p.thrower = thrower; p.kind = kind; p.born = Time.time; p.size = size;
+            p.thrower = thrower; p.kind = kind; p.born = GorillaClock.time; p.size = size;
             p.velocity = dir * (kind == Kind.Saw ? 12f : 17f);
             p.life = kind == Kind.Saw ? 1.2f : 1f;
             var sprite = Shader.Find("Sprites/Default");
@@ -134,7 +134,7 @@ namespace Bubba.Gorilla
                     return;
                 }
             }
-            if (Time.time - born > life) Destroy(gameObject);
+            if (GorillaClock.time - born > life) Destroy(gameObject);
         }
     }
 }

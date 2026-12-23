@@ -64,12 +64,12 @@ namespace Bubba.Gorilla
             // The knockout's slow motion has played out: who took the round, then fade out and go again.
             if (roundBreakAt < 0f)
             {
-                roundBreakAt = Time.time;
+                roundBreakAt = GorillaClock.time;
                 banner = PlayerBeaten ? $"K.O.!  {rival.displayName.ToUpper()} TAKES ROUND {roundNo}" : $"YOU WIN ROUND {roundNo}!";
-                bannerUntil = Time.time + RoundResultTime + RoundFadeTime;
+                bannerUntil = GorillaClock.time + RoundResultTime + RoundFadeTime;
             }
-            if (roundFadeAt < 0f && Time.time - roundBreakAt > RoundResultTime) roundFadeAt = Time.unscaledTime;
-            if (roundFadeAt >= 0f && Time.unscaledTime - roundFadeAt >= RoundFadeTime) NextRound();
+            if (roundFadeAt < 0f && GorillaClock.time - roundBreakAt > RoundResultTime) roundFadeAt = GorillaClock.unscaledTime;
+            if (roundFadeAt >= 0f && GorillaClock.unscaledTime - roundFadeAt >= RoundFadeTime) NextRound();
         }
 
         /// Everyone back on their marks for the next round of the same match.
@@ -91,7 +91,7 @@ namespace Bubba.Gorilla
         private void DrawRoundFade()
         {
             if (roundFadeAt < 0f) return;
-            float t = Time.unscaledTime - roundFadeAt;
+            float t = GorillaClock.unscaledTime - roundFadeAt;
             float a = t < RoundFadeTime ? t / RoundFadeTime : 1f - (t - RoundFadeTime) / 0.45f;
             if (a <= 0f && t > RoundFadeTime) { roundFadeAt = -1f; return; }
             GUI.color = new Color(0f, 0f, 0f, Mathf.Clamp01(a));
@@ -210,8 +210,8 @@ namespace Bubba.Gorilla
             quitAsking = true;
             pausePage = 0;
             movesScroll = Vector2.zero;
-            quitTimeScale = Time.timeScale;
-            Time.timeScale = 0f;
+            quitTimeScale = GorillaClock.timeScale;
+            GorillaClock.timeScale = 0f;
             AudioListener.pause = true;
         }
 
@@ -223,7 +223,7 @@ namespace Bubba.Gorilla
         {
             quitAsking = false;
             pausePage = 0;
-            Time.timeScale = quitTimeScale;
+            GorillaClock.timeScale = quitTimeScale;
             AudioListener.pause = false;
         }
 

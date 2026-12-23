@@ -97,7 +97,7 @@ namespace Bubba.Gorilla
             if (frozen && shake > 0f && model != null)
             {
                 // A fast shudder along the hit while the freeze lasts.
-                float wobble = Mathf.Sin(Time.unscaledTime * 2f * Mathf.PI * 28f);
+                float wobble = Mathf.Sin(GorillaClock.unscaledTime * 2f * Mathf.PI * 28f);
                 model.position += hitDir * wobble * shake;
             }
         }

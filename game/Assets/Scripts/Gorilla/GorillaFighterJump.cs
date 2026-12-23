@@ -39,25 +39,25 @@ namespace Bubba.Gorilla
         /// On the line, so only left and right count. Wild specials still use the whole floor.
         private bool OnLine => flat && !sigActive && (opponent == null || !opponent.sigActive);
         /// Where this fighter thinks the other one is: for a moment after being jumped over, that's wrong.
-        private Vector3 FaceDir => flat && Time.time < turnLockUntil ? (Forward.x < 0f ? Vector3.left : Vector3.right) : ToOpponent;
+        private Vector3 FaceDir => flat && GorillaClock.time < turnLockUntil ? (Forward.x < 0f ? Vector3.left : Vector3.right) : ToOpponent;
 
         /// Nobody has to be hit to turn around: they do it by themselves after a moment,
         /// and sooner when they walk toward the one who jumped over them.
         private void TurnSooner(Vector3 wish)
         {
-            if (!flat || Time.time >= turnLockUntil || opponent == null || opponent.jumping) return;
-            if (wish.x * ToOpponent.x > 0.2f && Time.time > turnLockUntil - turnDelay + 0.12f) turnLockUntil = 0f;
+            if (!flat || GorillaClock.time >= turnLockUntil || opponent == null || opponent.jumping) return;
+            if (wish.x * ToOpponent.x > 0.2f && GorillaClock.time > turnLockUntil - turnDelay + 0.12f) turnLockUntil = 0f;
         }
 
         /// Straight up, or the way you're holding. Toward somebody close, it goes right over them.
         private void StartJump(Vector3 wish)
         {
-            if (Time.time < ReadyAt(HopMove)) return;
+            if (GorillaClock.time < ReadyAt(HopMove)) return;
             Vector3 face = FaceDir;
             Begin(HopMove);
             if (Current != HopMove) return;
             if (body != null) body.rotation = Quaternion.LookRotation(face);
-            readyAt[HopMove] = Time.time + JumpSeconds + 0.12f;
+            readyAt[HopMove] = GorillaClock.time + JumpSeconds + 0.12f;
             jumping = true;
             airStruck = airDone = diving = diveStarted = false;
             diveK = -1f;
@@ -69,7 +69,7 @@ namespace Bubba.Gorilla
             jumpOver = way != 0f && opponent != null && !opponent.IsKO && way * ToOpponent.x > 0f && Distance < reachOver;
             jumpPeak = jumpOver ? Mathf.Max(1.5f, opponent.height * (opponent.IsDown ? 0.6f : 0.97f)) : 1.35f;
             jumpTo = jumpFrom + way * 2.5f;
-            if (jumpOver) opponent.turnLockUntil = Time.time + JumpSeconds + opponent.turnDelay;
+            if (jumpOver) opponent.turnLockUntil = GorillaClock.time + JumpSeconds + opponent.turnDelay;
             // Light fighters flip: forward over somebody, a backflip away, a twisting flip in place.
             string flip = way == 0f ? "TwistFlip" : jumpOver || way * ToOpponent.x > 0f ? "FlipOver" : "Backflip";
             flipping = !tough && anim.Has(flip);
@@ -116,7 +116,7 @@ namespace Bubba.Gorilla
                 if (diving)
                 {
                     jumpOver = false;
-                    opponent.turnLockUntil = Mathf.Min(opponent.turnLockUntil, Time.time + 0.1f);
+                    opponent.turnLockUntil = Mathf.Min(opponent.turnLockUntil, GorillaClock.time + 0.1f);
                     diveK = Mathf.Max(k, 0.5f); // from the top of the jump, or right now if it's past the top
                 }
             }
@@ -168,7 +168,7 @@ namespace Bubba.Gorilla
             diving = diveStarted = false;
             diveK = -1f;
             // If they already got past you, the turn delay starts now.
-            if (jumpOver && opponent != null) opponent.turnLockUntil = Mathf.Min(opponent.turnLockUntil, Time.time + opponent.turnDelay);
+            if (jumpOver && opponent != null) opponent.turnLockUntil = Mathf.Min(opponent.turnLockUntil, GorillaClock.time + opponent.turnDelay);
             jumpOver = false;
         }
 
@@ -189,7 +189,7 @@ namespace Bubba.Gorilla
                 body.localPosition = Vector3.up * Mathf.Max(0f, body.localPosition.y - 7f * Dt);
             if (!OnLine) return;
             var p = transform.position;
-            p.z = Mathf.MoveTowards(p.z, 0f, (IsDown ? 1.2f : Time.time < slowLaneUntil ? 0.4f : 3.5f) * Dt);
+            p.z = Mathf.MoveTowards(p.z, 0f, (IsDown ? 1.2f : GorillaClock.time < slowLaneUntil ? 0.4f : 3.5f) * Dt);
             if (opponent != null && !jumping && !opponent.jumping && !opponent.Helpless && !opponent.IsGrappling && !IsKO && !opponent.IsKO && !OtherLevel)
             {
                 float dx = p.x - opponent.transform.position.x, gap = Gap - 0.02f;
@@ -231,7 +231,7 @@ namespace Bubba.Gorilla
         private void ShowFront()
         {
             if (!flat || pose == null || pose.model == null) return;
-            bool stand = Current == null && !Helpless && grab == Grab.None && !IsKO && Time.time >= stunnedUntil;
+            bool stand = Current == null && !Helpless && grab == Grab.None && !IsKO && GorillaClock.time >= stunnedUntil;
             shown = Mathf.MoveTowards(shown, stand ? showFront * Mathf.Clamp(Forward.x * 1.5f, -1f, 1f) : 0f, 220f * Dt);
             pose.model.localRotation = Quaternion.Euler(0f, shown, 0f) * modelTurn;
         }

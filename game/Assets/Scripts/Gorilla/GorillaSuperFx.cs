@@ -28,7 +28,7 @@ namespace Bubba.Gorilla
             r.sharedMaterial = fx.mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
-            fx.born = Time.time;
+            fx.born = GorillaClock.time;
             fx.life = seconds;
             fx.fromScale = from;
             fx.toScale = to;
@@ -97,7 +97,7 @@ namespace Bubba.Gorilla
                 float s = size * Mathf.Lerp(0.55f, 1.1f, k) * Random.Range(0.85f, 1.15f);
                 var fx = MakeSoft("Fire plume", p, Quaternion.identity, c, seconds * Random.Range(0.75f, 1.1f),
                     Vector3.one * 0.5f * s, Vector3.one * 1.4f * s, GorillaStage.Soft(), true);
-                fx.born = Time.time + k * 0.12f; // the bottom catches first, the flame climbs
+                fx.born = GorillaClock.time + k * 0.12f; // the bottom catches first, the flame climbs
                 fx.drift = Vector3.up * height * Mathf.Lerp(0.9f, 1.3f, k) / seconds;
             }
             // A white-hot core up the middle, so it reads as an eruption from across the ring.
@@ -106,7 +106,7 @@ namespace Bubba.Gorilla
                 float k = i / 5f;
                 var core = MakeSoft("Fire core", at + Vector3.up * height * k * 0.45f, Quaternion.identity, new Color(1f, 0.95f, 0.75f, 0.9f),
                     seconds * 0.6f, Vector3.one * 0.35f * size, Vector3.one * 0.8f * size, GorillaStage.Soft(), true);
-                core.born = Time.time + k * 0.1f;
+                core.born = GorillaClock.time + k * 0.1f;
                 core.drift = Vector3.up * height * 1.1f / seconds;
             }
         }
@@ -179,7 +179,7 @@ namespace Bubba.Gorilla
                     new Color(c.r, c.g, c.b, 0.35f), seconds - i * 0.12f, new Vector3(0.9f, 1.3f, 1f) * height * (0.6f + i * 0.12f),
                     new Vector3(1.1f, 1.5f, 1f) * height * (0.9f + i * 0.15f), GorillaStage.Soft(), true);
                 fx.transform.SetParent(around, true);
-                fx.born = Time.time + i * 0.12f;
+                fx.born = GorillaClock.time + i * 0.12f;
             }
         }
 
@@ -203,7 +203,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
-            float k = (Time.time - born) / Mathf.Max(0.01f, life);
+            float k = (GorillaClock.time - born) / Mathf.Max(0.01f, life);
             if (k < 0f) { transform.localScale = Vector3.zero; return; }
             if (k >= 1f) { Destroy(gameObject); return; }
             float e = 1f - (1f - k) * (1f - k); // fast at first, then settles
@@ -272,14 +272,14 @@ namespace Bubba.Gorilla
             }
             var fly = root.AddComponent<GorillaSuperRubble>();
             fly.vel = velocity;
-            fly.born = Time.time;
+            fly.born = GorillaClock.time;
             fly.size = radius;
             fly.parts = root.GetComponentsInChildren<Renderer>();
         }
 
         private void Update()
         {
-            float age = Time.time - born;
+            float age = GorillaClock.time - born;
             if (age > Life) { Destroy(gameObject); return; }
             vel.y -= 14f * Time.deltaTime;
             var p = transform.position + vel * Time.deltaTime;

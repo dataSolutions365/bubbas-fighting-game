@@ -34,11 +34,11 @@ namespace Bubba.Gorilla
         /// Clean hits in a row. A small hit back takes two off, a big one takes them all.
         public int Streak { get; private set; }
         public float Rage { get; private set; }
-        public bool IsRaging => Time.time < rageUntil && !IsKO && !Spared; // no red glow on someone beaten
-        public bool IsSpeedy => Time.time < speedyUntil;
-        public bool IsSlowed => Time.time < slowUntil;
+        public bool IsRaging => GorillaClock.time < rageUntil && !IsKO && !Spared; // no red glow on someone beaten
+        public bool IsSpeedy => GorillaClock.time < speedyUntil;
+        public bool IsSlowed => GorillaClock.time < slowUntil;
         /// 0 to 1: how full the boost bar on screen is.
-        public float BoostBar => IsRaging ? (rageUntil - Time.time) / rageSeconds : tough ? Rage / 100f : Streak / (float)hitsForSlowMotion;
+        public float BoostBar => IsRaging ? (rageUntil - GorillaClock.time) / rageSeconds : tough ? Rage / 100f : Streak / (float)hitsForSlowMotion;
 
         private float rageUntil, speedyUntil, slowUntil, streakAt, steadyUntil, lastFlinch;
         private int flinches;
@@ -69,18 +69,18 @@ namespace Bubba.Gorilla
         {
             if (tough) AddRage(ragePerHit);
             if (!quick) return;
-            Streak = Time.time - streakAt > 4f ? 1 : Streak + 1;
-            streakAt = Time.time;
+            Streak = GorillaClock.time - streakAt > 4f ? 1 : Streak + 1;
+            streakAt = GorillaClock.time;
             if (Streak >= hitsForSpeed && Streak < hitsForSlowMotion && !IsSpeedy)
             {
-                speedyUntil = Time.time + speedSeconds;
+                speedyUntil = GorillaClock.time + speedSeconds;
                 Boosted?.Invoke(this, Streak + " HITS IN A ROW! SPEED BOOST!");
             }
             else if (Streak >= hitsForSlowMotion && opponent != null && !opponent.IsKO && !opponent.BreakingFree)
             {
                 Streak = 0;
-                speedyUntil = Time.time + slowSeconds;
-                opponent.slowUntil = Time.time + slowSeconds;
+                speedyUntil = GorillaClock.time + slowSeconds;
+                opponent.slowUntil = GorillaClock.time + slowSeconds;
                 Boosted?.Invoke(this, "TOO FAST! SLOW MOTION!");
             }
         }
@@ -91,7 +91,7 @@ namespace Bubba.Gorilla
             Rage = Mathf.Min(100f, Rage + amount);
             if (Rage < 100f) return;
             Rage = 0f;
-            rageUntil = Time.time + rageSeconds;
+            rageUntil = GorillaClock.time + rageSeconds;
             Boosted?.Invoke(this, "RAGE! STRONGER PUNCHES!");
         }
 
@@ -102,17 +102,17 @@ namespace Bubba.Gorilla
             if (MegatonArmor(out bool megaShrug)) return megaShrug;
             if (InSpecial) return true;
             if (big || IsSlowed) return false;
-            return Time.time < steadyUntil || IsAttacking || charging || grab == Grab.Reach;
+            return GorillaClock.time < steadyUntil || IsAttacking || charging || grab == Grab.Reach;
         }
 
         /// A boss can't be kept flinching forever: after a few hits he stands firm for a moment.
         private void CountFlinch()
         {
-            flinches = Time.time - lastFlinch < 1.3f ? flinches + 1 : 1;
-            lastFlinch = Time.time;
+            flinches = GorillaClock.time - lastFlinch < 1.3f ? flinches + 1 : 1;
+            lastFlinch = GorillaClock.time;
             if (!tough || flinches < 3) return;
             flinches = 0;
-            steadyUntil = Time.time + 1.4f;
+            steadyUntil = GorillaClock.time + 1.4f;
         }
 
         // ----- A special you asked for comes out as soon as it can -----
@@ -124,10 +124,10 @@ namespace Bubba.Gorilla
         {
             if (!cmd.signature && !cmd.ultimate && !cmd.super && cmd.special < 0) return;
             wish = cmd;
-            wishUntil = Time.time + 1.5f;
+            wishUntil = GorillaClock.time + 1.5f;
         }
 
-        private bool WantsSpecial => Time.time < wishUntil && Bars >= WishBars && !SpecialLocked;
+        private bool WantsSpecial => GorillaClock.time < wishUntil && Bars >= WishBars && !SpecialLocked;
 
         /// Specials cut short the end of your own attack. A boss also powers out of a flinch.
         private bool CanCutShort => Current != null && !jumping && !InSpecial && !IsDown

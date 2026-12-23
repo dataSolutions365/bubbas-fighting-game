@@ -44,12 +44,12 @@ namespace Bubba.Gorilla
             lifted = 0f;
             if (on <= 0.001f) return;
             float k = fighter.height / 1.65f;
-            float y = (height + bob * Mathf.Sin((Time.time + phase) * bobSpeed * Mathf.PI)) * k * on;
+            float y = (height + bob * Mathf.Sin((GorillaClock.time + phase) * bobSpeed * Mathf.PI)) * k * on;
             model.position += Vector3.up * y;
             lifted = y;
             leftAt = model.localPosition;
             // Loose legs: the shins swing back a touch and the toes point down.
-            float sway = Mathf.Sin((Time.time + phase) * bobSpeed * Mathf.PI * 0.5f) * 4f;
+            float sway = Mathf.Sin((GorillaClock.time + phase) * bobSpeed * Mathf.PI * 0.5f) * 4f;
             Vector3 side = Vector3.Cross(Vector3.up, fighter.Forward).normalized;
             if (side.sqrMagnitude < 0.5f) return;
             Bend(leftShin, side, (10f + sway) * on);

@@ -73,21 +73,21 @@ namespace Bubba.Gorilla
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
-                    if (step == 0) { at = Time.time; step = 1; return c; }
+                    if (step == 0) { at = GorillaClock.time; step = 1; return c; }
                     if (step == 1)
                     {
                         // Back off to jumping range, then jump at them.
                         float gap = f.Distance / Mathf.Max(0.01f, f.scale);
                         if (gap < 3.2f) { c.worldMove = -To(f); return c; }
-                        if (Time.time - at < 0.6f || f.Busy) return c;
-                        c.slam = true; c.worldMove = To(f); step = 2; at = Time.time; hp0 = f.opponent.Health; jumps++;
+                        if (GorillaClock.time - at < 0.6f || f.Busy) return c;
+                        c.slam = true; c.worldMove = To(f); step = 2; at = GorillaClock.time; hp0 = f.opponent.Health; jumps++;
                         return c;
                     }
-                    if (step == 2 && f.IsJumping && Time.time - at > 0.25f) { if (heavy) c.heavy = true; else c.kick = true; step = 3; return c; }
-                    if (step == 3 && !f.IsJumping && !f.Busy && Time.time - at > 1f)
+                    if (step == 2 && f.IsJumping && GorillaClock.time - at > 0.25f) { if (heavy) c.heavy = true; else c.kick = true; step = 3; return c; }
+                    if (step == 3 && !f.IsJumping && !f.Busy && GorillaClock.time - at > 1f)
                     {
                         log.AppendLine($"{who[round]} jump {(heavy ? "punch" : "kick")} #{jumps}: {hp0 - f.opponent.Health:0.0} damage");
-                        step = jumps < 2 ? 1 : 4; at = Time.time;
+                        step = jumps < 2 ? 1 : 4; at = GorillaClock.time;
                     }
                     return c;
                 };
@@ -118,18 +118,18 @@ namespace Bubba.Gorilla
                 {
                     var c = GorillaCommand.None;
                     f.specials = new[] { a };
-                    if (step == 0) { f.SetForTest(3f); step = 1; at = Time.time; return c; }
+                    if (step == 0) { f.SetForTest(3f); step = 1; at = GorillaClock.time; return c; }
                     float gap = f.Distance / Mathf.Max(0.01f, f.scale);
                     if (step == 1)
                     {
                         if (gap > want + 0.4f) { c.worldMove = To(f); return c; }
                         if (gap < want - 0.4f) { c.worldMove = -To(f); return c; }
-                        if (Time.time - at < 0.8f || f.Busy) return c;
+                        if (GorillaClock.time - at < 0.8f || f.Busy) return c;
                         hp0 = f.opponent.Health; bars0 = f.BarsExact;
-                        c.special = 0; step = 2; at = Time.time;
+                        c.special = 0; step = 2; at = GorillaClock.time;
                         return c;
                     }
-                    if (step == 2 && !f.InSpecial && !f.Busy && Time.time - at > 0.5f)
+                    if (step == 2 && !f.InSpecial && !f.Busy && GorillaClock.time - at > 0.5f)
                     {
                         log.AppendLine($"{a.displayName} ({bars} bar{(bars > 1 ? "s" : "")}): {hp0 - f.opponent.Health:0.0} damage, meter {bars0:0.0} -> {f.BarsExact:0.0}");
                         step = 3;
@@ -163,16 +163,16 @@ namespace Bubba.Gorilla
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
-                    if (step == 0) { at = Time.time; step = 1; return c; }
+                    if (step == 0) { at = GorillaClock.time; step = 1; return c; }
                     if (step == 1)
                     {
                         // Close enough to take hold (within the grab's reach of their skin, whatever the two sizes).
                         if (f.Distance > f.Radius + f.opponent.Radius + 0.3f) { c.worldMove = To(f); return c; }
-                        if (Time.time - at < 0.5f || f.Busy) return c;
-                        c.grab = true; step = 2; at = Time.time; return c;
+                        if (GorillaClock.time - at < 0.5f || f.Busy) return c;
+                        c.grab = true; step = 2; at = GorillaClock.time; return c;
                     }
-                    if (step == 2) { c.swing = Mathf.Repeat(Time.time, 0.2f) < 0.05f; if (Time.time - at > 1.2f) step = 3; return c; }
-                    if (step == 3 && !f.Busy && Time.time - at > 4f) step = 4;
+                    if (step == 2) { c.swing = Mathf.Repeat(GorillaClock.time, 0.2f) < 0.05f; if (GorillaClock.time - at > 1.2f) step = 3; return c; }
+                    if (step == 3 && !f.Busy && GorillaClock.time - at > 4f) step = 4;
                     return c;
                 };
                 StartFight();

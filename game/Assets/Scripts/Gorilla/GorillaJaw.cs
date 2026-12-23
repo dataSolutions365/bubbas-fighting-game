@@ -55,8 +55,8 @@ namespace Bubba.Gorilla
             if (!victory) victoryAt = -1f;
             else
             {
-                if (victoryAt < 0f) victoryAt = Time.time;
-                float v = Time.time - victoryAt;
+                if (victoryAt < 0f) victoryAt = GorillaClock.time;
+                float v = GorillaClock.time - victoryAt;
                 return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(v / RoarIn)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((v - RoarIn - RoarHold) / RoarOut)));
             }
             if (clip != null && clip.EndsWith("RoarMutant"))
@@ -74,7 +74,7 @@ namespace Bubba.Gorilla
             open = Snap && Override >= 0f ? want : Mathf.MoveTowards(open, want, (want > open ? 8f : 4.5f) * Time.deltaTime);
             jaw.localRotation = rest; // no clip writes this bone, so start from the shut mouth every frame
             if (open < 0.001f) return;
-            float flutter = open > 0.6f ? 1f + 0.05f * Mathf.Sin(Time.time * 2f * Mathf.PI * 7f) : 1f; // the roar shakes it
+            float flutter = open > 0.6f ? 1f + 0.05f * Mathf.Sin(GorillaClock.time * 2f * Mathf.PI * 7f) : 1f; // the roar shakes it
             // About the jaw's own left-right axis (its local X), so it opens the same way whatever the head is doing.
             jaw.localRotation = rest * Quaternion.AngleAxis(openSign * wide * open * flutter, Vector3.right);
         }

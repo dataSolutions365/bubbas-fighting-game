@@ -86,7 +86,7 @@ namespace Bubba.Gorilla
             }
             // Steam vents as he powers up, and again while he holds them up there.
             bool venting = t < SlamGrab || (t > SlamUp && t < SlamDrop) || (t > SlamHit && t < SlamHit + 0.6f);
-            if (venting && Time.time > slamPuff) { slamPuff = Time.time + 0.06f; Vents(t > SlamHit ? 1.2f : 0.9f); }
+            if (venting && GorillaClock.time > slamPuff) { slamPuff = GorillaClock.time + 0.06f; Vents(t > SlamHit ? 1.2f : 0.9f); }
             if (slamGot)
             {
                 slamHold.position = SlamHandAt(t);

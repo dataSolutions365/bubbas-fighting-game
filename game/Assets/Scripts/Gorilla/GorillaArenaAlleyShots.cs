@@ -35,7 +35,7 @@ namespace Bubba.Gorilla
             testDriver = f =>
             {
                 var c = GorillaCommand.None;
-                float t = Time.time - t0;
+                float t = GorillaClock.time - t0;
                 if (t < 2.2f) c.worldMove = Vector3.left;              // back off to the left: the camera follows
                 else if (t < 4.6f) c.worldMove = Vector3.right;        // and over to the right
                 else if (t < 5.2f) { }
@@ -52,7 +52,7 @@ namespace Bubba.Gorilla
             StartFight();
             // Make sure a trash can is lying around for the shots.
             for (int i = 0; i < 6 && !stage.items.Exists(x => x != null && x.heavy); i++) stage.SendMessage("SpawnItem");
-            t0 = Time.time;
+            t0 = GorillaClock.time;
             yield return Snap(folder, "alley_still_wide.jpg", 1920, 1080, 1.0f);
             zoom = 0.6f;
             yield return Snap(folder, "alley_still_close.jpg", 1920, 1080, 1.0f);
@@ -65,7 +65,7 @@ namespace Bubba.Gorilla
             var rt = new RenderTexture(1280, 720, 24) { antiAliasing = 4 };
             var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
             Time.captureFramerate = 30;
-            t0 = Time.time;
+            t0 = GorillaClock.time;
             for (int n = 0; n < 270; n++)
             {
                 yield return null;

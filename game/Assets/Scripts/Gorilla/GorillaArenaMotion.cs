@@ -29,8 +29,8 @@ namespace Bubba.Gorilla
         {
             if (!flat || player == null || player.fighterId != "megaton") return;
             int d = PadDir(h, v);
-            if (motionDirs.Count == 0 || motionDirs[motionDirs.Count - 1] != d) { motionDirs.Add(d); motionAt.Add(Time.time); }
-            while (motionAt.Count > 0 && Time.time - motionAt[0] > MotionWindow) { motionAt.RemoveAt(0); motionDirs.RemoveAt(0); }
+            if (motionDirs.Count == 0 || motionDirs[motionDirs.Count - 1] != d) { motionDirs.Add(d); motionAt.Add(GorillaClock.time); }
+            while (motionAt.Count > 0 && GorillaClock.time - motionAt[0] > MotionWindow) { motionAt.RemoveAt(0); motionDirs.RemoveAt(0); }
             if (!c.swing) return;
             // The longest motion that fits wins (two quarter-circles also end in one).
             bool qcb = Ends(new[] { 2, 1, 4, 6 }) || Ends(new[] { 2, 1, 4, 5, 6 });

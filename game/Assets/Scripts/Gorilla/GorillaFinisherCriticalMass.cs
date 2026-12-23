@@ -150,7 +150,7 @@ namespace Bubba.Gorilla
             // The picture holds on his face while the vents hiss.
             if (!cmFroze && t > CMFreeze) { cmFroze = true; cmClapL = cmLeft.position; winner.HoldPose(true); victim.HoldPose(true); }
             if (cmFroze && step == 1 && t > CMCatch) { step = 2; winner.HoldPose(false); victim.HoldPose(false); }
-            if (t > CMFreeze && t < CMCatch && Time.time > cmPuff) { cmPuff = Time.time + 0.05f; cmArms.Steam(0.1f, 1.8f); }
+            if (t > CMFreeze && t < CMCatch && GorillaClock.time > cmPuff) { cmPuff = GorillaClock.time + 0.05f; cmArms.Steam(0.1f, 1.8f); }
 
             // 2 The catch: the left hand round their neck (a big one round the chest), and up.
             if (!cmGot && t > CMCatch)
@@ -263,9 +263,9 @@ namespace Bubba.Gorilla
                 cmArms.Steam(0.8f, 2f);
             }
             // Forearm thrusters against a big one: they fire on the way down, forcing all that weight into the floor.
-            if (cmBig && cmCopy && t > CMApex && t < CMHit && Time.time > cmPuff && giantTo != null)
+            if (cmBig && cmCopy && t > CMApex && t < CMHit && GorillaClock.time > cmPuff && giantTo != null)
             {
-                cmPuff = Time.time + 0.03f;
+                cmPuff = GorillaClock.time + 0.03f;
                 foreach (var s in new[] { "LeftForeArm", "RightForeArm" })
                 {
                     var b = CopyBone(s);
@@ -314,7 +314,7 @@ namespace Bubba.Gorilla
                     cmRight.position = Vector3.Lerp(top, bottom, Mathf.SmoothStep(0f, 1f, swipe));
                     float w = Mathf.Clamp01((t - CMBrush) / 0.15f) * Mathf.Clamp01((CMLength - 0.15f - t) / 0.2f);
                     Hands(0f, w, new Vector3(0.3f, -0.6f, 0f));
-                    if (Time.time > cmPuff) { cmPuff = Time.time + 0.07f; GorillaSuperFx.Puff(cmRight.position, new Color(Dust.r, Dust.g, Dust.b, 0.5f), 0.22f * WS, 0.6f); }
+                    if (GorillaClock.time > cmPuff) { cmPuff = GorillaClock.time + 0.07f; GorillaSuperFx.Puff(cmRight.position, new Color(Dust.r, Dust.g, Dust.b, 0.5f), 0.22f * WS, 0.6f); }
                 }
                 if (step == 5) { step = 6; winner.Announce("COOLING DOWN."); }
             }
@@ -385,7 +385,7 @@ namespace Bubba.Gorilla
                 GorillaSuperRubble.Throw(at + Random.insideUnitSphere * 0.5f * S + Vector3.up * 0.2f, Random.Range(0.06f, 0.16f) * S,
                     new Vector3(Random.Range(-3f, 3f), Random.Range(3.5f, 7f), Random.Range(-3f, 3f)));
             Cracks(at);
-            cmCloudFrom = Time.time;
+            cmCloudFrom = GorillaClock.time;
             winner?.Announce("PILEDRIVER!");
         }
 
@@ -418,9 +418,9 @@ namespace Bubba.Gorilla
         /// The mushroom cloud: a column of dust and fire boiling up from behind him, and a rolling cap on top.
         private void Cloud(float t)
         {
-            float age = Time.time - cmCloudFrom;
-            if (age > 2.2f || Time.time < cmCloudNext) return;
-            cmCloudNext = Time.time + 0.02f;
+            float age = GorillaClock.time - cmCloudFrom;
+            if (age > 2.2f || GorillaClock.time < cmCloudNext) return;
+            cmCloudNext = GorillaClock.time + 0.02f;
             Vector3 root = WinnerFloor - away * 1.6f * WS;
             float capY = Mathf.Lerp(1.5f, 6.5f, Mathf.SmoothStep(0f, 1f, age / 1.4f)) * Mathf.Max(1f, S);
             float capR = Mathf.Lerp(0.5f, 2.4f, Mathf.Clamp01(age / 1.2f)) * Mathf.Max(1f, S);

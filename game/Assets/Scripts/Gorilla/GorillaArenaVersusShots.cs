@@ -34,13 +34,13 @@ namespace Bubba.Gorilla
                 if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) { errors++; log.AppendLine($"[{type}] {msg}\n{stack}"); }
             };
             Application.logMessageReceived += grab;
-            IEnumerator Wait(float seconds) { float until = Time.time + seconds; while (Time.time < until) yield return null; }
+            IEnumerator Wait(float seconds) { float until = GorillaClock.time + seconds; while (GorillaClock.time < until) yield return null; }
             IEnumerator Shoot(string name)
             {
                 yield return new WaitForEndOfFrame();
                 var shot = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(folder, name), shot.EncodeToPNG());
-                log.AppendLine($"{name}  {shot.width}x{shot.height}  t={Time.time - versusStart:0.00}s");
+                log.AppendLine($"{name}  {shot.width}x{shot.height}  t={GorillaClock.time - versusStart:0.00}s");
                 Destroy(shot);
             }
             string Safe(string s) => new string(s.Where(char.IsLetterOrDigit).ToArray()).ToLower();
@@ -94,16 +94,16 @@ namespace Bubba.Gorilla
                 {
                     yield return Wait(0.18f);
                     yield return Shoot("slide.png");
-                    yield return Wait(VersusSlamAt + 0.04f - (Time.time - versusStart));
+                    yield return Wait(VersusSlamAt + 0.04f - (GorillaClock.time - versusStart));
                     yield return Shoot("slam.png");
                 }
-                yield return Wait(1.6f - (Time.time - versusStart));
+                yield return Wait(1.6f - (GorillaClock.time - versusStart));
                 yield return Shoot($"{i:00}_{Safe(roster[playerPick].displayName)}_vs_{Safe(roster[rivalPick].displayName)}.png");
                 if (i == 0)
                 {
-                    float until = Time.time + 8f;
-                    while ((Versusing || Readying) && Time.time < until) yield return null;
-                    log.AppendLine($"after versus: versus {Versusing}, ready {Readying}, t={Time.time - versusStart:0.00}s");
+                    float until = GorillaClock.time + 8f;
+                    while ((Versusing || Readying) && GorillaClock.time < until) yield return null;
+                    log.AppendLine($"after versus: versus {Versusing}, ready {Readying}, t={GorillaClock.time - versusStart:0.00}s");
                     yield return Wait(0.3f);
                     yield return Shoot("after.png");
                 }

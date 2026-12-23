@@ -89,7 +89,7 @@ namespace Bubba.Gorilla
             var go = new GameObject("Ice spikes");
             go.transform.position = at;
             var fx = go.AddComponent<GorillaIce>();
-            fx.root = go.transform; fx.born = Time.time; fx.life = seconds; fx.full = Vector3.one;
+            fx.root = go.transform; fx.born = GorillaClock.time; fx.life = seconds; fx.full = Vector3.one;
             // Many thin needles read as ice; a few fat ones read as plastic blocks.
             int n = Random.Range(8, 11);
             for (int i = 0; i < n; i++)
@@ -119,7 +119,7 @@ namespace Bubba.Gorilla
             var go = new GameObject("Ice block");
             go.transform.position = body.position; // follows them (not parented: a fighter can be scaled)
             var fx = go.AddComponent<GorillaIce>();
-            fx.root = go.transform; fx.born = Time.time; fx.life = seconds; fx.encase = true; fx.follow = body; fx.full = new Vector3(radius, height, radius);
+            fx.root = go.transform; fx.born = GorillaClock.time; fx.life = seconds; fx.encase = true; fx.follow = body; fx.full = new Vector3(radius, height, radius);
             const int n = 24; // many thin needles, like the Spikes, not a few fat blocks
             for (int i = 0; i < n; i++)
             {
@@ -158,7 +158,7 @@ namespace Bubba.Gorilla
         {
             var go = new GameObject("Frost bolt");
             var fx = go.AddComponent<GorillaIce>();
-            fx.from = a; fx.to = b; fx.flying = true; fx.born = Time.time;
+            fx.from = a; fx.to = b; fx.flying = true; fx.born = GorillaClock.time;
             fx.flight = Mathf.Clamp(Vector3.Distance(a, b) / 24f, 0.05f, 0.3f);
             Vector3 d = (b - a).normalized;
             go.transform.position = a;
@@ -185,7 +185,7 @@ namespace Bubba.Gorilla
                 float s = Random.Range(0.05f, 0.12f) * size;
                 var chip = Shard(null, at + Random.insideUnitSphere * 0.15f * size, Random.rotation, new Vector3(s, s * 2.2f, s));
                 var fly = chip.gameObject.AddComponent<GorillaIce>();
-                fly.root = chip; fly.born = Time.time; fly.chip = true;
+                fly.root = chip; fly.born = GorillaClock.time; fly.chip = true;
                 fly.vel = Random.onUnitSphere * Random.Range(2f, 4.5f) + Vector3.up * 2f;
                 fly.spinAxis = Random.onUnitSphere;
                 Destroy(chip.gameObject, 0.9f);
@@ -196,7 +196,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
-            float t = Time.time - born;
+            float t = GorillaClock.time - born;
             if (chip)
             {
                 // A chip of ice: falls, bounces once or twice on the floor, tumbling.

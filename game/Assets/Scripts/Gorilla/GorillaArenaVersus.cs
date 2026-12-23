@@ -20,7 +20,7 @@ namespace Bubba.Gorilla
         private string versusLeftName, versusRightName, versusLeftSub, versusRightSub, versusArenaName;
         private Texture2D versusBg, versusVs, versusPlateRed, versusPlateBlue, versusTint, versusArenaPic;
 
-        private bool Versusing => versusStart >= 0f && Time.time < versusUntil;
+        private bool Versusing => versusStart >= 0f && GorillaClock.time < versusUntil;
 
         /// Starts the versus screen for the fighters just built. Returns how long it holds up READY.
         /// The editor checks and clip recorders (testDriver) skip it, as they skip READY.
@@ -46,8 +46,8 @@ namespace Bubba.Gorilla
             if (rivalMate != null && rivalPartner >= 0 && rivalPartner < roster.Length) versusRightSub += "  +  " + roster[rivalPartner].displayName.ToUpper();
             versusArenaName = GorillaStage.Names[(int)arenaPick].ToUpper();
 
-            versusStart = Time.time;
-            versusUntil = Time.time + VersusTime;
+            versusStart = GorillaClock.time;
+            versusUntil = GorillaClock.time + VersusTime;
             versusPicturesDue = true; // taken in Update: FIGHT! is often pressed inside OnGUI, no place to render a camera
             versusBoomed = false;
             return VersusTime;
@@ -81,19 +81,19 @@ namespace Bubba.Gorilla
                     versusRight = VersusPicture(them, tintR, false, out _, tallest, Mathf.Min(1.2f, needR));
                 }
                 // The pictures took a moment: start the clock now, so the slide-in isn't skipped.
-                float late = Time.time - versusStart;
+                float late = GorillaClock.time - versusStart;
                 versusStart += late;
                 versusUntil += late;
                 readyUntil += late;
                 bannerUntil += late;
             }
             if (versusStart < 0f) return;
-            if (!versusBoomed && Time.time - versusStart >= VersusSlamAt)
+            if (!versusBoomed && GorillaClock.time - versusStart >= VersusSlamAt)
             {
                 versusBoomed = true;
                 if (impact != null) impact.Boom();
             }
-            if (Time.time >= versusUntil)
+            if (GorillaClock.time >= versusUntil)
             {
                 versusStart = -1f;
                 FreeVersusPictures();
@@ -108,8 +108,8 @@ namespace Bubba.Gorilla
         /// A tap, click or key after the first moment: straight on to READY.
         private void SkipVersus()
         {
-            if (!Versusing || Time.time - versusStart < VersusSkipAfter) return;
-            float left = versusUntil - Time.time - VersusFadeTime;
+            if (!Versusing || GorillaClock.time - versusStart < VersusSkipAfter) return;
+            float left = versusUntil - GorillaClock.time - VersusFadeTime;
             if (left <= 0f) return;
             versusUntil -= left;
             readyUntil -= left;
@@ -313,8 +313,8 @@ namespace Bubba.Gorilla
         private void DrawVersus()
         {
             if (!Versusing || selecting) return;
-            float w = Screen.width, h = Screen.height, t = Time.time - versusStart;
-            float fade = Mathf.Clamp01((versusUntil - Time.time) / VersusFadeTime);
+            float w = Screen.width, h = Screen.height, t = GorillaClock.time - versusStart;
+            float fade = Mathf.Clamp01((versusUntil - GorillaClock.time) / VersusFadeTime);
             var was = GUI.color;
 
             // Everything fades out together at the end, showing the arena behind.

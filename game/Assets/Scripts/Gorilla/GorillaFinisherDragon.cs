@@ -273,9 +273,9 @@ namespace Bubba.Gorilla
                 made.Add(victimFlames.gameObject);
             }
             // A roaring stream of fire from its mouth down onto them.
-            if (step == 1 && t < DragonBlast && Time.time > dragonPuff)
+            if (step == 1 && t < DragonBlast && GorillaClock.time > dragonPuff)
             {
-                dragonPuff = Time.time + 0.02f;
+                dragonPuff = GorillaClock.time + 0.02f;
                 Vector3 a = DragonMouth(), b = new Vector3(spot.x, 0.3f * S, spot.z);
                 for (int i = 0; i < 3; i++)
                 {

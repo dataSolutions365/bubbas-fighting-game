@@ -20,7 +20,7 @@ namespace Bubba.Gorilla
             var go = new GameObject("Fireball");
             go.transform.position = from;
             var f = go.AddComponent<GorillaFireball>();
-            f.thrower = thrower; f.velocity = dir * Speed; f.born = Time.time; f.size = size;
+            f.thrower = thrower; f.velocity = dir * Speed; f.born = GorillaClock.time; f.size = size;
             var sprite = Shader.Find("Sprites/Default");
             f.coreMat = new Material(sprite) { color = new Color(1f, 0.9f, 0.55f, 1f) };
             f.glowMat = new Material(sprite) { color = new Color(1f, 0.38f, 0.05f, 0.55f) };
@@ -60,7 +60,7 @@ namespace Bubba.Gorilla
         {
             transform.position += velocity * Time.deltaTime;
             // It flickers: the glow swells and shrinks a little, the light with it.
-            float flick = 1f + 0.12f * Mathf.Sin(Time.time * 37f) + 0.08f * Mathf.Sin(Time.time * 23f + 1.3f);
+            float flick = 1f + 0.12f * Mathf.Sin(GorillaClock.time * 37f) + 0.08f * Mathf.Sin(GorillaClock.time * 23f + 1.3f);
             if (glow != null) glow.localScale = Vector3.one * 0.38f * size * flick;
             if (core != null) core.localScale = Vector3.one * 0.2f * size * (2f - flick);
             if (lamp != null) lamp.intensity = 2.5f * flick;
@@ -77,7 +77,7 @@ namespace Bubba.Gorilla
                     return;
                 }
             }
-            if (Time.time > born + Life) GoOut(false);
+            if (GorillaClock.time > born + Life) GoOut(false);
         }
 
         /// Burst on a hit; fizzle in a puff when it flies too far.

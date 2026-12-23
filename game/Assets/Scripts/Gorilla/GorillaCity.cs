@@ -1349,10 +1349,10 @@ namespace Bubba.Gorilla
             var cam = Camera.main;
             if (cam == null) return;
             Follow(cam);
-            if (lighthouseBeam != null) lighthouseBeam.localRotation = Quaternion.Euler(0f, Time.time * 40f, 0f);
+            if (lighthouseBeam != null) lighthouseBeam.localRotation = Quaternion.Euler(0f, GorillaClock.time * 40f, 0f);
             if (beacon != null)
             {
-                float blink = Mathf.Repeat(Time.time, 1.8f) < 0.3f ? 1.6f : 0.12f;
+                float blink = Mathf.Repeat(GorillaClock.time, 1.8f) < 0.3f ? 1.6f : 0.12f;
                 beacon.SetColor("_Glow", new Color(1f, 0.1f, 0.08f) * blink);
             }
         }

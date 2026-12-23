@@ -26,7 +26,7 @@ namespace Bubba.Gorilla
                 impact.Boom();
                 impact.DustRing(at, size);
                 impact.Crash();
-                hitFlashUntil = Time.time + 0.45f;
+                hitFlashUntil = GorillaClock.time + 0.45f;
                 shakeSize = 0.12f * size;
             };
             f.SuperSlowMo += (slow, seconds) =>
@@ -40,7 +40,7 @@ namespace Bubba.Gorilla
                 if (!who.InSuper) return;
                 superTitle = name.ToUpper() + "!";
                 superTitleColor = who == player ? new Color(1f, 0.82f, 0.2f) : new Color(1f, 0.4f, 0.3f);
-                superStartedAt = Time.unscaledTime;
+                superStartedAt = GorillaClock.unscaledTime;
             };
         }
 
@@ -48,8 +48,8 @@ namespace Bubba.Gorilla
         {
             if (normalFixedStep < 0f) normalFixedStep = Time.fixedDeltaTime;
             SetTimeScale(slow);
-            yield return new WaitForSecondsRealtime(seconds);
-            for (float t = 0f; t < 0.2f && slowMo == null; t += Time.unscaledDeltaTime)
+            yield return GorillaClock.WaitReal(seconds);
+            for (float t = 0f; t < 0.2f && slowMo == null; t += GorillaClock.unscaledDeltaTime)
             {
                 SetTimeScale(Mathf.Lerp(slow, 1f, t / 0.2f));
                 yield return null;
@@ -84,7 +84,7 @@ namespace Bubba.Gorilla
             }
             var who = player.InSuper ? player : rival.InSuper ? rival : null;
             // Real time, so slow motion doesn't slow the camera (but never slower than game time).
-            float dt = Mathf.Max(Time.unscaledDeltaTime, Time.deltaTime);
+            float dt = Mathf.Max(GorillaClock.unscaledDeltaTime, Time.deltaTime);
             if (who != null && superWho != who)
             {
                 // A new super: start the shot from wherever the camera is now.
@@ -131,7 +131,7 @@ namespace Bubba.Gorilla
                 GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
             }
             GUI.color = Color.white;
-            float t = Time.unscaledTime - superStartedAt;
+            float t = GorillaClock.unscaledTime - superStartedAt;
             if (t > 1.6f) return;
             // The name flies in from the right, stops in the middle, then flies off left.
             float x = t < 0.25f ? Mathf.Lerp(w, 0f, Mathf.SmoothStep(0f, 1f, t / 0.25f)) : t < 1.25f ? 0f : Mathf.Lerp(0f, -w, (t - 1.25f) / 0.35f);
@@ -160,7 +160,7 @@ namespace Bubba.Gorilla
                 float fill = Mathf.Clamp01((f.Special - i * per) / per);
                 if (fill <= 0f) continue;
                 bool done = fill >= 0.999f;
-                bool flash = full && Mathf.Repeat(Time.time * 3f, 1f) < 0.5f;
+                bool flash = full && Mathf.Repeat(GorillaClock.time * 3f, 1f) < 0.5f;
                 GUI.color = flash ? Color.white : done ? (full ? new Color(1f, 0.35f, 0.9f) : new Color(1f, 0.75f, 0.1f)) : new Color(0.65f, 0.5f, 0.15f);
                 float fw = segW * fill;
                 float x0 = fromRight ? r.xMax - 2f - (i + 1) * segW - i * gap : r.x + 2f + i * (segW + gap);

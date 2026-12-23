@@ -84,12 +84,12 @@ namespace Bubba.Gorilla
                 long now = report.xpTotal.TryGetValue(kv.Key, out var t) ? t : was + kv.Value;
                 cardRewards.Add(new CardReward { roster = i, gained = kv.Value, xpBefore = was, xpAfter = now });
             }
-            cardRewardAt = Time.time;
+            cardRewardAt = GorillaClock.time;
         }
 
         /// The XP panel at the bottom of the screen after a fight: each fighter's card,
         /// +XP, and the bar filling up (LEVEL UP! when it goes past the end).
-        private bool CardRewardShowing => cardRewards.Count > 0 && FightOver && Time.time - cardRewardAt < CardRewardSeconds;
+        private bool CardRewardShowing => cardRewards.Count > 0 && FightOver && GorillaClock.time - cardRewardAt < CardRewardSeconds;
         private const float CardRewardSeconds = 3.5f;
 
         private void CardRewardPanel(float s)
@@ -100,7 +100,7 @@ namespace Bubba.Gorilla
             float cw = 300 * s, ch = 96 * s, gap = 14 * s;
             float total = cardRewards.Count * cw + (cardRewards.Count - 1) * gap;
             float x = (w - total) / 2f, y = h * 0.42f;
-            float t = Mathf.Clamp01((Time.time - cardRewardAt - 0.3f) / 1.4f);
+            float t = Mathf.Clamp01((GorillaClock.time - cardRewardAt - 0.3f) / 1.4f);
             foreach (var r in cardRewards)
             {
                 var box = new Rect(x, y, cw, ch);
@@ -125,7 +125,7 @@ namespace Bubba.Gorilla
                 if (levelled)
                 {
                     var up = new GUIStyle(name) { fontSize = (int)(18 * s), alignment = TextAnchor.MiddleRight };
-                    float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 8f);
+                    float pulse = 0.75f + 0.25f * Mathf.Sin(GorillaClock.time * 8f);
                     up.normal.textColor = new Color(0.4f, 1f, 0.45f, pulse);
                     GUI.Label(new Rect(tx, box.y + 30 * s, tw, 26 * s), "LEVEL UP!", up);
                 }

@@ -67,7 +67,7 @@ namespace Bubba.Gorilla
             testDriver = f =>
             {
                 var c = GorillaCommand.None;
-                float t = Time.time - t0;
+                float t = GorillaClock.time - t0;
                 if (t < 2f) c.worldMove = Vector3.left;
                 else if (t < 4.2f) c.worldMove = Vector3.right;
                 return c;
@@ -75,7 +75,7 @@ namespace Bubba.Gorilla
             if (stage != null) stage.kind = arenaPick == ArenaKind.BoxingRing ? ArenaKind.Cliff : ArenaKind.BoxingRing;
             StartFight();
             yield return new WaitForSeconds(0.5f);
-            t0 = Time.time;
+            t0 = GorillaClock.time;
             yield return Record(folder, "after_fight", 150, null);
 
             testDriver = null;

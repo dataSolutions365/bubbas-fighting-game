@@ -96,7 +96,7 @@ namespace Bubba.Gorilla
             {
                 frenzyLaid = false;
                 // The charge: flat out at them, saws spinning, and from a couple of steps away he jumps.
-                if (Time.frameCount % 3 == 0) GorillaSlash.At(Bone("RightHand") != null ? Bone("RightHand").position : ChestOf(this), 0.4f * scale, 1, Sparks);
+                if (GorillaClock.frame % 3 == 0) GorillaSlash.At(Bone("RightHand") != null ? Bone("RightHand").position : ChestOf(this), 0.4f * scale, 1, Sparks);
                 if (!RushIn(12f, 1.3f * scale, 1.5f)) return;
                 opponent.GetHeld(this, lifted: true);
                 wildDir = flat ? Vector3.right * (opponent.transform.position.x < transform.position.x ? -1f : 1f) : ToOpponent;
@@ -391,8 +391,8 @@ namespace Bubba.Gorilla
             {
                 float k = t - wildAt;
                 // Purple pulses running from him to them, and they slide in, feet dragging.
-                if (Time.frameCount % 3 == 0) GorillaSuperFx.Ring(chest, ZincPurple, 0.5f * scale, 0.25f, Forward);
-                if (Time.frameCount % 2 == 0) GorillaSuperFx.Streak(chest, ChestOf(opponent), new Color(0.65f, 0.35f, 1f, 0.5f), 0.03f * scale, 0.08f);
+                if (GorillaClock.frame % 3 == 0) GorillaSuperFx.Ring(chest, ZincPurple, 0.5f * scale, 0.25f, Forward);
+                if (GorillaClock.frame % 2 == 0) GorillaSuperFx.Streak(chest, ChestOf(opponent), new Color(0.65f, 0.35f, 1f, 0.5f), 0.03f * scale, 0.08f);
                 float want = Gap + 0.25f * scale;
                 Vector3 o = opponent.transform.position;
                 float d = Distance;
@@ -440,7 +440,7 @@ namespace Bubba.Gorilla
             if (t < StompCrouch)
             {
                 TurnToward(ToOpponent);
-                if (Time.frameCount % 2 == 0) GorillaSuperFx.Puff(transform.position + Vector3.up * 0.05f, new Color(0.6f, 0.58f, 0.55f, 0.6f), 0.5f * scale, 0.3f);
+                if (GorillaClock.frame % 2 == 0) GorillaSuperFx.Puff(transform.position + Vector3.up * 0.05f, new Color(0.6f, 0.58f, 0.55f, 0.6f), 0.5f * scale, 0.3f);
                 return;
             }
             if (t < StompCrouch + StompRise + StompHang)

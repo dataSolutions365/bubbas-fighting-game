@@ -156,7 +156,7 @@ namespace Bubba.Gorilla
                 var hbd = new GUIStyle(tap) { fontSize = (int)(30 * s) };
                 Outlined(new Rect(0, h - 140 * s, w, 46 * s), "", hbd, new Color(1f, 0.8f, 0.36f), 2f * s);
             }
-            float pulse = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 2.2f));
+            float pulse = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(GorillaClock.time * 2.2f));
             var c = new Color(1f, 1f, 1f, pulse);
             var was = GUI.color;
             GUI.color = c;

@@ -18,7 +18,7 @@ namespace Bubba.Gorilla
             var go = new GameObject("Shuriken");
             go.transform.position = from;
             var s = go.AddComponent<GorillaShuriken>();
-            s.thrower = thrower; s.velocity = dir * Speed; s.born = Time.time; s.size = size; s.index = index;
+            s.thrower = thrower; s.velocity = dir * Speed; s.born = GorillaClock.time; s.size = size; s.index = index;
             s.steel = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { color = new Color(0.78f, 0.8f, 0.85f) };
             if (s.steel.HasProperty("_Metallic")) s.steel.SetFloat("_Metallic", 0.8f);
             if (s.steel.HasProperty("_Smoothness")) s.steel.SetFloat("_Smoothness", 0.7f);
@@ -64,7 +64,7 @@ namespace Bubba.Gorilla
                     if (thrower.StarReached(target, p, index)) { Destroy(gameObject); return; }
                 }
             }
-            if (Time.time > born + Life) Destroy(gameObject);
+            if (GorillaClock.time > born + Life) Destroy(gameObject);
         }
 
         private void OnDestroy()

@@ -216,13 +216,13 @@ namespace Bubba.Gorilla
                 var f = kv.Key;
                 if (kv.Value == null || !kv.Value.HasProperty("_EmissionColor")) continue;
                 Color c = Color.black;
-                if (f.IsRaging) c = new Color(0.16f, 0.015f, 0f) * (0.75f + 0.25f * Mathf.Sin(Time.time * 9f));
+                if (f.IsRaging) c = new Color(0.16f, 0.015f, 0f) * (0.75f + 0.25f * Mathf.Sin(GorillaClock.time * 9f));
                 else if (f.IsSlowed) c = new Color(0.02f, 0.05f, 0.16f);
-                if (flashUntil.TryGetValue(f, out var until) && Time.time < until)
+                if (flashUntil.TryGetValue(f, out var until) && GorillaClock.time < until)
                 {
                     // A white-hot flash the instant a hit lands, fading fast (a blocked hit only glints blue).
                     bool b = flashBlocked.TryGetValue(f, out var bl) && bl;
-                    float k = Mathf.Clamp01((until - Time.time) / (b ? 0.1f : 0.16f));
+                    float k = Mathf.Clamp01((until - GorillaClock.time) / (b ? 0.1f : 0.16f));
                     float p = flashPower.TryGetValue(f, out var fp) ? fp : 0.5f;
                     c = b ? new Color(0.04f, 0.07f, 0.16f) * k : new Color(0.5f, 0.45f, 0.4f) * (k * k * p);
                 }
@@ -302,7 +302,7 @@ namespace Bubba.Gorilla
             {
                 f.GotHit += (victim, dmg, blocked) =>
                 {
-                    hitFlashUntil = Time.time + (blocked ? 0.1f : Mathf.Lerp(0.18f, 0.35f, dmg / 14f));
+                    hitFlashUntil = GorillaClock.time + (blocked ? 0.1f : Mathf.Lerp(0.18f, 0.35f, dmg / 14f));
                     shakeSize = blocked ? 0.025f : Mathf.Clamp(dmg * 0.011f, 0.03f, 0.17f);
                     var foe = victim.opponent;
                     var limb = foe != null && foe.Current != null && foe.Current.limb != "" && foe.Current.weaponReach <= 0f ? foe.Bone(foe.Current.limb) : victim.Bone("Spine1");
@@ -310,7 +310,7 @@ namespace Bubba.Gorilla
                     impact.Hit(at, dmg, blocked, GorillaImpact.KindOf(foe), victim.SwordOut, foe != null ? foe.Current : null);
                     if (!blocked) impact.Say(victim, victim.IsKO ? GorillaImpact.Voice.KO : dmg >= 9f ? GorillaImpact.Voice.Heavy : GorillaImpact.Voice.Light);
                     HitFeel(victim, at, dmg, blocked);
-                    flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);
+                    flashUntil[victim] = GorillaClock.time + (blocked ? 0.1f : 0.16f);
                     flashPower[victim] = Mathf.Clamp(dmg / 12f, 0.35f, 1f);
                     flashBlocked[victim] = blocked;
                 };
@@ -324,7 +324,7 @@ namespace Bubba.Gorilla
                 f.Boosted += (who, text) =>
                 {
                     Popup((who == player ? "" : "RIVAL: ") + text);
-                    if (who.tough) { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.25f; shakeSize = 0.08f; }
+                    if (who.tough) { Shockwave(who.transform.position); hitFlashUntil = GorillaClock.time + 0.25f; shakeSize = 0.08f; }
                 };
                 f.Travelled += OnTravelled;
                 f.Laughed += who => impact.RobotLaugh();
@@ -333,7 +333,7 @@ namespace Bubba.Gorilla
                 {
                     bool slam = player.IsSlamming || rival.IsSlamming;
                     if (slam) { impact.Slam(at); Shockwave(at); } else impact.Hit(at, 6f, false);
-                    hitFlashUntil = Time.time + (slam ? 0.2f : 0.08f);
+                    hitFlashUntil = GorillaClock.time + (slam ? 0.2f : 0.08f);
                     shakeSize = slam ? 0.12f : 0.04f;
                     Popup(n + (n == 1 ? " HIT!" : " HITS!"));
                 };
@@ -341,7 +341,7 @@ namespace Bubba.Gorilla
                 {
                     impact.Slam(at);
                     impact.Crash();
-                    hitFlashUntil = Time.time + 0.3f;
+                    hitFlashUntil = GorillaClock.time + 0.3f;
                     shakeSize = 0.14f;
                     Popup(prop.car ? "SLAMMED ONTO A CAR!" : "SMASHED INTO THE DUMPSTER!");
                 };
@@ -349,7 +349,7 @@ namespace Bubba.Gorilla
                 {
                     if (slam) { impact.Slam(at); Shockwave(at); } else impact.Hit(at, 5f, false);
                     if (slam || text == "THROWN!") impact.Say(who.opponent, GorillaImpact.Voice.Heavy);
-                    hitFlashUntil = Time.time + (slam ? 0.25f : 0.08f);
+                    hitFlashUntil = GorillaClock.time + (slam ? 0.25f : 0.08f);
                     shakeSize = slam ? 0.12f : 0.03f;
                     if (text != null) Popup(text);
                 };
@@ -359,7 +359,7 @@ namespace Bubba.Gorilla
                 {
                     if (who.LastPowerLost > 0.5f) Popup(who == player ? "YOU HIT THE FLOOR! POWER LOST!" : "RIVAL HITS THE FLOOR! POWER LOST!");
                     impact.Slam(who.transform.position);
-                    hitFlashUntil = Time.time + 0.15f;
+                    hitFlashUntil = GorillaClock.time + 0.15f;
                     shakeSize = 0.1f;
                 };
                 f.ClimbedBackIn += who => Popup(who == player ? "BACK IN THE RING!" : "RIVAL CLIMBS BACK IN!");
@@ -368,24 +368,24 @@ namespace Bubba.Gorilla
                 {
                     impact.Bite(at);
                     impact.Say(who.opponent, GorillaImpact.Voice.Heavy);
-                    hitFlashUntil = Time.time + 0.18f;
+                    hitFlashUntil = GorillaClock.time + 0.18f;
                     shakeSize = 0.1f;
                 };
                 f.Stomped += (who, at, big) =>
                 {
                     impact.Slam(at);
                     impact.DustRing(at, big ? 1.6f : 1f);
-                    hitFlashUntil = Time.time + (big ? 0.3f : 0.15f);
+                    hitFlashUntil = GorillaClock.time + (big ? 0.3f : 0.15f);
                     shakeSize = big ? 0.14f : 0.08f;
                 };
-                f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.4f; shakeSize = 0.15f; };
+                f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = GorillaClock.time + 0.4f; shakeSize = 0.15f; };
                 f.GuardBroke += victim => Popup(victim == player ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
                 f.UsedSpecial += (who, name) =>
                 {
                     impact.Special(who.fighterId, name, who.InSuper);
                     Popup((who == player ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
-                    if (name == "Roar" || name == "Quill Burst") { Shockwave(who.transform.position); hitFlashUntil = Time.time + 0.3f; shakeSize = 0.08f; }
+                    if (name == "Roar" || name == "Quill Burst") { Shockwave(who.transform.position); hitFlashUntil = GorillaClock.time + 0.3f; shakeSize = 0.08f; }
                 };
             }
             BenchPartners();
@@ -440,7 +440,7 @@ namespace Bubba.Gorilla
                 do next = ((int)arenaPick + Random.Range(1, n)) % n; while (!GorillaStage.Ready((ArenaKind)next));
                 if (testNextArena >= 0) next = testNextArena;
                 GoToArena((ArenaKind)next);
-                whiteUntil = Time.time + 0.45f;
+                whiteUntil = GorillaClock.time + 0.45f;
                 camReady = false;
                 return;
             }
@@ -451,7 +451,7 @@ namespace Bubba.Gorilla
                 Shockwave(who.opponent.transform.position);
                 Popup("WELCOME TO THE " + GorillaStage.Names[(int)arenaPick].ToUpper() + "!");
             }
-            hitFlashUntil = Time.time + 0.35f;
+            hitFlashUntil = GorillaClock.time + 0.35f;
             shakeSize = 0.15f;
         }
 
@@ -465,7 +465,7 @@ namespace Bubba.Gorilla
             EndSlowMotion();
             cardRewards.Clear();
             banner = FightBanner;
-            bannerUntil = Time.time + 1.5f;
+            bannerUntil = GorillaClock.time + 1.5f;
             // The next round of a best of three keeps the match record it already has.
             bool keep = keepMatch;
             if (!keep) ResetRounds();
@@ -545,9 +545,9 @@ namespace Bubba.Gorilla
 
         private void Popup(string text)
         {
-            if (Time.time < popupLockUntil) return; // a tag team "JUMPS IN!" is still showing
+            if (GorillaClock.time < popupLockUntil) return; // a tag team "JUMPS IN!" is still showing
             popup = text;
-            popupUntil = Time.time + 2.5f;
+            popupUntil = GorillaClock.time + 2.5f;
         }
 
         private void OnWeaponDropped(GorillaFighter who)
@@ -1072,9 +1072,9 @@ namespace Bubba.Gorilla
                 // The champion screen stays up until the player is done looking at the trophy.
                 if (ChampionTower)
                 {
-                    if (Time.time - towerStart > TrophyPopAt + 0.6f && Key(KeyCode.Return, true)) FinishTower();
+                    if (GorillaClock.time - towerStart > TrophyPopAt + 0.6f && Key(KeyCode.Return, true)) FinishTower();
                 }
-                else if (Time.time - towerStart > TowerSeconds || Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) FinishTower();
+                else if (GorillaClock.time - towerStart > TowerSeconds || Key(KeyCode.Return, true) || Key(KeyCode.Space, true)) FinishTower();
                 OrbitIdleCamera();
                 return;
             }
@@ -1125,10 +1125,10 @@ namespace Bubba.Gorilla
             // Best of three: a round's knockout leads to the next round; only the match's last one ends it.
             RoundsTick();
             // Let the knockout's slow-motion fall play out before the K.O. banner and the shop cover it.
-            if (MatchDecided && slowMo == null && Time.time > bannerUntil && banner != "K.O.!")
+            if (MatchDecided && slowMo == null && GorillaClock.time > bannerUntil && banner != "K.O.!")
             {
                 banner = "K.O.!";
-                bannerUntil = Time.time + 999f;
+                bannerUntil = GorillaClock.time + 999f;
             }
             if (MatchDecided && slowMo == null && !matchReported)
                 ReportMatch(PlayerBeaten ? MatchResult.Loss : MatchResult.Win);
@@ -1414,7 +1414,7 @@ namespace Bubba.Gorilla
         /// Slowly circles the empty ring behind the select screen.
         private void OrbitIdleCamera()
         {
-            float a = Time.time * 10f * Mathf.Deg2Rad;
+            float a = GorillaClock.time * 10f * Mathf.Deg2Rad;
             cam.transform.position = new Vector3(Mathf.Sin(a) * 11f, 4.5f, -Mathf.Cos(a) * 11f);
             cam.transform.rotation = Quaternion.LookRotation(Vector3.up * 1f - cam.transform.position);
         }
@@ -1427,9 +1427,9 @@ namespace Bubba.Gorilla
             DrawLightsOut();
             if (!selecting) DrawRoundFade();
             DrawVersus();
-            if (Time.time >= whiteUntil || selecting) return;
+            if (GorillaClock.time >= whiteUntil || selecting) return;
             // A white flash while one arena is swapped for another.
-            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((whiteUntil - Time.time) / 0.35f));
+            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((whiteUntil - GorillaClock.time) / 0.35f));
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
@@ -1520,17 +1520,17 @@ namespace Bubba.Gorilla
                 else GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), player.CanEscape ? "MASH J TO BREAK FREE!"
                     : "O = THROW     " + (flat ? "A or D" : "WASD") + " + O = FLING     J = GROUND PUNCHES" + (player.CanChokeSlam ? "     U = CHOKE SLAM" : ""), hold);
             }
-            else if (!touch.Active && player.SpecialReady && !player.IsKO && Mathf.Repeat(Time.time * 2f, 1f) < 0.75f)
+            else if (!touch.Active && player.SpecialReady && !player.IsKO && Mathf.Repeat(GorillaClock.time * 2f, 1f) < 0.75f)
             {
                 var prompt = new GUIStyle(big) { fontSize = (int)((player.SuperReady ? 30 : 24) * s) };
                 prompt.normal.textColor = player.SuperReady ? new Color(1f, 0.45f, 0.95f) : new Color(1f, 0.8f, 0.15f);
                 GUI.Label(new Rect(0, Screen.height - 110 * s, w, 50 * s), SpecialPrompt(player), prompt);
             }
 
-            if (Time.time < popupUntil && !string.IsNullOrEmpty(popup))
+            if (GorillaClock.time < popupUntil && !string.IsNullOrEmpty(popup))
                 GUI.Label(new Rect(0, Screen.height * 0.2f, w, 40 * s), popup, new GUIStyle(big) { normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
 
-            if (Time.time < bannerUntil)
+            if (GorillaClock.time < bannerUntil)
             {
                 // One line, shrunk to fit the screen (ladder team names can be long).
                 string text = Readying ? ReadyText : banner == "K.O.!" ? KnockoutText() : banner;
@@ -1642,7 +1642,7 @@ namespace Bubba.Gorilla
             float t = f.Special / Mathf.Max(1f, f.moves.specialMax);
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
-            bool flash = f.SpecialReady && Mathf.Repeat(Time.time * 3f, 1f) < 0.5f;
+            bool flash = f.SpecialReady && Mathf.Repeat(GorillaClock.time * 3f, 1f) < 0.5f;
             GUI.color = flash ? Color.white : new Color(1f, 0.75f, 0.1f);
             float fw = (r.width - 4) * Mathf.Clamp01(t);
             GUI.DrawTexture(new Rect(fromRight ? r.xMax - 2 - fw : r.x + 2, r.y + 2, fw, r.height - 4), Texture2D.whiteTexture);

@@ -76,29 +76,29 @@ namespace Bubba.Gorilla
                 {
                     var c = GorillaCommand.None;
                     if (step <= 1) { r.SetForTest(3f); c.block = true; } // on guard, with a full meter
-                    if (step == 2 && Time.time - at < 0.1f) c.signature = true; // fires back the moment the super is pressed
+                    if (step == 2 && GorillaClock.time - at < 0.1f) c.signature = true; // fires back the moment the super is pressed
                     return c;
                 };
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
                     if (f.InSuper) sawSuper = true;
-                    if (step == 0) { f.SetForTest(3f); step = 1; at = Time.time; return c; }
+                    if (step == 0) { f.SetForTest(3f); step = 1; at = GorillaClock.time; return c; }
                     if (step == 1)
                     {
                         float gap = f.Distance / Mathf.Max(0.01f, f.scale);
-                        if (gap < 5.5f && Time.time - at < 3f) { c.worldMove = -To(f); return c; }
-                        if (Time.time - at < 1.2f || f.Busy) return c;
+                        if (gap < 5.5f && GorillaClock.time - at < 3f) { c.worldMove = -To(f); return c; }
+                        if (GorillaClock.time - at < 1.2f || f.Busy) return c;
                         hp0 = f.opponent.Health;
-                        c.super = true; step = 2; at = Time.time;
+                        c.super = true; step = 2; at = GorillaClock.time;
                         return c;
                     }
-                    if (step == 2 && Time.time - at > 0.5f && !f.InSuper && !f.Busy)
+                    if (step == 2 && GorillaClock.time - at > 0.5f && !f.InSuper && !f.Busy)
                     {
                         float dealt = hp0 - f.opponent.Health;
                         bool ok = sawSuper && dealt >= 15f;
                         tried++; if (ok) landed++;
-                        log.AppendLine($"{roster[me].displayName}: {GorillaFighter.SuperName(f.superMove)} vs {roster[them].displayName} (blocking, 6 m away, firing back): {(ok ? "LANDED" : "MISSED")}, {dealt:0.0} damage, {Time.time - at:0.0} s");
+                        log.AppendLine($"{roster[me].displayName}: {GorillaFighter.SuperName(f.superMove)} vs {roster[them].displayName} (blocking, 6 m away, firing back): {(ok ? "LANDED" : "MISSED")}, {dealt:0.0} damage, {GorillaClock.time - at:0.0} s");
                         step = 3;
                     }
                     return c;
@@ -126,24 +126,24 @@ namespace Bubba.Gorilla
                 {
                     var c = GorillaCommand.None;
                     if (r.Distance / Mathf.Max(0.01f, r.scale) > 1.0f) c.worldMove = To(r);
-                    else if (step == 2 && Time.time - at > 0.05f) c.swing = Time.frameCount % 12 == 0;
+                    else if (step == 2 && GorillaClock.time - at > 0.05f) c.swing = GorillaClock.frame % 12 == 0;
                     return c;
                 };
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
-                    if (step == 0) { f.SetForTest(3f); step = 1; at = Time.time; return c; }
+                    if (step == 0) { f.SetForTest(3f); step = 1; at = GorillaClock.time; return c; }
                     if (step == 1)
                     {
-                        if (Time.time - at < 2.5f || f.Busy) return c; // Jacke has walked right up to him by now
+                        if (GorillaClock.time - at < 2.5f || f.Busy) return c; // Jacke has walked right up to him by now
                         hp0 = f.opponent.Health; near = f.Distance;
-                        c.ultimate = true; step = 2; at = Time.time;
+                        c.ultimate = true; step = 2; at = GorillaClock.time;
                         return c;
                     }
-                    if (step == 2 && Time.time - at > 0.5f && !f.InSpecial && !f.Busy)
+                    if (step == 2 && GorillaClock.time - at > 0.5f && !f.InSpecial && !f.Busy)
                     {
                         float dealt = hp0 - f.opponent.Health;
-                        log.AppendLine($"{roster[me].displayName}: {GorillaFighter.SignatureName(f.ultimate)} with Jacke {near:0.00} m away, punching: {(dealt > 5f ? "HIT" : "MISSED")}, {dealt:0.0} damage, {Time.time - at:0.0} s");
+                        log.AppendLine($"{roster[me].displayName}: {GorillaFighter.SignatureName(f.ultimate)} with Jacke {near:0.00} m away, punching: {(dealt > 5f ? "HIT" : "MISSED")}, {dealt:0.0} damage, {GorillaClock.time - at:0.0} s");
                         step = 3;
                     }
                     return c;

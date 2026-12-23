@@ -84,27 +84,27 @@ namespace Bubba.Gorilla
                     testRivalDriver = f =>
                     {
                         var c = GorillaCommand.None;
-                        if (step == 2 && Time.time - at > 0.25f && Time.time - at < 0.4f) c.swing = true;
+                        if (step == 2 && GorillaClock.time - at > 0.25f && GorillaClock.time - at < 0.4f) c.swing = true;
                         return c;
                     };
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
                     f.specials = new[] { a };
-                    if (step == 0) { f.SetForTest(3f); step = 1; at = Time.time; return c; }
+                    if (step == 0) { f.SetForTest(3f); step = 1; at = GorillaClock.time; return c; }
                     float gap = f.Distance / Mathf.Max(0.01f, f.scale);
                     if (step == 1)
                     {
                         if (gap > p.gap + 0.4f) { c.worldMove = To(f); return c; }
                         if (gap < p.gap - 0.4f) { c.worldMove = -To(f); return c; }
-                        if (Time.time - at < 0.8f || f.Busy) return c;
+                        if (GorillaClock.time - at < 0.8f || f.Busy) return c;
                         hp0 = f.opponent.Health; bars0 = f.BarsExact;
-                        c.special = 0; step = 2; at = Time.time;
+                        c.special = 0; step = 2; at = GorillaClock.time;
                         return c;
                     }
-                    if (step == 2 && !f.InSpecial && !f.Busy && Time.time - at > 0.5f)
+                    if (step == 2 && !f.InSpecial && !f.Busy && GorillaClock.time - at > 0.5f)
                     {
-                        log.AppendLine($"{roster[me].displayName}: {a.displayName} ({bars} bar{(bars > 1 ? "s" : "")}): {hp0 - f.opponent.Health:0.0} damage, meter {bars0:0.0} -> {f.BarsExact:0.0}, {Time.time - at:0.0} s");
+                        log.AppendLine($"{roster[me].displayName}: {a.displayName} ({bars} bar{(bars > 1 ? "s" : "")}): {hp0 - f.opponent.Health:0.0} damage, meter {bars0:0.0} -> {f.BarsExact:0.0}, {GorillaClock.time - at:0.0} s");
                         step = 3;
                     }
                     return c;

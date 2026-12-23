@@ -41,7 +41,7 @@ namespace Bubba.Gorilla
             // Light hits ease in a touch (a jolt, not a pop); heavy ones snap in on the frame they land.
             if (reacting) return m.endAt < 0.65f ? reactBlend * 1.8f : reactBlend;
             if (m.damage <= 0f) return -1f; // taunts, getting up, specials' own moves: the fighter's normal blend
-            bool chained = lastMove != null && Time.time - lastMoveEnd < 0.05f;
+            bool chained = lastMove != null && GorillaClock.time - lastMoveEnd < 0.05f;
             return (chained ? comboBlend : attackBlend) * BlendScale;
         }
 
@@ -91,8 +91,8 @@ namespace Bubba.Gorilla
         /// the combo ender that puts them on the floor. Bosses only go down this way once they are worn out.
         private bool Crumples(float force)
         {
-            hitsInRow = Time.time - lastTakenAt < 0.9f ? hitsInRow + 1 : 1;
-            lastTakenAt = Time.time;
+            hitsInRow = GorillaClock.time - lastTakenAt < 0.9f ? hitsInRow + 1 : 1;
+            lastTakenAt = GorillaClock.time;
             if (hitsInRow < 3 || force < 9f) return false;
             if (tough && Health > moves.maxHealth * 0.35f) return false;
             hitsInRow = 0;

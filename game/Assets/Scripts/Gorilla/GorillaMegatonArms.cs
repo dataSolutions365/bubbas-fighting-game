@@ -89,7 +89,7 @@ namespace Bubba.Gorilla
             color = TierColor(tierNow);
             levelTo = Mathf.Max(levelTo, amount);
             if (amount > level) level = Mathf.Lerp(level, amount, 0.5f);
-            holdUntil = Mathf.Max(holdUntil, Time.time + seconds);
+            holdUntil = Mathf.Max(holdUntil, GorillaClock.time + seconds);
             fadeSeconds = Mathf.Max(0.05f, fade);
         }
 
@@ -100,13 +100,13 @@ namespace Bubba.Gorilla
             color = c;
             tier = tierNow;
             level = levelTo = amount;
-            holdUntil = Time.time + seconds;
+            holdUntil = GorillaClock.time + seconds;
         }
 
         /// Steam out of both elbows (and the shoulders when it's big) for this long.
         public void Steam(float seconds, float size = 1f)
         {
-            steamUntil = Mathf.Max(steamUntil, Time.time + seconds);
+            steamUntil = Mathf.Max(steamUntil, GorillaClock.time + seconds);
             steamSize = size;
         }
 
@@ -123,15 +123,15 @@ namespace Bubba.Gorilla
         private void LateUpdate()
         {
             if (f == null) return;
-            if (Time.time > holdUntil) levelTo = 0f;
+            if (GorillaClock.time > holdUntil) levelTo = 0f;
             level = Mathf.MoveTowards(level, levelTo, Time.deltaTime / (levelTo > level ? 0.12f : fadeSeconds));
             if (glow != null)
             {
-                glow.Set(color, level * (0.85f + 0.15f * Mathf.Sin(Time.time * (tier >= 3 ? 30f : 14f))));
+                glow.Set(color, level * (0.85f + 0.15f * Mathf.Sin(GorillaClock.time * (tier >= 3 ? 30f : 14f))));
                 glow.Visible(level > 0.02f && !f.IsKO && SkinVisible());
             }
-            if (level > 0.15f && Time.time > nextArc && !f.IsKO) { nextArc = Time.time + (tier >= 3 ? 0.04f : 0.07f); Arcs(); }
-            if (Time.time < steamUntil && Time.time > nextSteam && !f.IsKO) { nextSteam = Time.time + 0.06f; Puffs(steamSize); }
+            if (level > 0.15f && GorillaClock.time > nextArc && !f.IsKO) { nextArc = GorillaClock.time + (tier >= 3 ? 0.04f : 0.07f); Arcs(); }
+            if (GorillaClock.time < steamUntil && GorillaClock.time > nextSteam && !f.IsKO) { nextSteam = GorillaClock.time + 0.06f; Puffs(steamSize); }
             if (armOff && foreArm != null) foreArm.localScale = foreArmScale * 0.001f;
             DrawChain();
         }
@@ -210,9 +210,9 @@ namespace Bubba.Gorilla
             Vector3 was = rocket.position;
             rocket.position = elbowEnd;
             if (pointing.sqrMagnitude > 1e-6f) rocket.rotation = Quaternion.LookRotation(pointing.normalized, Vector3.up);
-            if (Time.time > nextTrail && (elbowEnd - was).sqrMagnitude > 1e-6f)
+            if (GorillaClock.time > nextTrail && (elbowEnd - was).sqrMagnitude > 1e-6f)
             {
-                nextTrail = Time.time + 0.02f;
+                nextTrail = GorillaClock.time + 0.02f;
                 GorillaSuperFx.Flash(elbowEnd, trail, 0.3f * f.scale, 0.12f);
                 GorillaSuperFx.Puff(elbowEnd, SteamColor, 0.22f * f.scale, 0.3f);
             }

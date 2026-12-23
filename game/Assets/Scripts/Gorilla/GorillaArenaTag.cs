@@ -67,7 +67,7 @@ namespace Bubba.Gorilla
             }
             playerMate.opponent = rival;
             rivalMate.opponent = player;
-            tagReadyAt[0] = tagReadyAt[1] = Time.time + 2f;
+            tagReadyAt[0] = tagReadyAt[1] = GorillaClock.time + 2f;
             downSince[0] = downSince[1] = -1f;
             rivalTagThinkAt = 0f;
         }
@@ -118,7 +118,7 @@ namespace Bubba.Gorilla
             var mate = playerSide ? playerMate : rivalMate;
             var foe = playerSide ? rival : player;
             if (me == null || mate == null || foe == null || mate.IsKO) return false;
-            if (Time.time < tagReadyAt[playerSide ? 0 : 1]) return false;
+            if (GorillaClock.time < tagReadyAt[playerSide ? 0 : 1]) return false;
             if (me.Busy || me.IsGrappling || me.IsJumping || me.InSpecial || me.OnGlobe || me.IsOnCar) return false;
             if (foe.InSpecial || foe.IsGrappling || foe.heldBy != null || foe.OnGlobe || foe.IsKO) return false;
             return true;
@@ -153,9 +153,9 @@ namespace Bubba.Gorilla
             if (foeMate != null) foeMate.opponent = inF;
             Unbench(inF, at);
 
-            tagReadyAt[playerSide ? 0 : 1] = Time.time + tagCooldown;
+            tagReadyAt[playerSide ? 0 : 1] = GorillaClock.time + tagCooldown;
             impact.DustRing(new Vector3(at.x, 0.08f, at.z), 1.3f);
-            hitFlashUntil = Time.time + 0.2f;
+            hitFlashUntil = GorillaClock.time + 0.2f;
             shakeSize = 0.06f;
             camReady = false;
             string name = inF.displayName.ToUpper();
@@ -169,8 +169,8 @@ namespace Bubba.Gorilla
         private void TagTick(bool playerPressedTag)
         {
             if (!TagFight) return;
-            if (playerPressedTag) tagWantedUntil = Time.time + 1.5f;
-            if (Time.time < tagWantedUntil && CanTag(true))
+            if (playerPressedTag) tagWantedUntil = GorillaClock.time + 1.5f;
+            if (GorillaClock.time < tagWantedUntil && CanTag(true))
             {
                 tagWantedUntil = 0f;
                 TagIn(true, false);
@@ -190,10 +190,10 @@ namespace Bubba.Gorilla
                 if (slowMo != null) continue;
                 if (downSince[side] < 0f)
                 {
-                    downSince[side] = Time.time;
+                    downSince[side] = GorillaClock.time;
                     ImportantPopup(mine ? $"{f.displayName.ToUpper()} IS DOWN!" : $"{f.displayName.ToUpper()} IS DOWN! ONE MORE!");
                 }
-                else if (Time.time - downSince[side] > 1.3f)
+                else if (GorillaClock.time - downSince[side] > 1.3f)
                 {
                     downSince[side] = -1f;
                     TagIn(mine, true);
@@ -208,9 +208,9 @@ namespace Bubba.Gorilla
             }
 
             // The CPU tags out when it's hurt and its partner is in better shape.
-            if (Time.time > rivalTagThinkAt && CanTag(false))
+            if (GorillaClock.time > rivalTagThinkAt && CanTag(false))
             {
-                rivalTagThinkAt = Time.time + 0.5f;
+                rivalTagThinkAt = GorillaClock.time + 0.5f;
                 float mine = rival.Health / rival.moves.maxHealth, theirs = rivalMate.Health / rivalMate.moves.maxHealth;
                 if (mine < 0.4f && theirs > mine + 0.2f && Random.value < 0.35f) TagIn(false, false);
             }
@@ -226,7 +226,7 @@ namespace Bubba.Gorilla
             if (mate == null) return;
             if (ready)
             {
-                float glow = 0.45f + 0.35f * Mathf.Sin(Time.time * 6f);
+                float glow = 0.45f + 0.35f * Mathf.Sin(GorillaClock.time * 6f);
                 Fill(new Rect(r.x - 3 * s, r.y - 3 * s, r.width + 6 * s, r.height + 6 * s), new Color(0.3f, 0.7f, 1f, glow));
             }
             Fill(r, new Color(0f, 0f, 0f, 0.55f));
@@ -256,14 +256,14 @@ namespace Bubba.Gorilla
         {
             popupLockUntil = 0f;
             Popup(text);
-            popupLockUntil = Time.time + 1.4f;
+            popupLockUntil = GorillaClock.time + 1.4f;
         }
 
         /// What the TAG button says on a phone, or null to hide it.
         private string TagButtonText()
         {
             if (!TagFight || playerMate.IsKO || FightOver) return null;
-            float wait = tagReadyAt[0] - Time.time;
+            float wait = tagReadyAt[0] - GorillaClock.time;
             return wait > 0f ? $"TAG\n{Mathf.CeilToInt(wait)}" : "TAG";
         }
 

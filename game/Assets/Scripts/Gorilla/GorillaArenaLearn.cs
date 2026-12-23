@@ -334,7 +334,7 @@ namespace Bubba.Gorilla
             demoPress = 0;
             demoPressAt = -99f;
             demoFinishAt = -99f;
-            demoAt = Time.time;
+            demoAt = GorillaClock.time;
             testRivalDriver = DemoFoe;
             testDriver = DemoDrive;
             demoNext = true;
@@ -403,14 +403,14 @@ namespace Bubba.Gorilla
         /// LIGHTS OUT is on screen (BACK and REPLAY wait for it, but never longer than 30 s).
         /// (LIGHTS OUT's film bars go when the finisher is over; the slowMo handle stays set after its coroutine ends.)
         private bool DemoFinisherPlaying => demoMove != null && demoMove.finisher && demoStep == 2 && finishState == 2
-                                            && (lightsOutAt >= 0f || Time.time - demoFinishAt < 1.5f) && Time.time - demoAt < 30f;
+                                            && (lightsOutAt >= 0f || GorillaClock.time - demoFinishAt < 1.5f) && GorillaClock.time - demoAt < 30f;
 
         private GorillaCommand DemoDrive(GorillaFighter f)
         {
             var c = GorillaCommand.None;
             var m = demoMove;
             if (m == null || f.opponent == null) return c;
-            float t = Time.time - demoAt;
+            float t = GorillaClock.time - demoAt;
             Vector3 to = f.opponent.transform.position - f.transform.position;
             to.y = 0f;
             to = to.sqrMagnitude > 0.0001f ? to.normalized : Vector3.right;
@@ -420,7 +420,7 @@ namespace Bubba.Gorilla
                     f.DemoRefill(m.fullMeter ? GorillaFighter.MaxBars : 0f);
                     f.opponent.DemoRefill(0f);
                     demoStep = 1;
-                    demoAt = Time.time;
+                    demoAt = GorillaClock.time;
                     return c;
                 case 1:
                 {
@@ -433,17 +433,17 @@ namespace Bubba.Gorilla
                     if (m.finisher) f.opponent.DemoRefill(-1f, 1f); // one punch knocks them out (and leaves them dazed)
                     demoStep = 2;
                     demoPress = 0;
-                    demoAt = Time.time;
+                    demoAt = GorillaClock.time;
                     return c;
                 }
                 case 2 when m.finisher:
                     // Punch until they're dazed (LIGHTS OUT!), punch once more for the finisher, then wait for it to end.
-                    if (finishState == 0 && t < 5f && !f.Busy && Time.time - demoPressAt > 0.6f) { c.swing = true; demoPressAt = Time.time; }
-                    else if (finishState == 1 && Time.time - demoPressAt > 0.5f) { c.swing = true; demoPressAt = Time.time; demoFinishAt = Time.time; }
-                    if ((finishState == 2 && lightsOutAt < 0f && Time.time - demoFinishAt > 1.5f) || (finishState == 0 && f.opponent.IsKO && t > 3f) || t > 30f)
+                    if (finishState == 0 && t < 5f && !f.Busy && GorillaClock.time - demoPressAt > 0.6f) { c.swing = true; demoPressAt = GorillaClock.time; }
+                    else if (finishState == 1 && GorillaClock.time - demoPressAt > 0.5f) { c.swing = true; demoPressAt = GorillaClock.time; demoFinishAt = GorillaClock.time; }
+                    if ((finishState == 2 && lightsOutAt < 0f && GorillaClock.time - demoFinishAt > 1.5f) || (finishState == 0 && f.opponent.IsKO && t > 3f) || t > 30f)
                     {
                         demoStep = 3;
-                        demoAt = Time.time;
+                        demoAt = GorillaClock.time;
                     }
                     return c;
                 case 2:
@@ -456,7 +456,7 @@ namespace Bubba.Gorilla
                     if ((demoPress >= m.presses.Length && t > last + 0.6f && !f.Busy && !f.InSpecial && !f.InSuper) || t > 15f)
                     {
                         demoStep = 3;
-                        demoAt = Time.time;
+                        demoAt = GorillaClock.time;
                     }
                     return c;
                 default:
@@ -470,7 +470,7 @@ namespace Bubba.Gorilla
             var c = GorillaCommand.None;
             if (demoMove != null && demoMove.foeSwingAt >= 0f && demoStep == 2)
             {
-                float t = Time.time - demoAt;
+                float t = GorillaClock.time - demoAt;
                 if (t > demoMove.foeSwingAt && t < demoMove.foeSwingAt + 0.15f) c.swing = true;
             }
             return c;

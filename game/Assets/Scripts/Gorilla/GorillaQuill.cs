@@ -25,7 +25,7 @@ namespace Bubba.Gorilla
                 go.GetComponent<Renderer>().material.color = i % 3 == 0 ? new Color(0.9f, 0.85f, 0.7f) : new Color(0.2f, 0.75f, 0.3f);
                 var q = go.AddComponent<GorillaQuill>();
                 q.velocity = dir * Random.Range(7f, 10f) * size;
-                q.born = Time.time;
+                q.born = GorillaClock.time;
             }
         }
 
@@ -34,7 +34,7 @@ namespace Bubba.Gorilla
             velocity.y -= 9f * Time.deltaTime;
             transform.position += velocity * Time.deltaTime;
             transform.rotation = Quaternion.LookRotation(velocity);
-            if (Time.time > born + Life) Destroy(gameObject);
+            if (GorillaClock.time > born + Life) Destroy(gameObject);
         }
 
         private void OnDestroy() => Destroy(GetComponent<Renderer>().material);

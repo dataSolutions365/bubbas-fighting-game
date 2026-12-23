@@ -226,7 +226,7 @@ namespace Bubba.Gorilla
         {
             Current = null;
             IsBlocking = false;
-            stunnedUntil = Time.time + seconds;
+            stunnedUntil = GorillaClock.time + seconds;
         }
 
         /// The real knockout after FINISH THEM (or when nobody finishes them).
@@ -270,9 +270,9 @@ namespace Bubba.Gorilla
         public bool IsAttacking => Current != null && Current.damage > 0f && !hitDone;
         /// In the air over the other gorilla (jump attack, flip kick, lunge).
         public bool IsAirborne => Current != null && Current.passThrough && Progress > Current.airFrom && Progress < Current.airTo;
-        public float LungeReadyIn => Mathf.Max(0f, ReadyAt(moves.lunge) - Time.time);
-        public string BuffText => Time.time < buffUntil ? buffName : null;
-        public bool InHitstop => Time.time < hitstopUntil;
+        public float LungeReadyIn => Mathf.Max(0f, ReadyAt(moves.lunge) - GorillaClock.time);
+        public string BuffText => GorillaClock.time < buffUntil ? buffName : null;
+        public bool InHitstop => GorillaClock.time < hitstopUntil;
         /// Flat direction the gorilla's body faces.
         public Vector3 Forward
         {
@@ -330,7 +330,7 @@ namespace Bubba.Gorilla
                     var frames = new System.Diagnostics.StackTrace(1, false).GetFrames();
                     var who = new System.Text.StringBuilder();
                     for (int i = 0; frames != null && i < frames.Length && i < 5; i++) who.Append(i > 0 ? " < " : "").Append(frames[i].GetMethod()?.Name ?? "?");
-                    StunLog.Add($"t={Time.time:0.00} {name}: until {stunUntilRaw:0.00} -> {value:0.00} by {who}");
+                    StunLog.Add($"t={GorillaClock.time:0.00} {name}: until {stunUntilRaw:0.00} -> {value:0.00} by {who}");
                 }
 #endif
                 stunUntilRaw = value;
@@ -380,7 +380,7 @@ namespace Bubba.Gorilla
             : s == Signature.Shuriken ? "Shuriken" : s == Signature.HurricaneKick ? "Hurricane Kick" : IsNewcomerSig(s) ? NewcomerName(s) : SuperName(s);
         /// The gorilla landed a Sky Pound (for the shockwave).
         public event Action<GorillaFighter> Pounded;
-        public bool IsDizzy => Time.time < stunnedUntil;
+        public bool IsDizzy => GorillaClock.time < stunnedUntil;
         [Tooltip("Seconds the opponent stays dizzy after the Dizzy Dash ends.")]
         public float dizzySeconds = 3f;
         private bool sigActive;
@@ -576,7 +576,7 @@ namespace Bubba.Gorilla
                 sigActive = false;
                 if (body != null) body.localPosition = Vector3.zero;
                 Current = null;
-                lastMoveEnd = Time.time;
+                lastMoveEnd = GorillaClock.time;
                 PlayIdle();
             }
         }
@@ -599,8 +599,8 @@ namespace Bubba.Gorilla
             charging = false;
             roarPending = false;
             if (sigActive) { sigActive = false; if (body != null) body.localPosition = Vector3.zero; }
-            stunnedUntil = Mathf.Max(stunnedUntil, Time.time + seconds);
-            spinUntil = Time.time + seconds * 0.6f;
+            stunnedUntil = Mathf.Max(stunnedUntil, GorillaClock.time + seconds);
+            spinUntil = GorillaClock.time + seconds * 0.6f;
             spinSpeed = degreesPerSecond;
             ShowStars(seconds);
         }
@@ -628,7 +628,7 @@ namespace Bubba.Gorilla
         private AbilityDefinition roarAbility;
         private float Progress => Warp(moveDuration <= 0f ? 1f : moveElapsed / moveDuration);
 
-        public void Hitstop(float seconds) => hitstopUntil = Mathf.Max(hitstopUntil, Time.time + seconds);
+        public void Hitstop(float seconds) => hitstopUntil = Mathf.Max(hitstopUntil, GorillaClock.time + seconds);
         /// Pushes this gorilla along dir (flat) at the given speed, slowing down quickly.
         public void Knockback(Vector3 dir, float metresPerSecond)
         {
@@ -809,15 +809,15 @@ namespace Bubba.Gorilla
                 return;
             }
             celebrateStep = -1;
-            if (Time.time >= buffUntil) armorMul = powerMul = speedMul = 1f;
+            if (GorillaClock.time >= buffUntil) armorMul = powerMul = speedMul = 1f;
 
             // Remember attack presses made while busy.
             if (cmd.AnyAttack)
             {
                 buffered = cmd;
-                bufferedUntil = Time.time + 0.35f;
+                bufferedUntil = GorillaClock.time + 0.35f;
             }
-            else if (Time.time < bufferedUntil && Current == null)
+            else if (GorillaClock.time < bufferedUntil && Current == null)
             {
                 cmd.swing = buffered.swing; cmd.heavy = buffered.heavy; cmd.hammer = buffered.hammer; cmd.low = buffered.low;
                 cmd.kick = buffered.kick; cmd.flipKick = buffered.flipKick;
@@ -840,11 +840,11 @@ namespace Bubba.Gorilla
             // The guard recovers while it's down. A broken guard has to recover a bit before it works again.
             if (!IsBlocking) Guard = Mathf.Min(100f, Guard + 14f * Dt);
             if (GuardBroken && Guard >= 35f) GuardBroken = false;
-            if (Time.time < stunnedUntil)
+            if (GorillaClock.time < stunnedUntil)
             {
                 if (anim.Has(moves.dizzyClip)) anim.Play(moves.dizzyClip, true, 1.2f, restart: false); // dazed
                 else anim.Play(moves.block.clip, true, 0.3f, restart: false);
-                if (Time.time < spinUntil && body != null) body.Rotate(0f, spinSpeed * Dt, 0f, Space.World);
+                if (GorillaClock.time < spinUntil && body != null) body.Rotate(0f, spinSpeed * Dt, 0f, Space.World);
                 return;
             }
 
@@ -870,7 +870,7 @@ namespace Bubba.Gorilla
             if (charging)
             {
                 // Run in, then throw the punch as soon as it can land.
-                if (Distance <= ContactDistance(moves.lunge) + 0.8f * scale || Time.time > chargeUntil) { charging = false; Begin(moves.lunge); }
+                if (Distance <= ContactDistance(moves.lunge) + 0.8f * scale || GorillaClock.time > chargeUntil) { charging = false; Begin(moves.lunge); }
                 else
                 {
                     string run = anim.Has(moves.runClip) ? moves.runClip : moves.walkClip;
@@ -883,15 +883,15 @@ namespace Bubba.Gorilla
             }
 
             if (cmd.AnyAttack) bufferedUntil = 0f;
-            bool inWindow = Time.time - lastMoveEnd < moves.comboWindow;
+            bool inWindow = GorillaClock.time - lastMoveEnd < moves.comboWindow;
             if (!inWindow) chain = 0;
             var follow = inWindow ? NextInCombo(lastMove, cmd) : null;
             if ((cmd.swing || cmd.heavy || cmd.kick || cmd.hammer) && CanHitDowned) HitDowned(); // they're on the floor: keep hitting them
             else if (cmd.grab && held == null && !IsSlowed) StartGrab();
-            else if (cmd.lunge && Time.time >= ReadyAt(moves.lunge)) { charging = true; chargeUntil = Time.time + 1.1f; }
-            else if (cmd.flipKick && Time.time >= ReadyAt(moves.flipKick)) Begin(moves.flipKick);
+            else if (cmd.lunge && GorillaClock.time >= ReadyAt(moves.lunge)) { charging = true; chargeUntil = GorillaClock.time + 1.1f; }
+            else if (cmd.flipKick && GorillaClock.time >= ReadyAt(moves.flipKick)) Begin(moves.flipKick);
             else if (cmd.slam && flat) StartJump(cmd.worldMove);
-            else if (cmd.slam && Time.time >= ReadyAt(moves.slam)) Begin(moves.slam);
+            else if (cmd.slam && GorillaClock.time >= ReadyAt(moves.slam)) Begin(moves.slam);
             else if (follow != null) Begin(follow == moves.power ? PowerMove : follow);
             else if (cmd.hammer) Begin(HasWeapon ? moves.swing : PowerMove);
             else if (cmd.heavy) Begin(PowerMove);
@@ -1019,7 +1019,7 @@ namespace Bubba.Gorilla
             moveElapsed = 0f;
             moveDuration = anim.Duration(m.clip, speed);
             hitDone = m.damage <= 0f;
-            if (m.cooldown > 0f) readyAt[m] = Time.time + moveDuration + m.cooldown;
+            if (m.cooldown > 0f) readyAt[m] = GorillaClock.time + moveDuration + m.cooldown;
             anim.Play(m.clip, false, speed, blend: StartBlend(m));
             AfterBegin(m);
         }
@@ -1100,7 +1100,7 @@ namespace Bubba.Gorilla
                     if (body != null) body.localPosition = Vector3.zero;
                 }
                 lastMove = finished;
-                lastMoveEnd = Time.time;
+                lastMoveEnd = GorillaClock.time;
                 Current = null;
                 if (queuedNext != null)
                 {
@@ -1188,7 +1188,7 @@ namespace Bubba.Gorilla
                 {
                     GuardBroken = true;
                     IsBlocking = false;
-                    stunnedUntil = Mathf.Max(stunnedUntil, Time.time + 1f);
+                    stunnedUntil = Mathf.Max(stunnedUntil, GorillaClock.time + 1f);
                     GuardBroke?.Invoke(this);
                 }
                 ResetCombo(); // blocking ends a combo
@@ -1273,7 +1273,7 @@ namespace Bubba.Gorilla
                     // Armor, PowerBuff and Haste: flex, then the buff lasts a few seconds.
                     Begin(moves.flex);
                     buffName = a.displayName;
-                    buffUntil = Time.time + a.duration + moveDuration;
+                    buffUntil = GorillaClock.time + a.duration + moveDuration;
                     if (a.effect == AbilityEffect.Armor) armorMul = a.magnitude;
                     if (a.effect == AbilityEffect.PowerBuff) powerMul = a.magnitude;
                     if (a.effect == AbilityEffect.Haste) speedMul = a.magnitude;
@@ -1291,7 +1291,7 @@ namespace Bubba.Gorilla
             opponent.TakeHit((roarAbility != null && roarAbility.damage > 0f ? roarAbility.damage * moves.abilityDamageScale : 6f) * power, true, 0.5f, transform.position, special: true);
             if (opponent.lastBlocked) return;
             opponent.Knockback(ToOpponent, 9f * scale);
-            opponent.stunnedUntil = Time.time + (roarAbility != null ? roarAbility.duration : 1f);
+            opponent.stunnedUntil = GorillaClock.time + (roarAbility != null ? roarAbility.duration : 1f);
         }
 
         /// Moves on the floor, staying inside the ring. Gorillas bump into each

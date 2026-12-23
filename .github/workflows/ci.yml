@@ -38,3 +38,4 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet build ci/UnityCompileCheck.csproj
       - run: dotnet test ci/OnlineTests
+      - run: bash ci/check-clock.sh

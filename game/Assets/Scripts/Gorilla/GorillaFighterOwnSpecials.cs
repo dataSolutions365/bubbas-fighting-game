@@ -236,7 +236,7 @@ namespace Bubba.Gorilla
             {
                 // Reeled in, feet dragging, the chrome line pulled tight.
                 TurnToward(ToOpponent);
-                if (Time.frameCount % 2 == 0) GorillaSuperFx.Streak(hand, ChestOf(opponent), Chrome, 0.06f * scale, 0.06f);
+                if (GorillaClock.frame % 2 == 0) GorillaSuperFx.Streak(hand, ChestOf(opponent), Chrome, 0.06f * scale, 0.06f);
                 float want = Gap + 0.2f * scale;
                 if (Distance > want)
                 {
@@ -288,8 +288,8 @@ namespace Bubba.Gorilla
             }
             if (t < GeyserChase + GeyserLock)
             {
-                if (Time.frameCount % 3 == 0) GorillaSuperFx.Patch(ownSpot + Vector3.up * 0.02f, new Color(0.7f, 0.95f, 1f, 0.6f), size, 0.15f);
-                if (t >= GeyserChase && Time.frameCount % 4 == 0) GorillaSuperFx.Flash(ownSpot + Vector3.up * 0.1f + Random.insideUnitSphere * 0.3f * size, Chrome, 0.2f * size, 0.15f);
+                if (GorillaClock.frame % 3 == 0) GorillaSuperFx.Patch(ownSpot + Vector3.up * 0.02f, new Color(0.7f, 0.95f, 1f, 0.6f), size, 0.15f);
+                if (t >= GeyserChase && GorillaClock.frame % 4 == 0) GorillaSuperFx.Flash(ownSpot + Vector3.up * 0.1f + Random.insideUnitSphere * 0.3f * size, Chrome, 0.2f * size, 0.15f);
                 return;
             }
             if (wildPhase == 0)
@@ -387,13 +387,13 @@ namespace Bubba.Gorilla
                 if (flat) b.z = a.z;
                 GorillaSuperFx.Streak(a, b, Snow, 0.025f * scale, 0.2f);
             }
-            if (Time.frameCount % 5 == 0) GorillaIce.Mist(hand + dir * Random.Range(1f, 5f) * scale, 0.6f * scale, 1);
+            if (GorillaClock.frame % 5 == 0) GorillaIce.Mist(hand + dir * Random.Range(1f, 5f) * scale, 0.6f * scale, 1);
             Along(transform.position, dir, out float along, out float off);
             bool inWind = along > 0f && along < 9f * Mathf.Max(1f, scale) && off < 1.8f * scale + opponent.Radius && !opponent.IsKO && !opponent.IsDown;
             if (inWind)
             {
                 // Pushed back across the floor, slowed down, chipped away.
-                opponent.slowUntil = Mathf.Max(opponent.slowUntil, Time.time + 1.2f);
+                opponent.slowUntil = Mathf.Max(opponent.slowUntil, GorillaClock.time + 1.2f);
                 opponent.Slide(dir * (opponent.IsBlocking ? 1.2f : 3.2f) * Dt, true);
                 if (t >= ownNext)
                 {
@@ -430,7 +430,7 @@ namespace Bubba.Gorilla
             TurnToward(ToOpponent);
             if (wildPhase == 0)
             {
-                if (Time.frameCount % 6 == 0) GorillaSuperFx.Flash(HandPos("RightHand"), Gold, 0.3f * scale, 0.15f);
+                if (GorillaClock.frame % 6 == 0) GorillaSuperFx.Flash(HandPos("RightHand"), Gold, 0.3f * scale, 0.15f);
                 // An ordinary swing, kick or lunge at him from close enough: he catches it on the blade.
                 bool swung = opponent.IsAttacking && !opponent.sigActive && !opponent.IsKO && Distance <= Gap + 2.2f * scale;
                 if (!swung)

@@ -33,7 +33,7 @@ namespace Bubba.Gorilla
             {
                 // Bob gently so it's easy to spot.
                 var p0 = transform.position;
-                transform.position = new Vector3(p0.x, RestHeight + Mathf.Sin(Time.time * 4f) * 0.03f, p0.z);
+                transform.position = new Vector3(p0.x, RestHeight + Mathf.Sin(GorillaClock.time * 4f) * 0.03f, p0.z);
                 return;
             }
             velocity.y -= Gravity * Time.deltaTime;

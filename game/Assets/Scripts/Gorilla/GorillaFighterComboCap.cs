@@ -24,7 +24,7 @@ namespace Bubba.Gorilla
         /// Clean hits taken in the current run (the Ice Queen freezes on the 4th).
         public int HitsInCombo => comboTaken != null ? comboTaken.Count : 0;
         /// Just broke out of a combo: normal strikes don't land yet.
-        public bool BreakingFree => Time.time < breakFreeUntil;
+        public bool BreakingFree => GorillaClock.time < breakFreeUntil;
 
         private ComboCounter ComboTaken => comboTaken ??= new ComboCounter();
 
@@ -34,7 +34,7 @@ namespace Bubba.Gorilla
             var c = ComboTaken;
             c.MaxHits = maxComboHits;
             c.Gap = comboHitGap;
-            return c.Hit(Time.time);
+            return c.Hit(GorillaClock.time);
         }
 
         private void ResetCombo() => comboTaken?.Reset();
@@ -42,7 +42,7 @@ namespace Bubba.Gorilla
         /// Shakes off everything that was keeping them stuck, and is safe from normal strikes for a moment.
         private void BreakFree()
         {
-            breakFreeUntil = Time.time + breakFreeSeconds;
+            breakFreeUntil = GorillaClock.time + breakFreeSeconds;
             slowUntil = 0f;
             stunnedUntil = 0f;
             spinUntil = 0f;
@@ -63,7 +63,7 @@ namespace Bubba.Gorilla
         [Range(0.2f, 1f)] public float breakFreeAfterFlinch = 0.5f;
 
         private void KeepFreeAfterFlinch(float flinchSeconds) =>
-            breakFreeUntil = Mathf.Max(breakFreeUntil, Time.time + Mathf.Min(1.5f, flinchSeconds) + breakFreeAfterFlinch);
+            breakFreeUntil = Mathf.Max(breakFreeUntil, GorillaClock.time + Mathf.Min(1.5f, flinchSeconds) + breakFreeAfterFlinch);
 
         private void ResetComboCap()
         {

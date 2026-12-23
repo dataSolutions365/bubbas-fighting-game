@@ -36,7 +36,7 @@ namespace Bubba.Gorilla
         private ParticleSystem flames, pitFire;
         private Light lamp;
 
-        public bool Done => Time.time > start + Length(kind);
+        public bool Done => GorillaClock.time > start + Length(kind);
         public float StartedAt => start;
 
         /// The finisher the winner does, or null for an ordinary knockout.
@@ -53,7 +53,7 @@ namespace Bubba.Gorilla
             var old = victim.GetComponent<GorillaFinisher>();
             if (old != null) { old.Restore(); Destroy(old); }
             var f = victim.gameObject.AddComponent<GorillaFinisher>();
-            f.victim = victim; f.winner = winner; f.kind = kind; f.start = Time.time;
+            f.victim = victim; f.winner = winner; f.kind = kind; f.start = GorillaClock.time;
             f.Begin();
             var undo = victim.GetComponent<GorillaFinisherUndo>() ?? victim.gameObject.AddComponent<GorillaFinisherUndo>();
             undo.finisher = f;
@@ -169,14 +169,14 @@ namespace Bubba.Gorilla
         {
             if (victim == null) { Destroy(this); return; }
             if (!victim.IsKO) { Restore(); Destroy(this); return; }
-            float t = Time.time - start;
+            float t = GorillaClock.time - start;
             if (kind == Kind.Underworld) Underworld(t); else if (kind == Kind.Shatter) Shatter(t); else RunMore(t);
         }
 
         private void LateUpdate()
         {
             if (victim == null || !victim.IsKO) return;
-            float t = Time.time - start;
+            float t = GorillaClock.time - start;
             if (kind == Kind.Underworld)
             {
                 // Down into the pit: slowly at first, then gone.
@@ -329,9 +329,9 @@ namespace Bubba.Gorilla
                 winner?.Announce("A KISS GOODBYE...");
             }
             // Her frosty kiss drifts across to them: a trail of cold mist from her to the statue.
-            if (step == 1 && t > StatueKiss + 0.25f && t < StatueCrack && winner != null && Time.time > kissPuff)
+            if (step == 1 && t > StatueKiss + 0.25f && t < StatueCrack && winner != null && GorillaClock.time > kissPuff)
             {
-                kissPuff = Time.time + 0.04f;
+                kissPuff = GorillaClock.time + 0.04f;
                 var head = winner.Bone("Head");
                 Vector3 a = head != null ? head.position : winner.transform.position + Vector3.up * winner.height * 0.85f;
                 Vector3 b = block != null ? block.position : spot + Vector3.up;

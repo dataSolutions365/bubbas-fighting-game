@@ -60,7 +60,7 @@ namespace Bubba.Gorilla
             }
             if (push.sqrMagnitude > 0.01f && dents <= 3) transform.position += push.normalized * 0.06f;
             if (!car) return;
-            alarmUntil = Time.time + 4f;
+            alarmUntil = GorillaClock.time + 4f;
             if (horn == null)
             {
                 horn = gameObject.AddComponent<AudioSource>();
@@ -73,9 +73,9 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
-            bool alarm = Time.time < alarmUntil;
+            bool alarm = GorillaClock.time < alarmUntil;
             if (!alarm && horn != null && horn.isPlaying) horn.Stop();
-            bool on = alarm && Mathf.Repeat(Time.time * 2.5f, 1f) < 0.5f;
+            bool on = alarm && Mathf.Repeat(GorillaClock.time * 2.5f, 1f) < 0.5f;
             foreach (var l in lights)
             {
                 if (l != null && l.material.HasProperty("_EmissionColor")) l.material.SetColor("_EmissionColor", on ? new Color(2f, 1.1f, 0.2f) : new Color(0.05f, 0.04f, 0.03f));

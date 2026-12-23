@@ -74,18 +74,18 @@ namespace Bubba.Gorilla
                 f.specials = new[] { flurry, kick };
                 if (f.Distance > 2.2f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
                 if (f.Busy || f.InSpecial) return c;
-                if (step == 0) { f.SetForTest(2f); step = 1; at = Time.time; }
-                else if (step == 1 && Time.time - at > 1.2f) { c.special = 0; step = 2; at = Time.time; }
-                else if (step == 3) { f.SetForTest(3f); step = 4; at = Time.time; }
-                else if (step == 4 && Time.time - at > 1.2f) { c.ultimate = true; step = 5; at = Time.time; }
+                if (step == 0) { f.SetForTest(2f); step = 1; at = GorillaClock.time; }
+                else if (step == 1 && GorillaClock.time - at > 1.2f) { c.special = 0; step = 2; at = GorillaClock.time; }
+                else if (step == 3) { f.SetForTest(3f); step = 4; at = GorillaClock.time; }
+                else if (step == 4 && GorillaClock.time - at > 1.2f) { c.ultimate = true; step = 5; at = GorillaClock.time; }
                 return c;
             };
             StartFight();
             for (int i = 0; i < 900 && step < 6; i++)
             {
                 yield return null;
-                if (step == 2 && Time.time - at > 0.4f && !player.InSpecial && !player.Busy) { log.AppendLine($"Punch Flurry (1 bar) from 2 bars: {Bars(player)} bars left"); step = 3; at = Time.time; }
-                if (step == 5 && Time.time - at > 0.4f && !player.InSpecial && !player.Busy) { log.AppendLine($"Around the World (2 bars) from 3 bars: {Bars(player)} bars left"); step = 6; }
+                if (step == 2 && GorillaClock.time - at > 0.4f && !player.InSpecial && !player.Busy) { log.AppendLine($"Punch Flurry (1 bar) from 2 bars: {Bars(player)} bars left"); step = 3; at = GorillaClock.time; }
+                if (step == 5 && GorillaClock.time - at > 0.4f && !player.InSpecial && !player.Busy) { log.AppendLine($"Around the World (2 bars) from 3 bars: {Bars(player)} bars left"); step = 6; }
                 Caption(step <= 1 ? $"Speed Zinc has 2 bars. Using PUNCH FLURRY (costs 1 bar)..."
                     : step == 2 ? $"PUNCH FLURRY (1 bar)   meter: {Bars(player)} bars"
                     : step == 3 ? $"2 bars - 1 = {Bars(player)} bar left"
@@ -109,21 +109,21 @@ namespace Bubba.Gorilla
                     if (f.IsDizzy) return c;
                     if (guardFirst) { c.block = step < 3; return c; }
                     if (f.opponent.IsDashing) { c.block = true; return c; } // reacts to the blur, too late
-                    if (step >= 3) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; c.swing = f.Distance < 1.8f && Mathf.Repeat(Time.time, 0.6f) < 0.1f; }
+                    if (step >= 3) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; c.swing = f.Distance < 1.8f && Mathf.Repeat(GorillaClock.time, 0.6f) < 0.1f; }
                     return c;
                 };
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
                     f.specials = new[] { flurry, kick };
-                    if (step == 0) { f.SetForTest(1f); step = 1; at = Time.time; return c; }
+                    if (step == 0) { f.SetForTest(1f); step = 1; at = GorillaClock.time; return c; }
                     if (step == 1 && f.Distance > 2.4f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
-                    if (step == 1 && Time.time - at > 0.8f && !f.Busy) { c.signature = true; step = 2; at = Time.time; return c; }
-                    if (step == 2 && !f.InSpecial && Time.time - at > 0.5f) { step = 3; at = Time.time; }
+                    if (step == 1 && GorillaClock.time - at > 0.8f && !f.Busy) { c.signature = true; step = 2; at = GorillaClock.time; return c; }
+                    if (step == 2 && !f.InSpecial && GorillaClock.time - at > 0.5f) { step = 3; at = GorillaClock.time; }
                     if (step == 3 && f.opponent.IsDizzy)
                     {
                         if (f.Distance > 1.6f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
-                        c.swing = Mathf.Repeat(Time.time, 0.5f) < 0.1f;
+                        c.swing = Mathf.Repeat(GorillaClock.time, 0.5f) < 0.1f;
                     }
                     return c;
                 };
@@ -151,18 +151,18 @@ namespace Bubba.Gorilla
             {
                 var c = GorillaCommand.None;
                 f.specials = new[] { flurry, kick };
-                if (step == 0) { f.SetForTest(2f); f.opponent.SetForTest(0f, 4f); step = 1; at = Time.time; return c; }
+                if (step == 0) { f.SetForTest(2f); f.opponent.SetForTest(0f, 4f); step = 1; at = GorillaClock.time; return c; }
                 if (step == 1 && f.Distance > 2.4f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
-                if (step == 1 && Time.time - at > 1f && !f.Busy) { c.special = 1; step = 2; at = Time.time; return c; }
-                if (step == 2 && f.opponent.Spared && !f.InSpecial) { step = 3; at = Time.time; }
-                if (step == 3 && Time.time - at > 1.2f) { c.swing = true; step = 4; }
+                if (step == 1 && GorillaClock.time - at > 1f && !f.Busy) { c.special = 1; step = 2; at = GorillaClock.time; return c; }
+                if (step == 2 && f.opponent.Spared && !f.InSpecial) { step = 3; at = GorillaClock.time; }
+                if (step == 3 && GorillaClock.time - at > 1.2f) { c.swing = true; step = 4; }
                 return c;
             };
             StartFight();
             for (int i = 0; i < 420; i++)
             {
                 yield return null;
-                if (step >= 2 && kickedAt < 0f && player.InSpecial) { kickedAt = Time.time; log.AppendLine($"Speed Kick (2 bars) from 2 bars: {Bars(player)} bars left"); }
+                if (step >= 2 && kickedAt < 0f && player.InSpecial) { kickedAt = GorillaClock.time; log.AppendLine($"Speed Kick (2 bars) from 2 bars: {Bars(player)} bars left"); }
                 if (arenaPick == ArenaKind.Fire)
                 {
                     float x = Mathf.Max(Mathf.Abs(player.transform.position.x), Mathf.Abs(player.transform.position.z));

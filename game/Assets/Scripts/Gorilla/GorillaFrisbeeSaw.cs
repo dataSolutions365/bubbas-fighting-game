@@ -23,7 +23,7 @@ namespace Bubba.Gorilla
             go.transform.position = from;
             var s = go.AddComponent<GorillaFrisbeeSaw>();
             s.thrower = thrower; s.hand = hand; s.from = from; s.target = target; s.size = size; s.caught = caught;
-            s.born = Time.time;
+            s.born = GorillaClock.time;
             // Out to the side: on the line fight that's toward or away from the camera, so both are seen.
             Vector3 along = target - from; along.y = 0f;
             Vector3 across = Vector3.Cross(Vector3.up, along.sqrMagnitude > 1e-4f ? along.normalized : Vector3.right);
@@ -39,7 +39,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
-            float t = Time.time - born;
+            float t = GorillaClock.time - born;
             look.Rotate(0f, 1600f * Time.deltaTime, 0f, Space.Self);
             Vector3 home = hand != null ? hand.position : from;
             bool back = t > Out;

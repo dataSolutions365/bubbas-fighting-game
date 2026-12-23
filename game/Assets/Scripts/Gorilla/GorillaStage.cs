@@ -648,9 +648,9 @@ namespace Bubba.Gorilla
 
         public void Tick(GorillaFighter player, GorillaFighter rival, bool playerPressed, System.Action<string> say)
         {
-            for (int i = 0; i < flicker.Count; i++) flicker[i].intensity = 1.5f + 0.6f * Mathf.PerlinNoise(Time.time * 6f, i * 7f);
+            for (int i = 0; i < flicker.Count; i++) flicker[i].intensity = 1.5f + 0.6f * Mathf.PerlinNoise(GorillaClock.time * 6f, i * 7f);
             items.RemoveAll(i => i == null);
-            if (ItemName != null && Time.time > nextItem && items.Count < 4) SpawnItem();
+            if (ItemName != null && GorillaClock.time > nextItem && items.Count < 4) SpawnItem();
 
             foreach (var f in new[] { player, rival })
             {
@@ -725,7 +725,7 @@ namespace Bubba.Gorilla
 
         private void SpawnItem()
         {
-            nextItem = Time.time + 6f;
+            nextItem = GorillaClock.time + 6f;
             if (ItemName == null) return;
             float s = Half * 0.8f, deep = flat ? 0.35f : s;
             if (HasTrashCans && spawned++ % 2 == 0)

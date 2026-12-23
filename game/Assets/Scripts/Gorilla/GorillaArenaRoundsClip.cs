@@ -75,16 +75,16 @@ namespace Bubba.Gorilla
             }
 
             announced = line => lines.AppendLine($"{frameNo}|{line}");
-            void Note(string what) => log.AppendLine($"{frameNo,5}  {Time.time,6:0.00}s  {what}  (rounds {playerWins}-{rivalWins}, round {roundNo})");
-            IEnumerator Wait(float seconds) { float until = Time.time + seconds; while (Time.time < until) yield return null; }
-            IEnumerator WaitFor(System.Func<bool> done, float limit) { float until = Time.time + limit; while (!done() && Time.time < until) yield return null; }
+            void Note(string what) => log.AppendLine($"{frameNo,5}  {GorillaClock.time,6:0.00}s  {what}  (rounds {playerWins}-{rivalWins}, round {roundNo})");
+            IEnumerator Wait(float seconds) { float until = GorillaClock.time + seconds; while (GorillaClock.time < until) yield return null; }
+            IEnumerator WaitFor(System.Func<bool> done, float limit) { float until = GorillaClock.time + limit; while (!done() && GorillaClock.time < until) yield return null; }
             IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; } // counts frames, also while paused
             // The knockout blow. A fighter in the middle of a grab or a special can't be hit, so keep trying
             // for up to 4 seconds (it lands as soon as they're hittable).
             IEnumerator KnockOut(GorillaFighter who)
             {
-                float until = Time.time + 4f;
-                while (!who.IsKO && !who.Spared && Time.time < until)
+                float until = GorillaClock.time + 4f;
+                while (!who.IsKO && !who.Spared && GorillaClock.time < until)
                 {
                     who.TakeHit(9999f, true, 0f, who.opponent.transform.position);
                     if (who.IsKO || who.Spared) break;

@@ -80,7 +80,7 @@ namespace Bubba.Gorilla
             pounding = true;
             NextGrab(Grab.Takedown, "GroundPunch", 1.15f);
             float start = PoundStartFrame / (30f * 1.15f);
-            grabAt = Time.time - start;
+            grabAt = GorillaClock.time - start;
             anim.Skip(Mathf.Clamp01(PoundStartFrame / 30f / Mathf.Max(0.01f, anim.Length("GroundPunch"))), keepBlend: true);
             grabStep = 2; // they're already down: straight to the punches
             Grappled?.Invoke(this, "GROUND POUND!", them, false);

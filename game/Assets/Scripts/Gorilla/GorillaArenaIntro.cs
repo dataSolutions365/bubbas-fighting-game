@@ -45,7 +45,7 @@ namespace Bubba.Gorilla
                 dir.y = 0f;
                 impact.Hit(hitAt, dmg, blocked, GorillaImpact.KindOf(foe), victim.SwordOut);
                 impact.Sparks(hitAt, dir, dmg, blocked);
-                flashUntil[victim] = Time.time + (blocked ? 0.1f : 0.16f);
+                flashUntil[victim] = GorillaClock.time + (blocked ? 0.1f : 0.16f);
                 flashPower[victim] = Mathf.Clamp(dmg / 12f, 0.35f, 1f);
                 flashBlocked[victim] = blocked;
             };

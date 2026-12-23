@@ -88,14 +88,14 @@ namespace Bubba.Gorilla
             {
                 string tag = pass == 0 ? "roarmutant" : "canopycrash";
                 arenaPick = ArenaKind.BoxingRing; playerPick = gorilla; rivalPick = other;
-                int phase = 0; float t0 = Time.time;
+                int phase = 0; float t0 = GorillaClock.time;
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
-                    if (pass == 1 && phase == 0 && Time.time - t0 > 1.5f)
+                    if (pass == 1 && phase == 0 && GorillaClock.time - t0 > 1.5f)
                     {
                         float want = 2.2f * Mathf.Max(1f, f.scale);
-                        if (f.Distance > want && Time.time - t0 < 5f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
+                        if (f.Distance > want && GorillaClock.time - t0 < 5f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
                         if (f.Busy) return c;
                         f.FillSpecial();
                         c.super = true;

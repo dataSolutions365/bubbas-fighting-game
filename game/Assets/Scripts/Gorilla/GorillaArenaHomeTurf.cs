@@ -71,7 +71,7 @@ namespace Bubba.Gorilla
             }
             if (owners == null) return;
             homeBanner = $"{owners.ToUpper()}'S HOME ARENA!   +{HomeStatBonus} POWER · SPEED · TOUGH";
-            homeBannerUntil = Time.time + 3f;
+            homeBannerUntil = GorillaClock.time + 3f;
         }
 
         /// In the fight: a gold HOME badge under a fighter's name while it's in its own arena,
@@ -80,7 +80,7 @@ namespace Bubba.Gorilla
         {
             HomeBadge(new Rect(20 * s, 138 * s, 0, 0), player, false, s, small);
             HomeBadge(new Rect(w - 20 * s, 118 * s, 0, 0), rival, true, s, small);
-            if (Time.time < homeBannerUntil && !string.IsNullOrEmpty(homeBanner))
+            if (GorillaClock.time < homeBannerUntil && !string.IsNullOrEmpty(homeBanner))
             {
                 var style = new GUIStyle(small) { fontSize = (int)(24 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
                 float wide = style.CalcSize(new GUIContent(homeBanner)).x;
@@ -101,7 +101,7 @@ namespace Bubba.Gorilla
             const string text = "HOME ARENA  +1 LEVEL";
             float bw = style.CalcSize(new GUIContent(text)).x + 14 * s, bh = 20 * s;
             var r = new Rect(fromRight ? at.x - bw : at.x, at.y, bw, bh);
-            float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * 4f);
+            float pulse = 0.85f + 0.15f * Mathf.Sin(GorillaClock.time * 4f);
             Fill(r, new Color(1f * pulse, 0.75f * pulse, 0.15f, 0.95f));
             GUI.Label(r, text, style);
         }

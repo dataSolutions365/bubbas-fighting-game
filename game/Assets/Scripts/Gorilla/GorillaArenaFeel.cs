@@ -34,12 +34,12 @@ namespace Bubba.Gorilla
             kickDir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.zero;
             if (!blocked && (dmg >= 9f || victim.IsKO))
             {
-                punchAt = Time.unscaledTime;
+                punchAt = GorillaClock.unscaledTime;
                 punchSize = victim.IsKO ? 1.6f : Mathf.Clamp(dmg / 14f, 0.6f, 1.2f);
             }
             if (victim.IsKO && !slowMoDone)
             {
-                hitFlashUntil = Time.time + 0.5f;
+                hitFlashUntil = GorillaClock.time + 0.5f;
                 shakeSize = 0.16f;
                 // Only the knockout that wins the match gets a finisher (not one that just takes a round).
                 var finisher = MatchDecided ? GorillaFinisher.For(foe) : null;
@@ -56,8 +56,8 @@ namespace Bubba.Gorilla
             if (normalFixedStep < 0f) normalFixedStep = Time.fixedDeltaTime;
             SetTimeScale(knockoutSlowMotion);
             var f = GorillaFinisher.Play(victim, winner, kind);
-            yield return new WaitForSecondsRealtime(knockoutSlowSeconds * 0.6f);
-            for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+            yield return GorillaClock.WaitReal(knockoutSlowSeconds * 0.6f);
+            for (float t = 0f; t < 0.3f; t += GorillaClock.unscaledDeltaTime)
             {
                 SetTimeScale(Mathf.Lerp(knockoutSlowMotion, 0.85f, Mathf.SmoothStep(0f, 1f, t / 0.3f)));
                 yield return null;
@@ -69,11 +69,11 @@ namespace Bubba.Gorilla
             {
                 // The safety stop counts the game clock with the slow motion taken out (not the wall clock, which a slow
                 // frame stretches): a slow device must not cut a long finisher off.
-                waited += Time.timeScale > 0.01f ? Time.deltaTime / Time.timeScale : Time.unscaledDeltaTime;
-                if (!shook && Time.time - (f.StartedAt) > shakeAt)
+                waited += GorillaClock.timeScale > 0.01f ? Time.deltaTime / GorillaClock.timeScale : GorillaClock.unscaledDeltaTime;
+                if (!shook && GorillaClock.time - (f.StartedAt) > shakeAt)
                 {
                     shook = true;
-                    hitFlashUntil = Time.time + 0.45f;
+                    hitFlashUntil = GorillaClock.time + 0.45f;
                     shakeSize = 0.12f;
                 }
                 yield return null;
@@ -87,7 +87,7 @@ namespace Bubba.Gorilla
         {
             get
             {
-                float t = Time.unscaledTime - punchAt;
+                float t = GorillaClock.unscaledTime - punchAt;
                 if (t < 0f || t > 1.5f) return 0f;
                 return (1f - Mathf.Exp(-22f * t)) * Mathf.Exp(-4.5f * t) * punchSize;
             }
@@ -100,21 +100,21 @@ namespace Bubba.Gorilla
             if (hitFlashUntil > seenFlashUntil + 0.001f)
             {
                 // A new shake was asked for (a hit, a slam, a special): start it from the top.
-                float len = Mathf.Max(0.08f, hitFlashUntil - Time.time);
+                float len = Mathf.Max(0.08f, hitFlashUntil - GorillaClock.time);
                 bool stronger = shakeSize >= CurrentShake();
-                if (stronger || Time.time > shakeStart + shakeLen)
+                if (stronger || GorillaClock.time > shakeStart + shakeLen)
                 {
-                    shakeStart = Time.time; shakeLen = len; shakeAmp = shakeSize;
+                    shakeStart = GorillaClock.time; shakeLen = len; shakeAmp = shakeSize;
                 }
             }
             seenFlashUntil = hitFlashUntil;
             float k = CurrentShake() / Mathf.Max(0.0001f, shakeAmp);
             if (shakeAmp <= 0f || k <= 0f) return Vector3.zero;
             float amp = shakeAmp * shakeStrength * k;
-            float t = Time.unscaledTime * 24f;
+            float t = GorillaClock.unscaledTime * 24f;
             Vector3 noise = right * (Mathf.PerlinNoise(t, 1.7f) * 2f - 1f) + up * (Mathf.PerlinNoise(4.3f, t) * 2f - 1f) * 0.8f;
             // The kick: the camera jolts the way the hit goes for the first instant, then springs back.
-            float since = Time.time - shakeStart;
+            float since = GorillaClock.time - shakeStart;
             Vector3 kick = Vector3.Project(kickDir, right) * Mathf.Exp(-since * 28f) * 1.4f;
             return (noise + kick) * amp;
         }
@@ -122,7 +122,7 @@ namespace Bubba.Gorilla
         /// How strong the running shake is right now (it fades out over its length).
         private float CurrentShake()
         {
-            float k = 1f - (Time.time - shakeStart) / Mathf.Max(0.01f, shakeLen);
+            float k = 1f - (GorillaClock.time - shakeStart) / Mathf.Max(0.01f, shakeLen);
             return k <= 0f ? 0f : shakeAmp * k * k;
         }
 
@@ -131,9 +131,9 @@ namespace Bubba.Gorilla
             slowMoDone = true;
             if (normalFixedStep < 0f) normalFixedStep = Time.fixedDeltaTime;
             SetTimeScale(knockoutSlowMotion);
-            yield return new WaitForSecondsRealtime(knockoutSlowSeconds);
+            yield return GorillaClock.WaitReal(knockoutSlowSeconds);
             // Ease back to full speed.
-            for (float t = 0f; t < 0.35f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < 0.35f; t += GorillaClock.unscaledDeltaTime)
             {
                 SetTimeScale(Mathf.Lerp(knockoutSlowMotion, 1f, Mathf.SmoothStep(0f, 1f, t / 0.35f)));
                 yield return null;
@@ -144,7 +144,7 @@ namespace Bubba.Gorilla
 
         private void SetTimeScale(float s)
         {
-            Time.timeScale = s;
+            GorillaClock.timeScale = s;
             if (normalFixedStep > 0f) Time.fixedDeltaTime = normalFixedStep * s;
         }
 

@@ -56,7 +56,7 @@ namespace Bubba.Gorilla
                 var tint = Color.Lerp(color, Color.white, 0.8f);
                 s.Init(new Color(tint.r, tint.g, tint.b, 0.95f), 0.11f + i * 0.025f, new Vector3(0.6f, 0.05f, 1f) * scale, new Vector3(1.8f, 0.018f, 1f) * scale);
                 s.mat.mainTexture = Glint();
-                s.born = Time.time + i * 0.03f;
+                s.born = GorillaClock.time + i * 0.03f;
             }
         }
 
@@ -77,7 +77,7 @@ namespace Bubba.Gorilla
             mat = NewMat(c);
             GetComponent<Renderer>().sharedMaterial = mat;
             GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            born = Time.time;
+            born = GorillaClock.time;
             life = seconds;
             startScale = from; endScale = to;
             transform.localScale = from;
@@ -85,7 +85,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
-            float k = (Time.time - born) / life;
+            float k = (GorillaClock.time - born) / life;
             if (k >= 1f) { Destroy(mat); Destroy(gameObject); return; }
             k = Mathf.Max(0f, k);
             transform.localScale = Vector3.Lerp(startScale, endScale, Mathf.Sqrt(k));

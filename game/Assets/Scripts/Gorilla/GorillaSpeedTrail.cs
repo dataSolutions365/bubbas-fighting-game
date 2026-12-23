@@ -49,9 +49,9 @@ namespace Bubba.Gorilla
                 if (jump) l.Clear();
                 l.emitting = fast;
             }
-            if (fast && skin != null && Time.time >= nextGhost)
+            if (fast && skin != null && GorillaClock.time >= nextGhost)
             {
-                nextGhost = Time.time + 0.035f;
+                nextGhost = GorillaClock.time + 0.035f;
                 var m = new Mesh();
                 skin.BakeMesh(m, true);
                 var go = new GameObject("Afterimage");
@@ -60,11 +60,11 @@ namespace Bubba.Gorilla
                 go.AddComponent<MeshFilter>().sharedMesh = m;
                 var mat = new Material(Shader.Find("Sprites/Default"));
                 go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-                ghosts.Add(new Ghost { go = go, mesh = m, mat = mat, born = Time.time });
+                ghosts.Add(new Ghost { go = go, mesh = m, mat = mat, born = GorillaClock.time });
             }
             for (int i = ghosts.Count - 1; i >= 0; i--)
             {
-                float age = (Time.time - ghosts[i].born) / 0.26f;
+                float age = (GorillaClock.time - ghosts[i].born) / 0.26f;
                 if (age >= 1f || i < ghosts.Count - 9) Drop(i);
                 else ghosts[i].mat.color = new Color(color.r, color.g, color.b, 0.1f * (1f - age));
             }

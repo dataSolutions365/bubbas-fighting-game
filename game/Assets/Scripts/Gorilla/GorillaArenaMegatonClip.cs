@@ -74,10 +74,10 @@ namespace Bubba.Gorilla
             testDriver = f =>
             {
                 var c = GorillaCommand.None;
-                if (step == 0) { f.SetForTest(3f); step = 1; at = Time.time; return c; }
+                if (step == 0) { f.SetForTest(3f); step = 1; at = GorillaClock.time; return c; }
                 if (step == 1 && f.Distance > 2.6f) { c.worldMove = To(f); return c; }
-                if (step == 1 && Time.time - at > 0.8f && !f.Busy) { c.signature = true; step = 2; at = Time.time; return c; }
-                if (step == 2 && Time.time - at > 0.25f) { c.ultimate = true; step = 3; }
+                if (step == 1 && GorillaClock.time - at > 0.8f && !f.Busy) { c.signature = true; step = 2; at = GorillaClock.time; return c; }
+                if (step == 2 && GorillaClock.time - at > 0.25f) { c.ultimate = true; step = 3; }
                 return c;
             };
             StartFight();
@@ -97,10 +97,10 @@ namespace Bubba.Gorilla
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
-                    if (step == 0) { f.SetForTest(2f); step = 1; at = Time.time; return c; }
+                    if (step == 0) { f.SetForTest(2f); step = 1; at = GorillaClock.time; return c; }
                     if (step == 1 && f.Distance > 4.6f) { c.worldMove = To(f); return c; }
                     if (step == 1 && f.Distance < 3.6f) { c.worldMove = -To(f); return c; }
-                    if (step == 1 && Time.time - at > 0.8f && !f.Busy) { c.ultimate = true; step = 2; at = Time.time; }
+                    if (step == 1 && GorillaClock.time - at > 0.8f && !f.Busy) { c.ultimate = true; step = 2; at = GorillaClock.time; }
                     return c;
                 };
                 StartFight();
@@ -121,10 +121,10 @@ namespace Bubba.Gorilla
             testDriver = f =>
             {
                 var c = GorillaCommand.None;
-                if (step == 0) { f.SetForTest(3f); step = 1; at = Time.time; return c; }
+                if (step == 0) { f.SetForTest(3f); step = 1; at = GorillaClock.time; return c; }
                 if (step == 1 && f.Distance > 2.4f) { c.worldMove = To(f); return c; }
-                if (step == 1 && Time.time - at > 0.8f && !f.Busy) { c.super = true; step = 2; at = Time.time; return c; }
-                if (step == 2 && Time.time - at > 6f) { c.signature = true; step = 3; at = Time.time; } // overheated: nothing comes out
+                if (step == 1 && GorillaClock.time - at > 0.8f && !f.Busy) { c.super = true; step = 2; at = GorillaClock.time; return c; }
+                if (step == 2 && GorillaClock.time - at > 6f) { c.signature = true; step = 3; at = GorillaClock.time; } // overheated: nothing comes out
                 return c;
             };
             StartFight();
@@ -143,11 +143,11 @@ namespace Bubba.Gorilla
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
-                    if (step == 0) { f.SetForTest(1f); f.opponent.SetForTest(0f, 3f); step = 1; at = Time.time; return c; }
+                    if (step == 0) { f.SetForTest(1f); f.opponent.SetForTest(0f, 3f); step = 1; at = GorillaClock.time; return c; }
                     if (step == 1 && f.Distance > 2.4f) { c.worldMove = To(f); return c; }
-                    if (step == 1 && Time.time - at > 0.6f && !f.Busy) { c.signature = true; step = 2; at = Time.time; return c; }
-                    if (step == 2 && f.opponent.Spared && !f.InSpecial) { step = 3; at = Time.time; }
-                    if (step == 3 && Time.time - at > 1f) { c.swing = true; step = 4; }
+                    if (step == 1 && GorillaClock.time - at > 0.6f && !f.Busy) { c.signature = true; step = 2; at = GorillaClock.time; return c; }
+                    if (step == 2 && f.opponent.Spared && !f.InSpecial) { step = 3; at = GorillaClock.time; }
+                    if (step == 3 && GorillaClock.time - at > 1f) { c.swing = true; step = 4; }
                     return c;
                 };
                 StartFight();

@@ -239,7 +239,7 @@ namespace Bubba.Gorilla
             if (!who.lastBlocked && !who.IsKO)
             {
                 if (who.Burn(3f * power)) Said?.Invoke(this, (who.displayName ?? "THEY").ToUpper() + " IS ON FIRE!");
-                who.burnUntil = Time.time + 2f; // the flames on them keep burning for a couple of seconds
+                who.burnUntil = GorillaClock.time + 2f; // the flames on them keep burning for a couple of seconds
                 Vector3 push = who.transform.position - transform.position; push.y = 0f;
                 who.Knockback(push.sqrMagnitude > 1e-4f ? push.normalized : Forward, 4f);
             }
@@ -450,11 +450,11 @@ namespace Bubba.Gorilla
             Vector3 dir = wildDir;
             Slide(dir * 12f * Dt);
             if (body != null) body.rotation = Quaternion.LookRotation(dir);
-            if (Time.frameCount % 3 == 0) GorillaSuperFx.Streak(transform.position + Vector3.up * 0.3f, transform.position + Vector3.up * 0.3f - dir * 1.2f, NewcomerColor(activeSig), 0.25f, 0.25f);
+            if (GorillaClock.frame % 3 == 0) GorillaSuperFx.Streak(transform.position + Vector3.up * 0.3f, transform.position + Vector3.up * 0.3f - dir * 1.2f, NewcomerColor(activeSig), 0.25f, 0.25f);
             Vector3 d = opponent.transform.position - transform.position; d.y = 0f;
-            if (wildCount < 2 && OpponentHittable && d.magnitude < Gap + 0.35f && Time.time - lastGeyser > 0.12f)
+            if (wildCount < 2 && OpponentHittable && d.magnitude < Gap + 0.35f && GorillaClock.time - lastGeyser > 0.12f)
             {
-                lastGeyser = Time.time;
+                lastGeyser = GorillaClock.time;
                 wildCount++;
                 sigHit = true;
                 SpecialHit(wildCount == 1 ? 5f : 7f, wildCount == 2, 0.06f);
@@ -509,7 +509,7 @@ namespace Bubba.Gorilla
             var fist = Bone("RightHand");
             if (wildPhase == 0)
             {
-                if (fist != null && Time.frameCount % 4 == 0) GorillaSuperFx.Flash(fist.position, Steel, 0.25f + 0.4f * p, 0.12f);
+                if (fist != null && GorillaClock.frame % 4 == 0) GorillaSuperFx.Flash(fist.position, Steel, 0.25f + 0.4f * p, 0.12f);
                 if (p < Current.hitAt) return;
                 wildPhase = 1;
                 Vector3 from = fist != null ? fist.position : transform.position + Vector3.up * height * 0.6f;
@@ -842,7 +842,7 @@ namespace Bubba.Gorilla
                 Vector3 at = Vector3.Lerp(under, wallSpot, k * k);
                 HoldAt(at, Mathf.Lerp(1.6f, 0.8f, k), Tumble(t * 500f));
                 if (twister != null) twister.transform.position = new Vector3(at.x, 0f, at.z);
-                if (Time.frameCount % 2 == 0) GorillaSuperFx.Ring(new Vector3(at.x, 0.05f, at.z), Chrome, 1.4f, 0.4f);
+                if (GorillaClock.frame % 2 == 0) GorillaSuperFx.Ring(new Vector3(at.x, 0.05f, at.z), Chrome, 1.4f, 0.4f);
                 Lift(Mathf.Lerp(0.8f, 0f, k));
                 SuperFocus = Vector3.Lerp(transform.position, at, 0.6f) + Vector3.up * 1.2f;
                 SuperDistance = 8f + Vector3.Distance(transform.position, at) * 0.4f;
@@ -956,7 +956,7 @@ namespace Bubba.Gorilla
             }
             else if (fighterId == "icequeen")
             {
-                opponent.slowUntil = Mathf.Max(opponent.slowUntil, Time.time + 0.9f);
+                opponent.slowUntil = Mathf.Max(opponent.slowUntil, GorillaClock.time + 0.9f);
                 GorillaSuperFx.Flash(at, Ice, 0.45f, 0.18f);
                 if (opponent.HitsInCombo == 4 && !opponent.IsDown)
                 {

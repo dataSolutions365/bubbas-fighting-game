@@ -83,7 +83,7 @@ namespace Bubba.Gorilla
             if (anim != null) anim.Driven = false;
             if (!shapeTiming || reacting || m.damage <= 0f || m.limb == "" || m.special || sigActive || jumping || IsClampMove(m) || m.hitAt < 0.12f || m.hitAt > 0.8f) return;
             float H = Heft, h = m.hitAt;
-            bool chained = lastMove != null && Time.time - lastMoveEnd < 0.05f;
+            bool chained = lastMove != null && GorillaClock.time - lastMoveEnd < 0.05f;
             // A clip with no real wind-up of its own still gets a short one: the body layer draws the shoulder back.
             float c = cock.TryGetValue(m.clip, out var k) ? Mathf.Clamp(k, 0.35f, 0.82f) : 0.6f;
             float pc = h * c;                      // loaded pose

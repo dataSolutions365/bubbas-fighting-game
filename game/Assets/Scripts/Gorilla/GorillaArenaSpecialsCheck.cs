@@ -79,7 +79,7 @@ namespace Bubba.Gorilla
                 {
                     arenaPick = ArenaKind.BoxingRing; playerPick = k; rivalPick = gorilla;
                     int phase = 0; float pressedAt = -1f, quietSince = -1f;
-                    float t0 = Time.time;
+                    float t0 = GorillaClock.time;
                     string tag = $"{id}_{sigs[s]}";
                     testDriver = f =>
                     {
@@ -88,13 +88,13 @@ namespace Bubba.Gorilla
                         {
                             // Walk in to a good distance, then press it.
                             float want = 2.2f * Mathf.Max(1f, f.scale);
-                            if (f.Distance > want && Time.time - t0 < 4f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
+                            if (f.Distance > want && GorillaClock.time - t0 < 4f) { c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
                             if (f.Busy) return c;
                             f.FillSpecial();
                             if (s == 0) c.signature = true; else if (s == 1) c.ultimate = true; else if (s == 2) c.super = true; else c.hammer = true;
-                            phase = 1; pressedAt = Time.time;
+                            phase = 1; pressedAt = GorillaClock.time;
                         }
-                        else if (phase == 1 && s == 3 && Time.time - pressedAt > 0.35f && Time.time - pressedAt < 0.7f)
+                        else if (phase == 1 && s == 3 && GorillaClock.time - pressedAt > 0.35f && GorillaClock.time - pressedAt < 0.7f)
                         {
                             c.hammer = true; // the second press chains into the side swing
                         }
@@ -120,8 +120,8 @@ namespace Bubba.Gorilla
                         if (swinging && !sigName.Contains(player.Current.clip)) sigName = (sigName == "-" ? "" : sigName + ",") + player.Current.clip;
                         if (phase == 1 && (player.InSpecial || player.InSuper || swinging)) { started = true; if (sigName == "-") sigName = player.Current != null ? player.Current.clip : "?"; }
                         // Done once the special is over and both are back on their feet for a moment.
-                        bool quiet = phase == 1 && Time.time - pressedAt > 0.3f && !player.InSpecial && !player.InSuper && !rival.Busy && !player.Busy;
-                        if (quiet) { if (quietSince < 0f) quietSince = Time.time; } else quietSince = -1f;
+                        bool quiet = phase == 1 && GorillaClock.time - pressedAt > 0.3f && !player.InSpecial && !player.InSuper && !rival.Busy && !player.Busy;
+                        if (quiet) { if (quietSince < 0f) quietSince = GorillaClock.time; } else quietSince = -1f;
 
                         foreach (var f in new[] { player, rival })
                         {
@@ -180,8 +180,8 @@ namespace Bubba.Gorilla
                                 Destroy(st);
                             }
                         }
-                        if (quietSince > 0f && Time.time - quietSince > 1.2f) break;
-                        if (rival.IsKO && frame > 60 && Time.time - pressedAt > 4f) break;
+                        if (quietSince > 0f && GorillaClock.time - quietSince > 1.2f) break;
+                        if (rival.IsKO && frame > 60 && GorillaClock.time - pressedAt > 4f) break;
                     }
                     float dealt = hp0 - (rival != null ? rival.Health : hp0);
                     bool stuck = frame >= limit * 30 - 1;

@@ -48,7 +48,7 @@ namespace Bubba.Gorilla
             bool knockedOff = flung || IsKO || Current == moves.knockdown;
             if (!knockedOff || Mathf.Abs(knockVel.x) < 0.5f || Mathf.Sign(knockVel.x) != Mathf.Sign(p.x)) return false;
             ringStep = RingStep.Falling;
-            ringAt = Time.time;
+            ringAt = GorillaClock.time;
             ringSide = Mathf.Sign(p.x);
             ringFromX = transform.position.x;
             ringVelX = ringSide * Mathf.Clamp(Mathf.Abs(knockVel.x), 3.6f, 5.5f);
@@ -102,7 +102,7 @@ namespace Bubba.Gorilla
         {
             if (!InRingMove) return false;
             anim.Paused = false;
-            float t = Time.time - ringAt;
+            float t = GorillaClock.time - ringAt;
             var p = transform.position;
             switch (ringStep)
             {
@@ -120,7 +120,7 @@ namespace Bubba.Gorilla
                         ringY = -ringDrop;
                         outside = true;
                         ringStep = RingStep.Lying;
-                        ringAt = Time.time;
+                        ringAt = GorillaClock.time;
                         if (pose != null) pose.airborne = false;
                         if (!IsKO)
                         {
@@ -146,7 +146,7 @@ namespace Bubba.Gorilla
                     // floor all the way (no get-up clip: those either play the fall backwards or start from
                     // a kneel, and both hang in the air).
                     ringStep = RingStep.Rising;
-                    ringAt = Time.time;
+                    ringAt = GorillaClock.time;
                     anim.Play(anim.Has(moves.idleClip) ? moves.idleClip : "Idle", true, 1f, blend: RiseSeconds);
                     return true;
                 }
@@ -156,7 +156,7 @@ namespace Bubba.Gorilla
                     if (body != null) body.rotation = Quaternion.Slerp(body.rotation, Quaternion.LookRotation(FaceDir), 3f * Dt);
                     if (t < RiseSeconds) return true;
                     ringStep = RingStep.None;
-                    outsideSince = Time.time;
+                    outsideSince = GorillaClock.time;
                     Current = null;
                     return false;
                 }
@@ -207,7 +207,7 @@ namespace Bubba.Gorilla
             only.worldMove = cmd.worldMove;
             if (IsKO || Current != null || InRingMove) return only;
             float toRing = -ringSide;
-            bool autoBack = Time.time - outsideSince > 3.5f;
+            bool autoBack = GorillaClock.time - outsideSince > 3.5f;
             if (autoBack) only.worldMove = Vector3.right * toRing;
             bool atApron = Mathf.Abs(transform.position.x) <= OutsideNear + 0.2f;
             bool wantsIn = only.worldMove.x * toRing > 0.3f || (cmd.slam && cmd.worldMove.x * ringSide <= 0.3f);
@@ -224,7 +224,7 @@ namespace Bubba.Gorilla
                 return;
             }
             ringStep = RingStep.Climbing;
-            ringAt = Time.time;
+            ringAt = GorillaClock.time;
             ringFromX = transform.position.x;
             ringY = -ringDrop;
             Current = null;

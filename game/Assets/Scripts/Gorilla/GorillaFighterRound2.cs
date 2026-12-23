@@ -208,7 +208,7 @@ namespace Bubba.Gorilla
             float[] lag = { 0f, 0.18f, 0.5f, 0.68f };
             for (int i = 0; i < 4; i++)
                 if (horseLegs[i] != null) horseLegs[i].localRotation = horseLegRest[i] * Quaternion.Euler(Mathf.Sin(beat + lag[i] * Mathf.PI * 2f) * 32f, 0f, 0f);
-            if (Time.frameCount % 4 == 0)
+            if (GorillaClock.frame % 4 == 0)
                 GorillaSuperFx.Streak(new Vector3(p.x, 0.05f, p.z), new Vector3(p.x, 0.05f, p.z) - horse.forward * 1.2f, new Color(0.6f, 0.52f, 0.42f, 0.5f), 0.3f, 0.35f);
         }
 

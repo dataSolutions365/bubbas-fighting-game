@@ -182,7 +182,7 @@ namespace Bubba.Gorilla
             if (!lava) return;
             // Lava: a slow flicker, brighter while he's swinging it. The glow goes through the blade's picture,
             // in a deep orange (the old bright yellow-orange washed out to flat yellow on screen).
-            float flicker = 0.8f + 0.2f * Mathf.PerlinNoise(Time.time * 3.1f, 0.3f);
+            float flicker = 0.8f + 0.2f * Mathf.PerlinNoise(GorillaClock.time * 3.1f, 0.3f);
             float heat = Mathf.Lerp(0.9f, 2f, drawn) * flicker;
             var c = new Color(1f, 0.27f, 0.02f) * heat;
             foreach (var m in glowMats) if (m != null && m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c);

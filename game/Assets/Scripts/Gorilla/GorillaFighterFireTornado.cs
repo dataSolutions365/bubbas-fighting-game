@@ -118,7 +118,7 @@ namespace Bubba.Gorilla
             if (t < TornadoForm)
             {
                 if (tornado != null) tornado.transform.localScale = Vector3.one * Mathf.SmoothStep(0.2f, 1f, t / TornadoForm);
-                if (Time.frameCount % 6 == 0) GorillaSuperFx.Patch(tornadoAt, new Color(1f, 0.45f, 0.08f, 0.4f), 0.7f, 0.5f);
+                if (GorillaClock.frame % 6 == 0) GorillaSuperFx.Patch(tornadoAt, new Color(1f, 0.45f, 0.08f, 0.4f), 0.7f, 0.5f);
                 return;
             }
             // Once it has them it towers up, so they are carried up inside the fire, not above it.
@@ -130,7 +130,7 @@ namespace Bubba.Gorilla
             float speed = caught ? 0.6f : 3.6f;
             if (to.magnitude > 0.05f) tornadoAt += to.normalized * Mathf.Min(to.magnitude, speed * Dt);
             if (tornado != null) tornado.transform.position = tornadoAt + Random.insideUnitSphere * 0.03f;
-            if (Time.frameCount % 5 == 0) GorillaSuperFx.Puff(tornadoAt + Vector3.up * 0.15f, new Color(0.55f, 0.48f, 0.4f, 0.35f), 0.7f, 0.6f); // dust kicked up at its foot
+            if (GorillaClock.frame % 5 == 0) GorillaSuperFx.Puff(tornadoAt + Vector3.up * 0.15f, new Color(0.55f, 0.48f, 0.4f, 0.35f), 0.7f, 0.6f); // dust kicked up at its foot
 
             Vector3 pull = tornadoAt - opponent.transform.position; pull.y = 0f;
             if (!caught && OpponentHittable && pull.magnitude < 0.9f * Mathf.Max(1f, opponent.scale))
@@ -171,7 +171,7 @@ namespace Bubba.Gorilla
                 tornadoSpin += 600f * Dt;
                 float y = up * k + Mathf.Sin(held * 9f) * 0.06f * k;
                 HoldAt(tornadoAt, y, Quaternion.Euler(0f, tornadoSpin, 0f) * Quaternion.Euler(-35f * k, 0f, 0f));
-                opponent.burnUntil = Time.time + 0.5f;
+                opponent.burnUntil = GorillaClock.time + 0.5f;
                 if (held - (wildAt - tornadoCaught) >= 0.22f && held > 0.15f)
                 {
                     wildAt = t;
@@ -203,7 +203,7 @@ namespace Bubba.Gorilla
                 victim.anim.Skip(0.6f);
                 victim.moveElapsed = victim.moveDuration * 0.6f;
             }
-            victim.burnUntil = Time.time + 2f;
+            victim.burnUntil = GorillaClock.time + 2f;
             GorillaSuperFx.Crater(spot, 0.7f);
             GorillaSuperFx.Puff(spot + Vector3.up * 0.3f, new Color(0.2f, 0.17f, 0.15f, 0.5f), 1.2f, 0.9f); // smoke off them as they hit
             Hitstop(0.1f);

@@ -48,9 +48,9 @@ namespace Bubba.Gorilla
 
         /// Can't act: held, falling, on a car or flying through the air.
         private bool Helpless => heldBy != null || falling || onCar != null || flung || InRingMove;
-        private bool CanBeGrabbed => !IsKO && !IsDown && !IsAirborne && !Helpless && Seizable && !IsGrappling && Time.time >= grabSafeUntil;
+        private bool CanBeGrabbed => !IsKO && !IsDown && !IsAirborne && !Helpless && Seizable && !IsGrappling && GorillaClock.time >= grabSafeUntil;
         /// Nobody can grab or catch you in a special while you are doing one, or for a moment after it ends.
-        private bool Seizable => !InSpecial && !Untouchable && Time.time >= specialSafeUntil;
+        private bool Seizable => !InSpecial && !Untouchable && GorillaClock.time >= specialSafeUntil;
         private float specialSafeUntil;
         private bool wasInSpecial;
         private const float SpecialCover = 0.6f;
@@ -58,7 +58,7 @@ namespace Bubba.Gorilla
         private void TrackSpecialCover()
         {
             bool now = InSpecial;
-            if (wasInSpecial && !now && !IsKO) specialSafeUntil = Time.time + SpecialCover;
+            if (wasInSpecial && !now && !IsKO) specialSafeUntil = GorillaClock.time + SpecialCover;
             wasInSpecial = now;
         }
 
@@ -82,7 +82,7 @@ namespace Bubba.Gorilla
             if (!anim.Has(GrabMove.clip))
             {
                 var bite = moves.power;
-                if (bite != null && IsClampMove(bite) && Time.time >= ReadyAt(bite)) Begin(bite);
+                if (bite != null && IsClampMove(bite) && GorillaClock.time >= ReadyAt(bite)) Begin(bite);
                 return;
             }
             Begin(GrabMove);
@@ -90,7 +90,7 @@ namespace Bubba.Gorilla
             if (HammerDrawn) SetHammer(true, false);
             anim.Play("Grab", false, 1.5f);
             grab = Grab.Reach;
-            grabAt = Time.time;
+            grabAt = GorillaClock.time;
             presses = grabStep = 0;
         }
 
@@ -107,7 +107,7 @@ namespace Bubba.Gorilla
         private void NextGrab(Grab g, string clip, float speed)
         {
             grab = g;
-            grabAt = Time.time;
+            grabAt = GorillaClock.time;
             grabStep = 0;
             anim.Play(clip, false, speed);
         }
@@ -126,7 +126,7 @@ namespace Bubba.Gorilla
             grab = Grab.None;
             pounding = false;
             Current = null;
-            lastMoveEnd = Time.time;
+            lastMoveEnd = GorillaClock.time;
             if (pose != null) { pose.grip = pose.weight = 0f; pose.airborne = false; }
             ClearHands();
             if (opponent != null && opponent.pose != null && opponent.pose.holding == pose) opponent.ClearHands();
@@ -152,7 +152,7 @@ namespace Bubba.Gorilla
         {
             v.heldBy = null;
             v.ClearHands();
-            v.grabSafeUntil = Time.time + 2f;
+            v.grabSafeUntil = GorillaClock.time + 2f;
             v.anim.blendTime = v.anim.DefaultBlend;
             if (v.pose != null) { v.pose.free = v.pose.airborne = false; }
             if (v.body != null) v.body.localPosition = Vector3.zero;
@@ -177,7 +177,7 @@ namespace Bubba.Gorilla
             anim.Paused = InHitstop;
             if (grab == Grab.Paired && opponent != null) opponent.anim.Paused = InHitstop; // both halves stay in step
             if (InHitstop) { grabAt += Dt; return true; }
-            float t = Time.time - grabAt;
+            float t = GorillaClock.time - grabAt;
             switch (grab)
             {
                 case Grab.Reach: Reaching(t); break;
@@ -224,7 +224,7 @@ namespace Bubba.Gorilla
                 reachHold = held;
                 if (pose != null) pose.holdLeft = pose.holdRight = held; // (this frame too: no flash of the bare clip's arms)
                 grab = Grab.Hold;
-                grabAt = Time.time;
+                grabAt = GorillaClock.time;
                 nextGrab = Grab.None;
                 flingDir = Vector3.zero;
                 presses = 0;
@@ -264,7 +264,7 @@ namespace Bubba.Gorilla
                 Vector3 away = ToOpponent;
                 v.LetGo();
                 EndGrab();
-                v.grabSafeUntil = Time.time + 1.2f;
+                v.grabSafeUntil = GorillaClock.time + 1.2f;
                 v.PlayIdle();
                 v.Knockback(away, 3.5f);
                 Knockback(-away, 3.5f);
@@ -423,7 +423,7 @@ namespace Bubba.Gorilla
             ClearHands();
             flung = true;
             landed = false;
-            flungAt = Time.time;
+            flungAt = GorillaClock.time;
             flungDamage = damage;
             flungVel = dir * 5f;
             ThrowOutOfRing(dir);
@@ -438,7 +438,7 @@ namespace Bubba.Gorilla
             anim.Paused = InHitstop;
             if (InHitstop) { flungAt += Dt; return; }
             const float air = 0.82f, down = 1.3f;
-            float t = Time.time - flungAt;
+            float t = GorillaClock.time - flungAt;
             bool hitSomething = false;
             if (!IsKO || !landed)
             {
@@ -472,7 +472,7 @@ namespace Bubba.Gorilla
             if (landed) flungVel *= Mathf.Exp(-9f * Dt);
             if (t < down) return;
             flung = false;
-            grabSafeUntil = Time.time + 2f;
+            grabSafeUntil = GorillaClock.time + 2f;
             if (!IsKO) Begin(moves.getUp, aim: false);
         }
         private Vector3 flingDirNow;
@@ -1016,7 +1016,7 @@ namespace Bubba.Gorilla
                 bool wasOut = v.IsKO;
                 v.LetGo();
                 EndGrab();
-                v.grabSafeUntil = Time.time + 1.2f;
+                v.grabSafeUntil = GorillaClock.time + 1.2f;
                 if (wasOut) v.Collapse(); else v.PlayIdle();
                 PlayIdle();
                 return;
@@ -1029,7 +1029,7 @@ namespace Bubba.Gorilla
             bool ko = v.IsKO;
             v.LetGo();
             EndGrab();
-            v.grabSafeUntil = Time.time + 1.2f;
+            v.grabSafeUntil = GorillaClock.time + 1.2f;
             if (ko) v.Collapse(); else v.PlayIdle();
             transform.position = ClampToArena(v.transform.position + away * (v.Radius + Radius + 0.2f));
             Knockback(away, 4f);
@@ -1166,7 +1166,7 @@ namespace Bubba.Gorilla
                 if (body != null) body.localPosition = Vector3.zero;
                 v.LetGo();
                 EndGrab();
-                v.grabSafeUntil = Time.time + 1.2f;
+                v.grabSafeUntil = GorillaClock.time + 1.2f;
                 v.PlayIdle();
                 transform.position = ClampToArena(v.transform.position + away * (v.Radius + Radius + 0.2f));
                 Knockback(away, 4f);
@@ -1183,7 +1183,7 @@ namespace Bubba.Gorilla
             bool ko = v.IsKO;
             v.LetGo();
             EndGrab();
-            v.grabSafeUntil = Time.time + 1.2f;
+            v.grabSafeUntil = GorillaClock.time + 1.2f;
             if (ko) v.Collapse(); else v.PlayIdle();
         }
         /// What the last grab frame worked out (for the grab recorder's log).

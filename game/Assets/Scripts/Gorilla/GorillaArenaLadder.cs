@@ -180,7 +180,7 @@ namespace Bubba.Gorilla
         {
             towerFrom = from;
             towerTo = to;
-            towerStart = Time.time;
+            towerStart = GorillaClock.time;
             if (portraits == null) MakePortraits();
         }
 
@@ -213,7 +213,7 @@ namespace Bubba.Gorilla
             bool champion = towerTo >= ladderOrder.Length;
             GUI.Label(new Rect(0, 8 * s, w, 50 * s), champion ? (tagMode ? "TAG TEAM CHAMPIONS!" : "LADDER CHAMPION!") : tagMode ? "TAG TEAM LADDER" : "LADDER", title);
 
-            float t = Mathf.Clamp01((Time.time - towerStart - 0.6f) / 1.4f);
+            float t = Mathf.Clamp01((GorillaClock.time - towerStart - 0.6f) / 1.4f);
             t = t * t * (3f - 2f * t); // ease in and out
             float at = Mathf.Lerp(towerFrom, towerTo, t);
             float boxH = h - 64 * s - 100 * s;
@@ -229,7 +229,7 @@ namespace Bubba.Gorilla
             big.normal.textColor = Color.white;
             string next = champion ? $"You beat them all with {TeamName(PlayerTeam)}!"
                 : $"NEXT: {RungName(ladderOrder[towerTo])}   (fight {towerTo + 1} of {ladderOrder.Length})";
-            if (champion && Time.time - towerStart >= TrophyPopAt)
+            if (champion && GorillaClock.time - towerStart >= TrophyPopAt)
             {
                 // The trophy pops up over the tower, with its own buttons.
                 TrophyCelebration(s);
@@ -293,7 +293,7 @@ namespace Bubba.Gorilla
                 bool beaten = next >= 0 && i < next;
                 bool isNext = i == next;
                 bool boss = team.Any(f => roster[f].role == "BOSS");
-                float pulse = isNext ? 0.5f + 0.5f * Mathf.Sin(Time.time * 6f) : 0f;
+                float pulse = isNext ? 0.5f + 0.5f * Mathf.Sin(GorillaClock.time * 6f) : 0f;
                 // One picture per fighter; a tag team's two sit side by side, ending where a single one does.
                 float each = team.Length > 1 ? icon * 0.82f : icon, gap = 6 * s;
                 float left = r.xMax - team.Length * each - (team.Length - 1) * gap;

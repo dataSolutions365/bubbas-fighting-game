@@ -52,10 +52,10 @@ namespace Bubba.Gorilla
                 rival.SetForTest(0f, 100000f); // can't be knocked out during the check
                 int hits = 0, mostInRow = 0, breakFrees = 0;
                 var stretch = new StringBuilder(); string worst = "";
-                float stuckFrom = -1f, longest = 0f, slowed = 0f, t0 = Time.time;
-                rival.GotHit += (who, taken, blocked) => { if (!blocked && taken > 0f) { hits++; if (stuckFrom < 0f) { stuckFrom = Time.time; stretch.Clear(); stretch.Append($"from {Time.time:0.00}:"); } stretch.Append($" hit@{Time.time:0.00}(n={who.HitsInCombo})"); } };
-                rival.Said += (who, text) => { if (text == "BREAK FREE!") { breakFrees++; stretch.Append($" BREAK@{Time.time:0.00}"); } };
-                while (Time.time - t0 < 10f && player != null && rival != null)
+                float stuckFrom = -1f, longest = 0f, slowed = 0f, t0 = GorillaClock.time;
+                rival.GotHit += (who, taken, blocked) => { if (!blocked && taken > 0f) { hits++; if (stuckFrom < 0f) { stuckFrom = GorillaClock.time; stretch.Clear(); stretch.Append($"from {GorillaClock.time:0.00}:"); } stretch.Append($" hit@{GorillaClock.time:0.00}(n={who.HitsInCombo})"); } };
+                rival.Said += (who, text) => { if (text == "BREAK FREE!") { breakFrees++; stretch.Append($" BREAK@{GorillaClock.time:0.00}"); } };
+                while (GorillaClock.time - t0 < 10f && player != null && rival != null)
                 {
                     yield return null;
                     mostInRow = Mathf.Max(mostInRow, rival.HitsInCombo);
@@ -64,12 +64,12 @@ namespace Bubba.Gorilla
                     // A stretch starts with a hit (turning round as she skims past is not being pinned).
                     if (!stuck && stuckFrom >= 0f)
                     {
-                        float len = Time.time - stuckFrom;
-                        if (len > longest) { longest = len; worst = stretch + $" | free@{Time.time:0.00} clip-before={(rival.Current != null ? rival.Current.clip : "idle")}"; }
+                        float len = GorillaClock.time - stuckFrom;
+                        if (len > longest) { longest = len; worst = stretch + $" | free@{GorillaClock.time:0.00} clip-before={(rival.Current != null ? rival.Current.clip : "idle")}"; }
                         stuckFrom = -1f;
                     }
                 }
-                if (stuckFrom >= 0f && Time.time - stuckFrom > longest) { longest = Time.time - stuckFrom; worst = stretch + " | (still stuck at the end)"; }
+                if (stuckFrom >= 0f && GorillaClock.time - stuckFrom > longest) { longest = GorillaClock.time - stuckFrom; worst = stretch + " | (still stuck at the end)"; }
                 bool ok = longest <= 3f;
                 if (!ok) fails++;
                 if (!ok || longest > 2.5f) log.AppendLine($"   longest stretch {roster[k].displayName}: {worst}");

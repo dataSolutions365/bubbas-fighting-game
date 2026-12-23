@@ -279,7 +279,7 @@ namespace Bubba.Gorilla
                 played = Play(blow == Blow.Heavy ? punches : jabs, Mathf.Lerp(0.7f, 1f, heavyness), pitch, 0.05f);
                 if (blow == Blow.Heavy) Play(bodies, 0.15f, 1f, 0.06f);
             }
-            HitLog?.AppendLine($"{Time.time,6:0.00}  hit dmg={damage,4:0.0} {(blocked ? "BLOCKED" : "landed ")} {blow,-7} move={(move != null ? move.clip : "-"),-12} kind={(kind == 1 ? "sword " : kind == 2 ? "hammer" : "fist  ")} steel={(steel ? 1 : 0)}  clips:{lastClips}");
+            HitLog?.AppendLine($"{GorillaClock.time,6:0.00}  hit dmg={damage,4:0.0} {(blocked ? "BLOCKED" : "landed ")} {blow,-7} move={(move != null ? move.clip : "-"),-12} kind={(kind == 1 ? "sword " : kind == 2 ? "hammer" : "fist  ")} steel={(steel ? 1 : 0)}  clips:{lastClips}");
             if (!played)
             {
                 source.pitch = Random.Range(0.9f, 1.1f);
@@ -380,7 +380,7 @@ namespace Bubba.Gorilla
             var takes = VoiceSet(who.fighterId)[(int)kind];
             if (takes.Length == 0) return;
             var m = MouthOf(who);
-            float now = Time.unscaledTime;
+            float now = GorillaClock.unscaledTime;
             if (now < m.quietUntil && kind <= m.last) return; // only a bigger sound cuts in
             if (kind == Voice.Effort && Random.value > 0.55f) return; // not on every swing
             // Not an "oof" on every jab either: in a fast combo they pile up and bury the smacks.
@@ -395,7 +395,7 @@ namespace Bubba.Gorilla
             float hold = kind == Voice.Light ? 0.45f : kind == Voice.Effort ? 0.6f : clip.length;
             m.quietUntil = now + Mathf.Min(clip.length, hold) / m.source.pitch;
             m.last = kind; m.lastClip = clip;
-            VoiceLog?.AppendLine($"{Time.time,6:0.00}  {who.fighterId,-8} {kind,-6} {clip.name}");
+            VoiceLog?.AppendLine($"{GorillaClock.time,6:0.00}  {who.fighterId,-8} {kind,-6} {clip.name}");
         }
 
         /// Set by the feel check to list every voice line it records.
@@ -416,10 +416,10 @@ namespace Bubba.Gorilla
                 {
                     Say(f, Voice.KO);
                     // The winner has something to say once the loser hits the floor.
-                    if (f.opponent != null && !f.opponent.IsKO && mouths.TryGetValue(f.opponent, out var w)) w.winAt = Time.unscaledTime + 1.8f;
+                    if (f.opponent != null && !f.opponent.IsKO && mouths.TryGetValue(f.opponent, out var w)) w.winAt = GorillaClock.unscaledTime + 1.8f;
                 }
                 else if (down && !m.wasDown) Say(f, Voice.Down);
-                if (m.winAt > 0f && Time.unscaledTime >= m.winAt) { m.winAt = -1f; if (!f.IsKO) { m.quietUntil = 0f; Say(f, Voice.Win); } }
+                if (m.winAt > 0f && GorillaClock.unscaledTime >= m.winAt) { m.winAt = -1f; if (!f.IsKO) { m.quietUntil = 0f; Say(f, Voice.Win); } }
                 m.wasDown = down; m.wasKO = ko;
             }
         }
@@ -494,7 +494,7 @@ namespace Bubba.Gorilla
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.position = at;
             // real time, so it still shows during the hit freeze and slow motion
-            for (float t = 0f; t < life; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < life; t += GorillaClock.unscaledDeltaTime)
             {
                 float k = t / life;
                 go.transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 1.6f, Mathf.Sqrt(k)) * size;

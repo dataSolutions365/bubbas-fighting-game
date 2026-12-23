@@ -168,7 +168,7 @@ namespace Bubba.Gorilla
             var was = GUI.matrix;
             for (int i = 0; i < 12; i++)
             {
-                GUIUtility.RotateAroundPivot(Time.time * 12f + i * 30f, c);
+                GUIUtility.RotateAroundPivot(GorillaClock.time * 12f + i * 30f, c);
                 Fill(new Rect(c.x - radius * 0.06f, c.y - radius, radius * 0.12f, radius), new Color(1f, 0.85f, 0.3f, 0.13f * alpha));
                 GUI.matrix = was;
             }
@@ -184,7 +184,7 @@ namespace Bubba.Gorilla
         /// The big trophy, rays and sparkles, "TROPHY WON!", and what was saved.
         private void TrophyCelebration(float s)
         {
-            float age = Time.time - towerStart - TrophyPopAt;
+            float age = GorillaClock.time - towerStart - TrophyPopAt;
             if (age < 0f) return;
             float w = Screen.width, h = Screen.height;
             float fade = Mathf.Clamp01(age / 0.35f);
@@ -194,7 +194,7 @@ namespace Bubba.Gorilla
             float pop = age < 0.5f ? Mathf.Sin(Mathf.Clamp01(age / 0.5f) * Mathf.PI * 0.6f) / Mathf.Sin(Mathf.PI * 0.6f) * 1.12f
                 : Mathf.Lerp(1.12f, 1f, Mathf.Clamp01((age - 0.5f) / 0.25f));
             float th = Mathf.Min(h * 0.46f, w * 0.45f) * pop, tw = th * 0.8f;
-            var c = new Vector2(w / 2f, h * 0.4f + Mathf.Sin(Time.time * 2f) * 4f * s);
+            var c = new Vector2(w / 2f, h * 0.4f + Mathf.Sin(GorillaClock.time * 2f) * 4f * s);
             DrawRays(c, th * 0.95f, fade);
             DrawTrophy(new Rect(c.x - tw / 2f, c.y - th / 2f, tw, th), true, fade);
 
@@ -216,7 +216,7 @@ namespace Bubba.Gorilla
             for (int i = 0; i < 14; i++)
             {
                 float a = i * 2.39996f, d = th * (0.55f + 0.18f * Mathf.Sin(i * 1.7f));
-                float tw2 = Mathf.Max(0f, Mathf.Sin(Time.time * 3f + i * 1.3f));
+                float tw2 = Mathf.Max(0f, Mathf.Sin(GorillaClock.time * 3f + i * 1.3f));
                 float sz = (6f + 6f * tw2) * s;
                 var sp = new Vector2(c.x + Mathf.Cos(a) * d, c.y + Mathf.Sin(a) * d * 0.8f);
                 Fill(new Rect(sp.x - sz / 2f, sp.y - sz * 0.12f, sz, sz * 0.24f), new Color(1f, 0.95f, 0.6f, tw2 * fade));
@@ -252,7 +252,7 @@ namespace Bubba.Gorilla
         private bool ChampionButtons(float s, out bool openCase)
         {
             openCase = false;
-            if (Time.time - towerStart < TrophyPopAt + 0.6f) return false;
+            if (GorillaClock.time - towerStart < TrophyPopAt + 0.6f) return false;
             float w = Screen.width, h = Screen.height, bw = 240 * s, bh = 50 * s, gap = 20 * s, y = h - bh - 14 * s;
             if (BigButton(new Rect(w / 2f - bw - gap / 2f, y, bw, bh), "MY TROPHIES", "", Gold, Gold, new Color(0.1f, 0.07f, 0f), 24, 1, 0f, s))
                 openCase = true;
@@ -364,7 +364,7 @@ namespace Bubba.Gorilla
             var r = new Rect(cell.x + cell.width * 0.15f, cell.y + 10 * s, cell.width * 0.7f, cell.height - 14 * s);
             if (isNew)
             {
-                float glow = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);
+                float glow = 0.5f + 0.5f * Mathf.Sin(GorillaClock.time * 4f);
                 DrawRays(r.center, r.height * 0.6f, 0.6f + 0.4f * glow);
             }
             DrawTrophy(r, won);

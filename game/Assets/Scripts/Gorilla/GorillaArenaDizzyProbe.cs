@@ -48,30 +48,30 @@ namespace Bubba.Gorilla
                 testDriver = f =>
                 {
                     var c = GorillaCommand.None;
-                    if (step == 0) { f.SetForTest(1f); step = 1; at = Time.time; return c; }
-                    if (step == 1 && Time.time - at < pressAt) { if (f.Distance > 2.5f) c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
-                    if (step == 1 && !f.Busy) { c.signature = true; step = 2; at = Time.time; atPress = StateOf(f.opponent); hpAtDash = f.Health; }
+                    if (step == 0) { f.SetForTest(1f); step = 1; at = GorillaClock.time; return c; }
+                    if (step == 1 && GorillaClock.time - at < pressAt) { if (f.Distance > 2.5f) c.worldMove = (f.opponent.transform.position - f.transform.position).normalized; return c; }
+                    if (step == 1 && !f.Busy) { c.signature = true; step = 2; at = GorillaClock.time; atPress = StateOf(f.opponent); hpAtDash = f.Health; }
                     return c;
                 };
                 GorillaFighter.StunLog = new System.Collections.Generic.List<string>();
                 StartFight();
-                float t0 = Time.time;
+                float t0 = GorillaClock.time;
                 var frames = new System.Collections.Generic.List<Texture2D>();
                 for (int i = 0; i < 900; i++)
                 {
                     yield return null;
                     if (player == null || rival == null) break;
                     if (step == 2 && player.IsDashing && atSpin == "" && player.DizzyNote != "") atSpin = player.DizzyNote + " | " + StateOf(rival);
-                    bool wasDizzy = dizzyTo >= 0f && dizzyTo >= Time.time - at - 0.05f;
-                    if (step >= 2 && rival.IsDizzy) { if (dizzyFrom < 0f) dizzyFrom = Time.time - at; dizzyTo = Time.time - at; }
-                    else if (step >= 2 && wasDizzy) GorillaFighter.StunLog.Add($"t={Time.time:0.00} dizzy ENDED (press was t={at:0.00}); rival {StateOf(rival)}");
-                    if (step == 2 && Time.time - at > 0.2f && !player.IsDashing) step = 3;
+                    bool wasDizzy = dizzyTo >= 0f && dizzyTo >= GorillaClock.time - at - 0.05f;
+                    if (step >= 2 && rival.IsDizzy) { if (dizzyFrom < 0f) dizzyFrom = GorillaClock.time - at; dizzyTo = GorillaClock.time - at; }
+                    else if (step >= 2 && wasDizzy) GorillaFighter.StunLog.Add($"t={GorillaClock.time:0.00} dizzy ENDED (press was t={at:0.00}); rival {StateOf(rival)}");
+                    if (step == 2 && GorillaClock.time - at > 0.2f && !player.IsDashing) step = 3;
                     if (i % 6 == 0 && frames.Count < 48)
                     {
                         cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
                         frames.Add(Grab(rt, W, H));
                     }
-                    if (step == 3 && Time.time - at > 6f) break;
+                    if (step == 3 && GorillaClock.time - at > 6f) break;
                 }
                 if (player == null || rival == null) continue;
                 hpLost = hpAtDash - player.Health;

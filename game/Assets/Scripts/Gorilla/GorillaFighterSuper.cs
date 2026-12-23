@@ -446,7 +446,7 @@ namespace Bubba.Gorilla
                 // Catching fire on the way down, feet first.
                 if (flames != null) Destroy(flames.gameObject);
                 flames = GorillaStage.Flames(body != null ? body : transform, Vector3.up * 0.5f * height, new Vector3(0.6f, height * 0.6f, 0.6f), 120f, 0.7f);
-                burnUntil = Time.time + 1.2f;
+                burnUntil = GorillaClock.time + 1.2f;
                 anim.Play(Clip("FootStomp", "KickFront", "JumpSlam"), false, 1f);
                 anim.Skip(0.35f);
                 return;
@@ -465,7 +465,7 @@ namespace Bubba.Gorilla
                     WildDamage(5f, opponent.transform.position + Vector3.up * 0.4f);
                     GorillaSuperFx.Flash(opponent.transform.position + Vector3.up * 0.4f, SuperColor(activeSig), 1.6f);
                 }
-                if (Time.frameCount % 2 == 0) GorillaSuperFx.Flash(transform.position + Vector3.up * (superLift + height * 0.7f), new Color(1f, 0.5f, 0.1f), 0.9f, 0.25f);
+                if (GorillaClock.frame % 2 == 0) GorillaSuperFx.Flash(transform.position + Vector3.up * (superLift + height * 0.7f), new Color(1f, 0.5f, 0.1f), 0.9f, 0.25f);
                 SuperFocus = under + Vector3.up * Mathf.Max(1.2f, y * 0.55f);
                 SuperDistance = Mathf.Lerp(11f, 9f, k);
                 if (k < 1f) return;
@@ -549,7 +549,7 @@ namespace Bubba.Gorilla
                 transform.position = ClampToArena(ground);
                 Lift(y + opponent.Radius * 0.6f);
                 if (body != null) body.rotation = Quaternion.LookRotation(Quaternion.AngleAxis(-70f, Vector3.up) * wildDir); // side-on, like a surfer
-                if (Time.frameCount % 3 == 0) GorillaSuperFx.Streak(opponent.transform.position, opponent.transform.position - wildDir * 1.5f + Vector3.up * 0.4f, SuperColor(activeSig), 0.18f, 0.2f);
+                if (GorillaClock.frame % 3 == 0) GorillaSuperFx.Streak(opponent.transform.position, opponent.transform.position - wildDir * 1.5f + Vector3.up * 0.4f, SuperColor(activeSig), 0.18f, 0.2f);
                 SuperFocus = ground + Vector3.up * Mathf.Max(1.2f, y * 0.6f);
                 SuperDistance = 9f;
                 SuperYaw = Mathf.Lerp(0f, 20f, k);
