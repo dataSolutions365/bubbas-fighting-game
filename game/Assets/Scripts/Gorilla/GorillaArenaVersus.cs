@@ -115,7 +115,17 @@ namespace Bubba.Gorilla
         /// A fighter not listed stands in FightIdle, or its guard.
         private static readonly System.Collections.Generic.Dictionary<string, (string clip, float at)> VersusPoses = new System.Collections.Generic.Dictionary<string, (string clip, float at)>
         {
+            // His saw hands come up in front of his face in the fight stance: standing ready shows it.
+            { "metalzinc", ("Idle", 0.3f) },
         };
+
+        /// How far each picture turns toward the middle (degrees). Most look best at 26.
+        private static readonly System.Collections.Generic.Dictionary<string, float> VersusTurn = new System.Collections.Generic.Dictionary<string, float>
+        {
+            { "metalzinc", 12f },
+        };
+
+        private int versusSpot; // each picture's model stands somewhere new, so none shows up in another's picture
 
         /// The pose candidates the review grid tries for every fighter.
         private static readonly (string clip, float at)[] VersusPoseTries =
@@ -146,7 +156,7 @@ namespace Bubba.Gorilla
                 shot.nearClipPlane = 0.05f;
                 shot.farClipPlane = 200f;
 
-                var spot = new Vector3(onLeft ? -60f : 60f, -400f, 60f);
+                var spot = new Vector3(onLeft ? -60f : 60f, -400f, 60f + (versusSpot++ % 40) * 25f);
                 var model = Instantiate(prefab, spot, Quaternion.identity);
                 made.Add(model);
                 foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = PortraitLayer;
@@ -180,9 +190,9 @@ namespace Bubba.Gorilla
                 // A wide fighter (wings, a tail, a horse) still has to fit across.
                 float across = Mathf.Max(upper.Max(p => p.x) - upper.Min(p => p.x), upper.Max(p => p.z) - upper.Min(p => p.z));
                 float vHalf = Mathf.Tan(shot.fieldOfView * 0.5f * Mathf.Deg2Rad);
-                float away = Mathf.Max(span / 2f / vHalf, across * 1.2f / 2f / (vHalf * shot.aspect));
+                float away = Mathf.Max(span / 2f / vHalf, across * 1.3f / 2f / (vHalf * shot.aspect));
                 // Models face +Z. Seen from a little to one side so they turn toward the middle.
-                var dir = Quaternion.Euler(-2f, onLeft ? 26f : -26f, 0f) * Vector3.forward;
+                var dir = Quaternion.Euler(-2f, (onLeft ? 1f : -1f) * (VersusTurn.TryGetValue(def.fighterId, out var turn) ? turn : 26f), 0f) * Vector3.forward;
                 shot.transform.position = aim + dir * away;
                 shot.transform.rotation = Quaternion.LookRotation(aim - shot.transform.position);
 
