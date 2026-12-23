@@ -70,6 +70,7 @@ namespace Bubba.Gorilla
                     StartDemo(m);
                     if (!demoing || player == null || rival == null) { log.AppendLine($"{roster[me].displayName}: {m.name}: demo did not start"); missed++; continue; }
                     rival.GotHit += (v, dmg, blocked) => hits++;
+                    player.Grappled += (who, text, at, slam) => { if (text == "THROWN!" || slam) hits++; }; // a throw lands through Grappled, not GotHit
                     for (int i = 0; i < 600 && demoStep < 3; i++) { yield return null; Shoot($"{roster[me].displayName.ToUpper()}: {m.name.ToUpper()} on {roster[learnFoe].displayName.ToUpper()}"); }
                     for (int i = 0; i < 20; i++) { yield return null; Shoot(caption); }
                     total++;
