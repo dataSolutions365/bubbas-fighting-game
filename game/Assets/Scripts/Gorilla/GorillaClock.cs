@@ -72,19 +72,23 @@ namespace Bubba.Gorilla
             Time.timeScale = 0f;
         }
 
-        /// Once at the very start of every frame of an online fight (before any fight script runs).
-        /// thisFramePlays: what was passed as nextFramePlays last frame. Unity has already moved its own
-        /// clock for this frame by then, which is why the decision is always made one frame ahead.
-        public static void StepOnline(bool thisFramePlays, bool nextFramePlays)
+        /// Once at the very start of every frame of an online fight (before any fight script runs):
+        /// does this frame play a tick? Must be what PlanNext was told last frame, because Unity
+        /// has already moved (or not moved) its own clock for this frame by then.
+        public static void StepOnline(bool thisFramePlays)
         {
             if (!Online) return;
             Frozen = !thisFramePlays;
-            if (thisFramePlays)
-            {
-                onlineTime += Time.deltaTime; // one tick, times the slow motion
-                onlineUnscaled += tick;
-                onlineFrame++;
-            }
+            if (!thisFramePlays) return;
+            onlineTime += Time.deltaTime; // one tick, times the slow motion
+            onlineUnscaled += tick;
+            onlineFrame++;
+        }
+
+        /// Later in the same frame: will the next frame play a tick? If not, time stands still for it.
+        public static void PlanNext(bool nextFramePlays)
+        {
+            if (!Online) return;
             nextFrozen = !nextFramePlays;
             Time.timeScale = nextFrozen ? 0f : scale;
         }

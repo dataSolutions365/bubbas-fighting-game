@@ -117,6 +117,7 @@ namespace Bubba.Gorilla
         private string KnockoutText()
         {
             string key = touch.Active ? "" : "  Press R";
+            if (OnlineFight) return MineBeaten ? "K.O.!" : "YOU WIN!";
             if (!InLadder) return (PlayerBeaten ? "K.O.!" + MatchScore : "YOU WIN" + MatchScore + "!") + key;
             if (LadderFinished) return (tagMode ? "TAG TEAM CHAMPIONS!" : "LADDER CHAMPION!") + key;
             if (WonThisFight) return $"YOU WIN!  Next: {RungName(ladderOrder[ladderRung + 1])}" + key;

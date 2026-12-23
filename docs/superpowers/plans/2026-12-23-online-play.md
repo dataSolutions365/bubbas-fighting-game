@@ -142,3 +142,21 @@ Fusion: `NetworkRunner.StartGame` with `GameMode.Shared`, `SessionName`, `Player
 - [ ] `StateHash()`: FNV-1a over both fighters' position (as raw float bits), health, meter, current move name, and the round score.
 - [ ] Editor check `GorillaArenaOnlineCheck.cs`: two recorded-input runs of the same fight through `LoopbackTransport` give identical hash lists (run on the laptop with `-executeMethod`).
 - [ ] Compile in CI; two-browser test on the laptop; clip for the owner.
+
+---
+
+## Status (2026-12-23, written in the cloud, nothing run in Unity yet)
+
+Done and compiling (`dotnet build ci/UnityCompileCheck.csproj`, `dotnet test ci/OnlineTests`, `ci/check-clock.sh`): Tasks 1 to 4, the transport interface and loopback from Task 5, and Task 6's code: `GorillaArenaOnline.cs`, `GorillaArenaOnlineScreens.cs`, the hooks in the arena, and the editor check `GorillaArenaOnlineCheck.cs`.
+
+Changes from the plan above:
+- Hello carries the device's clock, Pick carries its frame rate (the host needs both to choose the tick rate and the shared clock's start).
+- A fight starts over two frames: the first stops the clock, the second (in which no time passes on either device) builds the arena and fighters.
+- When the checksums differ the fight ends and both go back to the room's picking screen (no mid-match resync yet; `Resync` is unused).
+- Both players can do LIGHTS OUT (`FinishThemSide`).
+
+Next, on the build machine:
+1. Run the determinism check twice with different `-onlineStalls` and diff `ticks.txt`. Fix whatever differs first (likely suspects: coroutines that count frames with `yield return null`, anything reading `Time.deltaTime` on a frozen frame, state left over from earlier fights).
+2. Import the Fusion 2 SDK, write `Online/FusionTransport.cs` (`#if FUSION2`) against it, add `Resources/OnlineAppId.txt`.
+3. Two browsers on one machine, then two devices.
+4. The private build's overlay is applied to fight scripts: run `tools/online/clockify.sh` after applying it, and its patch anchors that mention `Time.time` need the same swap.

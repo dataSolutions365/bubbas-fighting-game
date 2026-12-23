@@ -42,6 +42,7 @@ namespace Bubba.Gorilla
 
         private void GoHome()
         {
+            OnlineClose(); // leaving PLAY ONLINE's screens leaves the room
             onHome = true;
             shopOpen = false;
             trophyCaseOpen = false;
@@ -229,6 +230,12 @@ namespace Bubba.Gorilla
             y += 70 * s;
             if (MenuRow(new Rect(colX, y, colW, 60 * s), "TAG TEAM", "Two fighters a side, tag in and out", s, touch.Active)) OpenSelect(false, true);
             y += 70 * s;
+            // Only in a build that has the online relay in it.
+            if (Bubba.Online.OnlineTransports.Available)
+            {
+                if (MenuRow(new Rect(colX, y, colW, 60 * s), "PLAY ONLINE", "Fight someone on their own device", s, touch.Active)) OpenOnline();
+                y += 70 * s;
+            }
             if (MenuRow(new Rect(colX, y, colW, 60 * s), "FIGHTER CARDS", "Level up and power up your fighters", s, touch.Active)) OpenCards();
             y += 70 * s;
             if (MenuRow(new Rect(colX, y, colW, 60 * s), "SHOP", "Specials, weapons and fighters", s, touch.Active)) OpenShop();

@@ -37,18 +37,20 @@ public class ProtocolTests
     [Fact]
     public void HelloRoundTrips()
     {
-        var m = OnlineProtocol.WriteHello(1, "build-9f", 58);
+        var m = OnlineProtocol.WriteHello(1, "build-9f", 4321);
         Assert.Equal(MsgType.Hello, OnlineProtocol.TypeOf(m));
-        Assert.True(OnlineProtocol.TryReadHello(m, out var protocol, out var build, out var fps));
-        Assert.Equal(1, protocol); Assert.Equal("build-9f", build); Assert.Equal(58, fps);
+        Assert.True(OnlineProtocol.TryReadHello(m, out var protocol, out var build, out var clock));
+        Assert.Equal(1, protocol); Assert.Equal("build-9f", build); Assert.Equal(4321, clock);
     }
 
     [Fact]
     public void PickRoundTrips()
     {
-        var m = OnlineProtocol.WritePick("megaton", "rocket_fist", "", true);
-        Assert.True(OnlineProtocol.TryReadPick(m, out var fighter, out var s0, out var s1, out var ready));
-        Assert.Equal("megaton", fighter); Assert.Equal("rocket_fist", s0); Assert.Equal("", s1); Assert.True(ready);
+        var m = OnlineProtocol.WritePick("megaton", "rocket_fist", "", true, 58);
+        Assert.True(OnlineProtocol.TryReadPick(m, out var fighter, out var s0, out var s1, out var ready, out var fps));
+        Assert.Equal("megaton", fighter); Assert.Equal("rocket_fist", s0); Assert.Equal("", s1); Assert.True(ready); Assert.Equal(58, fps);
+        m[m.Length - 2] = 2; // the ready flag is 0 or 1
+        Assert.False(OnlineProtocol.TryReadPick(m, out _, out _, out _, out _, out _));
     }
 
     [Fact]
@@ -119,14 +121,14 @@ public class ProtocolTests
         Assert.False(OnlineProtocol.TryReadHash(new byte[] { (byte)MsgType.Hash, 1, 2 }, out _, out _));
         Assert.False(OnlineProtocol.TryReadStart(new byte[] { (byte)MsgType.Start, 200 }, out _));
         // a string that says it's longer than the message
-        Assert.False(OnlineProtocol.TryReadHello(new byte[] { (byte)MsgType.Hello, 1, 0, 30, (byte)'x', 60 }, out _, out _, out _));
+        Assert.False(OnlineProtocol.TryReadHello(new byte[] { (byte)MsgType.Hello, 1, 0, 30, (byte)'x', 60, 0, 0, 0 }, out _, out _, out _));
     }
 
     [Fact]
     public void LongNamesAreRefusedWhenWriting()
     {
         Assert.Throws<ArgumentException>(() => OnlineProtocol.WriteHello(1, new string('x', 33), 60));
-        Assert.Throws<ArgumentException>(() => OnlineProtocol.WritePick(new string('x', 33), "", "", false));
-        Assert.Throws<ArgumentException>(() => OnlineProtocol.WritePick("a", new string('x', 49), "", false));
+        Assert.Throws<ArgumentException>(() => OnlineProtocol.WritePick(new string('x', 33), "", "", false, 60));
+        Assert.Throws<ArgumentException>(() => OnlineProtocol.WritePick("a", new string('x', 49), "", false, 60));
     }
 }

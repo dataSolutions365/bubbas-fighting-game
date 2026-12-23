@@ -144,7 +144,7 @@ namespace Bubba.Gorilla
             style.normal.textColor = superTitleColor;
             GUI.Label(r, superTitle, style);
             tag.normal.textColor = Color.white;
-            GUI.Label(new Rect(x, r.y - 34 * s, w, 34 * s), superWho == rival ? "RIVAL SUPER" : "SUPER", tag);
+            GUI.Label(new Rect(x, r.y - 34 * s, w, 34 * s), superWho != Mine ? "RIVAL SUPER" : "SUPER", tag);
         }
 
         /// The special meter in three bars, each one lighting up gold when it's full.

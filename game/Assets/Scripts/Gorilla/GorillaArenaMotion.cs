@@ -27,6 +27,7 @@ namespace Bubba.Gorilla
 
         private void MotionSpecials(ref GorillaCommand c, float h, float v)
         {
+            var player = Mine; // online, the right-hand player's own fighter
             if (!flat || player == null || player.fighterId != "megaton") return;
             int d = PadDir(h, v);
             if (motionDirs.Count == 0 || motionDirs[motionDirs.Count - 1] != d) { motionDirs.Add(d); motionAt.Add(GorillaClock.time); }

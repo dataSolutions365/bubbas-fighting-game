@@ -11,20 +11,27 @@ namespace Bubba.Gorilla
         private float finishUntil;
         private const float FinishWindow = 4f;
 
+        private GorillaFighter finishWinner; // who gets to finish (online it can be either player)
+
         /// Runs before the fighters move. May swallow the player's attack press: that press is the finisher.
-        private void FinishThemTick(ref GorillaCommand keys)
+        private void FinishThemTick(ref GorillaCommand keys) => FinishThemSide(player, rival, rivalMate, true, ref keys);
+
+        /// One side's chance to finish the other. Playing the computer only the player's side has one.
+        private void FinishThemSide(GorillaFighter player, GorillaFighter rival, GorillaFighter rivalMate, bool playerSide, ref GorillaCommand keys)
         {
             if (player == null || rival == null) return;
+            if (finishState != 0 && finishWinner != player) return; // the other side's finisher is under way
             var kind = GorillaFinisher.For(player);
             if (finishState == 0)
             {
                 bool lastOne = rivalMate == null || rivalMate.IsKO;
-                rival.spareAtZero = lastOne && kind != null && !player.IsKO && MatchPoint(true); // only on the match's last knockout
+                rival.spareAtZero = lastOne && kind != null && !player.IsKO && MatchPoint(playerSide); // only on the match's last knockout
                 if (!rival.Spared) return;
                 finishState = 1;
+                finishWinner = player;
                 finishUntil = GorillaClock.time + FinishWindow;
                 rival.Daze(FinishWindow + 1f);
-                banner = touch.Active ? "LIGHTS OUT! TAP PUNCH" : "LIGHTS OUT! PRESS J";
+                banner = player != Mine ? "LIGHTS OUT!" : touch.Active ? "LIGHTS OUT! TAP PUNCH" : "LIGHTS OUT! PRESS J";
                 bannerUntil = finishUntil;
                 hitFlashUntil = GorillaClock.time + 0.3f;
                 shakeSize = 0.1f;

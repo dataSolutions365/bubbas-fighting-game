@@ -323,7 +323,7 @@ namespace Bubba.Gorilla
                 f.WeaponDropped += OnWeaponDropped;
                 f.Boosted += (who, text) =>
                 {
-                    Popup((who == player ? "" : "RIVAL: ") + text);
+                    Popup((who == Mine ? "" : "RIVAL: ") + text);
                     if (who.tough) { Shockwave(who.transform.position); hitFlashUntil = GorillaClock.time + 0.25f; shakeSize = 0.08f; }
                 };
                 f.Travelled += OnTravelled;
@@ -353,17 +353,17 @@ namespace Bubba.Gorilla
                     shakeSize = slam ? 0.12f : 0.03f;
                     if (text != null) Popup(text);
                 };
-                f.FellOff += who => Popup(who == player ? "YOU FELL OFF THE CLIFF!" : "KNOCKED OFF THE CLIFF!");
+                f.FellOff += who => Popup(who == Mine ? "YOU FELL OFF THE CLIFF!" : "KNOCKED OFF THE CLIFF!");
                 f.FellOutOfRing += who => Popup(who == player ? "THROUGH THE ROPES!" : "OUT OF THE RING!");
                 f.LandedOnFloor += who =>
                 {
-                    if (who.LastPowerLost > 0.5f) Popup(who == player ? "YOU HIT THE FLOOR! POWER LOST!" : "RIVAL HITS THE FLOOR! POWER LOST!");
+                    if (who.LastPowerLost > 0.5f) Popup(who == Mine ? "YOU HIT THE FLOOR! POWER LOST!" : "RIVAL HITS THE FLOOR! POWER LOST!");
                     impact.Slam(who.transform.position);
                     hitFlashUntil = GorillaClock.time + 0.15f;
                     shakeSize = 0.1f;
                 };
-                f.ClimbedBackIn += who => Popup(who == player ? "BACK IN THE RING!" : "RIVAL CLIMBS BACK IN!");
-                f.Said += (who, text) => Popup((who == player ? "" : "RIVAL: ") + text);
+                f.ClimbedBackIn += who => Popup(who == Mine ? "BACK IN THE RING!" : "RIVAL CLIMBS BACK IN!");
+                f.Said += (who, text) => Popup((who == Mine ? "" : "RIVAL: ") + text);
                 f.Bit += (who, at) =>
                 {
                     impact.Bite(at);
@@ -379,12 +379,12 @@ namespace Bubba.Gorilla
                     shakeSize = big ? 0.14f : 0.08f;
                 };
                 f.Pounded += who => { impact.Slam(who.transform.position); Shockwave(who.transform.position); hitFlashUntil = GorillaClock.time + 0.4f; shakeSize = 0.15f; };
-                f.GuardBroke += victim => Popup(victim == player ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
+                f.GuardBroke += victim => Popup(victim == Mine ? "YOUR GUARD BROKE!" : "GUARD BROKEN!");
                 f.GotBackHit += victim => Popup(victim == player ? "HIT FROM BEHIND!" : "BACK HIT! x1.5");
                 f.UsedSpecial += (who, name) =>
                 {
                     impact.Special(who.fighterId, name, who.InSuper);
-                    Popup((who == player ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
+                    Popup((who == Mine ? "YOU: " : "RIVAL: ") + name.ToUpper() + "!");
                     if (name == "Roar" || name == "Quill Burst") { Shockwave(who.transform.position); hitFlashUntil = GorillaClock.time + 0.3f; shakeSize = 0.08f; }
                 };
             }
@@ -480,6 +480,7 @@ namespace Bubba.Gorilla
             me.specials = def.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
             if (mate != null) mate.specials = mateDef.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
             if (demoing) return; // LEARN MOVES: a demo saves nothing, equips nothing and opens no match
+            if (OnlineRoundStart()) return; // PLAY ONLINE: both fighters' specials come from the start message, and nothing is saved
 
             var session = GameSession.Instance;
             while (session != null && !session.Ready) await System.Threading.Tasks.Task.Yield();
@@ -561,7 +562,7 @@ namespace Bubba.Gorilla
             pickups.Add(pickup);
             pickup.arenaHalfWidth = who.arenaHalfWidth;
             pickup.Launch(who.transform.position + Vector3.up * 1.2f, -who.ToOpponent + (flat ? Vector3.zero : Random.insideUnitSphere * 0.5f));
-            Popup(who == player ? "Your hammer got knocked away! Grab it!" : "You knocked the hammer away!");
+            Popup(who == Mine ? "Your hammer got knocked away! Grab it!" : "You knocked the hammer away!");
         }
 
         /// The dropped hammer a gorilla with empty hands is standing next to, or null.
@@ -592,16 +593,17 @@ namespace Bubba.Gorilla
 
         /// A gorilla with empty hands standing next to the dropped hammer grabs it
         /// when it presses pick up (E for the player; the CPU grabs it on its own).
-        private void CheckPickup(bool playerPressed)
+        /// rivalPressed: null when the computer plays the rival (it grabs the hammer by itself).
+        private void CheckPickup(bool playerPressed, bool? rivalPressed = null)
         {
             foreach (var f in new[] { player, rival })
             {
                 var pickup = PickupNear(f);
-                if (pickup == null || (f == player && !playerPressed)) continue;
+                if (pickup == null || (f == player && !playerPressed) || (f == rival && rivalPressed == false)) continue;
                 f.PickUpWeapon();
                 pickups.Remove(pickup);
                 Destroy(pickup.gameObject);
-                Popup(f == player ? "You grabbed the hammer!" : "The rival grabbed the hammer!");
+                Popup(f == Mine ? "You grabbed the hammer!" : "The rival grabbed the hammer!");
                 break;
             }
         }
@@ -1045,6 +1047,7 @@ namespace Bubba.Gorilla
 
         private void Update()
         {
+            if (OnlineUpdate()) return; // PLAY ONLINE: its own screens, or a frame spent waiting for the other player
             if (selecting)
             {
                 StopDemo(); // back on a menu: the demo is over
@@ -1085,8 +1088,8 @@ namespace Bubba.Gorilla
             if (QuitTick()) return; // QUIT asked: the fight is paused until they answer
             touch.tagLabel = TagButtonText();
             touch.tagReady = CanTag(true);
-            touch.Tick(player, MatchDecided, ItemInReach(player));
-            if (Key(KeyCode.C, true) || touch.Pressed("Menu"))
+            touch.Tick(Mine, MatchDecided && !OnlineFight, ItemInReach(Mine)); // online, the fight has its own REMATCH and LEAVE
+            if (!OnlineFight && (Key(KeyCode.C, true) || touch.Pressed("Menu")))
             {
                 ResetRounds();
                 selecting = true;
@@ -1095,10 +1098,10 @@ namespace Bubba.Gorilla
                 return;
             }
             touch.rematchLabel = RematchLabel;
-            if ((Key(KeyCode.R, true) || touch.Pressed("Rematch")) && !RoundBreak && !demoing) Rematch(); // not between rounds: that's no win yet
-            if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
+            if ((Key(KeyCode.R, true) || touch.Pressed("Rematch")) && !RoundBreak && !demoing && !OnlineFight) Rematch(); // not between rounds: that's no win yet
+            if (Key(KeyCode.M, true) && !OnlineFight) player.FillSpecial(); // testing: M fills your special meter
 #if UNITY_EDITOR
-            if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing, in the Unity editor only: F9 knocks out the rival
+            if (Key(KeyCode.F9, true) && !rival.IsKO && !OnlineFight) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing, in the Unity editor only: F9 knocks out the rival
 #endif
 
             Vector3? pickupAt = null;
@@ -1107,16 +1110,20 @@ namespace Bubba.Gorilla
                 if (p.Landed) { pickupAt = p.transform.position; break; }
             }
 
-            var keys = testDriver != null ? testDriver(player) : cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
+            // Online both fighters are people: their buttons arrive together, the same on both devices.
+            var keys = OnlineFight ? OnlineCommand(onlineHostInput) : testDriver != null ? testDriver(player) : cpuVsCpu ? playerCpu.Decide(player, pickupAt) : ReadKeys();
+            var rivalKeys = OnlineFight ? OnlineCommand(onlineGuestInput) : GorillaCommand.None;
             FinishThemTick(ref keys);
-            if (Readying || RoundBreak) keys = GorillaCommand.None; // READY...: nobody moves until FIGHT! (nor between rounds)
+            if (OnlineFight) FinishThemSide(rival, player, playerMate, false, ref rivalKeys); // the right-hand player can finish them too
+            if (Readying || RoundBreak) keys = rivalKeys = GorillaCommand.None; // READY...: nobody moves until FIGHT! (nor between rounds)
             player.Tick(keys);
-            if (Readying) rival.Tick(GorillaCommand.None);
+            if (OnlineFight) rival.Tick(rivalKeys);
+            else if (Readying) rival.Tick(GorillaCommand.None);
             else if (!player.IsKO) rival.Tick(testDriver != null ? (testRivalDriver != null ? testRivalDriver(rival) : GorillaCommand.None) : cpu.Decide(rival, pickupAt));
             else rival.Tick(GorillaCommand.None);
             bool nearHammer = PickupNear(player) != null;
-            CheckPickup(keys.pickUp);
-            stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup);
+            CheckPickup(keys.pickUp, OnlineFight ? rivalKeys.pickUp : (bool?)null);
+            stage.Tick(player, rival, keys.pickUp && !nearHammer, Popup, OnlineFight ? rivalKeys.pickUp && PickupNear(rival) == null : (bool?)null, Mine);
             player.KeepLevel(); // a fighter knocked out of the raised ring stands on the floor below it
             rival.KeepLevel();
             TagTick(Key(KeyCode.P, true) || touch.Pressed("Tag") || touch.TagZoneTapped || partnerClicked);
@@ -1131,7 +1138,10 @@ namespace Bubba.Gorilla
                 bannerUntil = GorillaClock.time + 999f;
             }
             if (MatchDecided && slowMo == null && !matchReported)
-                ReportMatch(PlayerBeaten ? MatchResult.Loss : MatchResult.Win);
+            {
+                if (OnlineFight) matchReported = true; // online fights save nothing
+                else ReportMatch(PlayerBeaten ? MatchResult.Loss : MatchResult.Win);
+            }
 
             UpdateFlashes();
             UpdateCamera();
@@ -1448,7 +1458,8 @@ namespace Bubba.Gorilla
             }
             if (selecting)
             {
-                if (onHome) HomeScreen(s);
+                if (OnlineOpen) OnlineScreen(s);
+                else if (onHome) HomeScreen(s);
                 else if (shopOpen) HomeShop(s);
                 else if (trophyCaseOpen) TrophyCase(s);
                 else if (cardsOpen) CardsScreen(s);
@@ -1469,9 +1480,10 @@ namespace Bubba.Gorilla
 
             Bar(new Rect(20 * s, 20 * s, w * 0.4f, 26 * s), player.Health / player.moves.maxHealth, false);
             Bar(new Rect(w - 20 * s - w * 0.4f, 20 * s, w * 0.4f, 26 * s), rival.Health / rival.moves.maxHealth, true);
-            GUI.Label(new Rect(20 * s, 48 * s, 300 * s, 30 * s), "YOU  " + player.displayName, small);
+            GUI.Label(new Rect(20 * s, 48 * s, 300 * s, 30 * s), (Mine == player ? "YOU  " : "RIVAL  ") + player.displayName, small);
             var right = new GUIStyle(small) { alignment = TextAnchor.UpperRight };
-            GUI.Label(new Rect(w - 320 * s, 48 * s, 300 * s, 30 * s), rival.displayName + "  CPU", right);
+            GUI.Label(new Rect(w - 320 * s, 48 * s, 300 * s, 30 * s), rival.displayName + (!OnlineFight ? "  CPU" : Mine == rival ? "  YOU" : "  RIVAL"), right);
+            OnlineHud(s);
             RoundDots(w, s);
             if (TagFight)
             {

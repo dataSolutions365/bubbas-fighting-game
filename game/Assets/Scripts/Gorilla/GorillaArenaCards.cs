@@ -55,7 +55,8 @@ namespace Bubba.Gorilla
             {
                 if (f == null) continue;
                 bool mine = !cpuVsCpu && (f == player || f == playerMate);
-                float mult = mine ? Cards.MultiplierOf(profile, f.fighterId) : Cards.Multiplier(cpuVsCpu ? 1 : cpu, 0);
+                float mult = OnlineFight ? Cards.Multiplier(1, 0) // online fights are level: no card bonuses on either side
+                    : mine ? Cards.MultiplierOf(profile, f.fighterId) : Cards.Multiplier(cpuVsCpu ? 1 : cpu, 0);
                 f.ApplyCard(mult);
             }
         }

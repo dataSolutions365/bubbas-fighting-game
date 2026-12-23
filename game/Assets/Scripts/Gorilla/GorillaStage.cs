@@ -646,7 +646,8 @@ namespace Bubba.Gorilla
 
         // ---------------------------------------------------------------- every frame
 
-        public void Tick(GorillaFighter player, GorillaFighter rival, bool playerPressed, System.Action<string> say)
+        /// rivalPressed: null when the computer plays the rival. me: the fighter this device's player controls.
+        public void Tick(GorillaFighter player, GorillaFighter rival, bool playerPressed, System.Action<string> say, bool? rivalPressed = null, GorillaFighter me = null)
         {
             for (int i = 0; i < flicker.Count; i++) flicker[i].intensity = 1.5f + 0.6f * Mathf.PerlinNoise(GorillaClock.time * 6f, i * 7f);
             items.RemoveAll(i => i == null);
@@ -657,16 +658,16 @@ namespace Bubba.Gorilla
                 if (kind == ArenaKind.Fire && !f.IsKO && !f.InSpecial && f.heldBy == null)
                 {
                     float off = Mathf.Max(Mathf.Abs(f.transform.position.x), Mathf.Abs(f.transform.position.z));
-                    if (off > Half - 0.55f && f.Burn(8f * Time.deltaTime)) say(f == player ? "YOU'RE BURNING! Get away from the fire!" : "The rival is on fire!");
+                    if (off > Half - 0.55f && f.Burn(8f * Time.deltaTime)) say(f == (me ?? player) ? "YOU'RE BURNING! Get away from the fire!" : "The rival is on fire!");
                 }
                 if (ItemName == null || f.IsKO) continue;
 
                 // E picks up, E again throws. The computer does both on its own.
-                bool press = f == player ? playerPressed : Random.value < Time.deltaTime * 1.5f;
+                bool press = f == player ? playerPressed : rivalPressed ?? Random.value < Time.deltaTime * 1.5f;
                 if (!press || f.Busy) continue;
                 if (f.held != null)
                 {
-                    if (f == player || f.Distance > 2f) Throw(f);
+                    if (f == player || rivalPressed.HasValue || f.Distance > 2f) Throw(f);
                     continue;
                 }
                 var near = Nearest(f);

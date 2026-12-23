@@ -30,32 +30,35 @@ namespace Bubba.Online
 
         public static MsgType TypeOf(byte[] m) => m == null || m.Length == 0 ? 0 : (MsgType)m[0];
 
-        public static byte[] WriteHello(int protocol, string build, byte fps)
+        /// clockSeconds: this device's fight clock right now, so the host can start the shared clock past both.
+        public static byte[] WriteHello(int protocol, string build, int clockSeconds)
         {
             var w = new Writer(MsgType.Hello);
-            w.U16((ushort)protocol); w.Str(build, MaxName); w.U8(fps);
+            w.U16((ushort)protocol); w.Str(build, MaxName); w.I32(clockSeconds);
             return w.Done();
         }
 
-        public static bool TryReadHello(byte[] m, out int protocol, out string build, out byte fps)
+        public static bool TryReadHello(byte[] m, out int protocol, out string build, out int clockSeconds)
         {
             var r = new Reader(m, MsgType.Hello);
-            protocol = r.U16(); build = r.Str(MaxName); fps = r.U8();
+            protocol = r.U16(); build = r.Str(MaxName); clockSeconds = r.I32();
             return r.Ok();
         }
 
-        public static byte[] WritePick(string fighter, string special0, string special1, bool ready)
+        /// fps: how many frames a second this device is managing in the lobby (decides the fight's tick rate).
+        public static byte[] WritePick(string fighter, string special0, string special1, bool ready, byte fps)
         {
             var w = new Writer(MsgType.Pick);
-            w.Str(fighter, MaxName); w.Str(special0, MaxSpecial); w.Str(special1, MaxSpecial); w.U8((byte)(ready ? 1 : 0));
+            w.Str(fighter, MaxName); w.Str(special0, MaxSpecial); w.Str(special1, MaxSpecial); w.U8((byte)(ready ? 1 : 0)); w.U8(fps);
             return w.Done();
         }
 
-        public static bool TryReadPick(byte[] m, out string fighter, out string special0, out string special1, out bool ready)
+        public static bool TryReadPick(byte[] m, out string fighter, out string special0, out string special1, out bool ready, out byte fps)
         {
             var r = new Reader(m, MsgType.Pick);
             fighter = r.Str(MaxName); special0 = r.Str(MaxSpecial); special1 = r.Str(MaxSpecial);
             byte flag = r.U8();
+            fps = r.U8();
             ready = flag == 1;
             return r.Ok() && flag <= 1;
         }

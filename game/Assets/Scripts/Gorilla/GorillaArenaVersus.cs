@@ -40,8 +40,8 @@ namespace Bubba.Gorilla
             var them = roster[Mathf.Clamp(rivalPick, 0, roster.Length - 1)];
             versusLeftName = me.displayName.ToUpper();
             versusRightName = them.displayName.ToUpper();
-            versusLeftSub = cpuVsCpu ? "CPU" : "YOU";
-            versusRightSub = InLadder ? $"LADDER  {ladderRung + 1} OF {ladderOrder.Length}" : them.role == "BOSS" ? "BOSS" : "RIVAL CPU";
+            versusLeftSub = cpuVsCpu ? "CPU" : OnlineFight && !onlineHost ? "RIVAL" : "YOU";
+            versusRightSub = OnlineFight ? (onlineHost ? "RIVAL" : "YOU") : InLadder ? $"LADDER  {ladderRung + 1} OF {ladderOrder.Length}" : them.role == "BOSS" ? "BOSS" : "RIVAL CPU";
             if (playerMate != null && playerPartner >= 0 && playerPartner < roster.Length) versusLeftSub += "  +  " + roster[playerPartner].displayName.ToUpper();
             if (rivalMate != null && rivalPartner >= 0 && rivalPartner < roster.Length) versusRightSub += "  +  " + roster[rivalPartner].displayName.ToUpper();
             versusArenaName = GorillaStage.Names[(int)arenaPick].ToUpper();
@@ -302,7 +302,7 @@ namespace Bubba.Gorilla
         /// reaches a button under it.
         private void VersusInput()
         {
-            if (!Versusing || selecting) return;
+            if (!Versusing || selecting || OnlineFight) return; // online it can't be skipped: both devices show it for the same time
             var e = Event.current;
             if (e == null || (e.type != EventType.MouseDown && e.type != EventType.KeyDown)) return;
             SkipVersus();

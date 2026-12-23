@@ -181,6 +181,28 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// Online play: does the same fight, from the same buttons, come out the same every time (see GorillaArenaOnlineCheck.cs)?
+    /// Run it twice with different -onlineStalls and compare the two ticks.txt files: they must be identical.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.OnlineCheckFromCommandLine -onlineOut <folder> [-onlineSeed 7] [-onlineStalls 1] [-onlinePicks gorilla,megaton] [-onlineTicks 5400]
+    public static void OnlineCheckFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/online");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i] == "-onlineOut") folder = args[i + 1];
+            if (args[i] == "-onlineSeed") Environment.SetEnvironmentVariable("BUBBA_ONLINE_SEED", args[i + 1]);
+            if (args[i] == "-onlineStalls") Environment.SetEnvironmentVariable("BUBBA_ONLINE_STALLS", args[i + 1]);
+            if (args[i] == "-onlinePicks") Environment.SetEnvironmentVariable("BUBBA_ONLINE_PICKS", args[i + 1]);
+            if (args[i] == "-onlineTicks") Environment.SetEnvironmentVariable("BUBBA_ONLINE_TICKS", args[i + 1]);
+        }
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_ONLINE_CHECK", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     /// Why a Dizzy Dash sometimes doesn't make them dizzy (see GorillaArenaDizzyProbe.cs).
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.DizzyProbeFromCommandLine -dizzyOut <folder>
     public static void DizzyProbeFromCommandLine()
