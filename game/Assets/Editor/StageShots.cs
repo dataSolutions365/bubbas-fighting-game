@@ -196,6 +196,22 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// Does the computer opponent fight back? Logs what it chooses and does (see GorillaArenaCpuProbe.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.CpuProbeFromCommandLine -cpuOut <folder>
+    ///   (BUBBA_CPU_PROBE_RIVALS=megaton,gorilla picks the computer fighters)
+    public static void CpuProbeFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/cpu");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-cpuOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_CPU_PROBE", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     /// The Street Fight arena up close: two stills and 9 seconds of frames (see GorillaArenaAlleyShots.cs).
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.AlleyFromCommandLine [-alleyOut <folder>]
     public static void AlleyFromCommandLine()
