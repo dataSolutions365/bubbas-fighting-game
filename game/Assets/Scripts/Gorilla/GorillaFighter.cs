@@ -628,7 +628,7 @@ namespace Bubba.Gorilla
         private AbilityDefinition roarAbility;
         private float Progress => Warp(moveDuration <= 0f ? 1f : moveElapsed / moveDuration);
         /// Test logs only: the inner state that decides whether the current move moves on.
-        public string DebugState => $"p={Progress:0.00} el={moveElapsed:0.00} dur={moveDuration:0.00} hitstop={InHitstop} slow={SlowMul:0.00} sig={sigActive} grab={grab} heldBy={(heldBy != null)} flung={flung} ring={InRingMove} down={IsDown} stunned={Time.time < stunnedUntil} anim={(anim != null ? anim.Paused.ToString() : "-")}";
+        public string DebugState => $"pR={Progress:R} endAt={(Current != null ? Current.endAt : -1f):R} warped={warped} runs={dbgRuns} ends={dbgEndChecks} frame={dbgFrame}/{Time.frameCount} p={Progress:0.00} el={moveElapsed:0.00} dur={moveDuration:0.00} hitstop={InHitstop} slow={SlowMul:0.00} sig={sigActive} grab={grab} heldBy={(heldBy != null)} flung={flung} ring={InRingMove} down={IsDown} stunned={Time.time < stunnedUntil} anim={(anim != null ? anim.Paused.ToString() : "-")}";
 
         public void Hitstop(float seconds) => hitstopUntil = Mathf.Max(hitstopUntil, Time.time + seconds);
         /// Pushes this gorilla along dir (flat) at the given speed, slowing down quickly.
@@ -1005,6 +1005,7 @@ namespace Bubba.Gorilla
             if (aim && body != null) body.rotation = Quaternion.LookRotation(FaceDir);
             moveDir = Forward; // the move travels this way even if it carries the gorilla past the other one
             Current = m;
+            dbgRuns = dbgEndChecks = 0;
             if (m == moves.swing || m == moves.swing2) SetHammer(HasWeapon, true);
             else if (m.limb.EndsWith("Hand") && HammerDrawn) SetHammer(true, false); // hang it on the back to box
             // Step in (or ease back) so the strike lands at the right distance.
@@ -1026,8 +1027,10 @@ namespace Bubba.Gorilla
             AfterBegin(m);
         }
 
+        private int dbgRuns, dbgEndChecks, dbgFrame; // test logs only (DebugState)
         private void RunMove()
         {
+            dbgRuns++; dbgFrame = Time.frameCount;
             moveElapsed += Dt;
             float p = Progress;
             DriveTiming();
@@ -1093,6 +1096,7 @@ namespace Bubba.Gorilla
             if (clamping) RunClamp(p);
             // Combos flow: the next hit starts once this one has landed, without waiting for the full recovery.
             bool cancel = !clamping && queuedNext != null && hitDone && Current.damage > 0f && p >= Mathf.Min(0.95f, Current.hitAt + (Current.limb.EndsWith("Foot") ? comboCancelKick : comboCancelHand));
+            dbgEndChecks++;
             if (p >= Current.endAt || cancel)
             {
                 var finished = Current;
