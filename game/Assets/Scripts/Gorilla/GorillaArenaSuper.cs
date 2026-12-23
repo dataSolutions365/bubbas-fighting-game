@@ -58,8 +58,22 @@ namespace Bubba.Gorilla
             superSlow = null;
         }
 
-        /// Runs after the normal camera has been placed, and pulls it over to the super's shot.
+#if UNITY_EDITOR
+        /// Editor clips only: runs after the super camera has moved, so a captured frame shows what the player sees
+        /// (a coroutine's frame comes before LateUpdate, which left the super shots looking at the normal camera).
+        private System.Action afterCamera;
+#endif
+
         private void LateUpdate()
+        {
+            SuperCamera();
+#if UNITY_EDITOR
+            afterCamera?.Invoke();
+#endif
+        }
+
+        /// Runs after the normal camera has been placed, and pulls it over to the super's shot.
+        private void SuperCamera()
         {
             if (selecting || player == null || rival == null || cam == null)
             {

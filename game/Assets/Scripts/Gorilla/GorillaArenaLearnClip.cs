@@ -43,7 +43,11 @@ namespace Bubba.Gorilla
             var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
             int frameNo = 0, tick = 0;
             string caption = "";
-            void Shoot(string c)
+            // Frames are taken after the cameras have moved this frame (see afterCamera), not straight after the yield.
+            string wanted = null;
+            void Shoot(string c) => wanted = c;
+            afterCamera = () => { if (wanted == null) return; var w = wanted; wanted = null; ShootNow(w); };
+            void ShootNow(string c)
             {
                 if (tick++ % 3 != 0) return;
                 if (c != caption) { caption = c; captions.AppendLine($"{frameNo}|{c}"); }
@@ -95,6 +99,7 @@ namespace Bubba.Gorilla
             StartFight();
             yield return null;
             log.AppendLine(demoing || testDriver != null ? "AFTER: a normal fight was still in demo mode!" : "AFTER: a normal fight starts normally (no demo, no driver)");
+            afterCamera = null;
             Application.logMessageReceived -= grab;
             log.AppendLine($"\n{total} moves, {missed} missed, {frameNo} frames, {errors.Count} errors");
             foreach (var e in errors.Distinct().Take(20)) log.AppendLine(e);
