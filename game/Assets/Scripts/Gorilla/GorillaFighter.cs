@@ -508,7 +508,7 @@ namespace Bubba.Gorilla
                 if (p < down && opponent != null) sigTarget = Vector3.Lerp(sigTarget, opponent.transform.position, Dt * 4.5f); // steer toward them
                 Vector3 flat = Vector3.Lerp(sigStart, sigTarget - ToOpponent * 0.4f * scale, k);
                 transform.position = new Vector3(Mathf.Clamp(flat.x, -arenaHalfWidth, arenaHalfWidth), 0f, Mathf.Clamp(flat.z, -arenaHalfWidth, arenaHalfWidth));
-                float peak = 3.2f * scale; // metres above the floor at the top of the jump
+                float peak = (JackeSkyPound ? JackeSkyPeak : 3.2f) * scale; // metres above the floor at the top of the jump (Jacke leaps much higher)
                 if (body != null) body.localPosition = Vector3.up * (p > up && p < down ? 4f * peak * k * (1f - k) : 0f);
                 if (opponent != null && p < down) TurnToward(ToOpponent);
                 if (!sigHit && p >= down)
