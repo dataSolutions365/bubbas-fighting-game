@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Bubba.Gorilla
@@ -85,6 +86,28 @@ namespace Bubba.Gorilla
             // The one who was knocked out gets up off the mat into their stance while the round is called.
             var loser = playerLost ? player : rival;
             if (loser != null) loser.StandUp();
+        }
+
+        /// Each fighter's power meter as the round ends, by side and fighter (tag team rebuilds the fighters).
+        private List<(bool playerSide, string id, float special)> MetersNow()
+        {
+            var list = new List<(bool, string, float)>();
+            void Add(GorillaFighter f, bool side) { if (f != null) list.Add((side, f.fighterId, f.Special)); }
+            Add(player, true); Add(playerMate, true); Add(rival, false); Add(rivalMate, false);
+            return list;
+        }
+
+        /// Puts the meters from MetersNow back on the fighters of the next round.
+        private void GiveMetersBack(List<(bool playerSide, string id, float special)> meters)
+        {
+            if (meters == null) return;
+            void Give(GorillaFighter f, bool side)
+            {
+                if (f == null) return;
+                foreach (var m in meters)
+                    if (m.playerSide == side && m.id == f.fighterId) { f.KeepSpecial(m.special); return; }
+            }
+            Give(player, true); Give(playerMate, true); Give(rival, false); Give(rivalMate, false);
         }
 
         /// The black fade between rounds: out, then (once the next round is set up) back in.

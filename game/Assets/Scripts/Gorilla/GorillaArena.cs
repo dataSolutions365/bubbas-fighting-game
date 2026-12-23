@@ -1332,16 +1332,20 @@ namespace Bubba.Gorilla
 
         private void Restart()
         {
+            // The next round of a best of three: everyone's power meter carries over until they use it.
+            var meters = keepMatch ? MetersNow() : null;
             if (arenaPick != homeArena) GoToArena(homeArena);
             if (TagFight)
             {
                 // Everybody back in their corner with full health: build the four again.
                 orbitYaw = 0f;
                 StartFight();
+                GiveMetersBack(meters);
                 return;
             }
             player.ResetFighter(PlayerStart);
             rival.ResetFighter(RivalStart);
+            GiveMetersBack(meters);
             orbitYaw = 0f;
             camReady = false;
             ClearPickups();
