@@ -266,7 +266,7 @@ namespace Bubba.Gorilla
                     filterMode = FilterMode.Bilinear,
                 };
                 // Only this rig's lights: the arena's own lights would wash out white and silver fighters.
-                var others = FindObjectsByType<Light>().Where(l => l.transform.parent != rig.transform).ToArray();
+                var others = FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.transform.parent != rig.transform).ToArray();
                 var masks = others.Select(l => l.cullingMask).ToArray();
                 foreach (var l in others) l.cullingMask &= ~(1 << PortraitLayer);
                 var ambient = RenderSettings.ambientIntensity;
