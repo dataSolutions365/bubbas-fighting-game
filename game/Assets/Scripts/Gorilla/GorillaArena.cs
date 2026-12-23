@@ -1554,8 +1554,10 @@ namespace Bubba.Gorilla
 
             HomeBadges(w, s, small);
 
-            // Fighter cards: the XP each of your fighters earned shows first, then the shop.
-            if (CardRewardShowing) CardRewardPanel(s);
+            // Fighter cards: the XP each of your fighters earned shows first, then the shop. Online fights earn
+            // nothing and have no shop: their REMATCH and LEAVE buttons own that part of the screen.
+            if (OnlineFight) { }
+            else if (CardRewardShowing) CardRewardPanel(s);
             else if (MatchDecided && slowMo == null && session != null && session.Ready) Shop(session, s);
             QuitGui(w, s);
         }
