@@ -53,7 +53,17 @@ namespace Bubba.Gorilla
                 if (c != caption) { caption = c; captions.AppendLine($"{frameNo}|{c}"); }
                 cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
                 var prev = RenderTexture.active; RenderTexture.active = rt;
-                tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+                tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+                // The film bars the game paints over a LIGHTS OUT (the camera alone doesn't see them).
+                int bar = Mathf.RoundToInt(H * LightsOutBars());
+                if (bar > 0)
+                {
+                    var black = new Color32[W * bar];
+                    for (int i = 0; i < black.Length; i++) black[i] = new Color32(0, 0, 0, 255);
+                    tex.SetPixels32(0, 0, W, bar, black);
+                    tex.SetPixels32(0, H - bar, W, bar, black);
+                }
+                tex.Apply();
                 RenderTexture.active = prev;
                 File.WriteAllBytes(Path.Combine(frameDir, $"f{frameNo:00000}.jpg"), tex.EncodeToJPG(85));
                 frameNo++;

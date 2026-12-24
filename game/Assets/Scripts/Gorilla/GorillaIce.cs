@@ -38,7 +38,7 @@ namespace Bubba.Gorilla
         // Each shard picks one of these, so a cluster has depth. (Kept opaque: a see-through
         // Standard material can lose its shader variant in the web build.)
         private static Material[] ices;
-        private static Material Ice()
+        internal static Material Ice()
         {
             if (ices == null)
             {

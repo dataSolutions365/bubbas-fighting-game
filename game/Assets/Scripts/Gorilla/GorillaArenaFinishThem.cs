@@ -113,6 +113,14 @@ namespace Bubba.Gorilla
             finisherSpot = null;
         }
 
+        /// How much of the screen each film bar covers right now (0 to 0.11), for the clip recorders, which
+        /// film the camera only and miss what DrawLightsOut paints over it.
+        public float LightsOutBars()
+        {
+            if (lightsOutAt < 0f || dimmedLights == null) return 0f;
+            return 0.11f * Mathf.Clamp01((GorillaClock.unscaledTime - lightsOutAt - BlackIn) / 0.3f);
+        }
+
         /// The blackout, then film bars top and bottom while the finisher plays.
         private void DrawLightsOut()
         {

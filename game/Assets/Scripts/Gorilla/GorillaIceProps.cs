@@ -297,7 +297,7 @@ namespace Bubba.Gorilla
         // ----- Winter's Throne -----
 
         /// A throne of ice crystals behind `at`, its back to `facing`'s opposite (she stands in front of it).
-        public static GorillaIceProp Throne(Vector3 at, Vector3 facing, float scale, float life)
+        public static GorillaIceProp Throne(Vector3 at, Vector3 facing, float scale, float life, float seatTop = 0.7f)
         {
             facing.y = 0f;
             if (facing.sqrMagnitude < 1e-4f) facing = Vector3.forward;
@@ -316,6 +316,15 @@ namespace Bubba.Gorilla
             }
             foreach (float side in new[] { -1f, 1f })
                 Crystal(p.transform, new Vector3(side * 0.85f, 0.1f, -0.2f) * s, Quaternion.Euler(0f, 0f, side * 6f), new Vector3(0.3f, 1.2f, 0.3f) * s);
+            // The seat: a flat block of clear ice between the arms, its top where her hips come to rest.
+            var seat = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(seat.GetComponent<Collider>());
+            seat.name = "Ice seat";
+            seat.transform.SetParent(p.transform, false);
+            float top = Mathf.Max(0.35f, seatTop);
+            seat.transform.localScale = new Vector3(1.25f * s, top, 0.75f * s);
+            seat.transform.localPosition = new Vector3(0f, top * 0.5f, -0.4f * s);
+            seat.GetComponent<MeshRenderer>().sharedMaterial = GorillaIce.Ice();
             GorillaIce.Mist(at + Vector3.up * 1.2f * s, 1.4f * s, 8);
             return p;
         }

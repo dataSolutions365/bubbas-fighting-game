@@ -169,6 +169,7 @@ namespace Bubba.Gorilla
             snowman = null;
             if (throne != null) throne.EndIn(0.8f);
             throne = null;
+            QueenStandUp();
             if (chains != null) chains.EndIn(0.2f);
             chains = null;
         }
@@ -177,6 +178,14 @@ namespace Bubba.Gorilla
 
         private GorillaIceProp throne, chains;
         private const float ThroneRise = 1.1f, ThronePoint = 2.5f, ThroneFall = 0.6f;
+        private const float ThroneDais = 0.22f, ThroneSitTime = 0.6f;
+        private GorillaQueenSit sit;
+        private Vector3 sitFrom;
+
+        private void QueenStandUp()
+        {
+            if (sit != null) { sit.speed = 2.5f; sit.target = 0f; }
+        }
 
         private void RunWintersThrone()
         {
@@ -195,7 +204,12 @@ namespace Bubba.Gorilla
                     for (int i = 0; i < 5; i++)
                         GorillaSuperFx.Patch(Vector3.Lerp(transform.position, under, i / 4f), new Color(0.85f, 0.95f, 1f, 0.6f), 1.6f * s, 4.5f);
                     GorillaSuperFx.Ring(transform.position + Vector3.up * 0.05f, Ice, 4f * s, 0.9f);
-                    throne = GorillaIceProps.Throne(transform.position - wildDir * 1.1f * s, wildDir, s, 6f);
+                    // The throne rises right behind her; its seat is cut to the height her hips will sit at.
+                    sitFrom = transform.position;
+                    throne = GorillaIceProps.Throne(transform.position - wildDir * 0.45f * s, wildDir, s, 6f,
+                        ThroneDais * s + GorillaQueenSit.SeatHeight(this) - 0.08f * s);
+                    sit = GorillaQueenSit.On(this);
+                    sit.speed = 1f / ThroneSitTime;
                     opponent.Freeze(4f);
                     chains = GorillaIceProps.Chains(opponent.transform, opponent.height, opponent.Radius, 4.2f);
                     Said?.Invoke(this, "WINTER'S THRONE!");
@@ -204,14 +218,21 @@ namespace Bubba.Gorilla
                 SuperFocus = Vector3.Lerp(transform.position, under, 0.4f) + Vector3.up * 1.6f * s;
                 SuperDistance = 7.5f;
                 SuperYaw = Mathf.Lerp(-25f, 10f, t / ThronePoint);
-                // She steps up onto the throne's dais.
-                Lift(Mathf.SmoothStep(0f, 0.22f * s, Mathf.Clamp01((t - 0.4f) / 0.6f)));
-                if (t >= ThroneRise && t < ThroneRise + 0.05f) anim.Play(Clip("Taunt", "Flex", "Idle"), false, 0.8f);
+                // She steps up onto the throne's dais, backs onto the seat and sits down, facing them.
+                Lift(Mathf.SmoothStep(0f, ThroneDais * s, Mathf.Clamp01((t - 0.4f) / 0.6f)));
+                float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - (ThroneRise - 0.2f)) / (ThroneSitTime + 0.2f)));
+                transform.position = ClampToArena(sitFrom - wildDir * 0.85f * s * back);
+                TurnToward(wildDir);
+                if (t >= ThroneRise && t < ThroneRise + 0.05f)
+                {
+                    anim.Play(Clip("Idle", "FightIdle"), true, 0.6f);
+                    if (sit != null) sit.target = 1f;
+                }
                 if (t < ThronePoint) return;
                 wildPhase = 4;
                 wildAt = moveElapsed;
-                anim.Play(Clip("Cross", "Jab", "SpellCast"), false, 0.8f);
-                // She points, and a chandelier of icicles drops from high above onto them.
+                anim.Play(Clip("Cross", "Jab", "SpellCast"), false, 0.6f);
+                // Seated, she points, and a chandelier of icicles drops from high above onto them.
                 GorillaIceProps.Chandelier(under, Mathf.Max(1f, opponent.scale), ThroneFall);
                 Said?.Invoke(this, "KNEEL.");
                 return;
@@ -226,6 +247,7 @@ namespace Bubba.Gorilla
                 if (opponent.iceBlock != null) Destroy(opponent.iceBlock);
                 Lift(0f);
                 Impact(under, 1.8f);
+                QueenStandUp();
                 if (throne != null) throne.EndIn(0.7f);
                 throne = null;
                 Finish(18f);

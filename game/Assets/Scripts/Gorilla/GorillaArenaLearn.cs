@@ -63,7 +63,7 @@ namespace Bubba.Gorilla
             { "Frost Bolt", "An ice bolt from her hand that freezes them in a block of ice." },
             { "Frost Spear", "A spear of ice forms in her hand and she throws it like a javelin. It freezes them solid." },
             { "Snowstorm Snowman", "A snowstorm packs into a giant snowman behind them, and he brings both fists down." },
-            { "Winter's Throne", "The arena freezes, her throne rises, they're chained in ice, and a chandelier of icicles falls on them." },
+            { "Winter's Throne", "The arena freezes, her throne rises and she sits on it, they're chained in ice, and a chandelier of icicles falls on them." },
             { "Frost Palms", "Left palm, right palm, then a two-handed blast of frost that blows them back." },
             { "Ice Dagger", "A dagger of ice forms in her hand for one heavy stab." },
             { "Scepter Strikes", "An ice scepter forms in her hand: a swing, a backhand, then a smash that cracks the ice." },
@@ -110,7 +110,7 @@ namespace Bubba.Gorilla
             { "LIGHTS OUT fireking", "He turns into a dragon." },
             { "LIGHTS OUT chromesea", "She lifts them into the air with her mind and a towering wave of chrome rises." },
             { "LIGHTS OUT megaton", "Critical Mass: his steel arms power up until they blow." },
-            { "LIGHTS OUT icequeen", "A movie scene: frost creeps over them until they're an ice statue, she walks up, taps it once, and it shatters." },
+            { "LIGHTS OUT icequeen", "A movie scene: she glides back, a snowstorm swirls round them until they're an ice statue, and from far off she closes her hand: it shatters." },
             { "LIGHTS OUT metalzinc", "He grows into a giant." },
             { "LIGHTS OUT siraurelius", "A royal decree." },
         };

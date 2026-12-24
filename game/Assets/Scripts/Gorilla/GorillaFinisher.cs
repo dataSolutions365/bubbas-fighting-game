@@ -6,10 +6,11 @@ namespace Bubba.Gorilla
     /// The knockout finishers. Played on the fighter who was just knocked out, when the fight is over.
     ///   Underworld (Fire King): they burst into flames, a glowing lava pit opens under them and they
     ///                           sink down into it, then it closes.
-    ///   Shatter (Ice Queen):    a short movie (about 9 s with the slow motion): a close-up of her face as her
-    ///                           eyes glow; a low wide shot as frost races over the floor and climbs them until
-    ///                           they're an ice statue of themselves; the camera circles the statue; over her
-    ///                           shoulder she glides up and taps it once; it bursts into shards in slow motion
+    ///   Shatter (Ice Queen):    a short movie (about 9 s with the slow motion), shot like the intro film: a wide
+    ///                           shot as she glides back away from them and raises her hands; a close-up of her
+    ///                           face as her eyes glow; a low wide shot as a snowstorm swirls round them and frost
+    ///                           climbs them until they're an ice statue; the camera circles the statue; from
+    ///                           behind her, far off, she closes her hand; it bursts into shards in slow motion
     ///                           and she turns her back. The camera shots are in ShatterShot.
     /// Nothing gory: only fire, lava, ice and light. Everything comes back as it was when they're
     /// no longer knocked out (a rematch, the next round).
@@ -154,7 +155,12 @@ namespace Bubba.Gorilla
                 FreezeBody();
                 if (winner != null)
                 {
-                    queenFrom = winner.transform.position;
+                    queenStart = winner.transform.position;
+                    // Where she backs off to: away from them, a little further than she was.
+                    Vector3 off = queenStart - spot; off.y = 0f;
+                    off = off.sqrMagnitude > 1e-4f ? off.normalized : Vector3.left;
+                    float gap = Vector3.Distance(new Vector3(queenStart.x, 0f, queenStart.z), spot);
+                    queenFrom = queenStart + off * Mathf.Clamp(4f * S - gap, 0.6f * S, 2.2f * S);
                     var head = winner.Bone("Head");
                     queenFace = head != null ? head.position : winner.transform.position + Vector3.up * winner.height * 0.9f;
                     winner.FinisherMove(0.8f, "Idle", "FightIdle");
@@ -268,8 +274,9 @@ namespace Bubba.Gorilla
         }
 
         // The movie's beats (game seconds; it plays at 0.85x after a moment of slow motion, so about 9.5 s in all).
-        private const float StatueFace = 1.3f, StatueIced = 2.8f, StatueOrbit = 4.2f, StatueTap = 5.45f, StatueBurst = 5.6f, StatueEnd = 7.3f;
-        private Vector3 queenFrom, queenFace;
+        private const float StatueBack = 1.3f, StatueFace = 2.3f, StatueIced = 3.7f, StatueOrbit = 4.8f, StatueTap = 5.3f, StatueBurst = 5.45f, StatueEnd = 7.1f;
+        private Vector3 queenStart, queenFrom, queenFace;
+        private Light faceLamp;
         private readonly List<Renderer> iced = new List<Renderer>();
         private readonly List<Material[]> icedFrom = new List<Material[]>();
         private readonly List<Material> iceMats = new List<Material>();
@@ -329,19 +336,48 @@ namespace Bubba.Gorilla
 
         private void Shatter(float t)
         {
-            // 1. Her face (0 to StatueFace): her eyes glow cold, frost on her breath.
-            if (step == 0)
+            // 1. She glides back away from them, over a sheet of ice, and raises her hands.
+            if (winner != null && t < StatueBack + 0.1f)
             {
-                step = 1;
-                GorillaSuperFx.Flash(queenFace, new Color(0.6f, 0.9f, 1f), 0.25f * S, 0.8f);
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / (StatueBack - 0.35f)));
+                winner.transform.position = Vector3.Lerp(queenStart, queenFrom, k);
+                if (winner.body != null) { Vector3 d = spot - winner.transform.position; d.y = 0f; if (d.sqrMagnitude > 1e-4f) winner.body.rotation = Quaternion.LookRotation(d); }
+                if (GorillaClock.time > kissPuff && k < 0.98f)
+                {
+                    kissPuff = GorillaClock.time + 0.08f;
+                    GorillaSuperFx.Patch(winner.transform.position, new Color(0.8f, 0.94f, 1f, 0.55f), 0.5f * S, StatueEnd - t);
+                }
+                if (step == 0 && t > StatueBack - 0.45f) { step = 1; winner.FinisherMove(0.8f, "SpellCast2", "SpellCast", "Taunt"); }
+                var head = winner.Bone("Head");
+                queenFace = head != null ? head.position : winner.transform.position + Vector3.up * winner.height * 0.9f;
             }
-            if (t < StatueFace && GorillaClock.time > kissPuff)
+            if (step == 0 && winner == null && t > StatueBack) step = 1;
+            if (step == 1 && t > StatueBack)
+            {
+                step = 10;
+                // 2. Her face: her eyes glow cold, frost on her breath, lit from in front so it isn't lost under her crown.
+                GorillaSuperFx.Flash(queenFace, new Color(0.6f, 0.9f, 1f), 0.25f * S, 0.8f);
+                var lg = new GameObject("Finisher face light");
+                faceLamp = lg.AddComponent<Light>();
+                faceLamp.type = LightType.Point;
+                faceLamp.color = new Color(0.8f, 0.92f, 1f);
+                faceLamp.range = 2.5f * Mathf.Max(1f, winner != null ? winner.scale : 1f);
+                faceLamp.intensity = 2.2f;
+                faceLamp.renderMode = LightRenderMode.ForcePixel;
+                made.Add(lg);
+            }
+            if (faceLamp != null)
+            {
+                if (t > StatueFace) { faceLamp.intensity = Mathf.Max(0f, faceLamp.intensity - Time.deltaTime * 6f); }
+                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.5f) + Vector3.up * 0.15f;
+            }
+            if (t > StatueBack && t < StatueFace && GorillaClock.time > kissPuff)
             {
                 kissPuff = GorillaClock.time + 0.12f;
                 GorillaSuperFx.Puff(queenFace + (winner != null ? winner.ToOpponent : Vector3.forward) * 0.15f, new Color(0.9f, 0.97f, 1f, 0.5f), 0.12f * S, 0.6f);
             }
             // 2. Frost races across the floor to them and climbs up them until they're an ice statue.
-            if (step == 1 && t > StatueFace)
+            if (step == 10 && t > StatueFace)
             {
                 step = 2;
                 if (winner != null)
@@ -353,23 +389,21 @@ namespace Bubba.Gorilla
                 Frost(block != null ? block.position : spot, 40);
                 winner?.Announce("FROZEN SOLID!");
             }
+            // A snowstorm swirls round them while the frost climbs.
+            if (step >= 2 && t < StatueOrbit + 0.3f && !burst) GorillaIceProps.Snowstorm(spot, 1.1f * S, S);
             if (!burst) IceOver(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - StatueFace) / (StatueIced - StatueFace))));
             if (lamp != null) lamp.intensity = burst ? Mathf.Max(0f, 3f - (t - StatueBurst) * 3f) : 1.6f * Mathf.Clamp01((t - StatueFace) / 0.4f) + (cracked ? 1f : 0f);
-            // 4. She glides up to the statue (on a sheet of ice) and taps it with one finger.
+            // 4. From where she stands, far off, she reaches out and closes her hand.
             if (winner != null && t > StatueOrbit && !burst)
             {
-                Vector3 to = spot - (spot - queenFrom).normalized * (winner.Radius + victim.Radius + 0.15f * S);
-                to.y = queenFrom.y;
-                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - StatueOrbit) / (StatueTap - StatueOrbit - 0.35f)));
-                winner.transform.position = Vector3.Lerp(queenFrom, to, k);
+                winner.transform.position = queenFrom;
                 if (winner.body != null) { Vector3 d = spot - winner.transform.position; d.y = 0f; if (d.sqrMagnitude > 1e-4f) winner.body.rotation = Quaternion.LookRotation(d); }
-                if (step == 2) { step = 3; winner.FinisherMove(1f, "GorillaWalk", "Idle"); }
-                if (step == 3 && t > StatueTap - 0.35f) { step = 4; winner.FinisherMove(1f, "Jab", "Cross"); }
+                if (step == 2) { step = 4; winner.FinisherMove(0.7f, "Cross", "Jab"); }
             }
             if (!cracked && t > StatueTap)
             {
                 cracked = true;
-                // Where her finger touches, cracks of light run through the statue.
+                // As her hand closes, cracks of light run through the statue.
                 for (int i = 0; i < 6; i++) GorillaSuperFx.Flash(OnStatue(), Color.white, Random.Range(0.18f, 0.32f) * S, 0.35f);
                 GorillaIce.Shatter(OnStatue(), 0.6f * S, 5);
                 winner?.Announce("CRACK...");
@@ -429,10 +463,19 @@ namespace Bubba.Gorilla
             Vector3 side = Vector3.Cross(Vector3.up, away);
             // Keep the camera on the side the fight was filmed from.
             if (Camera.main != null && Vector3.Dot(side, Camera.main.transform.position - spot) < 0f) side = -side;
-            if (t < StatueFace)
+            if (t < StatueBack)
+            {
+                // Wide, from the side and a little low, drifting slowly: her gliding away, them frozen mid-fall.
+                float k = t / StatueBack;
+                Vector3 mid = Vector3.Lerp(spot, winner.transform.position, 0.5f);
+                float wide = Vector3.Distance(spot, queenFrom) * 0.85f + 2.2f * S;
+                ShotPos = mid + side * wide + away * Mathf.Lerp(-0.8f, 0.4f, k) * S + Vector3.up * 0.9f * S;
+                ShotLook = mid + Vector3.up * 0.8f * S;
+            }
+            else if (t < StatueFace)
             {
                 // Close on her face, pushing in slowly.
-                float k = t / StatueFace;
+                float k = (t - StatueBack) / (StatueFace - StatueBack);
                 // In front of her face, the way she's really looking (not just toward them), never inside her head.
                 var head = winner.Bone("Head");
                 Vector3 face = (head != null ? head.position : queenFace) + Vector3.up * 0.08f * winner.scale;
@@ -440,7 +483,7 @@ namespace Bubba.Gorilla
                 front = front.sqrMagnitude > 1e-4f ? front.normalized : away;
                 Vector3 across = Vector3.Cross(Vector3.up, front);
                 if (Vector3.Dot(across, side) < 0f) across = -across;
-                ShotPos = face + (front * 0.9f + across * 0.42f).normalized * Mathf.Lerp(1.6f, 1.2f, k) * Mathf.Max(1f, winner.scale);
+                ShotPos = face + (front * 0.9f + across * 0.42f).normalized * Mathf.Lerp(1.1f, 0.8f, k) * Mathf.Max(1f, winner.scale);
                 ShotLook = face;
             }
             else if (t < StatueIced)
@@ -461,10 +504,11 @@ namespace Bubba.Gorilla
             }
             else if (t < StatueBurst)
             {
-                // Over her shoulder as she glides up to it.
+                // Behind her, over her shoulder: her reaching hand, the statue far off.
                 Vector3 me = winner.transform.position;
-                ShotPos = me - away * 1.3f * winner.scale + side * 0.55f * winner.scale + Vector3.up * winner.height * 1.02f;
-                ShotLook = statue;
+                float k = Mathf.SmoothStep(0f, 1f, (t - StatueOrbit) / (StatueBurst - StatueOrbit));
+                ShotPos = me - away * Mathf.Lerp(1.6f, 1.2f, k) * winner.scale + side * 0.6f * winner.scale + Vector3.up * winner.height * 0.95f;
+                ShotLook = Vector3.Lerp(me, statue, 0.75f) + Vector3.up * winner.height * 0.2f;
             }
             else
             {
