@@ -98,7 +98,7 @@ namespace Bubba.Gorilla
                     if (!ok) missed++;
                     log.AppendLine($"{roster[me].displayName} vs {roster[learnFoe].displayName}: [{m.key}] {m.name}: {(ok ? "LANDED" : "NO HIT")} ({hits} hits){(demoStep < 3 ? ", did not finish" : "")}");
                     if (m.finisher) log.AppendLine($"  LIGHTS OUT took {GorillaFinisher.Length(GorillaFinisher.For(player) ?? GorillaFinisher.Kind.Shatter):0.0} game s");
-                    log.AppendLine($"  props left: {(GorillaIceProp.Any("Snowman") || GorillaIceProp.Any("Ice throne") || GorillaIceProp.Any("Ice chains") ? "YES (snowman/throne/chains still there)" : "none")}");
+                    log.AppendLine($"  props left: {(GorillaIceProp.Any("Snowman") || GameObject.Find("Polar bear") != null || GorillaIceProp.Any("Ice throne") || GorillaIceProp.Any("Ice chains") ? "YES (snowman/bear/throne/chains still there)" : "none")}");
                     if (m == LearnMoves(roster[me]).First(x => x.watch) && foe == foes[0])
                     {
                         // Once per fighter: REPLAY rebuilds the same demo, BACK returns to the list.

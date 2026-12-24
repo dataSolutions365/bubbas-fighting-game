@@ -5,7 +5,7 @@ namespace Bubba.Gorilla
     /// The Ice Queen, redone as a calm ice sorceress (the sample for the move redo):
     ///   J J J  Frost Palms        U  Ice Dagger         K K K  Scepter Strikes (an ice scepter forms in her hand)
     ///   F+K    Frozen Floor       I  Icicle Drop        L      Glide Strike    grab  Frostbite Throw
-    ///   Q  Frost Spear (FrostBolt)   G  Snowstorm Snowman (SnowmanSlam)   V  Winter's Throne (super)
+    ///   Q  Frost Spear (FrostBolt)   G  Polar Bear (SnowmanSlam: a bear summoned out of a snowstorm)   V  Winter's Throne (super)
     /// Her moves are set in GorillaArena.QueenMoves; this file adds the props and the specials.
     public partial class GorillaFighter
     {
@@ -90,10 +90,11 @@ namespace Bubba.Gorilla
             queenProp = GorillaIceProps.Spear(Bone("RightHand"), scale, moveDuration);
         }
 
-        // ----- G: Snowstorm Snowman -----
+        // ----- G: Polar Bear (the snowman, if the model is missing) -----
 
         private const float SnowStorm = 0.8f, SnowBuild = 0.8f, SnowRaise = 0.6f, SnowSlam = 0.25f, SnowEnd = 3.1f;
-        private GorillaIceProps.SnowmanParts snowman;
+        private GorillaIceProps.SnowmanParts snowman; // only if the bear's model is missing
+        private GorillaPolarBear bear;
         private Vector3 snowAt;
 
         private void StartSnowman()
@@ -117,15 +118,21 @@ namespace Bubba.Gorilla
             }
             if (wildPhase == 0 && t >= SnowStorm)
             {
-                // The snow packs into a giant snowman right behind them, twice her height, facing her.
+                // A polar bear bursts up out of the snow right behind them, nine feet tall, facing her.
                 wildPhase = 1;
                 Vector3 away = opponent.transform.position - transform.position; away.y = 0f;
                 away = away.sqrMagnitude > 1e-4f ? away.normalized : Forward;
                 if (flat) away = Vector3.right * Mathf.Sign(away.x == 0f ? 1f : away.x);
-                snowAt = ClampToArena(opponent.transform.position + away * (opponent.Radius + 0.7f * s));
-                float h = Mathf.Max(height * 2f, opponent.height * 1.35f);
-                snowman = GorillaIceProps.Snowman(snowAt, -away, h, SnowBuild, SnowEnd - SnowStorm + 0.6f);
-                Said?.Invoke(this, "SNOWMAN!");
+                snowAt = ClampToArena(opponent.transform.position + away * (opponent.Radius + 0.9f * s));
+                float bh = Mathf.Max(GorillaPolarBear.Feet9 * s, opponent.height * 1.3f);
+                bear = GorillaPolarBear.Make(snowAt, -away, bh, SnowBuild, SnowRaise, SnowSlam, SnowEnd - SnowStorm);
+                if (bear == null)
+                {
+                    float h = Mathf.Max(height * 2f, opponent.height * 1.35f);
+                    snowman = GorillaIceProps.Snowman(snowAt, -away, h, SnowBuild, SnowEnd - SnowStorm + 0.6f);
+                }
+                GorillaSuperFx.Ring(snowAt + Vector3.up * 0.05f, new Color(0.95f, 0.97f, 1f), 1.6f * s, 0.6f);
+                Said?.Invoke(this, bear != null ? "POLAR BEAR!" : "SNOWMAN!");
             }
             if (snowman != null && snowman.root != null)
             {
@@ -154,10 +161,13 @@ namespace Bubba.Gorilla
                     WildHit?.Invoke(ChestOf(opponent), 1);
                 }
             }
+            if (wildPhase == 1 && bear != null && t >= SnowStorm + SnowBuild && t < SnowStorm + SnowBuild + 0.05f)
+                Said?.Invoke(this, "ROAR!");
             if (wildPhase == 2 && t >= SnowEnd)
             {
-                GorillaIceProps.Crumble(snowman);
+                if (snowman != null) GorillaIceProps.Crumble(snowman);
                 snowman = null;
+                bear = null; // it sinks back into the snow by itself
                 if (!sigHit) { Missed(); return; }
                 EndWild();
             }
@@ -167,6 +177,8 @@ namespace Bubba.Gorilla
         {
             if (snowman != null) GorillaIceProps.Crumble(snowman);
             snowman = null;
+            if (bear != null) bear.SinkNow();
+            bear = null;
             if (throne != null) throne.EndIn(0.8f);
             throne = null;
             QueenStandUp();

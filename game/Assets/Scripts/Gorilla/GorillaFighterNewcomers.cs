@@ -53,7 +53,7 @@ namespace Bubba.Gorilla
             Signature.MegatonDrop => "Megaton Drop",
             Signature.SteelStorm => "Steel Storm",
             Signature.FrostBolt => "Frost Spear",
-            Signature.SnowmanSlam => "Snowstorm Snowman",
+            Signature.SnowmanSlam => "Polar Bear",
             Signature.WintersThrone => "Winter's Throne",
             Signature.GlacierSpikes => "Glacier Spikes",
             Signature.AbsoluteZero => "Absolute Zero",

@@ -129,7 +129,7 @@ namespace Bubba.Gorilla
             new FighterDef { displayName = "Ice Queen", folder = "IceQueen", fighterId = "icequeen", height = 1.8f, legLength = 1f,
                              maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.SnowmanSlam, superMove = GorillaFighter.Signature.WintersThrone,
                              tough = false, impact = 1.1f, weapons = "Ice", needsModel = true, human = true,
-                             abilities = new string[0], // her three specials are her own: Frost Spear, Snowstorm Snowman, Winter's Throne
+                             abilities = new string[0], // her three specials are her own: Frost Spear, Polar Bear, Winter's Throne
                              role = "QUEEN", statPower = 6, statSpeed = 7, statToughness = 5, statReach = 8,
                              blurb = "A calm ice sorceress who never hurries. Every hit chills you, four in a row freeze you solid. She throws spears of ice, calls a giant snowman out of a snowstorm, and rules from her throne of ice." },
             new FighterDef { displayName = "Metal Zinc", folder = "MetalZinc", fighterId = "metalzinc", height = 1.89f, legLength = 1f,
