@@ -23,6 +23,7 @@ namespace Bubba.Online
 
         public bool Connected { get; private set; }
         public bool HasPeer => Connected && other != null && other.Connected;
+        public bool Opener { get; private set; }
 
         public event Action PeerJoined;
         public event Action PeerLeft;
@@ -31,8 +32,9 @@ namespace Bubba.Online
         public event Action<string> Failed;
 #pragma warning restore 67
 
-        public void Host(string sessionName) => Connected = true;
-        public void Join(string sessionName) => Connected = true;
+        public void Host(string sessionName) { Opener = true; Connected = true; }
+        public void Join(string sessionName) { Opener = false; Connected = true; }
+        public void Match(string pool) { Opener = other == null || !other.Connected; Connected = true; }
 
         public void Leave()
         {

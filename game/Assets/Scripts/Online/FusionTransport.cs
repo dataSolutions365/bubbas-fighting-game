@@ -60,6 +60,7 @@ namespace Bubba.Online
         private readonly Queue<Action> pending = new Queue<Action>();
 
         public bool Connected => phase == Phase.InRoom && runner != null && runner.IsRunning;
+        public bool Opener { get; private set; }
         public bool HasPeer => Connected && peer != PlayerRef.None;
 
         public event Action PeerJoined;
@@ -69,8 +70,11 @@ namespace Bubba.Online
 
         public void Host(string sessionName) => Start(sessionName, true);
         public void Join(string sessionName) => Start(sessionName, false);
+        public void Match(string pool) => Start(null, false, pool);
 
-        private async void Start(string sessionName, bool host)
+        /// pool: null for a room with a name (a code); otherwise any open room of that pool will do,
+        /// and if there is none this player opens one and waits in it.
+        private async void Start(string sessionName, bool host, string pool = null)
         {
             Leave();
             pending.Clear();
@@ -101,7 +105,7 @@ namespace Bubba.Online
             StartGameResult result;
             try
             {
-                result = await r.StartGame(new StartGameArgs
+                var args = new StartGameArgs
                 {
                     GameMode = GameMode.Shared,
                     SessionName = sessionName,
@@ -111,7 +115,19 @@ namespace Bubba.Online
                     // A joiner must find an open room; it may never make one.
                     EnableClientSessionCreation = host,
                     CustomPhotonAppSettings = settings,
-                });
+                };
+                if (pool != null)
+                {
+                    // Looking for anyone: rooms of this pool live in a lobby of their own, are listed there
+                    // (which is what lets a stranger land in one) and have no name to ask for. Rooms with a
+                    // code stay unlisted in the default lobby, so nobody looking here can end up in one.
+                    args.SessionName = null;
+                    args.CustomLobbyName = pool;
+                    args.IsVisible = true;
+                    args.EnableClientSessionCreation = true;
+                    args.MatchmakingMode = MatchmakingMode.FillRoom;
+                }
+                result = await r.StartGame(args);
             }
             catch (Exception e)
             {
@@ -139,6 +155,8 @@ namespace Bubba.Online
                 return;
             }
 
+            // The one who was here first (asked now: later the answer changes if that player leaves).
+            Opener = pool != null ? r.IsSharedModeMasterClient : host;
             phase = Phase.InRoom;
             FindPeer();
         }

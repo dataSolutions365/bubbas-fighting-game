@@ -39,10 +39,19 @@ namespace Bubba.Gorilla
 
             if (onlineStage == OnlineStage.Menu && !onlineTyping)
             {
-                float bw = Mathf.Min(420 * u, w * 0.42f), bh = 84 * u, gap = 20 * u, y = h * 0.34f;
-                if (OnlineButton(new Rect(cx - bw - gap / 2f, y, bw, bh), "START A FIGHT", "Get a code to share", true, u)) OnlineCreate();
+                float bw = Mathf.Min(420 * u, w * 0.42f), bh = 84 * u, gap = 20 * u, y = h * (OnlineSearchAllowed ? 0.2f : 0.34f);
+                if (OnlineSearchAllowed)
+                {
+                    // Anyone: the main button. A friend, with a code: the two below.
+                    if (OnlineButton(new Rect(cx - bw / 2f, y, bw, bh), "FIND A MATCH", "Fight whoever else is looking", true, u)) OnlineSearch();
+                    y += bh + 30 * u;
+                    GUI.Label(new Rect(0, y - 26 * u, w, 22 * u), "OR PLAY A FRIEND", OnlineText(14 * u, TextAnchor.MiddleCenter, new Color(0.85f, 0.8f, 0.65f)));
+                }
+                if (OnlineButton(new Rect(cx - bw - gap / 2f, y, bw, bh), "START A FIGHT", "Get a code to share", !OnlineSearchAllowed, u)) OnlineCreate();
                 if (OnlineButton(new Rect(cx + gap / 2f, y, bw, bh), "JOIN A FIGHT", "Type the code you were given", false, u)) { onlineTyping = true; onlineTyped = ""; onlineNote = ""; }
-                GUI.Label(new Rect(w * 0.1f, y + bh + 18 * u, w * 0.8f, 56 * u), "Each of you plays on your own device.\nOnly someone you give your code to can join. No chat, no strangers.", white);
+                GUI.Label(new Rect(w * 0.1f, y + bh + 18 * u, w * 0.8f, 56 * u), OnlineSearchAllowed
+                    ? "Each of you plays on your own device. No chat and no names, ever.\nWith a code, only the person you give it to can join."
+                    : "Each of you plays on your own device.\nOnly someone you give your code to can join. No chat, no strangers.", white);
                 GUI.Label(new Rect(w * 0.1f, y + bh + 82 * u, w * 0.8f, 50 * u), onlineNote, noteStyle);
                 return;
             }
@@ -53,8 +62,16 @@ namespace Bubba.Gorilla
             }
             if (onlineStage == OnlineStage.Joining)
             {
-                GUI.Label(new Rect(0, h * 0.36f, w, 40 * u), $"Looking for fight {OnlineSpaced(onlineCode)} ...", OnlineText(26 * u, TextAnchor.MiddleCenter, Color.white));
+                GUI.Label(new Rect(0, h * 0.36f, w, 40 * u), onlineQuick
+                    ? "Looking for another player" + new string('.', 1 + (int)(Now * 2.0) % 3)
+                    : $"Looking for fight {OnlineSpaced(onlineCode)} ...", OnlineText(26 * u, TextAnchor.MiddleCenter, Color.white));
+                if (onlineQuick) GUI.Label(new Rect(w * 0.1f, h * 0.36f + 44 * u, w * 0.8f, 30 * u), "The fight starts as soon as someone else taps FIND A MATCH.", white);
                 if (OnlineButton(new Rect(cx - 110 * u, h * 0.52f, 220 * u, 60 * u), "CANCEL", "", false, u)) OnlineStop("");
+                return;
+            }
+            if (onlineQuick && (net == null || !net.HasPeer || !peerHello))
+            {
+                GUI.Label(new Rect(0, h * 0.36f, w, 40 * u), "Found a player! Joining...", OnlineText(26 * u, TextAnchor.MiddleCenter, Color.white));
                 return;
             }
             if (net == null || !net.HasPeer || !peerHello)
@@ -109,7 +126,7 @@ namespace Bubba.Gorilla
             OnlineCard(mineAt, myOnlinePick, "YOU", myReady, u);
             OnlineCard(theirsAt, peerPick, "THEM", peerReady, u);
             GUI.Label(new Rect(cx - 60 * u, top + cardH / 2f - 30 * u, 120 * u, 60 * u), "VS", OnlineText(44 * u, TextAnchor.MiddleCenter, Gold));
-            GUI.Label(new Rect(cx - 150 * u, 30 * u, 300 * u, 24 * u), "Code " + OnlineSpaced(onlineCode) + (pingMs < 0 ? "" : pingMs < 120 ? "   Connection: good" : pingMs < 250 ? "   Connection: okay" : "   Connection: slow"),
+            GUI.Label(new Rect(cx - 150 * u, 30 * u, 300 * u, 24 * u), (onlineQuick ? "Found match" : "Code " + OnlineSpaced(onlineCode)) + (pingMs < 0 ? "" : pingMs < 120 ? "   Connection: good" : pingMs < 250 ? "   Connection: okay" : "   Connection: slow"),
                 OnlineText(13 * u, TextAnchor.MiddleCenter, new Color(0.8f, 0.8f, 0.85f), false));
 
             // Arrows to change your fighter, until you say you're ready.

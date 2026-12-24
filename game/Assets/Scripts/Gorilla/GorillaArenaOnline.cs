@@ -19,6 +19,8 @@ namespace Bubba.Gorilla
         private IOnlineTransport net;
         private LockstepSession lockstep;
         private bool onlineHost;
+        /// This room came from FIND A MATCH (no code; who is "host" is settled when the other player arrives).
+        private bool onlineQuick;
         private string onlineCode = "", onlineTyped = "", onlineNote = "";
         private bool onlineTyping;
 
@@ -116,9 +118,32 @@ namespace Bubba.Gorilla
             onlineNote = why;
         }
 
+        /// FIND A MATCH: paired with whoever else is looking, in this same version of the game.
+#if BUBBA_PRIVATE
+        private static readonly bool OnlineSearchAllowed = false; // the private game: only by a code you give someone
+#else
+        private static readonly bool OnlineSearchAllowed = true;
+#endif
+        private double onlineSearchAgainAt;
+
+        private void OnlineSearch()
+        {
+            if (!OnlineSearchAllowed) return;
+            onlineHost = false;
+            onlineQuick = true;
+            onlineCode = "";
+            OnlineEnterRoom();
+            net.Match($"find-{OnlineProtocol.Version}-{OnlineBuild}");
+            onlineStage = OnlineStage.Joining;
+            // Two players who start looking in the same instant can each open a room and wait in it for
+            // ever. So whoever is still alone after a while (a different while for each) looks again.
+            onlineSearchAgainAt = Now + 10.0 + new System.Random().NextDouble() * 10.0;
+        }
+
         private void OnlineCreate()
         {
             onlineHost = true;
+            onlineQuick = false;
             onlineCode = RoomCode.New(new System.Random());
             OnlineEnterRoom();
             net.Host(RoomCode.SessionName(onlineCode, OnlineProtocol.Version, OnlineBuild));
@@ -129,6 +154,7 @@ namespace Bubba.Gorilla
         {
             if (!RoomCode.TryClean(onlineTyped, out var code)) { onlineNote = "A code is 4 letters."; return; }
             onlineHost = false;
+            onlineQuick = false;
             onlineCode = code;
             OnlineEnterRoom();
             net.Join(RoomCode.SessionName(code, OnlineProtocol.Version, OnlineBuild));
@@ -147,6 +173,7 @@ namespace Bubba.Gorilla
 
         private void OnlinePeerJoined()
         {
+            if (onlineQuick) onlineHost = net.Opener;
             if (onlineStage == OnlineStage.Joining) onlineStage = OnlineStage.Lobby;
             myClockAtHello = Mathf.CeilToInt(GorillaClock.time);
             net.Send(OnlineProtocol.WriteHello(OnlineProtocol.Version, OnlineBuild, myClockAtHello));
@@ -321,6 +348,12 @@ namespace Bubba.Gorilla
 
         private void OnlineLobbyTick()
         {
+            if (onlineQuick && onlineStage == OnlineStage.Joining && net.Connected && !net.HasPeer && Now >= onlineSearchAgainAt)
+            {
+                net.Leave();
+                OnlineSearch();
+                return;
+            }
             // How many frames a second this device manages (real time, whatever the fight clock is doing).
             double frame = Now - onlineLastFrame;
             onlineLastFrame = Now;
