@@ -76,10 +76,10 @@ namespace Bubba.Gorilla
 
         // Everybody fills the meter at the same rate, whoever they are and however hard they hit:
         // the meter goes up by how big a share of the other fighter's health a hit takes (and of your
-        // own health a hit costs you). Taking a whole health bar off someone is worth 1.3 full meters
-        // (about one super and one heavy special in a fight); losing your own whole health bar, 0.6.
+        // own health a hit costs you). Taking a whole health bar off someone is worth 1 full meter
+        // (3 bars; 25% slower than before, as the meter now carries between rounds); losing your own whole health bar, 0.45.
         // Hits that come from a special count half.
-        private const float MeterPerHealthDealt = 1.32f, MeterPerHealthTaken = 0.6f;
+        private const float MeterPerHealthDealt = 1.0f, MeterPerHealthTaken = 0.45f;
 
         private void GainForHit(GorillaFighter victim, float dealt, float share = 1f)
         {
