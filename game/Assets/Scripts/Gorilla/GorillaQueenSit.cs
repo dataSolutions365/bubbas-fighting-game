@@ -71,7 +71,7 @@ namespace Bubba.Gorilla
                 Vector3 thighNow = (shin.position - thigh.position).normalized;
                 thigh.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(thighNow, thighWant), k) * thigh.rotation;
                 // Shin: straight down from the knee.
-                Vector3 shinWant = Vector3.down;
+                Vector3 shinWant = (Vector3.down - f * 0.4f).normalized; // feet tucked back under the seat, out of sight behind the hem
                 Vector3 shinNow = (foot.position - shin.position).normalized;
                 Vector3 shinLerp = Vector3.Slerp(shinNow, shinWant, Mathf.Min(1f, k * 2.5f)); // shins hang straight early, so the hem never lifts
                 shin.rotation = Quaternion.FromToRotation(shinNow, shinLerp) * shin.rotation;

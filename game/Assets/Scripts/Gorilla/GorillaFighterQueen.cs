@@ -178,7 +178,7 @@ namespace Bubba.Gorilla
 
         private GorillaIceProp throne, chains;
         private const float ThroneRise = 1.1f, ThronePoint = 2.5f, ThroneFall = 0.6f;
-        private const float ThroneDais = 0.22f, ThroneSitTime = 0.6f;
+        private const float ThroneDais = 0.22f, ThroneSitTime = 0.35f;
         private GorillaQueenSit sit;
         private Vector3 sitFrom;
 
