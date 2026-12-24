@@ -124,7 +124,15 @@ namespace Bubba.Gorilla
                 Vector3 away = opponent.transform.position - transform.position; away.y = 0f;
                 away = away.sqrMagnitude > 1e-4f ? away.normalized : Forward;
                 if (flat) away = Vector3.right * Mathf.Sign(away.x == 0f ? 1f : away.x);
-                snowAt = ClampToArena(opponent.transform.position + away * (opponent.Radius + 1.3f * s)); // far enough back that its slam lands on them, not through them
+                snowAt = opponent.transform.position + away * (opponent.Radius + 1.5f * s); // far enough back that it hits them, not through them
+                // and a little toward the camera, so the fish swings out in front of them where it can be seen
+                if (Camera.main != null)
+                {
+                    Vector3 toCam = Vector3.ProjectOnPlane(Camera.main.transform.position - snowAt, Vector3.up);
+                    toCam = Vector3.ProjectOnPlane(toCam, away);
+                    if (toCam.sqrMagnitude > 1e-4f) snowAt += toCam.normalized * 0.6f * s;
+                }
+                snowAt = ClampToArena(snowAt);
                 float bh = Mathf.Max(GorillaPolarBear.Feet9 * s, opponent.height * 1.3f);
                 bear = GorillaPolarBear.Make(snowAt, -away, bh);
                 bearHits = 0; bearSaid = 0;
@@ -198,9 +206,9 @@ namespace Bubba.Gorilla
                     // Each slap comes from one side; the swat sends them flying toward her side of the arena.
                     Vector3 from = last ? opponent.transform.position - toQueen : opponent.transform.position + side;
                     float dmg = last ? (blocking ? 2f : 9f) : (blocking ? 1f : 3f);
-                    float dealt = opponent.TakeHit(dmg * Strength * power, last && !blocking, 0.2f, from, toHead: !last, special: true, force: last ? 16f : 3f);
+                    float dealt = opponent.TakeHit(dmg * Strength * power, last && !blocking, 0.2f, from, toHead: !last, special: true, force: last ? 16f : 1.5f);
                     GainForHit(opponent, dealt, 0.4f);
-                    if (last && !blocking) opponent.Knockback(toQueen, 7f);
+                    if (last && !blocking) opponent.Knockback(toQueen, 15f); // a home run: right across the arena
                     Hitstop(last ? 0.16f : 0.07f); opponent.Hitstop(last ? 0.16f : 0.07f);
                     if (last) { SuperSlowMo?.Invoke(0.35f, 0.3f); Said?.Invoke(this, "HOME RUN!"); }
                     else Said?.Invoke(this, "SLAP!");

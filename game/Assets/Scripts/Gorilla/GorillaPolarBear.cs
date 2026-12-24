@@ -149,7 +149,13 @@ namespace Bubba.Gorilla
             if (GorillaClock.Frozen) return;
             float t = GorillaClock.time - born;
             if (t > Life + 0.05f) { Destroy(gameObject); return; }
-            if (t >= Rise + Roar && fish == null) MakeFish();
+            if (t >= Rise + Roar && fish == null && t < Life - Sink) MakeFish();
+            if (fish != null && fish.gameObject.activeSelf && t >= Life - Sink - 0.1f)
+            {
+                // The fish shatters into ice before the bear goes back under (it would be left lying on the floor).
+                GorillaIce.Shatter(FishAt, height * 0.2f, 6);
+                fish.gameObject.SetActive(false);
+            }
             Pose(t);
             // Snow pouring off it as it comes up out of the floor and as it goes back down.
             if ((t < Rise || t > Life - Sink) && GorillaClock.time > puff)
@@ -173,14 +179,17 @@ namespace Bubba.Gorilla
             {
                 int i = Mathf.Min((int)Slaps - 1, (int)((t - FirstSlap) / Slap));
                 float k = S((t - FirstSlap - i * Slap) / Slap * 1.3f);
-                float from = i % 2 == 0 ? 70f : -60f, to = i % 2 == 0 ? -60f : 70f;
+                float from = i % 2 == 0 ? 80f : -70f, to = i % 2 == 0 ? -70f : 80f;
                 yaw = Mathf.Lerp(from, to, k);
             }
-            else if (t >= WindupAt && t < SwatAt) yaw = Mathf.Lerp(70f, 115f, S((t - WindupAt) / Windup));
-            else if (t >= SwatAt) { float k = Mathf.Clamp01((t - SwatAt) / Swat); yaw = Mathf.Lerp(115f, -105f, k * k); }
+            else if (t >= WindupAt && t < SwatAt) yaw = Mathf.Lerp(70f, 120f, S((t - WindupAt) / Windup));
+            else if (t >= SwatAt) { float k = Mathf.Clamp01((t - SwatAt) / Swat); yaw = Mathf.Lerp(120f, -110f, k * k); }
+            // The swat is a big overhead swing: the fish goes up high on the wind-up and comes down and across.
+            float overhead = t >= WindupAt ? S((t - WindupAt) / Windup) * (1f - Mathf.Clamp01((t - SwatAt) / Swat)) : 0f;
+            overhead *= hold;
             else if (t >= Rise + Roar) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar) / Draw));
             yaw *= hold;
-            float twist = yaw * 0.3f;
+            float twist = yaw * 0.45f;
             Vector3 right = Vector3.Cross(Vector3.up, face);
             float lean = (-10f * roar + 8f * hold);
             transform.position = at + Vector3.down * height * ((1f - up) * 0.95f + down * 0.95f);
@@ -194,8 +203,9 @@ namespace Bubba.Gorilla
             Turn(head, -26f * roar + 6f * hold, right);
             Turn(lArm, -45f * roar + 25f * hold, right);
             Turn(lFore, -25f * roar, right);
-            Turn(rArm, -45f * roar + 40f * hold, right);
-            if (rArm != null) rArm.rotation = Quaternion.AngleAxis(yaw * 0.75f, Vector3.up) * rArm.rotation;
+            // Out level for the slaps, so the fish sweeps a wide flat arc out in front of them.
+            Turn(rArm, -45f * roar + 60f * hold - 110f * overhead, right);
+            if (rArm != null) rArm.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * rArm.rotation;
             Turn(rFore, -25f * roar + 10f * hold, right);
         }
 
