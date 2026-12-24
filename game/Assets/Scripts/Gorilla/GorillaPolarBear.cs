@@ -175,6 +175,12 @@ namespace Bubba.Gorilla
                 GorillaSuperFx.Patch(hole, new Color(0.01f, 0.04f, 0.1f, 1f), height * 0.36f, Life - t);
                 GorillaSuperFx.Patch(hole, new Color(0f, 0.02f, 0.05f, 1f), height * 0.26f, Life - t);
                 GorillaIce.Spikes(hole, height * 0.14f, Life - t - Sink);
+                // Broken slabs of ice tipped up round the edge.
+                for (int i = 0; i < 7; i++)
+                {
+                    float a = i / 7f * Mathf.PI * 2f;
+                    GorillaIce.Spikes(hole + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * height * 0.4f, height * 0.12f, Life - t - Sink);
+                }
                 GorillaIce.Shatter(hole + Vector3.up * 0.1f, height * 0.18f, 10);
                 GorillaSuperFx.Ring(hole + Vector3.up * 0.05f, new Color(0.9f, 0.97f, 1f), height * 0.3f, 0.4f);
             }

@@ -284,7 +284,7 @@ namespace Bubba.Gorilla
             var v = opponent;
             float sky = 14f * s;
 #if UNITY_EDITOR
-            if (GorillaClock.frame % 6 == 0) Debug.Log($"Bear trip {trip} t={tt:0.00} y={v.transform.position.y:0.0} held={v.heldBy == this}");
+            if (GorillaClock.frame % 6 == 0) Debug.Log($"Bear trip {trip} t={tt:0.00} y={(v.body != null ? v.body.localPosition.y : -1f):0.0} held={v.heldBy == this}");
 #endif
             if (trip == Trip.Launch)
             {
@@ -304,16 +304,16 @@ namespace Bubba.Gorilla
                 else
                 {
                     // Straight up and out of the shot, spinning, a trail of ice behind them.
-                    v.transform.position = tripFrom + Vector3.up * sky * Mathf.Pow(up, 1.6f);
+                    v.transform.position = tripFrom; HeldHeight(v, sky * Mathf.Pow(up, 1.6f));
                     if (v.body != null) v.body.Rotate(0f, 900f * Dt, 0f, Space.World);
-                    if (GorillaClock.frame % 3 == 0) GorillaIce.Shatter(v.transform.position, 0.4f * s, 3);
+                    if (GorillaClock.frame % 3 == 0 && v.body != null) GorillaIce.Shatter(v.body.position, 0.4f * s, 3);
                 }
                 if (tt >= TripMapAt) { trip = Trip.Map; HideQueen(true); }
             }
             if (trip == Trip.Map)
             {
                 TripMap = Mathf.Clamp01((tt - TripMapAt) / TripMapFor);
-                v.transform.position = tripFrom + Vector3.up * sky;
+                v.transform.position = tripFrom; HeldHeight(v, sky);
                 if (bear == null && tt >= TripMapAt + 0.35f) bear = GorillaPolarBear.Make(snowAt, tripFace, tripHeight);
                 if (tt >= TripMapAt + TripMapFor) { trip = Trip.Fall; TripMap = -1f; }
             }
@@ -321,7 +321,7 @@ namespace Bubba.Gorilla
             {
                 // Down out of the sky into the snow, just in front of the bear.
                 float k = Mathf.Clamp01((tt - TripMapAt - TripMapFor) / (TripLandAt - TripMapAt - TripMapFor));
-                v.transform.position = tripFrom + Vector3.up * sky * (1f - Mathf.Pow(k, 1.4f));
+                v.transform.position = tripFrom; HeldHeight(v, sky * (1f - Mathf.Pow(k, 1.4f)));
                 if (v.body != null)
                 {
                     var f = -tripFace; f.y = 0f;
@@ -346,6 +346,12 @@ namespace Bubba.Gorilla
                 HideQueen(false);
                 if (bear != null) bear.Vanish();
             }
+        }
+
+        /// How high they are off the floor: a fighter's height lives on its body (the root stays on the floor).
+        private static void HeldHeight(GorillaFighter v, float y)
+        {
+            if (v.body != null) v.body.localPosition = Vector3.up * y;
         }
 
         private void WildImpact(Vector3 at) => SuperImpact?.Invoke(this, at, 1f, Color.white);

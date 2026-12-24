@@ -13,10 +13,13 @@ namespace Bubba.Gorilla
         private static readonly Vector2 Arena = new Vector2(-95f, 38f), Alaska = new Vector2(-151f, 64f);
         private static Texture2D tex;
 
+        /// Where the map hangs, far from everything, so the camera sees nothing else while it's up.
+        public static readonly Vector3 Home = new Vector3(0f, -800f, 0f);
+        public static readonly Color SeaColor = new Color(0.04f, 0.11f, 0.24f);
         private Transform board;
         private readonly List<Transform> dots = new List<Transform>();
         private Transform head;
-        private TextMesh label, from;
+        private TextMesh label, labelShadow, from;
 
         public static GorillaTripMap Make()
         {
@@ -59,7 +62,8 @@ namespace Bubba.Gorilla
             for (int i = 0; i < 40; i++) { var d = Quad("Streak", glow, 1); d.gameObject.SetActive(false); dots.Add(d); }
             head = Quad("Streak head", Flat(GorillaStage.Soft(), Color.white, true), 2);
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label = Label("ALASKA", font, new Color(1f, 1f, 1f), 0.11f);
+            labelShadow = Label("ALASKA", font, new Color(0.02f, 0.05f, 0.12f), 0.11f);
+            label = Label("ALASKA", font, new Color(1f, 0.85f, 0.3f), 0.11f);
             from = Label("THE ARENA", font, new Color(1f, 0.85f, 0.3f), 0.06f);
         }
 
@@ -80,16 +84,19 @@ namespace Bubba.Gorilla
         private static Vector3 OnBoard(Vector2 lonLat, float z) =>
             new Vector3(((lonLat.x - West) / (East - West) - 0.5f) * 16f / 9f, (lonLat.y - South) / (North - South) - 0.5f, z);
 
-        /// Holds the map up in front of the camera, k (0..1) of the way through the flight.
+        /// Points the camera at the map, k (0..1) of the way through the flight.
         public void Show(Camera cam, float k)
         {
-            float d = cam.nearClipPlane + 0.05f;
-            float h = 2f * d * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            transform.position = cam.transform.position + cam.transform.forward * d;
-            transform.rotation = cam.transform.rotation;
-            // Fit inside the film bars whatever the screen's shape, so Alaska and its name are never cut off.
-            float scale = Mathf.Min(h * 0.8f, h * 0.8f * cam.aspect / (16f / 9f));
-            board.localScale = Vector3.one * scale;
+            transform.position = Home;
+            transform.rotation = Quaternion.identity;
+            board.localScale = Vector3.one;
+            // Back far enough that the whole map fits inside the film bars, whatever the screen's shape.
+            float tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float fitTall = 0.5f / (0.8f * tan), fitWide = (16f / 9f) * 0.5f / (0.8f * tan * Mathf.Max(0.3f, cam.aspect));
+            float d = Mathf.Max(fitTall, fitWide);
+            cam.transform.position = Home - Vector3.forward * d;
+            cam.transform.rotation = Quaternion.identity;
+            cam.backgroundColor = SeaColor;
 
             Vector3 a = OnBoard(Arena, -0.001f), b = OnBoard(Alaska, -0.001f);
             Vector3 c = (a + b) * 0.5f + Vector3.up * 0.22f;
@@ -104,8 +111,11 @@ namespace Bubba.Gorilla
             }
             head.localPosition = P(reach) + Vector3.back * 0.001f;
             head.localScale = Vector3.one * 0.08f;
-            label.transform.localPosition = b + new Vector3(0.06f, -0.09f, -0.002f); // under it, clear of the film bar
-            label.color = new Color(1f, 1f, 1f, Mathf.Clamp01(k * 3f));
+            label.transform.localPosition = b + new Vector3(0.06f, -0.09f, -0.004f); // under it, clear of the film bar
+            labelShadow.transform.localPosition = b + new Vector3(0.064f, -0.094f, -0.003f);
+            float show = Mathf.Clamp01(k * 3f);
+            label.color = new Color(1f, 0.85f, 0.3f, show);
+            labelShadow.color = new Color(0.02f, 0.05f, 0.12f, show);
             from.transform.localPosition = a + new Vector3(0f, -0.06f, -0.002f);
             from.color = new Color(1f, 0.85f, 0.3f, 1f - Mathf.Clamp01(k * 2f - 0.6f));
         }
