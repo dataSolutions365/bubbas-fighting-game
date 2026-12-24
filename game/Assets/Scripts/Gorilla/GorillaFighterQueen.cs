@@ -223,7 +223,11 @@ namespace Bubba.Gorilla
                 float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - (ThroneRise - 0.2f)) / (ThroneSitTime + 0.2f)));
                 transform.position = ClampToArena(sitFrom - wildDir * 0.85f * s * back);
                 TurnToward(wildDir);
-                if (t >= ThroneRise && t < ThroneRise + 0.05f)
+#if UNITY_EDITOR
+                if (GorillaClock.frame % 6 == 0)
+                    Debug.Log($"THRONE t={t:0.00} back={back:0.00} pos={transform.position} from={sitFrom} wildDir={wildDir} throne={(throne != null ? throne.transform.position.ToString() : "none")} sit={(sit != null ? sit.amount : -1f):0.00}/{(sit != null ? sit.target : -1f):0.0} hipsY={(Bone("Hips") != null ? Bone("Hips").position.y : -1f):0.00} bodyLocal={(body != null ? body.localPosition.ToString() : "none")}");
+#endif
+                if (t >= ThroneRise && sit != null && sit.target < 1f)
                 {
                     anim.Play(Clip("Idle", "FightIdle"), true, 0.6f);
                     if (sit != null) sit.target = 1f;

@@ -67,6 +67,10 @@ namespace Bubba.Gorilla
             // Down until the feet are back on what they stood on.
             float footNow = (legs[2].position.y + legs[5].position.y) * 0.5f;
             dropped = Vector3.down * (footNow - footY);
+#if UNITY_EDITOR
+            if (GorillaClock.frame % 6 == 0)
+                Debug.Log($"SIT amount={amount:0.00} drop={footNow - footY:0.000} thigh={(legs[1].position - legs[0].position).normalized} shin={(legs[2].position - legs[1].position).normalized} hipsY={(hips != null ? hips.position.y : -1f):0.00}");
+#endif
             body.position += dropped;
             leftAt = body.localPosition;
         }
