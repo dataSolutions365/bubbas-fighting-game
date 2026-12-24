@@ -1,4 +1,4 @@
-// The far distance of a 3D arena taken from Preston's painting: the top of the picture on a wide curved band
+// The far distance of a 3D arena taken from the creator's painting: the top of the picture on a wide curved band
 // far behind the 3D scenery, fading out toward its bottom so the painted foreground never shows.
 Shader "Bubba/StageFar"
 {

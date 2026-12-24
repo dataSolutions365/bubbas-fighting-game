@@ -1,4 +1,4 @@
-# Sounds picked by Preston (Pixabay Content License)
+# Sounds picked by the creator (Pixabay Content License)
 
 | File | Pixabay file | Use |
 | --- | --- | --- |

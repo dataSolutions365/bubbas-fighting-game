@@ -135,8 +135,8 @@ namespace Bubba.Gorilla
         // never rings like metal (the old punch_plain, punch_03 and punch_impact_hit did).
         // Preston's punch and kick hits, made crisp (tools/audio/crisp_hits.py: the bass thump filtered out,
         // the slap lifted, a short crack on the front), since the plain cuts sounded like thuds to him.
-        private static readonly string[] JabNames = { "Preston/crisp_hit_00", "Preston/crisp_hit_01", "Preston/crisp_hit_02", "Preston/crisp_hit_03", "Preston/crisp_hit_04", "Preston/crisp_hit_05", "Preston/crisp_hit_06", "Preston/crisp_hit_07" };
-        private static readonly string[] PunchNames = { "Preston/crisp_heavy_00", "Preston/crisp_heavy_01", "Preston/crisp_hit_03", "Preston/crisp_hit_07" };
+        private static readonly string[] JabNames = { "Picked/crisp_hit_00", "Picked/crisp_hit_01", "Picked/crisp_hit_02", "Picked/crisp_hit_03", "Picked/crisp_hit_04", "Picked/crisp_hit_05", "Picked/crisp_hit_06", "Picked/crisp_hit_07" };
+        private static readonly string[] PunchNames = { "Picked/crisp_heavy_00", "Picked/crisp_heavy_01", "Picked/crisp_hit_03", "Picked/crisp_hit_07" };
         private AudioClip[] blocks, bonks, bodies, jabs, punches, swishes, bigSwishes, slashes, clangs, slams, booms, falls, charges, zaps;
         private AudioSource[] pool;
         private int poolNext;
@@ -162,11 +162,11 @@ namespace Bubba.Gorilla
             punches = Load(PunchNames);
             swishes = Load("whoosh_simple", "whoosh_effect");
             bigSwishes = Load("whoosh_big"); // the rush of whoosh_epic without its slow build-up, so it peaks on the hit (tools/audio/tight_whoosh.py)
-            slashes = Load("Preston/sword_slash_combined"); // Preston's two sword sounds layered
+            slashes = Load("Picked/sword_slash_combined"); // Preston's two sword sounds layered
             clangs = Load("sword_clashhit", "clang_metal", "clang_metallic", "sword_clash");
-            slams = Load("Preston/ground_impact", "slam_ground", "impact_hard_heavy");
+            slams = Load("Picked/ground_impact", "slam_ground", "impact_hard_heavy");
             booms = Load("boom_cinematic05");
-            falls = Load("Preston/body_fall", "bodyfall_fast");
+            falls = Load("Picked/body_fall", "bodyfall_fast");
             charges = Load("charge_energy4", "charge_scifi");
             bodies = Load("body_thump_00", "body_thump_01", "body_thump_02");
             blocks = Load("block_knock_00", "block_knock_01", "block_knock_02");
@@ -306,7 +306,7 @@ namespace Bubba.Gorilla
 
         public void Roar(string fighterId)
         {
-            if (dinoRoars == null) { dinoRoars = Load("Preston/dino_roar"); gorillaRoars = Load("Preston/gorilla_roar_cut"); } // the roars Preston picked
+            if (dinoRoars == null) { dinoRoars = Load("Picked/dino_roar"); gorillaRoars = Load("Picked/gorilla_roar_cut"); } // the roars Preston picked
             var takes = fighterId == "dino" ? dinoRoars : fighterId == "gorilla" ? gorillaRoars : null;
             Play(takes, 1f, 1f, 0.04f);
         }
@@ -327,7 +327,7 @@ namespace Bubba.Gorilla
         private static readonly string[] VoiceNames = { "effort", "light", "heavy", "down", "ko", "win" };
         private static readonly float[] VoiceLevel = { 0.45f, 0.6f, 0.85f, 0.95f, 1f, 0.9f };
         /// Preston's own voices, added to each fighter's set: KO yells and what the winner says.
-        private static string[] PrestonVoices(string fighterId, Voice kind)
+        private static string[] PickedVoices(string fighterId, Voice kind)
         {
             if (kind == Voice.KO) return fighterId == "warrior" ? new[] { "ko_scream" } : fighterId == "gorilla" ? new[] { "ko_monster" } : fighterId == "dino" ? new[] { "ko_dragon" } : new string[0];
             if (kind == Voice.Win) return fighterId == "warrior" ? new[] { "win_victory", "win_laugh_deep" } : fighterId == "gorilla" ? new[] { "win_laugh_deep" }
@@ -345,7 +345,7 @@ namespace Bubba.Gorilla
             set = new AudioClip[VoiceNames.Length][];
             for (int k = 0; k < VoiceNames.Length; k++)
             {
-                var mine = Load(System.Array.ConvertAll(PrestonVoices(fighterId, (Voice)k), n => "Preston/" + n));
+                var mine = Load(System.Array.ConvertAll(PickedVoices(fighterId, (Voice)k), n => "Picked/" + n));
                 var found = System.Array.FindAll(all, c => c.name.StartsWith(VoiceNames[k] + "_"));
                 // Preston's KO yell is the one used most of the time.
                 set[k] = mine.Length > 0 && k == (int)Voice.KO ? Concat(mine, mine, found) : Concat(mine, found);

@@ -240,12 +240,12 @@ namespace Bubba.Intro
                 takes[kind] = have;
                 bank[kind] = have[0];
             }
-            Set(Sfx.Roar, Recorded("Preston/dino_roar")); // the roars Preston picked
+            Set(Sfx.Roar, Recorded("Picked/dino_roar")); // the roars Preston picked
             Set(Sfx.Growl, Recorded("trex_strong", 0.8f));
-            Set(Sfx.Bellow, Recorded("Preston/gorilla_roar_cut"));
+            Set(Sfx.Bellow, Recorded("Picked/gorilla_roar_cut"));
             // The game's crisp hits (Preston: the old ones "sound like thuds instead of actual hits").
-            Set(Sfx.HitHeavy, Recorded("Preston/crisp_heavy_00"), Recorded("Preston/crisp_heavy_01"), Recorded("Preston/crisp_hit_03"), Recorded("Preston/crisp_hit_07"));
-            Set(Sfx.HitLight, Recorded("Preston/crisp_hit_00"), Recorded("Preston/crisp_hit_01"), Recorded("Preston/crisp_hit_04"), Recorded("Preston/crisp_hit_05"));
+            Set(Sfx.HitHeavy, Recorded("Picked/crisp_heavy_00"), Recorded("Picked/crisp_heavy_01"), Recorded("Picked/crisp_hit_03"), Recorded("Picked/crisp_hit_07"));
+            Set(Sfx.HitLight, Recorded("Picked/crisp_hit_00"), Recorded("Picked/crisp_hit_01"), Recorded("Picked/crisp_hit_04"), Recorded("Picked/crisp_hit_05"));
             Set(Sfx.Whoosh, Recorded("whoosh_simple"), Recorded("whoosh_effect"), Recorded("whoosh_simple", 0.9f));
             Set(Sfx.Swish, Recorded("whoosh_effect", 1.15f), Recorded("whoosh_simple", 1.2f));
             Set(Sfx.Clang, Recorded("sword_clashhit"), Recorded("clang_metal"));

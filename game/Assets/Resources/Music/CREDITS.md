@@ -1,6 +1,6 @@
 # Music
 
-Both tracks were picked by Preston from Pixabay Music (free for commercial use, no credit required; can't be resold on their own).
+Both tracks were picked by the creator from Pixabay Music (free for commercial use, no credit required; can't be resold on their own).
 
 | File | Original Pixabay file | Artist | Length |
 | --- | --- | --- | --- |

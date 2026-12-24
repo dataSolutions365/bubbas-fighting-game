@@ -1,6 +1,6 @@
 # Fighter voices (Pixabay Content License)
 
-Each fighter's grunts, groans and yells are cut from these recordings. Jacke Nelson's are pitched down with a gorilla huff under them, Intaragias' are pitched down further with a growl (some cut from Preston's dino roar), and Speed Zinc's use the younger voice, a little higher.
+Each fighter's grunts, groans and yells are cut from these recordings. Jacke Nelson's are pitched down with a gorilla huff under them, Intaragias' are pitched down further with a growl (some cut from the creator's dino roar), and Speed Zinc's use the younger voice, a little higher.
 
 | Short name | Pixabay page |
 | --- | --- |

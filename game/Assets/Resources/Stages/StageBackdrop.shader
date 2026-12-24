@@ -1,4 +1,4 @@
-// Preston's painted stage pictures, far behind the fight: unlit, no fog, drawn before everything else.
+// the creator's painted stage pictures, far behind the fight: unlit, no fog, drawn before everything else.
 Shader "Bubba/StageBackdrop"
 {
     Properties

@@ -31,9 +31,9 @@ All from Pixabay (https://pixabay.com/sound-effects/), under the Pixabay Content
 | magic_teleport.wav | https://pixabay.com/sound-effects/film-special-effects-magic-teleport-whoosh-352764/ |
 | body_thump_00/01/02.wav | short low-passed cuts of impact_hard_heavy, impact_ground and punch_hard above |
 
-## Preston's picks (Pixabay Content License), in Sfx/Preston
+## The creator's picks (Pixabay Content License), in Sfx/Picked
 
-| Preston's file | Game files | Used for |
+| The creator's file | Game files | Used for |
 | --- | --- | --- |
 | Punch Kick Hit Sound.mp3 | hit_00 to hit_06 (7 of its 10 hits; 3 rang too much) | punches and kicks |
 | dragon-studio-hard-punch-sfx-515251.mp3 (Dragon Studio) | hit_heavy_00, hit_heavy_01 | heavy punches and kicks |

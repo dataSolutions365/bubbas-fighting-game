@@ -1,13 +1,13 @@
-# Makes crisp punch/kick hits from Preston's hit cuts (Sfx/Preston/hit_*.wav), which were mostly bass
-# (55-85% of their energy under 200 Hz, so they came across as thuds, Preston: "the punching noises sound
+# Makes crisp punch/kick hits from the creator's hit cuts (Sfx/Picked/hit_*.wav), which were mostly bass
+# (55-85% of their energy under 200 Hz, so they came across as thuds, the creator: "the punching noises sound
 # like thuds instead of actual hits"). For each one:
 #   - high-pass at 170 Hz (two passes of a 2nd-order filter), so the low thump is gone;
 #   - a +5 dB lift above 2.5 kHz, so the slap of skin comes forward;
 #   - a short "crack" on the very front: 12 ms of noise band-limited to about 2-6 kHz (heavier hits get a
 #     little body back at 220 Hz so they still feel big);
 #   - a short tail (fades out by 0.22 s, heavy 0.3 s), peak at -1 dBFS.
-# Writes Sfx/Preston/crisp_hit_00..07.wav and crisp_heavy_00..01.wav next to the originals (which stay).
-#   python tools/audio/crisp_hits.py game/Assets/Resources/Sfx/Preston
+# Writes Sfx/Picked/crisp_hit_00..07.wav and crisp_heavy_00..01.wav next to the originals (which stay).
+#   python tools/audio/crisp_hits.py game/Assets/Resources/Sfx/Picked
 import sys, os, wave, numpy as np
 
 folder = sys.argv[1]
