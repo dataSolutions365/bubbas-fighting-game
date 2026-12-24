@@ -77,20 +77,25 @@ namespace Bubba.Gorilla
         // Everybody fills the meter at the same rate, whoever they are and however hard they hit:
         // the meter goes up by how big a share of the other fighter's health a hit takes (and of your
         // own health a hit costs you). Taking a whole health bar off someone is worth 1 full meter
-        // (3 bars; 25% slower than before, as the meter now carries between rounds); losing your own whole health bar, 0.45.
-        // Hits that come from a special count half.
+        // (3 bars); losing your own whole health bar, 0.45. Hits from specials (and supers, and the
+        // things they throw) fill nothing: a special can't refill the bar it just used.
+        // No single hit is worth more than a quarter of a bar (a hit you take, 0.15 of a bar), so the
+        // second level (2 bars) always takes at least 8 hits, however strong the fighter or the hit.
         private const float MeterPerHealthDealt = 1.0f, MeterPerHealthTaken = 0.45f;
+        public const float MaxBarsPerHitDealt = 0.25f, MaxBarsPerHitTaken = 0.15f;
 
         private void GainForHit(GorillaFighter victim, float dealt, float share = 1f)
         {
-            if (dealt <= 0f || victim == null) return;
-            AddSpecial(dealt / Mathf.Max(1f, victim.moves.maxHealth) * moves.specialMax * MeterPerHealthDealt * share);
+            if (dealt <= 0f || victim == null || share < 1f || InSpecial) return;
+            float gain = dealt / Mathf.Max(1f, victim.moves.maxHealth) * moves.specialMax * MeterPerHealthDealt * share;
+            AddSpecial(Mathf.Min(gain, MaxBarsPerHitDealt * BarSize));
         }
 
         private void GainForHurt(float taken)
         {
             if (taken <= 0f) return;
-            AddSpecial(taken / Mathf.Max(1f, moves.maxHealth) * moves.specialMax * MeterPerHealthTaken);
+            float gain = taken / Mathf.Max(1f, moves.maxHealth) * moves.specialMax * MeterPerHealthTaken;
+            AddSpecial(Mathf.Min(gain, MaxBarsPerHitTaken * BarSize));
         }
 
 #if UNITY_EDITOR
