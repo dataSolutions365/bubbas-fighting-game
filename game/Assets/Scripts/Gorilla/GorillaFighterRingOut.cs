@@ -129,9 +129,10 @@ namespace Bubba.Gorilla
                             if (ringThrowDamage > 0f && opponent != null) opponent.GrabLanded(this, ringThrowDamage);
                             ringThrowDamage = 0f;
                         }
-                        // The fall knocks the power out of them too.
-                        LastPowerLost = Mathf.Min(Special, moves.specialMax * RingOutPowerLoss);
-                        Special -= LastPowerLost;
+                        // Preston (Dec 24): the power meter is kept until it's used, so a fall out of the ring
+                        // no longer knocks power out of them (it took a quarter of the meter, and a knockout
+                        // through the ropes cost the loser that power going into the next round).
+                        LastPowerLost = 0f;
                         LandedOnFloor?.Invoke(this);
                     }
                     transform.position = new Vector3(p.x, ringY, p.z);
