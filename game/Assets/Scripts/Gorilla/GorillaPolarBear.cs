@@ -184,11 +184,11 @@ namespace Bubba.Gorilla
             }
             else if (t >= WindupAt && t < SwatAt) yaw = Mathf.Lerp(70f, 120f, S((t - WindupAt) / Windup));
             else if (t >= SwatAt) { float k = Mathf.Clamp01((t - SwatAt) / Swat); yaw = Mathf.Lerp(120f, -110f, k * k); }
+            else if (t >= Rise + Roar) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar) / Draw));
+            yaw *= hold;
             // The swat is a big overhead swing: the fish goes up high on the wind-up and comes down and across.
             float overhead = t >= WindupAt ? S((t - WindupAt) / Windup) * (1f - Mathf.Clamp01((t - SwatAt) / Swat)) : 0f;
             overhead *= hold;
-            else if (t >= Rise + Roar) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar) / Draw));
-            yaw *= hold;
             float twist = yaw * 0.45f;
             Vector3 right = Vector3.Cross(Vector3.up, face);
             float lean = (-10f * roar + 8f * hold);
