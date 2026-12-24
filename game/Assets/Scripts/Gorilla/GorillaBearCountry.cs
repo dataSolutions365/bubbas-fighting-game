@@ -138,10 +138,10 @@ namespace Bubba.Gorilla
                 q.transform.SetParent(transform, false);
                 // Low over the mountains, where the camera (looking out level) actually sees them.
                 float a = i / 9f * Mathf.PI * 2f + R(-0.2f, 0.2f);
-                Vector3 at = new Vector3(Mathf.Cos(a) * 80f, R(20f, 30f), Mathf.Sin(a) * 80f);
+                Vector3 at = new Vector3(Mathf.Cos(a) * 80f, R(11f, 17f), Mathf.Sin(a) * 80f);
                 q.transform.localPosition = at;
-                q.transform.localRotation = Quaternion.LookRotation(new Vector3(at.x, 0f, at.z).normalized) * Quaternion.Euler(-20f, 0f, R(-8f, 8f));
-                q.transform.localScale = new Vector3(R(70f, 110f), R(22f, 34f), 1f);
+                q.transform.localRotation = Quaternion.LookRotation(new Vector3(at.x, 0f, at.z).normalized) * Quaternion.Euler(-8f, 0f, R(-8f, 8f));
+                q.transform.localScale = new Vector3(R(70f, 110f), R(26f, 36f), 1f);
                 var m = new Material(aShader) { mainTexture = auroraTex };
                 Color c = tints[i % tints.Length];
                 if (m.HasProperty("_TintColor")) m.SetColor("_TintColor", c); m.color = c;
@@ -193,19 +193,22 @@ namespace Bubba.Gorilla
         {
             if (coneMesh == null)
             {
-                const int n = 10;
-                var v = new List<Vector3>(); var t = new List<int>();
+                // Smooth-shaded (flat faces lit by a low sun split a mountain down the middle into light and dark).
+                const int n = 18;
+                var v = new List<Vector3>(); var nr = new List<Vector3>(); var t = new List<int>();
+                Vector3 N(float a) => new Vector3(Mathf.Cos(a), 0.5f, Mathf.Sin(a)).normalized;
                 for (int i = 0; i < n; i++)
                 {
                     float a0 = i / (float)n * Mathf.PI * 2f, a1 = (i + 1) / (float)n * Mathf.PI * 2f;
-                    Vector3 p0 = new Vector3(Mathf.Cos(a0) * 0.5f, 0f, Mathf.Sin(a0) * 0.5f), p1 = new Vector3(Mathf.Cos(a1) * 0.5f, 0f, Mathf.Sin(a1) * 0.5f);
                     int b = v.Count;
-                    v.Add(p0); v.Add(Vector3.up); v.Add(p1); // a flat-shaded side
+                    v.Add(new Vector3(Mathf.Cos(a0) * 0.5f, 0f, Mathf.Sin(a0) * 0.5f)); nr.Add(N(a0));
+                    v.Add(Vector3.up); nr.Add(N((a0 + a1) * 0.5f));
+                    v.Add(new Vector3(Mathf.Cos(a1) * 0.5f, 0f, Mathf.Sin(a1) * 0.5f)); nr.Add(N(a1));
                     t.Add(b); t.Add(b + 1); t.Add(b + 2);
                 }
                 coneMesh = new Mesh { name = "Cone" };
-                coneMesh.SetVertices(v); coneMesh.SetTriangles(t, 0);
-                coneMesh.RecalculateNormals(); coneMesh.RecalculateBounds();
+                coneMesh.SetVertices(v); coneMesh.SetNormals(nr); coneMesh.SetTriangles(t, 0);
+                coneMesh.RecalculateBounds();
             }
             var g = new GameObject(name);
             g.transform.SetParent(transform, false);

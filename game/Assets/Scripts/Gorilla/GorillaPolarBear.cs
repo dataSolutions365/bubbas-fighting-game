@@ -34,7 +34,7 @@ namespace Bubba.Gorilla
         // Within the draw: down to the ice (punching through), a moment with its paw in the water, then up with the fish.
         public const float DigDown = 0.3f, DigPull = 0.45f;
         /// The hole in the ice, on the floor just in front of it, out to its right where its paw comes down.
-        private Vector3 HoleAt => at + face * height * 0.22f + Vector3.Cross(Vector3.up, face) * height * 0.12f;
+        private Vector3 HoleAt => at + face * height * 0.34f + Vector3.Cross(Vector3.up, face) * height * 0.2f;
 
         /// A bear `height` metres tall at `at`, facing `face`. Null if the model isn't in the build.
         public static GorillaPolarBear Make(Vector3 at, Vector3 face, float height)

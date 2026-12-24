@@ -9,7 +9,7 @@ namespace Bubba.Gorilla
     public class GorillaTripMap : MonoBehaviour
     {
         // The map shows longitude -175..-50, latitude 12..76.
-        private const float West = -175f, East = -50f, South = 12f, North = 76f;
+        private const float West = -178f, East = -48f, South = 6f, North = 82f;
         private static readonly Vector2 Arena = new Vector2(-95f, 38f), Alaska = new Vector2(-151f, 64f);
         private static Texture2D tex;
 
@@ -49,6 +49,9 @@ namespace Bubba.Gorilla
         {
             board = new GameObject("Board").transform;
             board.SetParent(transform, false);
+            // Open sea behind the map, so a screen of any shape is filled and the whole map still fits on it.
+            var seaMat = Flat(Texture2D.whiteTexture, new Color(0.04f, 0.11f, 0.24f), false); seaMat.renderQueue = 3998;
+            Quad("Sea", seaMat, -1).localScale = new Vector3(8f, 8f, 1f);
             var mapMat = Flat(Picture(), Color.white, false); mapMat.renderQueue = 3999;
             var map = Quad("Map", mapMat, 0);
             map.localScale = new Vector3(16f / 9f, 1f, 1f);
@@ -84,8 +87,8 @@ namespace Bubba.Gorilla
             float h = 2f * d * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             transform.position = cam.transform.position + cam.transform.forward * d;
             transform.rotation = cam.transform.rotation;
-            // Fill the screen whatever its shape (wider screens crop the top and bottom).
-            float scale = Mathf.Max(h, h * cam.aspect / (16f / 9f));
+            // Fit inside the film bars whatever the screen's shape, so Alaska and its name are never cut off.
+            float scale = Mathf.Min(h * 0.8f, h * 0.8f * cam.aspect / (16f / 9f));
             board.localScale = Vector3.one * scale;
 
             Vector3 a = OnBoard(Arena, -0.001f), b = OnBoard(Alaska, -0.001f);

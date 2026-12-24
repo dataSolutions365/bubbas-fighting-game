@@ -144,18 +144,18 @@ namespace Bubba.Gorilla
                 {
                     trip = Trip.Launch;
                     tripFrom = opponent.transform.position; tripFrom.y = 0f;
-                    opponent.GetHeld(this, true);
                     bearBorn = SnowStorm + TripMapAt + 0.35f;
                     GorillaSuperFx.Ring(tripFrom + Vector3.up * 0.05f, new Color(0.85f, 0.95f, 1f), 2.4f * s, 0.5f);
                     GorillaIce.Shatter(ChestOf(opponent), 0.9f * s, 12);
                     GorillaIce.Mist(tripFrom + Vector3.up * 0.4f, 1.4f * s, 6);
                     float dealt = opponent.TakeHit(2f * Strength * power, false, 0.1f, transform.position, special: true, force: 0f);
                     GainForHit(opponent, dealt, 0.3f);
-                    Hitstop(0.08f); opponent.Hitstop(0.08f);
+                    // Held only after the hit (taking a hit would let go of them again and leave them standing here).
+                    opponent.GetHeld(this, true);
                     Said?.Invoke(this, "TO BEAR COUNTRY!");
                 }
                 else bear = GorillaPolarBear.Make(snowAt, -away, bh);
-                if (bear == null)
+                if (bear == null && trip == Trip.None)
                 {
                     float h = Mathf.Max(height * 2f, opponent.height * 1.35f);
                     snowman = GorillaIceProps.Snowman(snowAt, -away, h, SnowBuild, SnowEnd - SnowStorm + 0.6f);
@@ -409,7 +409,7 @@ namespace Bubba.Gorilla
                 // Down low on the hole as the paw punches through and the fish comes up out of the water.
                 MovieShotId = 3;
                 // (Wide enough that the bent-over bear isn't on top of the lens.)
-                MovieDir = (-bearCamSide * 0.8f + face * 0.6f + Vector3.down * 0.3f).normalized;
+                MovieDir = (-bearCamSide * 0.7f - face * 0.7f + Vector3.down * 0.35f).normalized; // in front of it, looking at the hole
                 SuperFocus = Vector3.Lerp(bear.Hole, bear.At, 0.3f) + Vector3.up * h * Mathf.Lerp(0.25f, 0.45f, Mathf.Clamp01((bt - roarEnd - GorillaPolarBear.DigPull) / 0.4f));
                 SuperDistance = 1.1f * h + 2.2f;
             }
