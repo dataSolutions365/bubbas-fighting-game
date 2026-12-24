@@ -94,7 +94,7 @@ namespace Bubba.Gorilla
                              abilities = new[] { "punch-flurry", "speed-kick", "spiky-ball", "quill-burst", "frenzy" },
                              tough = false, impact = 1f, weapons = "Fists and feet",
                              role = "SPEEDSTER", statPower = 5, statSpeed = 10, statToughness = 5, statReach = 3,
-                             blurb = "Small and quick. Land hits in a row without getting hit for a speed boost, then slow motion!" },
+                             blurb = "Small and quick: the fastest feet and fists in the ring." },
             new FighterDef { displayName = "Intaragias", folder = "Dino", fighterId = "dino", height = 2.74f, legLength = 1f,
                              maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam, superMove = GorillaFighter.Signature.MeteorStomp,
                              tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
@@ -731,7 +731,9 @@ namespace Bubba.Gorilla
             f.ultimate = def.ultimate;
             f.superMove = def.superMove;
             f.tough = def.tough;
-            f.quick = !def.tough;
+            // Preston (Dec 24): no more speed boost and slow motion for hits in a row: it made fast fighters
+            // land hits (and fill the power meter) too quickly.
+            f.quick = false;
             f.impact = def.impact;
             f.ninja = def.hasSword && def.fighterId == "warrior";
             f.human = def.human;
@@ -1633,6 +1635,7 @@ namespace Bubba.Gorilla
         /// Rage for the gorilla, hits in a row for the hedgehog.
         private static void BoostMeter(Rect r, GorillaFighter f, bool fromRight, GUIStyle small, float s)
         {
+            if (f == null || (!f.tough && !f.quick)) return; // the hits-in-a-row speed boost is gone, so no bar for it
             bool on = f.tough ? f.IsRaging : f.IsSpeedy;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
