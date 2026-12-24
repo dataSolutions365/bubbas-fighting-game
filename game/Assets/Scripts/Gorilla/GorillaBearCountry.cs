@@ -129,19 +129,19 @@ namespace Bubba.Gorilla
                 return new Color(1f, 1f, 1f, band * ripple);
             });
             var aShader = Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Sprites/Default");
-            Color[] tints = { new Color(0.2f, 1f, 0.55f, 0.5f), new Color(0.3f, 0.95f, 0.75f, 0.4f), new Color(0.65f, 0.45f, 1f, 0.35f) };
-            for (int i = 0; i < 6; i++)
+            Color[] tints = { new Color(0.2f, 1f, 0.55f, 0.28f), new Color(0.3f, 0.95f, 0.75f, 0.22f), new Color(0.65f, 0.45f, 1f, 0.2f) };
+            for (int i = 0; i < 4; i++)
             {
                 var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 Destroy(q.GetComponent<Collider>());
                 q.name = "Northern lights";
                 q.transform.SetParent(transform, false);
                 // Low over the mountains, where the camera (looking out level) actually sees them.
-                float a = i / 6f * Mathf.PI * 2f + R(-0.2f, 0.2f);
+                float a = i / 4f * Mathf.PI * 2f + R(-0.2f, 0.2f);
                 Vector3 at = new Vector3(Mathf.Cos(a) * 70f, R(24f, 32f), Mathf.Sin(a) * 70f); // just over the peaks
                 q.transform.localPosition = at;
                 q.transform.localRotation = Quaternion.LookRotation(new Vector3(at.x, 0f, at.z).normalized) * Quaternion.Euler(-8f, 0f, R(-8f, 8f));
-                q.transform.localScale = new Vector3(R(70f, 110f), R(26f, 36f), 1f);
+                q.transform.localScale = new Vector3(R(60f, 90f), R(14f, 20f), 1f); // ribbons, not a wall of glow
                 var m = new Material(aShader) { mainTexture = auroraTex };
                 Color c = tints[i % tints.Length];
                 if (m.HasProperty("_TintColor")) m.SetColor("_TintColor", c); m.color = c;

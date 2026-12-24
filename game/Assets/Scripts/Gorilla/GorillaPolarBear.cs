@@ -144,6 +144,39 @@ namespace Bubba.Gorilla
             GorillaIce.Mist(rPaw.position, height * 0.15f, 3);
         }
 
+        private GameObject holeObj;
+
+        /// The hole itself: black water in a ring of packed white ice, with broken slabs tipped up round the edge.
+        /// (Its own little models: the floor-patch effect is far too big for it and laid a dark sheet over the snow.)
+        private void MakeHole(Vector3 hole)
+        {
+            holeObj = new GameObject("Ice hole");
+            holeObj.transform.position = new Vector3(hole.x, 0f, hole.z);
+            float r = height * 0.24f;
+            var shader = Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
+            var water = new Material(shader) { name = "Hole water", color = new Color(0.01f, 0.03f, 0.07f) };
+            if (water.HasProperty("_Glossiness")) water.SetFloat("_Glossiness", 0.95f);
+            var rim = new Material(shader) { name = "Hole rim", color = new Color(0.86f, 0.93f, 1f) };
+            var slab = new Material(shader) { name = "Ice slab", color = new Color(0.7f, 0.86f, 1f) };
+            if (slab.HasProperty("_Glossiness")) slab.SetFloat("_Glossiness", 0.8f);
+            Part(PrimitiveType.Cylinder, holeObj.transform, rim, Vector3.up * 0.015f, Quaternion.identity, new Vector3(r * 2.7f, 0.015f, r * 2.7f));
+            Part(PrimitiveType.Cylinder, holeObj.transform, water, Vector3.up * 0.03f, Quaternion.identity, new Vector3(r * 2f, 0.01f, r * 2f));
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i / 8f * Mathf.PI * 2f + 0.3f * Mathf.Sin(i * 2.3f);
+                Vector3 dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                float w = r * (0.55f + 0.25f * Mathf.Abs(Mathf.Sin(i * 1.7f)));
+                // Tipped up and outward, as if punched through from above.
+                var rot = Quaternion.LookRotation(dir) * Quaternion.Euler(-35f - 15f * Mathf.Abs(Mathf.Cos(i * 1.3f)), 0f, 10f * Mathf.Sin(i * 3.1f));
+                Part(PrimitiveType.Cube, holeObj.transform, slab, dir * r * 1.12f + Vector3.up * w * 0.2f, rot, new Vector3(w, w * 0.12f, w * 0.7f));
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (holeObj != null) Destroy(holeObj);
+        }
+
         private static void Part(PrimitiveType type, Transform parent, Material m, Vector3 at, Quaternion rot, Vector3 size)
         {
             var g = GameObject.CreatePrimitive(type);
@@ -171,16 +204,7 @@ namespace Bubba.Gorilla
                 holed = true;
                 Vector3 hole = HoleAt;
                 // A dark round hole with a broken white rim and chunks of ice thrown up round it.
-                GorillaSuperFx.Patch(hole, new Color(0.9f, 0.97f, 1f, 0.95f), height * 0.5f, Life - t);
-                GorillaSuperFx.Patch(hole, new Color(0.01f, 0.04f, 0.1f, 1f), height * 0.36f, Life - t);
-                GorillaSuperFx.Patch(hole, new Color(0f, 0.02f, 0.05f, 1f), height * 0.26f, Life - t);
-                GorillaIce.Spikes(hole, height * 0.14f, Life - t - Sink);
-                // Broken slabs of ice tipped up round the edge.
-                for (int i = 0; i < 7; i++)
-                {
-                    float a = i / 7f * Mathf.PI * 2f;
-                    GorillaIce.Spikes(hole + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * height * 0.4f, height * 0.12f, Life - t - Sink);
-                }
+                MakeHole(hole);
                 GorillaIce.Shatter(hole + Vector3.up * 0.1f, height * 0.18f, 10);
                 GorillaSuperFx.Ring(hole + Vector3.up * 0.05f, new Color(0.9f, 0.97f, 1f), height * 0.3f, 0.4f);
             }
@@ -262,6 +286,7 @@ namespace Bubba.Gorilla
         public void Vanish()
         {
             foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = false;
+            if (holeObj != null) Destroy(holeObj);
             SinkNow();
         }
 
