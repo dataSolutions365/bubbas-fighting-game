@@ -85,8 +85,13 @@ namespace Bubba.Gorilla
                 Place("Kick", "KICK", 1, 0, new Color(0.9f, 0.5f, 0.15f));
                 Place("Power", hold && me.CanChokeSlam ? "CHOKE\nSLAM" : "POWER", 2, 0, new Color(0.75f, 0.2f, 0.45f));
                 Place("Grab", hold ? "THROW" : "GRAB", 3, 0, new Color(0.25f, 0.6f, 0.3f));
-                // BLOCK: hold it to keep the guard up (holding the joystick away from the other fighter still works too).
-                Place("Block", "BLOCK", 2, 1, new Color(0.2f, 0.45f, 0.85f));
+                // BLOCK, for the left thumb: just right of where the joystick rests, along the bottom. Hold it to keep
+                // the guard up (holding the joystick away from the other fighter still works too).
+                {
+                    float u = Unit, size = 1.1f;
+                    PlaceAt("Block", "BLOCK", new Vector2(Screen.safeArea.x * 0.5f + Screen.height * (0.26f + 0.13f * 1.15f) + 10f * size * u,
+                        Screen.height - 12f * size * u), new Color(0.2f, 0.45f, 0.85f), size);
+                }
                 // Jump and duck are on the joystick: up and down.
                 // ITEM only shows when there is something within reach to pick up (or held to throw).
                 if (itemInReach) Place("Item", "ITEM", 0, 1, new Color(0.5f, 0.42f, 0.3f));
@@ -123,7 +128,7 @@ namespace Bubba.Gorilla
             bool found = false;
             foreach (var p in pointers)
             {
-                if (p.began && stickId == -99 && !over && p.at.x < Screen.width * 0.42f && p.at.y > Screen.height * 0.25f) { stickId = p.id; stickHome = p.at; }
+                if (p.began && stickId == -99 && !over && p.at.x < Screen.width * 0.42f && p.at.y > Screen.height * 0.25f && !OnButton(p.at)) { stickId = p.id; stickHome = p.at; }
                 if (p.id != stickId) continue;
                 found = true;
                 stickAt = stickHome + Vector2.ClampMagnitude(p.at - stickHome, reach);
@@ -131,6 +136,27 @@ namespace Bubba.Gorilla
                 Stick = d.magnitude < 0.2f ? Vector2.zero : new Vector2(d.x, -d.y);
             }
             if (!found) stickId = -99;
+        }
+
+        /// One button-size step: buttons and gaps are measured in these.
+        private static float Unit => Mathf.Min(Screen.height, Screen.width * 0.56f) / 100f;
+
+        /// A touch that lands on a button (BLOCK sits in the joystick's half) presses it and doesn't start the joystick.
+        private bool OnButton(Vector2 at)
+        {
+            foreach (var b in buttons.Values)
+                if (b.show && (at - b.at).magnitude <= b.radius * 1.08f) return true;
+            return false;
+        }
+
+        private void PlaceAt(string name, string text, Vector2 at, Color color, float size = 1f)
+        {
+            if (!buttons.TryGetValue(name, out var b)) buttons[name] = b = new Button();
+            b.text = text;
+            b.radius = 8.6f * Unit * size;
+            b.at = at;
+            b.color = color;
+            b.show = true;
         }
 
         private void Place(string name, string text, int column, float row, Color color, float size = 1f)
