@@ -1378,7 +1378,7 @@ namespace Bubba.Gorilla
             c.lunge = Key(KeyCode.L, true);
             c.grab = Key(KeyCode.O, true) || touch.Pressed("Grab");
             c.pickUp = Key(KeyCode.E, true) || touch.Pressed("Item");
-            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false);
+            c.block = Key(KeyCode.LeftShift, false) || Key(KeyCode.B, false) || touch.Held("Block");
             c.signature = Key(KeyCode.Q, true) || touch.Pressed("Signature");
             c.ultimate = Key(KeyCode.G, true) || touch.Pressed("Ultimate");
             c.super = Key(KeyCode.V, true) || touch.Pressed("Super");
