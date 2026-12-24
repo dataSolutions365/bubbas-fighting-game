@@ -12,6 +12,7 @@ namespace Bubba.Gorilla
         private static readonly Color FogColor = new Color(0.36f, 0.45f, 0.6f);
 
         private readonly List<Renderer> hidden = new List<Renderer>();
+        private readonly List<bool> wasOn = new List<bool>();
         private readonly List<Light> dimmed = new List<Light>();
         private bool fog; private Color fogColor, amSky, amEq, amGround; private float fogStart, fogEnd; private FogMode fogMode;
         private UnityEngine.Rendering.AmbientMode amMode;
@@ -23,7 +24,8 @@ namespace Bubba.Gorilla
             c.transform.position = new Vector3(centre.x, 0f, centre.z);
             if (arena != null)
             {
-                foreach (var r in arena.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; c.hidden.Add(r); }
+                // All of it, on or off: the ring hides and shows its own ropes and posts each frame, so they're kept off here.
+                foreach (var r in arena.GetComponentsInChildren<Renderer>(true)) { c.hidden.Add(r); c.wasOn.Add(r.enabled); r.enabled = false; }
                 foreach (var l in arena.GetComponentsInChildren<Light>()) if (l.enabled) { l.enabled = false; c.dimmed.Add(l); }
             }
             c.fog = RenderSettings.fog; c.fogColor = RenderSettings.fogColor; c.fogStart = RenderSettings.fogStartDistance;
@@ -38,18 +40,20 @@ namespace Bubba.Gorilla
         /// Called every frame while it's up (the arena sets its own fog each frame).
         public void Weather()
         {
+            foreach (var r in hidden) if (r != null) r.enabled = false;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = FogColor;
-            RenderSettings.fogStartDistance = 28f; RenderSettings.fogEndDistance = 120f;
+            RenderSettings.fogStartDistance = 40f; RenderSettings.fogEndDistance = 170f;
+            // Dusk: dim and blue, so the white bear stands out against the snow instead of melting into it.
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.5f, 0.6f, 0.78f);
-            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.5f, 0.62f);
-            RenderSettings.ambientGroundColor = new Color(0.55f, 0.6f, 0.7f); // light bouncing up off the snow
+            RenderSettings.ambientSkyColor = new Color(0.26f, 0.32f, 0.46f);
+            RenderSettings.ambientEquatorColor = new Color(0.2f, 0.25f, 0.36f);
+            RenderSettings.ambientGroundColor = new Color(0.22f, 0.25f, 0.32f);
         }
 
         /// Takes it down and brings the arena back.
         public void Hide()
         {
-            foreach (var r in hidden) if (r != null) r.enabled = true;
+            for (int i = 0; i < hidden.Count; i++) if (hidden[i] != null) hidden[i].enabled = wasOn[i];
             foreach (var l in dimmed) if (l != null) l.enabled = true;
             RenderSettings.fog = fog; RenderSettings.fogColor = fogColor; RenderSettings.fogStartDistance = fogStart;
             RenderSettings.fogEndDistance = fogEnd; RenderSettings.fogMode = fogMode;
@@ -75,18 +79,18 @@ namespace Bubba.Gorilla
             // A low cold sun off to one side, so the snow and the bear's fur get long soft shadows.
             var sun = new GameObject("Bear country sun").AddComponent<Light>();
             sun.transform.SetParent(transform, false);
-            sun.type = LightType.Directional; sun.color = new Color(0.86f, 0.9f, 1f); sun.intensity = 1.15f;
+            sun.type = LightType.Directional; sun.color = new Color(1f, 0.82f, 0.68f); sun.intensity = 0.75f; // low and warm: the last of the daylight
             sun.shadows = LightShadows.Soft; sun.renderMode = LightRenderMode.ForcePixel;
-            sun.transform.rotation = Quaternion.Euler(28f, 35f, 0f);
+            sun.transform.rotation = Quaternion.Euler(16f, 35f, 0f);
 
             // Snow underfoot, gently rippled.
             var snowTex = GorillaStage.Make("bear-snow", 256, (x, y) =>
             {
                 float n = Mathf.PerlinNoise(x * 9f, y * 9f) * 0.6f + Mathf.PerlinNoise(x * 31f + 4f, y * 31f) * 0.4f;
-                float v = 0.86f + 0.14f * n;
-                return new Color(v * 0.97f, v * 0.99f, v);
+                float v = 0.62f + 0.12f * n; // blue-grey dusk snow, darker than the bear's fur
+                return new Color(v * 0.86f, v * 0.93f, v);
             });
-            var snow = Mat("Snowfield", Color.white, snowTex, 0.25f);
+            var snow = Mat("Snowfield", Color.white, snowTex, 0.15f);
             snow.mainTextureScale = new Vector2(30f, 30f);
             var ground = Shape(PrimitiveType.Cube, "Snowfield", new Vector3(0f, -0.1f, 0f), new Vector3(260f, 0.2f, 260f), snow);
             ground.receiveShadows = true;
@@ -125,21 +129,22 @@ namespace Bubba.Gorilla
                 return new Color(1f, 1f, 1f, band * ripple);
             });
             var aShader = Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Sprites/Default");
-            Color[] tints = { new Color(0.2f, 1f, 0.55f, 0.55f), new Color(0.3f, 0.9f, 0.7f, 0.4f), new Color(0.6f, 0.4f, 1f, 0.35f) };
-            for (int i = 0; i < 5; i++)
+            Color[] tints = { new Color(0.2f, 1f, 0.55f, 0.85f), new Color(0.3f, 0.95f, 0.75f, 0.7f), new Color(0.65f, 0.45f, 1f, 0.6f) };
+            for (int i = 0; i < 9; i++)
             {
                 var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 Destroy(q.GetComponent<Collider>());
                 q.name = "Northern lights";
                 q.transform.SetParent(transform, false);
-                float a = R(0f, Mathf.PI * 2f);
-                Vector3 at = new Vector3(Mathf.Cos(a) * 75f, R(38f, 55f), Mathf.Sin(a) * 75f);
+                // Low over the mountains, where the camera (looking out level) actually sees them.
+                float a = i / 9f * Mathf.PI * 2f + R(-0.2f, 0.2f);
+                Vector3 at = new Vector3(Mathf.Cos(a) * 80f, R(20f, 30f), Mathf.Sin(a) * 80f);
                 q.transform.localPosition = at;
                 q.transform.localRotation = Quaternion.LookRotation(new Vector3(at.x, 0f, at.z).normalized) * Quaternion.Euler(-20f, 0f, R(-8f, 8f));
                 q.transform.localScale = new Vector3(R(70f, 110f), R(22f, 34f), 1f);
                 var m = new Material(aShader) { mainTexture = auroraTex };
                 Color c = tints[i % tints.Length];
-                if (m.HasProperty("_TintColor")) m.SetColor("_TintColor", c * 0.5f); else m.color = c;
+                if (m.HasProperty("_TintColor")) m.SetColor("_TintColor", c); m.color = c;
                 var r = q.GetComponent<Renderer>();
                 r.material = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }

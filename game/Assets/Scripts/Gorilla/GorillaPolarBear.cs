@@ -251,6 +251,13 @@ namespace Bubba.Gorilla
             b.rotation = Quaternion.AngleAxis(degrees, right) * b.rotation;
         }
 
+        /// Gone at once (the fight has cut back to the arena).
+        public void Vanish()
+        {
+            foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = false;
+            SinkNow();
+        }
+
         public void SinkNow()
         {
             float t = GorillaClock.time - born;

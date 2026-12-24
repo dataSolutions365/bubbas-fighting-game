@@ -145,7 +145,7 @@ namespace Bubba.Gorilla
                     trip = Trip.Launch;
                     tripFrom = opponent.transform.position; tripFrom.y = 0f;
                     opponent.GetHeld(this, true);
-                    bearBorn = SnowStorm + TripMapAt + 0.2f;
+                    bearBorn = SnowStorm + TripMapAt + 0.35f;
                     GorillaSuperFx.Ring(tripFrom + Vector3.up * 0.05f, new Color(0.85f, 0.95f, 1f), 2.4f * s, 0.5f);
                     GorillaIce.Shatter(ChestOf(opponent), 0.9f * s, 12);
                     GorillaIce.Mist(tripFrom + Vector3.up * 0.4f, 1.4f * s, 6);
@@ -167,7 +167,7 @@ namespace Bubba.Gorilla
                 }
             }
             if (trip != Trip.None) RunTrip(t - SnowStorm, s);
-            if (trip != Trip.None && bear == null && t - SnowStorm < TripMapAt + 0.2f) return; // still flying there
+            if (trip != Trip.None && bear == null && t - SnowStorm < TripMapAt + 0.35f) return; // still flying there
             if (bear != null) { RunBear(t - bearBorn, s); return; }
             if (snowman != null && snowman.root != null)
             {
@@ -269,7 +269,7 @@ namespace Bubba.Gorilla
         // the snow at the bear's feet. After the home run they're back in the arena, landing where it sent them.
         private enum Trip { None, Launch, Map, Fall, There, Back }
         private Trip trip;
-        public const float TripUp = 0.55f, TripMapAt = 0.55f, TripMapFor = 0.95f, TripLandAt = 2.0f;
+        public const float TripCrouch = 0.25f, TripUp = 0.85f, TripMapAt = 0.85f, TripMapFor = 1.0f, TripLandAt = 2.45f;
         private Vector3 tripFrom, tripFace;
         private float tripHeight, bearBorn;
         private readonly List<Renderer> tripHidden = new List<Renderer>();
@@ -285,24 +285,33 @@ namespace Bubba.Gorilla
             float sky = 26f * s;
             if (trip == Trip.Launch)
             {
-                // Filmed from the side, tilting up after them as they go.
+                // Low and wide from the side, both of them in it: ice bursts up under them, then they rocket up and
+                // the camera tilts after them into the sky.
                 if (bearCamSide == Vector3.zero) bearCamSide = CamSide(tripFace, tripFrom);
                 MovieShotId = 1;
-                MovieDir = (-bearCamSide + Vector3.down * 0.25f).normalized;
-                SuperFocus = Vector3.Lerp(tripFrom + Vector3.up * 1.2f * s, v.transform.position + Vector3.up * v.height * 0.5f, 0.75f);
-                SuperDistance = 6.5f;
-                // Straight up and out of the shot, spinning.
-                float k = Mathf.Clamp01(tt / TripUp);
-                v.transform.position = tripFrom + Vector3.up * sky * k * k;
-                if (v.body != null) v.body.Rotate(0f, 900f * Dt, 0f, Space.World);
-                if (GorillaClock.frame % 2 == 0) GorillaSuperFx.Puff(v.transform.position, new Color(0.85f, 0.95f, 1f, 0.7f), 0.6f * s, 0.5f);
+                float up = Mathf.Clamp01((tt - TripCrouch) / (TripUp - TripCrouch));
+                MovieDir = (-bearCamSide * 0.85f - tripFace * 0.35f + Vector3.down * 0.35f).normalized;
+                SuperFocus = Vector3.Lerp(Vector3.Lerp(transform.position, tripFrom, 0.6f) + Vector3.up * 1.2f * s,
+                                          v.transform.position + Vector3.up * v.height * 0.5f, Mathf.SmoothStep(0f, 0.85f, up));
+                SuperDistance = 7f;
+                if (tt < TripCrouch)
+                {
+                    if (GorillaClock.frame % 2 == 0) GorillaIce.Spikes(tripFrom + Flat(Random.insideUnitSphere) * 0.8f * s, 0.5f * s, 0.6f);
+                }
+                else
+                {
+                    // Straight up and out of the shot, spinning, a trail of ice behind them.
+                    v.transform.position = tripFrom + Vector3.up * sky * up * up;
+                    if (v.body != null) v.body.Rotate(0f, 900f * Dt, 0f, Space.World);
+                    if (GorillaClock.frame % 3 == 0) GorillaIce.Shatter(v.transform.position, 0.4f * s, 3);
+                }
                 if (tt >= TripMapAt) { trip = Trip.Map; HideQueen(true); }
             }
             if (trip == Trip.Map)
             {
                 TripMap = Mathf.Clamp01((tt - TripMapAt) / TripMapFor);
                 v.transform.position = tripFrom + Vector3.up * sky;
-                if (bear == null && tt >= TripMapAt + 0.2f) bear = GorillaPolarBear.Make(snowAt, tripFace, tripHeight);
+                if (bear == null && tt >= TripMapAt + 0.35f) bear = GorillaPolarBear.Make(snowAt, tripFace, tripHeight);
                 if (tt >= TripMapAt + TripMapFor) { trip = Trip.Fall; TripMap = -1f; }
             }
             if (trip == Trip.Fall)
@@ -327,12 +336,12 @@ namespace Bubba.Gorilla
                     WildImpact(tripFrom);
                 }
             }
-            if (trip == Trip.There && bearHits >= GorillaPolarBear.Hits && tt - (bearBorn - SnowStorm) >= GorillaPolarBear.HitAt(GorillaPolarBear.Hits - 1) + 0.22f)
+            if (trip == Trip.There && bearHits >= GorillaPolarBear.Hits && tt - (bearBorn - SnowStorm) >= GorillaPolarBear.HitAt(GorillaPolarBear.Hits - 1) + 0.04f)
             {
-                // The home run knocks them all the way back: cut to the arena with them still flying.
+                // The home run knocks them all the way back: cut to the arena on the hit, with them still flying.
                 trip = Trip.Back;
                 HideQueen(false);
-                if (bear != null) bear.SinkNow();
+                if (bear != null) bear.Vanish();
             }
         }
 
@@ -386,20 +395,23 @@ namespace Bubba.Gorilla
                 MovieDir = (-face * 0.75f + bearCamSide * 0.65f).normalized * -1f;
                 SuperFocus = bear.At + Vector3.up * h * 0.62f;
                 SuperDistance = 0.9f * h + 1.4f;
-                if (trip == Trip.Fall || trip == Trip.Map)
+                if (trip != Trip.None)
                 {
-                    // Wider, so they're seen dropping in out of the sky in front of it.
-                    SuperFocus = Vector3.Lerp(SuperFocus, opponent.transform.position + Vector3.up * opponent.height * 0.5f, 0.45f);
-                    SuperDistance = 1.3f * h + 3f;
+                    // A still wide shot of the bear waiting, so they're seen dropping into it out of the sky.
+                    MovieShotId = 7;
+                    MovieDir = (tripFace * -0.2f - bearCamSide).normalized;
+                    SuperFocus = Vector3.Lerp(tripFrom, bear.At, 0.5f) + Vector3.up * h * 0.75f;
+                    SuperDistance = 2f * h + 4f;
                 }
             }
             else if (bt < drawEnd)
             {
                 // Down low on the hole as the paw punches through and the fish comes up out of the water.
                 MovieShotId = 3;
-                MovieDir = (-bearCamSide * 0.85f + face * 0.35f).normalized;
-                SuperFocus = bear.Hole + Vector3.up * h * Mathf.Lerp(0.15f, 0.4f, Mathf.Clamp01((bt - roarEnd - GorillaPolarBear.DigPull) / 0.4f));
-                SuperDistance = 0.6f * h + 0.8f;
+                // (Wide enough that the bent-over bear isn't on top of the lens.)
+                MovieDir = (-bearCamSide * 0.8f + face * 0.6f + Vector3.down * 0.3f).normalized;
+                SuperFocus = Vector3.Lerp(bear.Hole, bear.At, 0.3f) + Vector3.up * h * Mathf.Lerp(0.25f, 0.45f, Mathf.Clamp01((bt - roarEnd - GorillaPolarBear.DigPull) / 0.4f));
+                SuperDistance = 1.1f * h + 2.2f;
             }
             else if (bt < GorillaPolarBear.WindupAt)
             {

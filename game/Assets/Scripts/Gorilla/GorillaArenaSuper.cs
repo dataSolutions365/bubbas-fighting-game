@@ -69,6 +69,7 @@ namespace Bubba.Gorilla
             if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             CutAwayScene();
             SuperCamera();
+            TripMapShot();
 #if UNITY_EDITOR
             // The picture is taken last of all, once the bodies have had their late fixes too (sitting, finishers).
             if (afterCamera != null)
@@ -106,6 +107,7 @@ namespace Bubba.Gorilla
             }
             if (who == null) superWho = null;
             superBlend = Mathf.MoveTowards(superBlend, who != null ? 1f : 0f, dt / (who != null ? 0.3f : 0.6f));
+            if (who != null && !who.InSuper) superBlend = 1f; // a movie shot cuts straight in, like a film
             if (superBlend <= 0f) return;
 
             if (who != null)
@@ -151,70 +153,21 @@ namespace Bubba.Gorilla
             }
         }
 
-        /// The quick map on the way there: a dark sea, the land, and a streak arcing north to the frozen wild.
-        private void TripMapGui()
+        private GorillaTripMap tripMap;
+
+        /// The quick map on the way there, held in front of the camera once it has moved.
+        private void TripMapShot()
         {
             var who = player != null && player.TripMap >= 0f ? player : rival != null && rival.TripMap >= 0f ? rival : null;
-            if (who == null) return;
-            float k = who.TripMap, w = Screen.width, h = Screen.height, s = Mathf.Max(1f, h / 720f);
-            GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(0, 0, w, h), MapTexture(), ScaleMode.ScaleAndCrop);
-            // From the arena (bottom right) up to Alaska (top left), drawn as the streak flies.
-            Vector2 a = new Vector2(w * 0.7f, h * 0.68f), b = new Vector2(w * 0.24f, h * 0.27f), c = new Vector2(w * 0.5f, h * 0.05f);
-            Vector2 P(float u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
-            float head = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.8f));
-            var soft = GorillaStage.Soft();
-            for (int i = 0; i <= 40; i++)
-            {
-                float u = i / 40f * head;
-                Vector2 p = P(u); float r = (6f + 8f * (u / Mathf.Max(0.01f, head))) * s;
-                GUI.color = new Color(0.75f, 0.92f, 1f, 0.35f + 0.5f * (u / Mathf.Max(0.01f, head)));
-                GUI.DrawTexture(new Rect(p.x - r, p.y - r, r * 2, r * 2), soft);
-            }
-            Vector2 hp = P(head); float hr = 34f * s;
-            GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(hp.x - hr, hp.y - hr, hr * 2, hr * 2), soft);
-            // Pins and names.
-            var style = new GUIStyle(GUI.skin.label) { fontSize = (int)(30 * s), fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
-            style.normal.textColor = new Color(1f, 1f, 1f, Mathf.Clamp01(k * 3f));
-            GUI.Label(new Rect(b.x - 200 * s, b.y - 70 * s, 400 * s, 50 * s), "ALASKA", style);
-            var small = new GUIStyle(style) { fontSize = (int)(18 * s) };
-            small.normal.textColor = new Color(1f, 0.85f, 0.3f, 1f - Mathf.Clamp01(k * 2f - 0.6f));
-            GUI.Label(new Rect(a.x - 200 * s, a.y + 18 * s, 400 * s, 30 * s), "THE ARENA", small);
-            GUI.color = Color.white;
-        }
-
-        private static Texture2D mapTex;
-        private static Texture2D MapTexture()
-        {
-            if (mapTex != null) return mapTex;
-            const int W = 512, H = 288;
-            mapTex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            var px = new Color[W * H];
-            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
-            {
-                float u = x / (float)W, v = y / (float)H;
-                float land = Mathf.PerlinNoise(u * 4f + 3f, v * 3f + 1f) * 0.65f + Mathf.PerlinNoise(u * 11f, v * 9f + 7f) * 0.35f;
-                land += (0.5f - Mathf.Abs(u - 0.45f)) * 0.35f; // a continent across the middle
-                bool shore = Mathf.Abs(land - 0.58f) < 0.012f;
-                // Up north (top) the land goes white with snow and ice.
-                float north = Mathf.Clamp01((v - 0.55f) * 3f);
-                Color sea = Color.Lerp(new Color(0.03f, 0.1f, 0.22f), new Color(0.06f, 0.17f, 0.32f), Mathf.PerlinNoise(u * 20f, v * 20f));
-                Color ground = Color.Lerp(new Color(0.18f, 0.32f, 0.22f), new Color(0.88f, 0.93f, 1f), north);
-                Color c = land > 0.58f ? ground : sea;
-                if (shore) c = Color.Lerp(c, new Color(0.7f, 0.88f, 1f), 0.8f);
-                // Faint map lines.
-                if (x % 48 == 0 || y % 48 == 0) c = Color.Lerp(c, new Color(0.6f, 0.75f, 0.9f), 0.15f);
-                px[y * W + x] = c;
-            }
-            mapTex.SetPixels(px); mapTex.Apply();
-            return mapTex;
+            if (who == null || cam == null || selecting) { if (tripMap != null) tripMap.gameObject.SetActive(false); return; }
+            if (tripMap == null) tripMap = GorillaTripMap.Make();
+            tripMap.gameObject.SetActive(true);
+            tripMap.Show(cam, who.TripMap);
         }
 
         /// Film bars, the dark power-up moment and the super's name.
         private void SuperGui()
         {
-            TripMapGui();
             float flash = 1f - (GorillaClock.unscaledTime - cutFlashAt) / 0.35f;
             if (flash > 0f && !selecting)
             {
