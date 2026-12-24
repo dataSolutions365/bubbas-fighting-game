@@ -123,7 +123,7 @@ namespace Bubba.Gorilla
                 Vector3 away = opponent.transform.position - transform.position; away.y = 0f;
                 away = away.sqrMagnitude > 1e-4f ? away.normalized : Forward;
                 if (flat) away = Vector3.right * Mathf.Sign(away.x == 0f ? 1f : away.x);
-                snowAt = ClampToArena(opponent.transform.position + away * (opponent.Radius + 0.9f * s));
+                snowAt = ClampToArena(opponent.transform.position + away * (opponent.Radius + 1.3f * s)); // far enough back that its slam lands on them, not through them
                 float bh = Mathf.Max(GorillaPolarBear.Feet9 * s, opponent.height * 1.3f);
                 bear = GorillaPolarBear.Make(snowAt, -away, bh, SnowBuild, SnowRaise, SnowSlam, SnowEnd - SnowStorm);
                 if (bear == null)

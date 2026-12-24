@@ -105,9 +105,9 @@ namespace Bubba.Gorilla
             float rearK = Mathf.Clamp01((t - rise) / rear); Smooth(ref rearK);
             float hitK = Mathf.Clamp01((t - rise - rear) / swipe); hitK *= hitK; // falling: faster and faster
             float after = Mathf.Clamp01((t - rise - rear - swipe - 0.25f) / 0.5f); Smooth(ref after);
-            float lean = Mathf.Lerp(-12f * rearK, 22f, hitK) * (1f - after);
+            float lean = Mathf.Lerp(-12f * rearK, 14f, hitK) * (1f - after);
             Vector3 right = Vector3.Cross(Vector3.up, face);
-            transform.position = at + face * 0.35f * height * hitK * (1f - after) * 0.5f + Vector3.down * height * ((1f - up) * 0.95f + down * 0.95f);
+            transform.position = at + face * 0.08f * height * hitK * (1f - after) + Vector3.down * height * ((1f - up) * 0.95f + down * 0.95f);
             transform.rotation = Quaternion.AngleAxis(lean, right) * Quaternion.LookRotation(face);
             model.localRotation = fix;
             model.localPosition = Vector3.zero;
