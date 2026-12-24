@@ -125,6 +125,8 @@ namespace Bubba.Gorilla
         private static readonly bool OnlineSearchAllowed = true;
 #endif
         private double onlineSearchAgainAt;
+        /// Both are READY: the room opener starts the fight at this moment (0: not counting).
+        private double onlineGoAt;
 
         private void OnlineSearch()
         {
@@ -271,7 +273,7 @@ namespace Bubba.Gorilla
             }
         }
 
-        /// The room's opener presses FIGHT (or both asked for a rematch): decides everything both devices
+        /// Both pressed READY (or both asked for a rematch): the room's opener decides everything both devices
         /// must agree on, tells the other one, and starts.
         private void OnlineHostStart()
         {

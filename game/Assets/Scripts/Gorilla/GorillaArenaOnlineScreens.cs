@@ -126,8 +126,9 @@ namespace Bubba.Gorilla
             OnlineCard(mineAt, myOnlinePick, "YOU", myReady, u);
             OnlineCard(theirsAt, peerPick, "THEM", peerReady, u);
             GUI.Label(new Rect(cx - 60 * u, top + cardH / 2f - 30 * u, 120 * u, 60 * u), "VS", OnlineText(44 * u, TextAnchor.MiddleCenter, Gold));
-            GUI.Label(new Rect(cx - 150 * u, 30 * u, 300 * u, 24 * u), (onlineQuick ? "Found match" : "Code " + OnlineSpaced(onlineCode)) + (pingMs < 0 ? "" : pingMs < 120 ? "   Connection: good" : pingMs < 250 ? "   Connection: okay" : "   Connection: slow"),
-                OnlineText(13 * u, TextAnchor.MiddleCenter, new Color(0.8f, 0.8f, 0.85f), false));
+            // Small print along the bottom edge, clear of the title and the buttons.
+            GUI.Label(new Rect(cx - 200 * u, h - 20 * u, 400 * u, 18 * u), (onlineQuick ? "Found match" : "Code " + OnlineSpaced(onlineCode)) + (pingMs < 0 ? "" : pingMs < 120 ? "   Connection: good" : pingMs < 250 ? "   Connection: okay" : "   Connection: slow"),
+                OnlineText(12 * u, TextAnchor.MiddleCenter, new Color(0.8f, 0.8f, 0.85f), false));
 
             // Arrows to change your fighter, until you say you're ready.
             var arrow = new GUIStyle(GUI.skin.button) { fontSize = (int)(30 * u), fontStyle = FontStyle.Bold };
@@ -144,20 +145,28 @@ namespace Bubba.Gorilla
                 onlineNote = "";
                 OnlineSendPick();
             }
+            // The fight starts by itself a moment after both have pressed READY: one press each, nothing more.
+            bool both = myReady && peerReady && onlineStage == OnlineStage.Lobby;
+            if (!both) onlineGoAt = 0.0;
+            else if (onlineGoAt <= 0.0) onlineGoAt = Now + 2.0;
+            float ax = theirsAt.center.x - bw / 2f;
             if (onlineHost)
             {
-                // The arena, and FIGHT once both are ready.
+                // Whoever opened the room chooses where they fight.
                 var small = new GUIStyle(GUI.skin.button) { fontSize = (int)(20 * u), fontStyle = FontStyle.Bold };
-                float ax = theirsAt.center.x - bw / 2f;
-                if (GUI.Button(new Rect(ax - 46 * u, y, 40 * u, 28 * u), "<", small)) PickArena(-1);
-                if (GUI.Button(new Rect(ax + bw + 6 * u, y, 40 * u, 28 * u), ">", small)) PickArena(1);
-                GUI.Label(new Rect(ax, y, bw, 28 * u), GorillaStage.Names[(int)arenaPick].ToUpper(), OnlineText(16 * u, TextAnchor.MiddleCenter, Color.white));
-                bool go = myReady && peerReady && onlineStage == OnlineStage.Lobby;
-                if (OnlineButton(new Rect(ax, y + 32 * u, bw, bh), "FIGHT!", go ? "Start the fight" : "When you're both ready", true, u, go)) OnlineHostStart();
+                GUI.Label(new Rect(ax, y, bw, 20 * u), "ARENA", OnlineText(12 * u, TextAnchor.MiddleCenter, new Color(0.85f, 0.8f, 0.65f), false));
+                if (!both)
+                {
+                    if (GUI.Button(new Rect(ax - 46 * u, y + 20 * u, 40 * u, 32 * u), "<", small)) PickArena(-1);
+                    if (GUI.Button(new Rect(ax + bw + 6 * u, y + 20 * u, 40 * u, 32 * u), ">", small)) PickArena(1);
+                }
+                GUI.Label(new Rect(ax, y + 20 * u, bw, 32 * u), GorillaStage.Names[(int)arenaPick].ToUpper(), OnlineText(18 * u, TextAnchor.MiddleCenter, Color.white));
+                if (both && Event.current.type == EventType.Repaint && Now >= onlineGoAt) { onlineGoAt = 0.0; OnlineHostStart(); return; }
             }
-            else
-                GUI.Label(new Rect(theirsAt.center.x - bw / 2f - 30 * u, y, bw + 60 * u, bh), myReady && peerReady ? "Waiting for them to press FIGHT!" : "They pick the arena and start the fight.", white);
-            GUI.Label(new Rect(w * 0.1f, h - 40 * u, w * 0.8f, 36 * u), onlineNote, noteStyle);
+            GUI.Label(new Rect(cx - 220 * u, y + bh + 4 * u, 440 * u, 26 * u),
+                both ? "Both ready! Starting..." : myReady ? "Waiting for the other player to press READY." : "The fight starts when you have both pressed READY.",
+                both ? OnlineText(20 * u, TextAnchor.MiddleCenter, Gold) : white);
+            GUI.Label(new Rect(w * 0.1f, h - 44 * u, w * 0.8f, 24 * u), onlineNote, noteStyle);
         }
 
         private void OnlineCard(Rect r, int pick, string who, bool ready, float u)
