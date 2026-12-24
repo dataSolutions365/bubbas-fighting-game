@@ -69,7 +69,13 @@ namespace Bubba.Gorilla
             if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             SuperCamera();
 #if UNITY_EDITOR
-            afterCamera?.Invoke();
+            // The picture is taken last of all, once the bodies have had their late fixes too (sitting, finishers).
+            if (afterCamera != null)
+            {
+                var late = GetComponent<GorillaLateShot>();
+                if (late == null) late = gameObject.AddComponent<GorillaLateShot>();
+                late.run = afterCamera;
+            }
 #endif
         }
 
@@ -182,4 +188,18 @@ namespace Bubba.Gorilla
             return string.Join("     ", parts);
         }
     }
+
+#if UNITY_EDITOR
+    /// Editor clips only: runs the arena's afterCamera at the very end of the frame's LateUpdates.
+    [DefaultExecutionOrder(31000)]
+    public class GorillaLateShot : MonoBehaviour
+    {
+        public System.Action run;
+        private void LateUpdate()
+        {
+            if (GorillaClock.Frozen) return;
+            run?.Invoke();
+        }
+    }
+#endif
 }
