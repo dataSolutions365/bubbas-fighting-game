@@ -76,12 +76,13 @@ namespace Bubba.Gorilla
 
         // Everybody fills the meter at the same rate, whoever they are and however hard they hit:
         // the meter goes up by how big a share of the other fighter's health a hit takes (and of your
-        // own health a hit costs you). Taking a whole health bar off someone is worth 1 full meter
-        // (3 bars); losing your own whole health bar, 0.45. Hits from specials (and supers, and the
+        // own health a hit costs you). Taking a whole health bar off someone is worth 0.6 of a meter
+        // (1.8 bars); losing your own whole health bar, 0.3 (0.9 bars). Hits from specials (and supers, and the
         // things they throw) fill nothing: a special can't refill the bar it just used.
         // No single hit is worth more than a quarter of a bar (a hit you take, 0.15 of a bar), so the
         // second level (2 bars) always takes at least 8 hits, however strong the fighter or the hit.
-        private const float MeterPerHealthDealt = 1.0f, MeterPerHealthTaken = 0.45f;
+        // A whole round makes about 2-3 bars at most (it was 4-5, so a 1-bar special came 5-6 times).
+        private const float MeterPerHealthDealt = 0.6f, MeterPerHealthTaken = 0.3f;
         public const float MaxBarsPerHitDealt = 0.25f, MaxBarsPerHitTaken = 0.15f;
 
         private void GainForHit(GorillaFighter victim, float dealt, float share = 1f)
@@ -108,8 +109,8 @@ namespace Bubba.Gorilla
         public float BarsExact => Special / BarSize;
 #endif
 
-        /// A special that never reached anybody gives back half of what it cost.
-        private void Refund() => Special = Mathf.Min(moves.specialMax, Special + spentBars * BarSize * 0.5f);
+        /// A special that never reached anybody gives back a quarter of what it cost.
+        private void Refund() => Special = Mathf.Min(moves.specialMax, Special + spentBars * BarSize * 0.25f);
 
         private string Clip(params string[] names)
         {
