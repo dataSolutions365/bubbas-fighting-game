@@ -40,6 +40,16 @@ namespace Bubba.Gorilla
             "gatling-arms" => Signature.GatlingArms,
             "magnet-pull" => Signature.MagnetPull,
             "rocket-stomp" => Signature.RocketStomp,
+            "magma-lunge" => Signature.MagmaLunge,
+            "flame-wave" => Signature.FlameWave,
+            "chrome-whip" => Signature.ChromeWhip,
+            "mercury-geyser" => Signature.MercuryGeyser,
+            "frost-nova" => Signature.FrostNova,
+            "blizzard" => Signature.Blizzard,
+            "knights-riposte" => Signature.KnightsRiposte,
+            "javelin-rain" => Signature.JavelinRain,
+            "piston-punch" => Signature.PistonPunch,
+            "megaton-drop" => Signature.MegatonDrop,
             _ => Signature.None,
         };
 

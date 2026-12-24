@@ -30,14 +30,14 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s);
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s) || IsOwnSig(s);
 
         private static bool IsNewcomerSuper(Signature s) =>
             s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || IsRound2Super(s) || s == Signature.OverclockBarrage;
 
         /// Fire King's blade is out for these (it moves from his back to his hand).
         private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.FireTornado
-            || s == Signature.GoldenLance || s == Signature.RoyalJoust;
+            || s == Signature.GoldenLance || s == Signature.RoyalJoust || s == Signature.FlameWave || s == Signature.KnightsRiposte;
 
         private static string NewcomerName(Signature s) => s switch
         {
@@ -62,6 +62,7 @@ namespace Bubba.Gorilla
         };
 
         private static Color NewcomerColor(Signature s) =>
+            IsOwnSig(s) ? OwnColor(s) :
             IsGoldSig(s) ? Gold :
             s == Signature.SparkPlug ? GorillaMegatonArms.Static : s == Signature.RocketFist ? GorillaMegatonArms.Vent : s == Signature.OverclockBarrage ? GorillaMegatonArms.Molten :
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball || s == Signature.FireTornado ? Lava
@@ -127,6 +128,10 @@ namespace Bubba.Gorilla
                 case Signature.SparkPlug: case Signature.RocketFist:
                     StartMegaton();
                     break;
+                case Signature.FlameWave: case Signature.ChromeWhip: case Signature.MercuryGeyser: case Signature.FrostNova:
+                case Signature.Blizzard: case Signature.KnightsRiposte: case Signature.JavelinRain:
+                    StartOwn();
+                    break;
                 default: // Megaton Drop: timed in seconds (see RunMegatonDrop), not by the clip
                     Begin(new GorillaMove(Clip("MegaDrop", "JumpSlam", "JumpAttack", "HammerSmash", moves.slam.clip), 1f) { passThrough = true, solid = true, airFrom = DropCrouch / 6f, airTo = (DropCrouch + DropRise + DropFall) / 6f });
                     moveDuration = 6f; // RunMegatonDrop ends it
@@ -157,6 +162,8 @@ namespace Bubba.Gorilla
                 case Signature.SawDash: case Signature.BuzzSaw: case Signature.JavelinThrow: case Signature.GoldenLance: RunRound2(); break;
                 case Signature.SawFrenzy: case Signature.FrisbeeSaws: case Signature.GatlingArms: case Signature.MagnetPull: case Signature.RocketStomp: RunZinc(); break;
                 case Signature.SparkPlug: case Signature.RocketFist: RunMegaton(); break;
+                case Signature.FlameWave: case Signature.ChromeWhip: case Signature.MercuryGeyser: case Signature.FrostNova:
+                case Signature.Blizzard: case Signature.KnightsRiposte: case Signature.JavelinRain: RunOwn(); break;
                 default: RunMegatonDrop(); break;
             }
         }
@@ -168,6 +175,7 @@ namespace Bubba.Gorilla
             DropTornado();
             Round2Cleanup();
             MegatonCleanup();
+            OwnCleanup();
         }
 
         /// A clean hit from a special: damage, a little meter back, a short freeze.
@@ -365,6 +373,8 @@ namespace Bubba.Gorilla
                 if (!StrikeLands(IceSig ? "RightHand" : (Bone("SwordTip") != null ? "SwordTip" : "RightHand"), !IceSig, kneel ? 0.45f : 0.2f, kneel ? 0.8f : 0.85f)) return;
                 wildPhase = 1;
                 wildAt = moveElapsed;
+                // Aim where they are now, not where they were when he started (they may have crossed over).
+                wildDir = ToOpponent;
                 var tip = Bone(IceSig ? "RightHand" : "SwordTip") ?? Bone("RightHand");
                 geyserAt = tip != null ? tip.position + wildDir * 0.3f * scale : transform.position + Forward * (Radius + 0.4f * scale);
                 geyserAt.y = 0f;
@@ -385,7 +395,12 @@ namespace Bubba.Gorilla
                 geyserAt = ClampToArena(geyserAt);
                 Burst(geyserAt, 1f);
                 Vector3 them = opponent.transform.position; them.y = 0f;
-                if (OpponentHittable && Vector3.Distance(them, geyserAt) < opponent.Radius + 0.6f)
+                // Anyone standing between him and the newest geyser is caught too: up close the first geyser
+                // already bursts past them, and the fire used to go off behind them.
+                Along(transform.position, dir, out float along, out float off);
+                Vector3 reached = geyserAt - transform.position; reached.y = 0f;
+                bool onPath = along > 0f && along <= Vector3.Dot(reached, dir) + opponent.Radius && off < opponent.Radius + 0.6f;
+                if (OpponentHittable && (onPath || Vector3.Distance(them, geyserAt) < opponent.Radius + 0.6f))
                 {
                     sigHit = true;
                     Burst(them, 1.6f);
@@ -525,6 +540,11 @@ namespace Bubba.Gorilla
         private const float DropCrouch = 0.3f, DropRise = 0.5f, DropFall = 0.34f, DropLie = 0.45f, DropRiseUp = 0.6f;
 
         private const float MegaDropSpeed = 1.15f;
+        /// Megaton Drop's extra height (metres at the top) and the part of the leap it's added over.
+        private const float MegaExtraHigh = 1.6f, MegaHighFrom = 0.2f, MegaHighTo = 0.48f;
+        /// Jacke Nelson's Sky Pound only (not anyone else who uses Sky Pound): an even bigger extra arc.
+        private const float JackeExtraHigh = 2.8f, JackeSkyPeak = 5.2f;
+        private bool JackeSkyPound => activeSig == Signature.SkyPound && fighterId == "gorilla";
         private Vector3 dropFrom, dropHips, dropDir;
         private float dropShift, dropK;
 
@@ -560,6 +580,15 @@ namespace Bubba.Gorilla
             bool off = lf != null && rf != null && Mathf.Min(lf.position.y, rf.position.y) - transform.position.y > 0.14f * scale;
             if (off && !sigHit) dropK = Mathf.Min(1f, dropK + Dt / Mathf.Max(0.2f, moveDuration * 0.16f));
             RideAlong(this, dropFrom + dropDir * dropShift * Mathf.SmoothStep(0f, 1f, dropK), dropHips);
+            if ((activeSig == Signature.MegatonDrop || JackeSkyPound) && body != null)
+            {
+                // Megaton goes much higher than the recording: an extra arc on top of the leap, back to the
+                // recording's own height before his fists come down (Preston asked for a higher jump).
+                float a = Mathf.InverseLerp(MegaHighFrom, MegaHighTo, p);
+                // Jacke Nelson's Sky Pound on the same leap goes higher still: he's a gorilla (Preston asked).
+                float extra = JackeSkyPound ? JackeExtraHigh : MegaExtraHigh;
+                if (a > 0f && a < 1f) body.localPosition += Vector3.up * extra * Mathf.Max(1f, scale * 0.8f) * Mathf.Sin(a * Mathf.PI);
+            }
             if (!sigHit)
             {
                 if (!StrikeLands("RightHand", true, 0.35f, 0.75f)) return;
@@ -929,17 +958,16 @@ namespace Bubba.Gorilla
             {
                 opponent.slowUntil = Mathf.Max(opponent.slowUntil, Time.time + 0.9f);
                 GorillaSuperFx.Flash(at, Ice, 0.45f, 0.18f);
-                if (++chillHits >= 4 && !opponent.IsDown)
+                if (opponent.HitsInCombo == 4 && !opponent.IsDown)
                 {
-                    // Four chilling hits in a row freeze them solid for a moment.
-                    chillHits = 0;
+                    // Four chilling hits in a row freeze them solid for a moment. The next hit shatters the ice
+                    // and knocks them clear (no endless combos: see GorillaFighterComboCap).
                     opponent.Freeze(1.1f);
                     Said?.Invoke(this, "FROZEN!");
                 }
             }
         }
 
-        private int chillHits;
         private GameObject iceBlock;
 
         /// Frozen in a block of ice: can't move until it melts.

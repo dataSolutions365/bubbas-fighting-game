@@ -49,6 +49,17 @@ namespace Bubba.Abilities
             lib.abilities.Add(AbilityDefinition.Create("gatling-arms", "Gatling Arms", AbilityEffect.Signature, 15f, bars: 2));
             lib.abilities.Add(AbilityDefinition.Create("magnet-pull", "Magnet Pull", AbilityEffect.Signature, 12f));
             lib.abilities.Add(AbilityDefinition.Create("rocket-stomp", "Rocket Stomp", AbilityEffect.Signature, 12f));
+            // Each of the other fighters' own two.
+            lib.abilities.Add(AbilityDefinition.Create("flame-wave", "Flame Wave", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("magma-lunge", "Magma Lunge", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("chrome-whip", "Chrome Whip", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("mercury-geyser", "Mercury Geyser", AbilityEffect.Signature, 14f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("piston-punch", "Piston Punch", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("megaton-drop", "Megaton Drop", AbilityEffect.Signature, 15f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("frost-nova", "Frost Nova", AbilityEffect.Signature, 12f));
+            lib.abilities.Add(AbilityDefinition.Create("blizzard", "Blizzard", AbilityEffect.Signature, 15f, bars: 2));
+            lib.abilities.Add(AbilityDefinition.Create("knights-riposte", "Knight's Riposte", AbilityEffect.Signature, 10f));
+            lib.abilities.Add(AbilityDefinition.Create("javelin-rain", "Javelin Rain", AbilityEffect.Signature, 15f, bars: 2));
             return lib;
         }
     }

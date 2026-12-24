@@ -175,6 +175,66 @@
       "cost": 80, "tier": 1, "fighterId": "metalzinc", "premiumOnly": false,
       "cooldownSec": 12, "damage": 0, "version": 1, "enabled": true
     },
+    "flame-wave": {
+      "name": "Flame Wave",
+      "description": "Fire King only. He cuts into the floor and a wall of fire rolls at them. Jump over it or burn.",
+      "cost": 50, "tier": 1, "fighterId": "fireking", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 0, "version": 1, "enabled": true
+    },
+    "magma-lunge": {
+      "name": "Magma Lunge",
+      "description": "Fire King only. In with the burning blade: one big cut that sets them on fire.",
+      "cost": 80, "tier": 1, "fighterId": "fireking", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 0, "version": 1, "enabled": true
+    },
+    "chrome-whip": {
+      "name": "Chrome Whip",
+      "description": "Chrome Sea only. Her arm turns into a whip of liquid chrome that wraps them, reels them in and knocks them flying.",
+      "cost": 50, "tier": 1, "fighterId": "chromesea", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 0, "version": 1, "enabled": true
+    },
+    "mercury-geyser": {
+      "name": "Mercury Geyser",
+      "description": "Chrome Sea only. A pool of chrome chases them across the floor, then bursts up under them. Keep moving.",
+      "cost": 110, "tier": 2, "fighterId": "chromesea", "premiumOnly": false,
+      "cooldownSec": 14, "damage": 0, "version": 1, "enabled": true
+    },
+    "piston-punch": {
+      "name": "Piston Punch",
+      "description": "Megaton only. He winds up a steel arm and the punch sends a shockwave along the floor.",
+      "cost": 50, "tier": 1, "fighterId": "megaton", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 0, "version": 1, "enabled": true
+    },
+    "megaton-drop": {
+      "name": "Megaton Drop",
+      "description": "Megaton only. A huge leap, and all 9 feet of him comes down on top of them.",
+      "cost": 120, "tier": 2, "fighterId": "megaton", "premiumOnly": false,
+      "cooldownSec": 15, "damage": 0, "version": 1, "enabled": true
+    },
+    "frost-nova": {
+      "name": "Frost Nova",
+      "description": "Ice Queen only. A ring of ice spikes bursts out all round her and freezes anyone close.",
+      "cost": 50, "tier": 1, "fighterId": "icequeen", "premiumOnly": false,
+      "cooldownSec": 12, "damage": 0, "version": 1, "enabled": true
+    },
+    "blizzard": {
+      "name": "Blizzard",
+      "description": "Ice Queen only. A freezing gale blows them back across the floor, slows them, and freezes them solid.",
+      "cost": 120, "tier": 2, "fighterId": "icequeen", "premiumOnly": false,
+      "cooldownSec": 15, "damage": 0, "version": 1, "enabled": true
+    },
+    "knights-riposte": {
+      "name": "Knight's Riposte",
+      "description": "Sir Aurelius only. Sword up in guard: swing at him and he parries and cuts you down.",
+      "cost": 60, "tier": 1, "fighterId": "siraurelius", "premiumOnly": false,
+      "cooldownSec": 10, "damage": 0, "version": 1, "enabled": true
+    },
+    "javelin-rain": {
+      "name": "Javelin Rain",
+      "description": "Sir Aurelius only. He hurls a javelin into the sky and five come raining down on them.",
+      "cost": 120, "tier": 2, "fighterId": "siraurelius", "premiumOnly": false,
+      "cooldownSec": 15, "damage": 0, "version": 1, "enabled": true
+    },
     "frenzy": {
       "name": "Frenzy",
       "description": "Premium. Attacks are 40% faster for 5 seconds.",

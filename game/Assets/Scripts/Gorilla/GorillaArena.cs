@@ -85,7 +85,7 @@ namespace Bubba.Gorilla
         {
             new FighterDef { displayName = "Jacke Nelson", folder = "ArmoredGorilla", fighterId = "gorilla", height = 2.74f, legLength = 1.18f,
                              maxHealth = 135f, walkSpeed = 1.15f, hasHammer = true, power = 1.2f, signature = GorillaFighter.Signature.SkyPound, ultimate = GorillaFighter.Signature.FootSlam, superMove = GorillaFighter.Signature.CanopyCrash,
-                             abilities = new[] { "roar", "arena-smash", "charge", "thick-hide", "chest-beat" },
+                             abilities = new[] { "roar", "arena-smash", "chest-beat", "charge", "thick-hide" },
                              role = "BOSS", statPower = 9, statSpeed = 3, statToughness = 10, statReach = 6,
                              blurb = "The boss. Slow, but small hits don't stop him. Getting hit makes him angry, and rage makes him stronger.",
                              upgradeFolder = "JackeNelson2" }, // the pinstripe suit (Rodin), with the war hammer added by tools/blender/2b_rodin_hammer.py
@@ -98,7 +98,7 @@ namespace Bubba.Gorilla
             new FighterDef { displayName = "Intaragias", folder = "Dino", fighterId = "dino", height = 2.74f, legLength = 1f,
                              maxHealth = 125f, walkSpeed = 1.2f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.HornCharge, ultimate = GorillaFighter.Signature.HornBeam, superMove = GorillaFighter.Signature.MeteorStomp,
                              tough = true, impact = 1.7f, weapons = "Jaws, claws and tail",
-                             abilities = new[] { "quake-slam", "roar", "tail-whirl", "thick-hide", "frenzy" },
+                             abilities = new[] { "quake-slam", "tail-whirl", "roar", "thick-hide", "frenzy" },
                              role = "BRUISER", statPower = 8, statSpeed = 4, statToughness = 8, statReach = 7,
                              blurb = "Bites, claws, stomps and tail smacks. His horn has black widow venom that stuns, and it fires a beam!" },
             new FighterDef { displayName = "Phantom Warrior", folder = "Warrior", fighterId = "warrior", height = 1.73f, legLength = 1f,
@@ -111,25 +111,25 @@ namespace Bubba.Gorilla
             new FighterDef { displayName = "Fire King", folder = "FireKing", fighterId = "fireking", height = 1.95f, legLength = 1f,
                              maxHealth = 120f, walkSpeed = 1.4f, hasHammer = false, hasSword = true, power = 1.15f, signature = GorillaFighter.Signature.Fireball, ultimate = GorillaFighter.Signature.Eruption, superMove = GorillaFighter.Signature.VolcanoCrown,
                              tough = true, impact = 1.4f, weapons = "Lava sword", swordProp = "FireKing/FireKingSword", lavaSword = true, needsModel = true, human = true,
-                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             abilities = new[] { "flame-wave", "fire-tornado", "magma-lunge", "thick-hide", "frenzy" },
                              role = "KING", statPower = 8, statSpeed = 5, statToughness = 7, statReach = 8,
                              blurb = "King of fire and lava. His sword rides on his back until he draws it, burning orange. His cuts set you on fire, and the floor erupts under you." },
             new FighterDef { displayName = "Chrome Sea", folder = "ChromeSea", fighterId = "chromesea", height = 1.65f, legLength = 1f,
                              maxHealth = 100f, walkSpeed = 1.7f, hasHammer = false, power = 1f, signature = GorillaFighter.Signature.TideDash, ultimate = GorillaFighter.Signature.Riptide, superMove = GorillaFighter.Signature.ChromeTsunami,
                              tough = false, impact = 1f, weapons = "Liquid chrome", hovers = true, needsModel = true, human = true,
-                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             abilities = new[] { "chrome-whip", "mercury-geyser", "thick-hide", "frenzy" },
                              role = "FLOATER", statPower = 5, statSpeed = 9, statToughness = 4, statReach = 6,
                              blurb = "The smallest fighter, and she never touches the ground. She skims straight through you, spins up a chrome whirlpool, and drowns you in a tidal wave." },
             new FighterDef { displayName = "Megaton", folder = "Megaton", fighterId = "megaton", height = 2.7f, legLength = 1f,
                              maxHealth = 145f, walkSpeed = 1.45f, hasHammer = false, heavyFists = true, power = 1.25f, signature = GorillaFighter.Signature.SparkPlug, ultimate = GorillaFighter.Signature.RocketFist, superMove = GorillaFighter.Signature.OverclockBarrage,
                              tough = true, impact = 2f, weapons = "Steel arms", needsModel = true, human = true,
-                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             abilities = new[] { "piston-punch", "megaton-drop", "thick-hide", "frenzy" },
                              role = "BOSS", statPower = 10, statSpeed = 6, statToughness = 9, statReach = 7,
                              blurb = "The top boss, last on the ladder. A 9-foot giant with two steel robot arms, quicker than he looks, and every punch is a wrecking ball. His right forearm fires off on a chain from across the ring, and when his arms overclock they glow molten." },
             new FighterDef { displayName = "Ice Queen", folder = "IceQueen", fighterId = "icequeen", height = 1.8f, legLength = 1f,
                              maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.GlacierSpikes, superMove = GorillaFighter.Signature.AbsoluteZero,
                              tough = false, impact = 1.1f, weapons = "Ice", needsModel = true, human = true,
-                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             abilities = new[] { "frost-nova", "blizzard", "thick-hide", "frenzy" },
                              role = "QUEEN", statPower = 6, statSpeed = 7, statToughness = 5, statReach = 8,
                              blurb = "Queen of ice. Every hit chills you and slows you down, and four in a row freeze you solid. She fires frost bolts and splits the floor with ice spikes." },
             new FighterDef { displayName = "Metal Zinc", folder = "MetalZinc", fighterId = "metalzinc", height = 1.89f, legLength = 1f,
@@ -141,7 +141,7 @@ namespace Bubba.Gorilla
             new FighterDef { displayName = "Sir Aurelius", folder = "SirAurelius", fighterId = "siraurelius", height = 1.95f, legLength = 1f,
                              maxHealth = 120f, walkSpeed = 1.45f, hasHammer = false, hasSword = true, power = 1.1f, signature = GorillaFighter.Signature.JavelinThrow, ultimate = GorillaFighter.Signature.GoldenLance, superMove = GorillaFighter.Signature.RoyalJoust,
                              tough = true, impact = 1.3f, weapons = "Javelin sword", swordProp = "SirAurelius/SirAureliusSword", needsModel = true, human = true,
-                             abilities = new[] { "pounce", "charge", "thick-hide", "frenzy" },
+                             abilities = new[] { "knights-riposte", "javelin-rain", "thick-hide", "frenzy" },
                              role = "KNIGHT", statPower = 7, statSpeed = 5, statToughness = 8, statReach = 9,
                              blurb = "A knight in golden armour. He hurls javelins, charges in with a golden lance thrust, and calls his armoured war horse to run you down." },
         };
@@ -269,6 +269,7 @@ namespace Bubba.Gorilla
         /// Builds both fighters from the picks on the select screen and starts the fight.
         private void StartFight()
         {
+            DemoBeforeFight(); // LEARN MOVES: a demo starts, or any other fight leaves demo mode
             selecting = false;
             camReady = false;
             // In the ladder the game picks the arena: the opponent's home.
@@ -468,7 +469,7 @@ namespace Bubba.Gorilla
             // The next round of a best of three keeps the match record it already has.
             bool keep = keepMatch;
             if (!keep) ResetRounds();
-            BeginReady();
+            BeginReady(versus: !keep);
             matchReported = false;
             if (!keep) matchId = null;
             int round = ++roundSerial;
@@ -478,6 +479,7 @@ namespace Bubba.Gorilla
             var mateDef = PartnerDef;
             me.specials = def.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
             if (mate != null) mate.specials = mateDef.abilities.Take(2).Select(id => abilityLibrary.Find(id)).ToArray();
+            if (demoing) return; // LEARN MOVES: a demo saves nothing, equips nothing and opens no match
 
             var session = GameSession.Instance;
             while (session != null && !session.Ready) await System.Threading.Tasks.Task.Yield();
@@ -1045,6 +1047,7 @@ namespace Bubba.Gorilla
         {
             if (selecting)
             {
+                StopDemo(); // back on a menu: the demo is over
                 if (portraits == null) MakePortraits();
                 if (HomeKeys())
                 {
@@ -1077,6 +1080,8 @@ namespace Bubba.Gorilla
             }
             if (player == null || rival == null) return;
 
+            VersusTick(); // the VERSUS screen at the start of a match
+            if (DemoKeys()) return; // LEARN MOVES: watching a move (Esc back, Enter replay)
             if (QuitTick()) return; // QUIT asked: the fight is paused until they answer
             touch.tagLabel = TagButtonText();
             touch.tagReady = CanTag(true);
@@ -1090,7 +1095,7 @@ namespace Bubba.Gorilla
                 return;
             }
             touch.rematchLabel = RematchLabel;
-            if ((Key(KeyCode.R, true) || touch.Pressed("Rematch")) && !RoundBreak) Rematch(); // not between rounds: that's no win yet
+            if ((Key(KeyCode.R, true) || touch.Pressed("Rematch")) && !RoundBreak && !demoing) Rematch(); // not between rounds: that's no win yet
             if (Key(KeyCode.M, true)) player.FillSpecial(); // testing: M fills your special meter
 #if UNITY_EDITOR
             if (Key(KeyCode.F9, true) && !rival.IsKO) rival.TakeHit(9999f, true, 0f, player.transform.position); // testing, in the Unity editor only: F9 knocks out the rival
@@ -1416,10 +1421,12 @@ namespace Bubba.Gorilla
 
         private void OnGUI()
         {
+            VersusInput();
             DrawGui();
             SuperGui();
             DrawLightsOut();
             if (!selecting) DrawRoundFade();
+            DrawVersus();
             if (Time.time >= whiteUntil || selecting) return;
             // A white flash while one arena is swapped for another.
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01((whiteUntil - Time.time) / 0.35f));
@@ -1445,6 +1452,7 @@ namespace Bubba.Gorilla
                 else if (shopOpen) HomeShop(s);
                 else if (trophyCaseOpen) TrophyCase(s);
                 else if (cardsOpen) CardsScreen(s);
+                else if (learnOpen) LearnScreen(s);
                 else SelectScreen(s);
                 return;
             }
@@ -1454,6 +1462,7 @@ namespace Bubba.Gorilla
                 return;
             }
             if (player == null || rival == null) return;
+            if (demoing) { DemoGui(s); return; } // LEARN MOVES: no fight HUD, just the move and REPLAY / BACK
             if (touch.Active) s *= 1.35f; // phones are small: bigger words
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(22 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             var small = new GUIStyle(GUI.skin.label) { fontSize = (int)(15 * s) };
@@ -1548,6 +1557,7 @@ namespace Bubba.Gorilla
         {
             var list = session.Catalog.Where(a => a.UsableBy(def.fighterId) && def.abilities.Contains(a.id)).ToList();
             var weapons = session.Catalog.Where(a => a.IsWeapon && a.fighterId == def.fighterId).ToList();
+            if (top >= 0f && shopLeft >= 0f) { ShopPhone(session, s, def, top, list, weapons); return; }
             if (touch.Active) s *= 1.25f; // rows big enough for a finger
             float rowH = 28 * s, width = Mathf.Min(760 * s, Screen.width * 0.9f);
             int rows = list.Count + (weapons.Count > 0 ? weapons.Count + 1 : 0) + 2;

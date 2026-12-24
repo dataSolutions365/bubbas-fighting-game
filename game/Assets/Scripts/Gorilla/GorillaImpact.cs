@@ -331,9 +331,11 @@ namespace Bubba.Gorilla
         {
             if (kind == Voice.KO) return fighterId == "warrior" ? new[] { "ko_scream" } : fighterId == "gorilla" ? new[] { "ko_monster" } : fighterId == "dino" ? new[] { "ko_dragon" } : new string[0];
             if (kind == Voice.Win) return fighterId == "warrior" ? new[] { "win_victory", "win_laugh_deep" } : fighterId == "gorilla" ? new[] { "win_laugh_deep" }
-                : fighterId == "dino" ? new[] { "ko_dragon" } : new[] { "win_laugh_evil" };
+                : fighterId == "dino" ? new[] { "ko_dragon" } : OwnWinSound(fighterId) ? new string[0] : new[] { "win_laugh_evil" };
             return new string[0];
         }
+        /// These fighters win with their own sound (Voice/<fighterId>/win_00) instead of the shared evil laugh.
+        private static bool OwnWinSound(string fighterId) => fighterId == "icequeen" || fighterId == "chromesea" || fighterId == "siraurelius" || fighterId == "megaton" || fighterId == "metalzinc";
         private readonly System.Collections.Generic.Dictionary<string, AudioClip[][]> voices = new System.Collections.Generic.Dictionary<string, AudioClip[][]>();
         private class Mouth { public AudioSource source; public float quietUntil; public Voice last; public AudioClip lastClip; public bool wasDown, wasKO; public float winAt = -1f; }
         private readonly System.Collections.Generic.Dictionary<GorillaFighter, Mouth> mouths = new System.Collections.Generic.Dictionary<GorillaFighter, Mouth>();

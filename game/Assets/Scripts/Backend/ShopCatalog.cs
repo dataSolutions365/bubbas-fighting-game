@@ -33,6 +33,16 @@ namespace Bubba.Backend
             new CatalogAbility { id = "gatling-arms", name = "Gatling Arms", cost = 120, tier = 2, fighterId = "metalzinc", description = "Metal Zinc only. Guns fold out of his arms and spray bullets. Duck, jump or block." },
             new CatalogAbility { id = "magnet-pull", name = "Magnet Pull", cost = 70, tier = 1, fighterId = "metalzinc", description = "Metal Zinc only. A magnet in his chest yanks them in, straight onto a saw." },
             new CatalogAbility { id = "rocket-stomp", name = "Rocket Stomp", cost = 80, tier = 1, fighterId = "metalzinc", description = "Metal Zinc only. Boot jets blast him up and over, and he slams down on top of them." },
+            new CatalogAbility { id = "flame-wave", name = "Flame Wave", cost = 50, tier = 1, fighterId = "fireking", description = "Fire King only. He cuts into the floor and a wall of fire rolls at them. Jump over it or burn." },
+            new CatalogAbility { id = "magma-lunge", name = "Magma Lunge", cost = 80, tier = 1, fighterId = "fireking", description = "Fire King only. In with the burning blade: one big cut that sets them on fire." },
+            new CatalogAbility { id = "chrome-whip", name = "Chrome Whip", cost = 50, tier = 1, fighterId = "chromesea", description = "Chrome Sea only. Her arm turns into a whip of liquid chrome that wraps them, reels them in and knocks them flying." },
+            new CatalogAbility { id = "mercury-geyser", name = "Mercury Geyser", cost = 110, tier = 2, fighterId = "chromesea", description = "Chrome Sea only. A pool of chrome chases them across the floor, then bursts up under them. Keep moving." },
+            new CatalogAbility { id = "piston-punch", name = "Piston Punch", cost = 50, tier = 1, fighterId = "megaton", description = "Megaton only. He winds up a steel arm and the punch sends a shockwave along the floor." },
+            new CatalogAbility { id = "megaton-drop", name = "Megaton Drop", cost = 120, tier = 2, fighterId = "megaton", description = "Megaton only. A huge leap, and all 9 feet of him comes down on top of them." },
+            new CatalogAbility { id = "frost-nova", name = "Frost Nova", cost = 50, tier = 1, fighterId = "icequeen", description = "Ice Queen only. A ring of ice spikes bursts out all round her and freezes anyone close." },
+            new CatalogAbility { id = "blizzard", name = "Blizzard", cost = 120, tier = 2, fighterId = "icequeen", description = "Ice Queen only. A freezing gale blows them back across the floor, slows them, and freezes them solid." },
+            new CatalogAbility { id = "knights-riposte", name = "Knight's Riposte", cost = 60, tier = 1, fighterId = "siraurelius", description = "Sir Aurelius only. Sword up in guard: swing at him and he parries and cuts you down." },
+            new CatalogAbility { id = "javelin-rain", name = "Javelin Rain", cost = 120, tier = 2, fighterId = "siraurelius", description = "Sir Aurelius only. He hurls a javelin into the sky and five come raining down on them." },
             new CatalogAbility { id = "frenzy", name = "Frenzy", cost = 250, tier = 3, premiumOnly = true, description = "Premium. Attack 40% faster for 5 seconds." },
 
             // ----- Weapons: one equipped per fighter -----

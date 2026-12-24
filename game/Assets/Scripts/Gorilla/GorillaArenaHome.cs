@@ -46,6 +46,7 @@ namespace Bubba.Gorilla
             shopOpen = false;
             trophyCaseOpen = false;
             cardsOpen = false;
+            learnOpen = false;
             trophyNew = null;
         }
 
@@ -60,6 +61,7 @@ namespace Bubba.Gorilla
                 else if (Key(KeyCode.T, true)) OpenSelect(false, true);
                 else if (Key(KeyCode.Y, true)) OpenTrophyCase();
                 else if (Key(KeyCode.F, true)) OpenCards();
+                else if (Key(KeyCode.M, true)) OpenLearn();
                 return true;
             }
             if (Key(KeyCode.Escape, true))
@@ -67,7 +69,7 @@ namespace Bubba.Gorilla
                 GoHome();
                 return true;
             }
-            return shopOpen || trophyCaseOpen || cardsOpen;
+            return shopOpen || trophyCaseOpen || cardsOpen || learnOpen;
         }
 
         // Champions of the Realm art (1920 x 1080). Unity may resize the files to a square on
@@ -87,15 +89,46 @@ namespace Bubba.Gorilla
             GUI.DrawTextureWithTexCoords(new Rect(0, 0, w, h), tex, uv);
         }
 
-        /// CHAMPIONS / OF THE / REALM in gold letters with a black outline.
+        /// Bubba's occasion: one chosen day in Chicago (UTC-6 all December, no
+        /// daylight saving). That day the game is "Champions of the Realm"; every other
+        /// day it is the normal name, so it changes back on its own. The web page makes the
+        /// same check in game/Web/bubba-occasion.js.
+        public static bool IsOccasion(System.DateTime utcNow)
+        {
+            var chicago = utcNow.AddHours(-6);
+            return false;
+        }
+
+        /// Only Bubba's private copy has his name (Preston, 22 Dec 2026): the public
+        /// game is always plain "Champions of the Realm". The private build adds BUBBA_PRIVATE to the
+        /// scripting defines (Player Settings > Scripting Define Symbols, WebGL).
+#if BUBBA_PRIVATE
+        public const bool OccasionEdition = true;
+#else
+        public const bool OccasionEdition = false;
+#endif
+
+        private static bool OccasionToday => OccasionEdition && IsOccasion(System.DateTime.UtcNow);
+
+        /// CHAMPIONS / OF THE / REALM in gold letters with a black outline. On Bubba's occasion
+        /// BUBBA'S goes on top, and the letters shrink so the logo stays the same height.
         private static float RealmLogo(Rect area, float size, TextAnchor align, float s)
         {
+            bool occasion = OccasionToday;
+            if (occasion) size *= 0.81f;
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(size * s), fontStyle = FontStyle.Bold, alignment = align, wordWrap = false, clipping = TextClipping.Overflow };
             float wide = big.CalcSize(new GUIContent("CHAMPIONS")).x;
             if (wide > area.width) big.fontSize = Mathf.Max(10, (int)(big.fontSize * area.width / wide));
             var mid = new GUIStyle(big) { fontSize = Mathf.Max(8, (int)(big.fontSize * 0.42f)) };
             var gold = new Color(1f, 0.8f, 0.36f);
             float y = area.y, bigH = big.fontSize * 1.1f, midH = mid.fontSize * 1.3f;
+            if (occasion)
+            {
+                var bubba = new GUIStyle(big) { fontSize = Mathf.Max(8, (int)(big.fontSize * 0.6f)) };
+                float bubbaH = bubba.fontSize * 1.1f;
+                Outlined(new Rect(area.x, y, area.width, bubbaH), "", bubba, gold, 2.5f * s);
+                y += bubbaH * 0.92f;
+            }
             Outlined(new Rect(area.x, y, area.width, bigH), "CHAMPIONS", big, gold, 3f * s);
             y += bigH * 0.92f;
             Outlined(new Rect(area.x, y, area.width, midH), "~ OF THE ~", mid, gold, 2f * s);
@@ -118,6 +151,11 @@ namespace Bubba.Gorilla
             RealmLogo(new Rect(24 * s, 12 * s, Mathf.Min(360 * s, w * 0.3f), 0), 64, TextAnchor.MiddleCenter, s);
 
             var tap = new GUIStyle(GUI.skin.label) { fontSize = (int)(34 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            if (OccasionToday)
+            {
+                var hbd = new GUIStyle(tap) { fontSize = (int)(30 * s) };
+                Outlined(new Rect(0, h - 140 * s, w, 46 * s), "", hbd, new Color(1f, 0.8f, 0.36f), 2f * s);
+            }
             float pulse = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 2.2f));
             var c = new Color(1f, 1f, 1f, pulse);
             var was = GUI.color;
@@ -201,6 +239,8 @@ namespace Bubba.Gorilla
             if (MenuRow(trophyRow, "TROPHIES", won == 0 ? "Win the Campaign to earn one" : $"{won} won. See your Trophy Case", s, touch.Active)) OpenTrophyCase();
             DrawTrophy(new Rect(trophyRow.xMax - 46 * s, trophyRow.y + 8 * s, 36 * s, 44 * s), won > 0);
             y += 70 * s;
+            if (MenuRow(new Rect(colX, y, colW, 60 * s), "LEARN MOVES", "Watch every fighter's moves", s, touch.Active)) OpenLearn();
+            y += 70 * s;
 
             // The big gold battle button, bottom middle, under the fighters' feet.
             float bw = Mathf.Min(400 * s, w * 0.4f), bh = 88 * s;
@@ -281,6 +321,7 @@ namespace Bubba.Gorilla
         /// The small HOME button in the top left of the select screen and the shop.
         private void HomeButton(float s)
         {
+            if (PhoneMenus) { PhoneHomeButton(s); return; }
             var style = new GUIStyle(GUI.skin.button) { fontSize = (int)(16 * s), fontStyle = FontStyle.Bold };
             GUI.backgroundColor = new Color(0.35f, 0.35f, 0.4f);
             if (GUI.Button(new Rect(10 * s, 10 * s, (touch.Active ? 110 : 150) * s, 34 * s), touch.Active ? "HOME" : "HOME  (Esc)", style)) GoHome();
@@ -297,15 +338,24 @@ namespace Bubba.Gorilla
             GUI.Label(new Rect(0, h * 0.03f, w, 56 * s), "SHOP", title);
             HomeButton(s);
 
-            float cardsW = Mathf.Min(520 * s, w * 0.6f);
-            var cardsArea = new Rect((w - cardsW) / 2f, h * 0.03f + 58 * s, cardsW, 0);
-            int clicked = FighterCards(cardsArea, shopPick, s, out float cardsH, true);
+            bool phone = PhoneMenus;
+            float u = PhoneUnit(s);
+            float cardsW = phone ? w * 0.36f : Mathf.Min(520 * s, w * 0.6f);
+            var cardsArea = phone ? new Rect(8 * u, 56 * u, cardsW, 0) : new Rect((w - cardsW) / 2f, h * 0.03f + 58 * s, cardsW, 0);
+            int clicked = FighterCards(cardsArea, shopPick, phone ? Mathf.Max(s, cardsW / 520f) : s, out float cardsH, true, -1, phone ? 4 : 0);
             if (clicked >= 0 && clicked != shopPick)
             {
                 shopPick = clicked;
                 loadoutTried = null;
             }
             float top = cardsArea.y + cardsH + 10 * s;
+            if (phone)
+            {
+                // On a phone the shop sits to the right of the fighters, from just under the title.
+                shopLeft = cardsArea.xMax + 10 * u;
+                top = 56 * u;
+            }
+            else shopLeft = -1f;
 
             var session = Session;
             var label = new GUIStyle(GUI.skin.label) { fontSize = (int)(18 * s), alignment = TextAnchor.MiddleCenter, wordWrap = true };

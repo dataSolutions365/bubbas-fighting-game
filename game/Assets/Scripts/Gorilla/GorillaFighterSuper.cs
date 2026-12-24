@@ -22,7 +22,8 @@ namespace Bubba.Gorilla
         public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
             || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes
             || s == Signature.BuzzSaw || s == Signature.GoldenLance || s == Signature.FireTornado
-            || s == Signature.FrisbeeSaws || s == Signature.GatlingArms || s == Signature.RocketFist ? 2 : 1;
+            || s == Signature.FrisbeeSaws || s == Signature.GatlingArms || s == Signature.RocketFist
+            || s == Signature.MercuryGeyser || s == Signature.Blizzard || s == Signature.JavelinRain ? 2 : 1;
         public static int BarsFor(Bubba.Abilities.AbilityDefinition a) => a == null ? 1 : Mathf.Clamp(a.bars, 1, 2);
         public static string TierName(int bars) => bars >= 3 ? "SUPER" : bars == 2 ? "HEAVY" : "LIGHT";
         public bool CanAfford(int bars) => Bars >= bars;
@@ -52,6 +53,8 @@ namespace Bubba.Gorilla
             : wish.signature ? (signature != Signature.None ? BarsFor(signature) : 99)
             : wish.special >= 0 && wish.special < specials.Length && specials[wish.special] != null ? BarsFor(specials[wish.special]) : 99;
         private float superLift;     // how high this fighter is off the floor during the super
+        /// Someone is up in the air in the super (the camera follows faster then).
+        public bool SuperAirborne => InSuper && (superLift > 0.3f || (opponent != null && opponent.transform.position.y > 0.3f));
         private Vector3 superBase;   // where on the floor the other fighter was launched from
         private GameObject twister;
         private int shadowHits;
@@ -130,8 +133,8 @@ namespace Bubba.Gorilla
             moveDuration = 30f; // ends when the super says so
             wildAt = moveElapsed = 0f;
             if (HammerDrawn) SetHammer(true, false);
-            // Everyone else freezes while it powers up.
-            if (opponent != null) opponent.Hitstop(0.85f);
+            // Everyone else freezes while it powers up, and whatever they were doing stops: a super can't be stopped or blocked.
+            if (opponent != null) opponent.CaughtBySuper(0.85f);
             if (activeSig == Signature.OverclockBarrage) MegatonPowerUp();
             GorillaSuperFx.Aura(transform, height, SuperColor(activeSig), 0.85f);
             if (activeSig == Signature.AbsoluteZero)
@@ -168,9 +171,7 @@ namespace Bubba.Gorilla
                 SuperDistance = Mathf.Lerp(SuperDistance, 6.5f + Distance * 0.4f, Dt * 4f);
                 SuperYaw = Mathf.Lerp(SuperYaw, 0f, Dt * 3f);
                 TurnToward(ToOpponent);
-                Slide(ToOpponent * Mathf.Min(14f * Dt, Mathf.Max(0f, Distance - Gap)));
-                if (t > 1.6f) { Missed(); return; }
-                if (Distance > Gap + 0.35f || opponent.Helpless || !opponent.Seizable) return;
+                if (!SuperReaches(t)) return;
                 Connect();
                 return;
             }
@@ -186,17 +187,25 @@ namespace Bubba.Gorilla
             if (sigActive && wildPhase >= 4 && wildPhase < 50) FrameBoth();
         }
 
+        private const float SuperMaxDistance = 10f;
+
         /// In the air: keep both fighters in the shot, wherever the animations have put them.
         private void FrameBoth()
         {
             var hips = Bone("Hips");
             var theirHips = opponent.Bone("Hips");
             Vector3 them0 = opponent.transform.position;
-            Vector3 me = hips != null && hidden.Count == 0 ? hips.position : them0;
             Vector3 them = theirHips != null ? theirHips.position : opponent.transform.position + Vector3.up * opponent.height * 0.4f;
+            // While hidden (Hundred Shadows) there's only them to look at, not the empty floor under them.
+            Vector3 me = hips != null && hidden.Count == 0 ? hips.position : them;
             float apart = Vector3.Distance(me, them);
-            SuperFocus = Vector3.Lerp(SuperFocus, (me + them) * 0.5f, 0.5f);
-            SuperDistance = Mathf.Max(SuperDistance, 4.5f + apart * 1.6f + Mathf.Max(height, opponent.height) * 0.8f);
+            // Aim at their bodies, not their feet: the supers set SuperFocus at the height they're lifted to, which
+            // left the top of a tall fighter (the dino in Meteor Stomp) cut off, or an empty ring in Hundred Shadows.
+            SuperFocus = Vector3.Lerp(SuperFocus, (me + them) * 0.5f, 0.85f);
+            // Just far enough back for both of them (the lens shows about 0.34 x the distance above and below the
+            // middle), and never further: pulling right back left them as dots at the top edge.
+            float span = apart + Mathf.Max(height, opponent.height) * 0.6f;
+            SuperDistance = Mathf.Clamp(span * 1.6f + 1.5f, 5.5f, SuperMaxDistance);
         }
 
         /// Got hold of them: off we go.
@@ -215,11 +224,17 @@ namespace Bubba.Gorilla
             SuperYaw = 0f;
         }
 
+        /// How high off the mat someone lying flat is held (share of their height): their back's on the mat, not in it.
+        private const float LieClearance = 0.16f;
+
         /// Puts the other fighter somewhere in the air (y = metres off the floor), turned by rot.
         private void HoldAt(Vector3 ground, float y, Quaternion rot)
         {
             var p = ClampToArena(ground);
-            p.y = y;
+            // Lying flat (on the back, or face down) their body turns about their feet, so its back would sink half into
+            // the mat: keep it on top. (Preston saw Speed Zinc vanish into the mat at Canopy Crash's landing and pop out.)
+            float flatness = 1f - Mathf.Abs(Vector3.Dot(rot * Vector3.up, Vector3.up));
+            p.y = Mathf.Max(y, flatness * opponent.height * LieClearance);
             opponent.transform.position = p;
             if (opponent.body != null) opponent.body.rotation = rot;
         }
@@ -259,6 +274,7 @@ namespace Bubba.Gorilla
             var victim = opponent;
             Vector3 spot = ClampToArena(victim.transform.position);
             victim.LetGo();
+            victim.IsBlocking = false; // a super can't be blocked
             victim.transform.position = spot;
             if (victim.body != null) victim.body.localPosition = Vector3.zero;
             victim.TakeHit(damage * Strength * power, true, 0.5f, transform.position, special: true, force: damage);

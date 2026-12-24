@@ -8,6 +8,13 @@ using UnityEngine;
 /// to upload to itch.io. Both go in game/Builds.
 public static class WebBuild
 {
+    /// Only Bubba's private copy loads the occasion name script (Preston, 22 Dec 2026).
+#if BUBBA_PRIVATE
+    private const string OccasionTag = "";
+#else
+    private const string OccasionTag = "";
+#endif
+
     private const string Keep = "Assets/Resources/KeepShaders";
 
     [MenuItem("Bubba/Build Web Game")]
@@ -38,6 +45,8 @@ public static class WebBuild
             FixPage(dir + "/index.html");
             // Saved coins, specials and weapons (Firebase). See game/Web/bubba-firebase.js.
             File.Copy("Web/bubba-firebase.js", dir + "/bubba-firebase.js", true);
+#if BUBBA_PRIVATE
+#endif
             // The intro video that plays over the page while the game loads. See game/Web/intro/bubba-intro.js.
             Directory.CreateDirectory(dir + "/intro");
             foreach (var f in Directory.GetFiles("Web/intro")) File.Copy(f, dir + "/intro/" + Path.GetFileName(f), true);
@@ -67,7 +76,7 @@ public static class WebBuild
         const string full = "let fullscreenContainer = document.querySelector(\"#unity-fullscreen-container\");";
         html = Swap(html, full, full + File.ReadAllText("Assets/Editor/WebTurn.txt"));
         // Opened from an iPhone home screen icon, the page has no browser bars.
-        html = Swap(html, "</head>", "  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"Champions\">\n    <script src=\"intro/bubba-intro.js?v=1\"></script>\n    <script src=\"bubba-firebase.js?v=1\"></script>\n  </head>");
+        html = Swap(html, "</head>", "  <meta name=\"apple-mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"mobile-web-app-capable\" content=\"yes\">\n    <meta name=\"apple-mobile-web-app-title\" content=\"Champions\">\n    <script src=\"intro/bubba-intro.js?v=1\"></script>\n    <script src=\"bubba-firebase.js?v=1\"></script>\n" + OccasionTag + "  </head>");
         // The game's name in the browser tab and under the game. (productName stays the same
         // on purpose: the browser keeps the player's saved settings under it.)
         html = System.Text.RegularExpressions.Regex.Replace(html, "<title>.*?</title>", "<title>" + GameName + "</title>");

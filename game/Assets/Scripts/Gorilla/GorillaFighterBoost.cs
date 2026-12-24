@@ -44,7 +44,9 @@ namespace Bubba.Gorilla
         private int flinches;
         private float popSpeed; // thrown up off the floor by a heavy hit
 
-        private float SlowMul => IsSlowed && !Helpless && !IsGrappling ? slowTo : 1f;
+        /// Slowed fighters walk and swing slowly, but shake off a hit at normal speed
+        /// (a slowed flinch let fast fighters chain hits with no way out).
+        private float SlowMul => IsSlowed && !Helpless && !IsGrappling && (Current == null || Current != flinchMove) ? slowTo : 1f;
         /// This fighter's own time step: smaller in slow motion.
         private float Dt => Time.deltaTime * SlowMul;
         private float Strength => powerMul * (IsRaging ? ragePower : 1f) * homeBoost;
@@ -58,6 +60,7 @@ namespace Bubba.Gorilla
         private void ResetBoost()
         {
             Streak = flinches = 0;
+            ResetComboCap();
             Rage = rageUntil = speedyUntil = slowUntil = steadyUntil = popSpeed = wishUntil = 0f;
         }
 
@@ -73,7 +76,7 @@ namespace Bubba.Gorilla
                 speedyUntil = Time.time + speedSeconds;
                 Boosted?.Invoke(this, Streak + " HITS IN A ROW! SPEED BOOST!");
             }
-            else if (Streak >= hitsForSlowMotion && opponent != null && !opponent.IsKO)
+            else if (Streak >= hitsForSlowMotion && opponent != null && !opponent.IsKO && !opponent.BreakingFree)
             {
                 Streak = 0;
                 speedyUntil = Time.time + slowSeconds;

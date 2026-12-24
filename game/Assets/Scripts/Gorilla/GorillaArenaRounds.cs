@@ -187,7 +187,7 @@ namespace Bubba.Gorilla
         private Vector2 movesScroll;
 
         /// The PAUSE button shows while the fight is on (after it, the REMATCH and MENU buttons take over).
-        private bool QuitAllowed => !selecting && !ShowingTower && player != null && rival != null && !FightOver && slowMo == null && superWho == null && lightsOutAt < 0f && roundFadeAt < 0f;
+        private bool QuitAllowed => !selecting && !demoing && !Versusing && !ShowingTower && player != null && rival != null && !FightOver && slowMo == null && superWho == null && lightsOutAt < 0f && roundFadeAt < 0f;
 
         /// Runs at the top of a fight's Update. True while the pause menu is up.
         private bool QuitTick()

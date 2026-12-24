@@ -11,7 +11,8 @@ namespace Bubba.Gorilla
 
         private bool Readying => Time.time < readyUntil;
 
-        private void BeginReady()
+        /// versus: a new match, so the VERSUS screen shows first (GorillaArenaVersus.cs) and READY waits for it.
+        private void BeginReady(bool versus = false)
         {
             // The test drivers and recorders start fighting at once, as they always have.
             if (testDriver != null) readyUntil = 0f;
@@ -19,10 +20,13 @@ namespace Bubba.Gorilla
             {
                 // A little longer in best of three: the announcer calls the round, and a fighter
                 // who was knocked out last round gets up off the mat.
-                readyUntil = Time.time + (MultiRound ? RoundReadyTime : ReadyTime);
+                float first = versus ? BeginVersus() : 0f;
+                readyUntil = Time.time + first + (MultiRound ? RoundReadyTime : ReadyTime);
                 bannerUntil = readyUntil + FightTime;
             }
-            AnnounceRound();
+            // The announcer waits until the versus screen is gone.
+            if (Versusing) versusAnnounceDue = true;
+            else AnnounceRound();
         }
     }
 }

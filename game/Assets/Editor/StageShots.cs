@@ -102,6 +102,55 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// LEARN MOVES: plays every fighter's moves through the learn screen's demo and logs which landed.
+    ///   Unity -projectPath game -executeMethod StageShots.LearnClipFromCommandLine -learnOut <folder> [-learnOnly dino,icequeen]
+    public static void LearnClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/learn-moves");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnOut") folder = args[i + 1];
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnOnly") Environment.SetEnvironmentVariable("BUBBA_LEARN_ONLY", args[i + 1]);
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_LEARN_CLIP", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
+    /// A review clip of every fighter's own two specials (see GorillaArenaOwnSpecialsClip.cs): frames, captions, specials.txt.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.OwnSpecialsClipFromCommandLine -ownOut <folder>
+    public static void OwnSpecialsClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/own-specials");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-ownOut") folder = args[i + 1];
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-ownOnly") Environment.SetEnvironmentVariable("BUBBA_OWN_ONLY", args[i + 1]);
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_OWN_CLIP", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
+    /// Every super against a guard 6 m away that fires back, plus Fire King's and Ice Queen's G up close
+    /// (see GorillaArenaSureSuperClip.cs): frames, captions and supers.txt.
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.SureSuperClipFromCommandLine -sureOut <folder> [-sureOnly fireking,dino]
+    public static void SureSuperClipFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/sure-super");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-sureOut") folder = args[i + 1];
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-sureOnly") Environment.SetEnvironmentVariable("BUBBA_SURE_ONLY", args[i + 1]);
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_SURE_SUPER", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     /// A review clip of Megaton's rework (see GorillaArenaMegatonClip.cs): frames and captions.
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.MegatonClipFromCommandLine -megatonOut <folder>
     public static void MegatonClipFromCommandLine()
@@ -113,6 +162,21 @@ public static class StageShots
         Directory.CreateDirectory(folder);
         EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
         Environment.SetEnvironmentVariable("BUBBA_MEGATON_CLIP", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
+    /// No endless combos: every fighter mashes attacks at a rival that never hits back (see GorillaArenaComboCheck.cs).
+    ///   Unity -batchmode -projectPath game -executeMethod StageShots.ComboCheckFromCommandLine -comboOut <folder>
+    public static void ComboCheckFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/combo");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-comboOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_COMBO_CHECK", folder);
         EditorUtility.audioMasterMute = true;
         EditorApplication.isPlaying = true;
     }
@@ -178,6 +242,22 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// Pictures of the VERSUS screen for every fighter (see GorillaArenaVersusShots.cs).
+    /// Run it WITHOUT -batchmode: the screen is drawn by the Game view, which batch mode doesn't have.
+    ///   Unity -projectPath game -executeMethod StageShots.VersusShotsFromCommandLine -versusOut <folder>
+    public static void VersusShotsFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/versus");
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-versusOut") folder = args[i + 1];
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_VERSUS_SHOTS", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     [InitializeOnLoadMethod]
     private static void Hook()
     {
@@ -190,9 +270,11 @@ public static class StageShots
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_METER_CLIP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_MEGATON_CLIP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_DIZZY_PROBE", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_COMBO_CHECK", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ALLEY", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ROOFTOP", null);
             if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_ROUNDS_CLIP", null);
+            if (s == PlayModeStateChange.ExitingPlayMode) Environment.SetEnvironmentVariable("BUBBA_VERSUS_SHOTS", null);
         };
     }
 }

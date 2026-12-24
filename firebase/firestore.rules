@@ -35,6 +35,10 @@ service cloud.firestore {
         'shuriken': 40, 'hurricane-kick': 70, 'fire-tornado': 120,
         'saw-frenzy': 40, 'frisbee-saws': 90, 'gatling-arms': 120,
         'magnet-pull': 70, 'rocket-stomp': 80,
+        'flame-wave': 50, 'magma-lunge': 80, 'chrome-whip': 50,
+        'mercury-geyser': 110, 'piston-punch': 50, 'megaton-drop': 120,
+        'frost-nova': 50, 'blizzard': 120, 'knights-riposte': 60,
+        'javelin-rain': 120,
         // Weapons
         'iron-hammer': 150, 'spiked-gauntlets': 120,
         'brass-knuckles': 120, 'spike-sneakers': 120,
