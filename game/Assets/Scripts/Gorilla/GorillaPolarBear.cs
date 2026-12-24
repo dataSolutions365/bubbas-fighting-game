@@ -34,7 +34,7 @@ namespace Bubba.Gorilla
         // Within the draw: down to the ice (punching through), a moment with its paw in the water, then up with the fish.
         public const float DigDown = 0.3f, DigPull = 0.45f;
         /// The hole in the ice, on the floor just in front of it, out to its right where its paw comes down.
-        private Vector3 HoleAt => at + face * height * 0.34f + Vector3.Cross(Vector3.up, face) * height * 0.2f;
+        private Vector3 HoleAt => at + face * height * 0.34f + Vector3.Cross(Vector3.up, face) * height * 0.32f;
 
         /// A bear `height` metres tall at `at`, facing `face`. Null if the model isn't in the build.
         public static GorillaPolarBear Make(Vector3 at, Vector3 face, float height)
@@ -171,8 +171,9 @@ namespace Bubba.Gorilla
                 holed = true;
                 Vector3 hole = HoleAt;
                 // A dark round hole with a broken white rim and chunks of ice thrown up round it.
-                GorillaSuperFx.Patch(hole, new Color(0.85f, 0.95f, 1f, 0.85f), height * 0.36f, Life - t);
-                GorillaSuperFx.Patch(hole, new Color(0.02f, 0.07f, 0.15f, 1f), height * 0.24f, Life - t);
+                GorillaSuperFx.Patch(hole, new Color(0.9f, 0.97f, 1f, 0.95f), height * 0.5f, Life - t);
+                GorillaSuperFx.Patch(hole, new Color(0.01f, 0.04f, 0.1f, 1f), height * 0.36f, Life - t);
+                GorillaSuperFx.Patch(hole, new Color(0f, 0.02f, 0.05f, 1f), height * 0.26f, Life - t);
                 GorillaIce.Spikes(hole, height * 0.14f, Life - t - Sink);
                 GorillaIce.Shatter(hole + Vector3.up * 0.1f, height * 0.18f, 10);
                 GorillaSuperFx.Ring(hole + Vector3.up * 0.05f, new Color(0.9f, 0.97f, 1f), height * 0.3f, 0.4f);

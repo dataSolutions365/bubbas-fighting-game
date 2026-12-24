@@ -104,7 +104,7 @@ namespace Bubba.Gorilla
             }
             head.localPosition = P(reach) + Vector3.back * 0.001f;
             head.localScale = Vector3.one * 0.08f;
-            label.transform.localPosition = b + new Vector3(0f, 0.09f, -0.002f);
+            label.transform.localPosition = b + new Vector3(0.06f, -0.09f, -0.002f); // under it, clear of the film bar
             label.color = new Color(1f, 1f, 1f, Mathf.Clamp01(k * 3f));
             from.transform.localPosition = a + new Vector3(0f, -0.06f, -0.002f);
             from.color = new Color(1f, 0.85f, 0.3f, 1f - Mathf.Clamp01(k * 2f - 0.6f));
@@ -146,7 +146,7 @@ namespace Bubba.Gorilla
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
             {
                 var ll = new Vector2(Mathf.Lerp(West, East, (x + 0.5f) / W), Mathf.Lerp(South, North, (y + 0.5f) / H));
-                land[y * W + x] = Inside(ll, Coast) || (ll.x > -56f && ll.y > 60f && ll.x < -20f) /* Greenland's edge */;
+                land[y * W + x] = Inside(ll, Coast);
             }
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
             {

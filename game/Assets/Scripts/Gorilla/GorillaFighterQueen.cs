@@ -214,7 +214,7 @@ namespace Bubba.Gorilla
             {
                 Vector3 back = transform.position - opponent.transform.position; back.y = 0f;
                 if (back.sqrMagnitude > 1e-4f) transform.position = ClampToArena(transform.position + back.normalized * 2.2f * s * Dt);
-                if (GorillaClock.frame % 4 == 0) GorillaSuperFx.Patch(transform.position, new Color(0.8f, 0.94f, 1f, 0.55f), 0.5f * s, 0.9f);
+                if (GorillaClock.frame % 4 == 0 && trip == Trip.None) GorillaSuperFx.Patch(transform.position, new Color(0.8f, 0.94f, 1f, 0.55f), 0.5f * s, 0.9f);
             }
             BearCamera(bt);
             if (bt < GorillaPolarBear.HitAt(0) && !opponent.IsKO) opponent.slowUntil = Mathf.Max(opponent.slowUntil, GorillaClock.time + 0.4f);
@@ -282,7 +282,10 @@ namespace Bubba.Gorilla
         private void RunTrip(float tt, float s)
         {
             var v = opponent;
-            float sky = 26f * s;
+            float sky = 14f * s;
+#if UNITY_EDITOR
+            if (GorillaClock.frame % 6 == 0) Debug.Log($"Bear trip {trip} t={tt:0.00} y={v.transform.position.y:0.0} held={v.heldBy == this}");
+#endif
             if (trip == Trip.Launch)
             {
                 // Low and wide from the side, both of them in it: ice bursts up under them, then they rocket up and
@@ -290,10 +293,10 @@ namespace Bubba.Gorilla
                 if (bearCamSide == Vector3.zero) bearCamSide = CamSide(tripFace, tripFrom);
                 MovieShotId = 1;
                 float up = Mathf.Clamp01((tt - TripCrouch) / (TripUp - TripCrouch));
-                MovieDir = (-bearCamSide * 0.85f - tripFace * 0.35f + Vector3.down * 0.35f).normalized;
-                SuperFocus = Vector3.Lerp(Vector3.Lerp(transform.position, tripFrom, 0.6f) + Vector3.up * 1.2f * s,
-                                          v.transform.position + Vector3.up * v.height * 0.5f, Mathf.SmoothStep(0f, 0.85f, up));
-                SuperDistance = 7f;
+                // (A still shot looking up: they rise up through it and out of the top, rather than the camera chasing them.)
+                MovieDir = (-bearCamSide * 0.9f - tripFace * 0.3f + Vector3.up * 0.45f).normalized;
+                SuperFocus = tripFrom + Vector3.up * (2.6f * s + 2.2f * s * Mathf.SmoothStep(0f, 1f, up));
+                SuperDistance = 8.5f;
                 if (tt < TripCrouch)
                 {
                     if (GorillaClock.frame % 2 == 0) GorillaIce.Spikes(tripFrom + Flat(Random.insideUnitSphere) * 0.8f * s, 0.5f * s, 0.6f);
@@ -301,7 +304,7 @@ namespace Bubba.Gorilla
                 else
                 {
                     // Straight up and out of the shot, spinning, a trail of ice behind them.
-                    v.transform.position = tripFrom + Vector3.up * sky * up * up;
+                    v.transform.position = tripFrom + Vector3.up * sky * Mathf.Pow(up, 1.6f);
                     if (v.body != null) v.body.Rotate(0f, 900f * Dt, 0f, Space.World);
                     if (GorillaClock.frame % 3 == 0) GorillaIce.Shatter(v.transform.position, 0.4f * s, 3);
                 }
@@ -318,7 +321,7 @@ namespace Bubba.Gorilla
             {
                 // Down out of the sky into the snow, just in front of the bear.
                 float k = Mathf.Clamp01((tt - TripMapAt - TripMapFor) / (TripLandAt - TripMapAt - TripMapFor));
-                v.transform.position = tripFrom + Vector3.up * sky * (1f - k * k);
+                v.transform.position = tripFrom + Vector3.up * sky * (1f - Mathf.Pow(k, 1.4f));
                 if (v.body != null)
                 {
                     var f = -tripFace; f.y = 0f;
@@ -399,9 +402,9 @@ namespace Bubba.Gorilla
                 {
                     // A still wide shot of the bear waiting, so they're seen dropping into it out of the sky.
                     MovieShotId = 7;
-                    MovieDir = (tripFace * -0.2f - bearCamSide).normalized;
-                    SuperFocus = Vector3.Lerp(tripFrom, bear.At, 0.5f) + Vector3.up * h * 0.75f;
-                    SuperDistance = 2f * h + 4f;
+                    MovieDir = (tripFace * -0.2f - bearCamSide + Vector3.up * 0.3f).normalized; // low, looking up into the sky they fall out of
+                    SuperFocus = Vector3.Lerp(tripFrom, bear.At, 0.5f) + Vector3.up * h * 1.3f;
+                    SuperDistance = 2.4f * h + 5f;
                 }
             }
             else if (bt < drawEnd)
@@ -410,8 +413,8 @@ namespace Bubba.Gorilla
                 MovieShotId = 3;
                 // (Wide enough that the bent-over bear isn't on top of the lens.)
                 MovieDir = (-bearCamSide * 0.7f - face * 0.7f + Vector3.down * 0.35f).normalized; // in front of it, looking at the hole
-                SuperFocus = Vector3.Lerp(bear.Hole, bear.At, 0.3f) + Vector3.up * h * Mathf.Lerp(0.25f, 0.45f, Mathf.Clamp01((bt - roarEnd - GorillaPolarBear.DigPull) / 0.4f));
-                SuperDistance = 1.1f * h + 2.2f;
+                SuperFocus = bear.Hole + Vector3.up * h * Mathf.Lerp(0.1f, 0.4f, Mathf.Clamp01((bt - roarEnd - GorillaPolarBear.DigPull) / 0.4f));
+                SuperDistance = 0.9f * h + 2f;
             }
             else if (bt < GorillaPolarBear.WindupAt)
             {

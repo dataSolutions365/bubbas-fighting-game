@@ -138,7 +138,7 @@ namespace Bubba.Gorilla
                 q.transform.SetParent(transform, false);
                 // Low over the mountains, where the camera (looking out level) actually sees them.
                 float a = i / 9f * Mathf.PI * 2f + R(-0.2f, 0.2f);
-                Vector3 at = new Vector3(Mathf.Cos(a) * 80f, R(11f, 17f), Mathf.Sin(a) * 80f);
+                Vector3 at = new Vector3(Mathf.Cos(a) * 70f, R(24f, 32f), Mathf.Sin(a) * 70f); // just over the peaks
                 q.transform.localPosition = at;
                 q.transform.localRotation = Quaternion.LookRotation(new Vector3(at.x, 0f, at.z).normalized) * Quaternion.Euler(-8f, 0f, R(-8f, 8f));
                 q.transform.localScale = new Vector3(R(70f, 110f), R(26f, 36f), 1f);
