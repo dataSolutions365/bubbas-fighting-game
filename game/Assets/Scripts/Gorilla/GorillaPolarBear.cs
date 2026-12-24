@@ -154,6 +154,10 @@ namespace Bubba.Gorilla
         }
 
         /// Where the fish is now (its middle), for the hits' sparkles.
+        public Vector3 At => at;
+        public Vector3 Face => face;
+        public float Height => height;
+        public Vector3 Hole => HoleAt;
         public Vector3 FishAt => fish != null ? fish.position + fish.forward * height * 0.25f : at + Vector3.up * height * 0.5f;
 
         private void Update()

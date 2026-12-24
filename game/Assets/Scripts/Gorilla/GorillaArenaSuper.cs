@@ -67,6 +67,7 @@ namespace Bubba.Gorilla
         private void LateUpdate()
         {
             if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
+            CutAwayScene();
             SuperCamera();
 #if UNITY_EDITOR
             // The picture is taken last of all, once the bodies have had their late fixes too (sitting, finishers).
@@ -89,7 +90,9 @@ namespace Bubba.Gorilla
                 if (superSlow != null) { StopCoroutine(superSlow); superSlow = null; if (slowMo == null) SetTimeScale(1f); }
                 return;
             }
-            var who = player.InSuper ? player : rival.InSuper ? rival : null;
+            var who = player.InSuper ? player : rival.InSuper ? rival : player.InMovieShot ? player : rival.InMovieShot ? rival : null;
+            bool cut = who != null && !who.InSuper && who.MovieShotId != movieShot;
+            if (who != null && !who.InSuper) movieShot = who.MovieShotId;
             // Real time, so slow motion doesn't slow the camera (but never slower than game time).
             float dt = Mathf.Max(GorillaClock.unscaledDeltaTime, Time.deltaTime);
             if (who != null && superWho != who)
@@ -107,14 +110,14 @@ namespace Bubba.Gorilla
 
             if (who != null)
             {
-                Vector3 dir = Quaternion.Euler(0f, who.SuperYaw, 0f) * superForward;
+                Vector3 dir = !who.InSuper && who.MovieDir.sqrMagnitude > 0.01f ? who.MovieDir.normalized : Quaternion.Euler(0f, who.SuperYaw, 0f) * superForward;
                 float d = who.SuperDistance * Mathf.Clamp(1.6f / Mathf.Max(0.1f, cam.aspect), 1f, 1.6f);
                 Vector3 want = who.SuperFocus - dir * d + Vector3.up * (0.6f + d * 0.08f);
                 want.y = Mathf.Max(want.y, 0.6f);
                 // Faster while someone is flying up or down, so a fast rise doesn't leave them above the shot.
                 bool air = who.SuperAirborne;
-                superCamPos = Vector3.Lerp(superCamPos, want, 1f - Mathf.Exp(-(air ? 14f : 9f) * dt));
-                superLook = Vector3.Lerp(superLook, who.SuperFocus, 1f - Mathf.Exp(-(air ? 20f : 14f) * dt));
+                superCamPos = Vector3.Lerp(superCamPos, want, cut ? 1f : 1f - Mathf.Exp(-(air ? 14f : 9f) * dt));
+                superLook = Vector3.Lerp(superLook, who.SuperFocus, cut ? 1f : 1f - Mathf.Exp(-(air ? 20f : 14f) * dt));
             }
             float k = Mathf.SmoothStep(0f, 1f, superBlend);
             Vector3 shake = Shake(cam.transform.right, Vector3.up) * 0.6f;
@@ -122,9 +125,103 @@ namespace Bubba.Gorilla
             cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation(superLook - superCamPos), k);
         }
 
+        private int movieShot;
+        private GorillaBearCountry country;
+        private float cutFlashAt = -99f;
+
+        /// The Polar Bear's trip: the arena gives way to bear country while they're there, with a white flash each way.
+        private void CutAwayScene()
+        {
+            var away = selecting || player == null || rival == null ? null : player.CutAway ? player : rival.CutAway ? rival : null;
+            if (away != null && country == null)
+            {
+                country = GorillaBearCountry.Show(away.CutAwayAt, stage != null ? stage.transform : null);
+                cutFlashAt = GorillaClock.unscaledTime;
+            }
+            else if (away == null && country != null)
+            {
+                country.Hide();
+                country = null;
+                cutFlashAt = GorillaClock.unscaledTime;
+            }
+            if (country != null)
+            {
+                country.Weather();
+                if (cam != null) cam.backgroundColor = GorillaBearCountry.Sky;
+            }
+        }
+
+        /// The quick map on the way there: a dark sea, the land, and a streak arcing north to the frozen wild.
+        private void TripMapGui()
+        {
+            var who = player != null && player.TripMap >= 0f ? player : rival != null && rival.TripMap >= 0f ? rival : null;
+            if (who == null) return;
+            float k = who.TripMap, w = Screen.width, h = Screen.height, s = Mathf.Max(1f, h / 720f);
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(0, 0, w, h), MapTexture(), ScaleMode.ScaleAndCrop);
+            // From the arena (bottom right) up to Alaska (top left), drawn as the streak flies.
+            Vector2 a = new Vector2(w * 0.7f, h * 0.68f), b = new Vector2(w * 0.24f, h * 0.27f), c = new Vector2(w * 0.5f, h * 0.05f);
+            Vector2 P(float u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
+            float head = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.8f));
+            var soft = GorillaStage.Soft();
+            for (int i = 0; i <= 40; i++)
+            {
+                float u = i / 40f * head;
+                Vector2 p = P(u); float r = (6f + 8f * (u / Mathf.Max(0.01f, head))) * s;
+                GUI.color = new Color(0.75f, 0.92f, 1f, 0.35f + 0.5f * (u / Mathf.Max(0.01f, head)));
+                GUI.DrawTexture(new Rect(p.x - r, p.y - r, r * 2, r * 2), soft);
+            }
+            Vector2 hp = P(head); float hr = 34f * s;
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(hp.x - hr, hp.y - hr, hr * 2, hr * 2), soft);
+            // Pins and names.
+            var style = new GUIStyle(GUI.skin.label) { fontSize = (int)(30 * s), fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
+            style.normal.textColor = new Color(1f, 1f, 1f, Mathf.Clamp01(k * 3f));
+            GUI.Label(new Rect(b.x - 200 * s, b.y - 70 * s, 400 * s, 50 * s), "ALASKA", style);
+            var small = new GUIStyle(style) { fontSize = (int)(18 * s) };
+            small.normal.textColor = new Color(1f, 0.85f, 0.3f, 1f - Mathf.Clamp01(k * 2f - 0.6f));
+            GUI.Label(new Rect(a.x - 200 * s, a.y + 18 * s, 400 * s, 30 * s), "THE ARENA", small);
+            GUI.color = Color.white;
+        }
+
+        private static Texture2D mapTex;
+        private static Texture2D MapTexture()
+        {
+            if (mapTex != null) return mapTex;
+            const int W = 512, H = 288;
+            mapTex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[W * H];
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
+            {
+                float u = x / (float)W, v = y / (float)H;
+                float land = Mathf.PerlinNoise(u * 4f + 3f, v * 3f + 1f) * 0.65f + Mathf.PerlinNoise(u * 11f, v * 9f + 7f) * 0.35f;
+                land += (0.5f - Mathf.Abs(u - 0.45f)) * 0.35f; // a continent across the middle
+                bool shore = Mathf.Abs(land - 0.58f) < 0.012f;
+                // Up north (top) the land goes white with snow and ice.
+                float north = Mathf.Clamp01((v - 0.55f) * 3f);
+                Color sea = Color.Lerp(new Color(0.03f, 0.1f, 0.22f), new Color(0.06f, 0.17f, 0.32f), Mathf.PerlinNoise(u * 20f, v * 20f));
+                Color ground = Color.Lerp(new Color(0.18f, 0.32f, 0.22f), new Color(0.88f, 0.93f, 1f), north);
+                Color c = land > 0.58f ? ground : sea;
+                if (shore) c = Color.Lerp(c, new Color(0.7f, 0.88f, 1f), 0.8f);
+                // Faint map lines.
+                if (x % 48 == 0 || y % 48 == 0) c = Color.Lerp(c, new Color(0.6f, 0.75f, 0.9f), 0.15f);
+                px[y * W + x] = c;
+            }
+            mapTex.SetPixels(px); mapTex.Apply();
+            return mapTex;
+        }
+
         /// Film bars, the dark power-up moment and the super's name.
         private void SuperGui()
         {
+            TripMapGui();
+            float flash = 1f - (GorillaClock.unscaledTime - cutFlashAt) / 0.35f;
+            if (flash > 0f && !selecting)
+            {
+                GUI.color = new Color(1f, 1f, 1f, flash);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
             if (selecting || superBlend <= 0f) return;
             float w = Screen.width, h = Screen.height;
             float k = Mathf.SmoothStep(0f, 1f, superBlend);

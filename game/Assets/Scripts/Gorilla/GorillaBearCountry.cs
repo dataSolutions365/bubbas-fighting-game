@@ -1,0 +1,214 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// Bear country: the frozen wild the Ice Queen blasts her opponent off to for the Polar Bear. While it's up the
+    /// arena is hidden (not destroyed) and a snowfield takes its place round the fight: pines, snowy mountains, the
+    /// northern lights over a dusk sky, snow coming down. Built in code; nothing in it collides or moves the fighters.
+    public class GorillaBearCountry : MonoBehaviour
+    {
+        public static readonly Color Sky = new Color(0.2f, 0.27f, 0.42f);
+        private static readonly Color FogColor = new Color(0.36f, 0.45f, 0.6f);
+
+        private readonly List<Renderer> hidden = new List<Renderer>();
+        private readonly List<Light> dimmed = new List<Light>();
+        private bool fog; private Color fogColor, amSky, amEq, amGround; private float fogStart, fogEnd; private FogMode fogMode;
+        private UnityEngine.Rendering.AmbientMode amMode;
+
+        /// Puts it up round `centre` (on the floor), hiding everything under `arena`.
+        public static GorillaBearCountry Show(Vector3 centre, Transform arena)
+        {
+            var c = new GameObject("Bear country").AddComponent<GorillaBearCountry>();
+            c.transform.position = new Vector3(centre.x, 0f, centre.z);
+            if (arena != null)
+            {
+                foreach (var r in arena.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; c.hidden.Add(r); }
+                foreach (var l in arena.GetComponentsInChildren<Light>()) if (l.enabled) { l.enabled = false; c.dimmed.Add(l); }
+            }
+            c.fog = RenderSettings.fog; c.fogColor = RenderSettings.fogColor; c.fogStart = RenderSettings.fogStartDistance;
+            c.fogEnd = RenderSettings.fogEndDistance; c.fogMode = RenderSettings.fogMode;
+            c.amMode = RenderSettings.ambientMode; c.amSky = RenderSettings.ambientSkyColor;
+            c.amEq = RenderSettings.ambientEquatorColor; c.amGround = RenderSettings.ambientGroundColor;
+            c.Build();
+            c.Weather();
+            return c;
+        }
+
+        /// Called every frame while it's up (the arena sets its own fog each frame).
+        public void Weather()
+        {
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = FogColor;
+            RenderSettings.fogStartDistance = 28f; RenderSettings.fogEndDistance = 120f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.5f, 0.6f, 0.78f);
+            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.5f, 0.62f);
+            RenderSettings.ambientGroundColor = new Color(0.55f, 0.6f, 0.7f); // light bouncing up off the snow
+        }
+
+        /// Takes it down and brings the arena back.
+        public void Hide()
+        {
+            foreach (var r in hidden) if (r != null) r.enabled = true;
+            foreach (var l in dimmed) if (l != null) l.enabled = true;
+            RenderSettings.fog = fog; RenderSettings.fogColor = fogColor; RenderSettings.fogStartDistance = fogStart;
+            RenderSettings.fogEndDistance = fogEnd; RenderSettings.fogMode = fogMode;
+            RenderSettings.ambientMode = amMode; RenderSettings.ambientSkyColor = amSky;
+            RenderSettings.ambientEquatorColor = amEq; RenderSettings.ambientGroundColor = amGround;
+            Destroy(gameObject);
+        }
+
+        private static Material Mat(string name, Color c, Texture2D tex = null, float gloss = 0.1f)
+        {
+            var shader = Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
+            var m = new Material(shader) { name = name, color = c };
+            if (tex != null) m.mainTexture = tex;
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", gloss);
+            return m;
+        }
+
+        private void Build()
+        {
+            var rnd = new System.Random(1959); // Alaska's year; the same wild every time (both players online see the same)
+            float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
+
+            // A low cold sun off to one side, so the snow and the bear's fur get long soft shadows.
+            var sun = new GameObject("Bear country sun").AddComponent<Light>();
+            sun.transform.SetParent(transform, false);
+            sun.type = LightType.Directional; sun.color = new Color(0.86f, 0.9f, 1f); sun.intensity = 1.15f;
+            sun.shadows = LightShadows.Soft; sun.renderMode = LightRenderMode.ForcePixel;
+            sun.transform.rotation = Quaternion.Euler(28f, 35f, 0f);
+
+            // Snow underfoot, gently rippled.
+            var snowTex = GorillaStage.Make("bear-snow", 256, (x, y) =>
+            {
+                float n = Mathf.PerlinNoise(x * 9f, y * 9f) * 0.6f + Mathf.PerlinNoise(x * 31f + 4f, y * 31f) * 0.4f;
+                float v = 0.86f + 0.14f * n;
+                return new Color(v * 0.97f, v * 0.99f, v);
+            });
+            var snow = Mat("Snowfield", Color.white, snowTex, 0.25f);
+            snow.mainTextureScale = new Vector2(30f, 30f);
+            var ground = Shape(PrimitiveType.Cube, "Snowfield", new Vector3(0f, -0.1f, 0f), new Vector3(260f, 0.2f, 260f), snow);
+            ground.receiveShadows = true;
+            // Drifts: low white mounds here and there.
+            for (int i = 0; i < 26; i++)
+            {
+                float a = R(0f, Mathf.PI * 2f), d = R(9f, 45f), w = R(3f, 9f);
+                Shape(PrimitiveType.Sphere, "Drift", new Vector3(Mathf.Cos(a) * d, -w * 0.38f, Mathf.Sin(a) * d), new Vector3(w * R(1.2f, 2f), w, w), snow);
+            }
+
+            // Pines all round, far enough out that the camera never ends up inside one.
+            var needles = Mat("Pine", new Color(0.09f, 0.2f, 0.14f));
+            var bark = Mat("Bark", new Color(0.22f, 0.15f, 0.1f));
+            var cap = Mat("Snow on the branches", new Color(0.94f, 0.96f, 1f), null, 0.3f);
+            for (int i = 0; i < 70; i++)
+            {
+                float a = R(0f, Mathf.PI * 2f), d = R(17f, 60f), h = R(5f, 11f);
+                Pine(new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d), h, needles, bark, cap, R(0f, 360f));
+            }
+
+            // A ring of snowy mountains on the skyline.
+            var rock = Mat("Mountain", new Color(0.36f, 0.42f, 0.52f));
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i / 14f * Mathf.PI * 2f + R(-0.15f, 0.15f), d = R(85f, 110f), h = R(30f, 55f), w = h * R(1.1f, 1.6f);
+                Vector3 at = new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
+                Cone("Mountain", at, w, h, rock, R(0f, 360f));
+                Cone("Snowcap", at + Vector3.up * h * 0.55f, w * 0.47f, h * 0.46f, cap, R(0f, 360f));
+            }
+
+            // The northern lights: wide soft green and violet curtains high in the sky.
+            var auroraTex = GorillaStage.Make("aurora", 128, (x, y) =>
+            {
+                float band = Mathf.Sin(x * Mathf.PI) * Mathf.Clamp01(y * 1.6f) * Mathf.Clamp01((1f - y) * 3f);
+                float ripple = 0.6f + 0.4f * Mathf.PerlinNoise(x * 14f, 0.5f);
+                return new Color(1f, 1f, 1f, band * ripple);
+            });
+            var aShader = Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Sprites/Default");
+            Color[] tints = { new Color(0.2f, 1f, 0.55f, 0.55f), new Color(0.3f, 0.9f, 0.7f, 0.4f), new Color(0.6f, 0.4f, 1f, 0.35f) };
+            for (int i = 0; i < 5; i++)
+            {
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Destroy(q.GetComponent<Collider>());
+                q.name = "Northern lights";
+                q.transform.SetParent(transform, false);
+                float a = R(0f, Mathf.PI * 2f);
+                Vector3 at = new Vector3(Mathf.Cos(a) * 75f, R(38f, 55f), Mathf.Sin(a) * 75f);
+                q.transform.localPosition = at;
+                q.transform.localRotation = Quaternion.LookRotation(new Vector3(at.x, 0f, at.z).normalized) * Quaternion.Euler(-20f, 0f, R(-8f, 8f));
+                q.transform.localScale = new Vector3(R(70f, 110f), R(22f, 34f), 1f);
+                var m = new Material(aShader) { mainTexture = auroraTex };
+                Color c = tints[i % tints.Length];
+                if (m.HasProperty("_TintColor")) m.SetColor("_TintColor", c * 0.5f); else m.color = c;
+                var r = q.GetComponent<Renderer>();
+                r.material = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            // Snow coming down all round them.
+            var flakes = GorillaStage.Particles(transform, Vector3.up * 12f, GorillaStage.Soft(), false);
+            var main = flakes.main; main.loop = true; main.startLifetime = 6f; main.startSpeed = 0f; main.maxParticles = 1500;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.13f); main.startColor = new Color(1f, 1f, 1f, 0.9f);
+            var vel = flakes.velocityOverLifetime; vel.enabled = true;
+            vel.x = new ParticleSystem.MinMaxCurve(-0.6f, 0.9f); vel.y = new ParticleSystem.MinMaxCurve(-2.4f, -1.4f); vel.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+            var sh = flakes.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(36f, 1f, 36f);
+            var em = flakes.emission; em.rateOverTime = 220f;
+            flakes.Play();
+            flakes.Simulate(5f, true, true); // already snowing when they get there
+            flakes.Play();
+        }
+
+        private Renderer Shape(PrimitiveType type, string name, Vector3 at, Vector3 size, Material m)
+        {
+            var g = GameObject.CreatePrimitive(type);
+            Destroy(g.GetComponent<Collider>());
+            g.name = name;
+            g.transform.SetParent(transform, false);
+            g.transform.localPosition = at; g.transform.localScale = size;
+            var r = g.GetComponent<Renderer>();
+            r.sharedMaterial = m;
+            return r;
+        }
+
+        private void Pine(Vector3 at, float h, Material needles, Material bark, Material cap, float yaw)
+        {
+            var trunk = Shape(PrimitiveType.Cylinder, "Pine trunk", at + Vector3.up * h * 0.12f, new Vector3(h * 0.06f, h * 0.12f, h * 0.06f), bark);
+            trunk.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            for (int k = 0; k < 3; k++)
+            {
+                float y = h * (0.2f + k * 0.25f), w = h * (0.5f - k * 0.13f), tall = h * (0.42f - k * 0.06f);
+                Cone("Pine", at + Vector3.up * y, w, tall, needles, yaw + k * 40f);
+                Cone("Snow on the pine", at + Vector3.up * (y + tall * 0.5f), w * 0.55f, tall * 0.5f, cap, yaw + k * 40f);
+            }
+        }
+
+        private static Mesh coneMesh;
+
+        /// A cone `width` across and `height` tall standing at `at`.
+        private void Cone(string name, Vector3 at, float width, float height, Material m, float yaw)
+        {
+            if (coneMesh == null)
+            {
+                const int n = 10;
+                var v = new List<Vector3>(); var t = new List<int>();
+                for (int i = 0; i < n; i++)
+                {
+                    float a0 = i / (float)n * Mathf.PI * 2f, a1 = (i + 1) / (float)n * Mathf.PI * 2f;
+                    Vector3 p0 = new Vector3(Mathf.Cos(a0) * 0.5f, 0f, Mathf.Sin(a0) * 0.5f), p1 = new Vector3(Mathf.Cos(a1) * 0.5f, 0f, Mathf.Sin(a1) * 0.5f);
+                    int b = v.Count;
+                    v.Add(p0); v.Add(Vector3.up); v.Add(p1); // a flat-shaded side
+                    t.Add(b); t.Add(b + 1); t.Add(b + 2);
+                }
+                coneMesh = new Mesh { name = "Cone" };
+                coneMesh.SetVertices(v); coneMesh.SetTriangles(t, 0);
+                coneMesh.RecalculateNormals(); coneMesh.RecalculateBounds();
+            }
+            var g = new GameObject(name);
+            g.transform.SetParent(transform, false);
+            g.transform.localPosition = at;
+            g.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            g.transform.localScale = new Vector3(width, height, width);
+            g.AddComponent<MeshFilter>().sharedMesh = coneMesh;
+            g.AddComponent<MeshRenderer>().sharedMaterial = m;
+        }
+    }
+}

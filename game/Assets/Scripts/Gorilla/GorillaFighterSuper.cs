@@ -41,6 +41,12 @@ namespace Bubba.Gorilla
         public Vector3 SuperFocus { get; private set; }
         public float SuperDistance { get; private set; } = 6f;
         public float SuperYaw { get; private set; }
+        /// A special filmed like a super (black bars, its own camera) without being one: the Polar Bear.
+        public bool InMovieShot => InSuper || BearShot;
+        /// For a movie shot: the way the camera looks, in the world (no turn from the fight camera).
+        public Vector3 MovieDir { get; private set; }
+        /// Changes at each cut of a movie shot, so the camera jumps there instead of gliding.
+        public int MovieShotId { get; private set; }
         /// where, how big (1 = a normal slam), colour of the light
         public event Action<GorillaFighter, Vector3, float, Color> SuperImpact;
         /// how slow (0.3 = under a third of normal speed), for how long in real seconds

@@ -55,7 +55,8 @@ namespace Bubba.Gorilla
                 var prev = RenderTexture.active; RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
                 // The film bars the game paints over a LIGHTS OUT (the camera alone doesn't see them).
-                int bar = Mathf.RoundToInt(H * LightsOutBars());
+                BurnOverlays(tex, W, H);
+                int bar = Mathf.RoundToInt(H * Mathf.Max(LightsOutBars(), superBlend > 0f ? 0.1f * Mathf.SmoothStep(0f, 1f, superBlend) : 0f));
                 if (bar > 0)
                 {
                     var black = new Color32[W * bar];
@@ -98,7 +99,7 @@ namespace Bubba.Gorilla
                     if (!ok) missed++;
                     log.AppendLine($"{roster[me].displayName} vs {roster[learnFoe].displayName}: [{m.key}] {m.name}: {(ok ? "LANDED" : "NO HIT")} ({hits} hits){(demoStep < 3 ? ", did not finish" : "")}");
                     if (m.finisher) log.AppendLine($"  LIGHTS OUT took {GorillaFinisher.Length(GorillaFinisher.For(player) ?? GorillaFinisher.Kind.Shatter):0.0} game s");
-                    log.AppendLine($"  props left: {(GorillaIceProp.Any("Snowman") || GameObject.Find("Polar bear") != null || GorillaIceProp.Any("Ice throne") || GorillaIceProp.Any("Ice chains") ? "YES (snowman/bear/throne/chains still there)" : "none")}");
+                    log.AppendLine($"  props left: {(GorillaIceProp.Any("Snowman") || GameObject.Find("Polar bear") != null || GameObject.Find("Bear country") != null || GorillaIceProp.Any("Ice throne") || GorillaIceProp.Any("Ice chains") ? "YES (snowman/bear/throne/chains still there)" : "none")}");
                     if (m == LearnMoves(roster[me]).First(x => x.watch) && foe == foes[0])
                     {
                         // Once per fighter: REPLAY rebuilds the same demo, BACK returns to the list.
@@ -127,6 +128,44 @@ namespace Bubba.Gorilla
             Debug.Log("LEARN CLIP done\n" + log);
             UnityEditor.EditorApplication.isPlaying = false;
             if (Application.isBatchMode) UnityEditor.EditorApplication.Exit(0);
+        }
+
+        /// What OnGUI paints that the camera doesn't see: the Polar Bear's map and the white flash of the cut.
+        private void BurnOverlays(Texture2D tex, int W, int H)
+        {
+            var who = player != null && player.TripMap >= 0f ? player : rival != null && rival.TripMap >= 0f ? rival : null;
+            var px = tex.GetPixels32();
+            bool changed = false;
+            if (who != null)
+            {
+                var map = MapTexture();
+                for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) px[y * W + x] = map.GetPixelBilinear((x + 0.5f) / W, (y + 0.5f) / H);
+                // The streak (screen space has y down; the frame has y up).
+                float k = who.TripMap, head = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.8f));
+                Vector2 a = new Vector2(W * 0.7f, H * 0.68f), b = new Vector2(W * 0.24f, H * 0.27f), c = new Vector2(W * 0.5f, H * 0.05f);
+                Vector2 P(float u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
+                for (int i = 0; i <= 60; i++)
+                {
+                    float u = i / 60f * head, r = (i == 60 ? 18f : 3f + 5f * u / Mathf.Max(0.01f, head)) * H / 540f;
+                    Vector2 p = P(u);
+                    for (int dy = -(int)r; dy <= r; dy++) for (int dx = -(int)r; dx <= r; dx++)
+                    {
+                        int x = (int)p.x + dx, y = H - 1 - ((int)p.y + dy);
+                        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+                        float f = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) / Mathf.Max(1f, r));
+                        px[y * W + x] = Color32.Lerp(px[y * W + x], new Color32(225, 240, 255, 255), f);
+                    }
+                }
+                changed = true;
+            }
+            float flash = 1f - (GorillaClock.unscaledTime - cutFlashAt) / 0.35f;
+            if (flash > 0f)
+            {
+                var white = new Color32(255, 255, 255, 255);
+                for (int i = 0; i < px.Length; i++) px[i] = Color32.Lerp(px[i], white, flash);
+                changed = true;
+            }
+            if (changed) tex.SetPixels32(px);
         }
     }
 }
