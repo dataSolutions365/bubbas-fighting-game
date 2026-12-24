@@ -3,8 +3,10 @@ using UnityEngine;
 namespace Bubba.Gorilla
 {
     /// The Ice Queen's summoned polar bear (Preston's model, Resources/PolarBear): nine feet tall on its hind legs.
-    /// It bursts up out of the snow behind her opponent, rears back and roars, then brings both paws crashing down
-    /// on them, and sinks back into the snow. The FBX has bones but no animation; this poses them by hand.
+    /// It bursts up out of the snow behind her opponent and roars, pulls out a huge frozen trout, slaps them with it
+    /// left, right, left, winds up and swats them across the arena like a home run, then sinks back into the snow.
+    /// The FBX has bones but no animation; this poses them by hand. The fish is a stand-in built from shapes until
+    /// a model of one comes (Resources/PolarBear/FrozenTrout, if it's there, is used instead).
     public class GorillaPolarBear : MonoBehaviour
     {
         /// The fur's tint over its texture (the model came out cream; this cools it toward ice white).
@@ -12,16 +14,24 @@ namespace Bubba.Gorilla
         public const float Feet9 = 2.74f;
 
         // Beats, seconds from when it's made.
-        public float rise = 0.8f, rear = 0.6f, swipe = 0.25f, life = 2.3f;
+        public const float Rise = 0.8f, Roar = 0.5f, Draw = 0.25f, Slap = 0.28f, Slaps = 3, Windup = 0.35f, Swat = 0.15f, Hold = 0.4f, Sink = 0.4f;
+        public const float FirstSlap = Rise + Roar + Draw;
+        public const float WindupAt = FirstSlap + Slap * Slaps;
+        public const float SwatAt = WindupAt + Windup;
+        public const float Life = SwatAt + Swat + Hold + Sink;
+        /// When each blow lands: the three slaps, then the swat.
+        public static float HitAt(int i) => i < Slaps ? FirstSlap + Slap * i + Slap * 0.55f : SwatAt + Swat * 0.7f;
+        public const int Hits = 4;
+
         private float born, height;
         private Vector3 at, face;
-        private Transform model, chest, head, lArm, rArm, lFore, rFore;
+        private Transform model, chest, head, lArm, rArm, lFore, rFore, rPaw, fish;
         private Quaternion fix;
         private readonly System.Collections.Generic.Dictionary<Transform, Quaternion> rest = new System.Collections.Generic.Dictionary<Transform, Quaternion>();
         private float puff;
 
         /// A bear `height` metres tall at `at`, facing `face`. Null if the model isn't in the build.
-        public static GorillaPolarBear Make(Vector3 at, Vector3 face, float height, float rise, float rear, float swipe, float life)
+        public static GorillaPolarBear Make(Vector3 at, Vector3 face, float height)
         {
             var prefab = Resources.Load<GameObject>("PolarBear/PolarBear");
             if (prefab == null) return null;
@@ -30,7 +40,6 @@ namespace Bubba.Gorilla
             var root = new GameObject("Polar bear");
             var b = root.AddComponent<GorillaPolarBear>();
             b.at = new Vector3(at.x, 0f, at.z); b.face = face.normalized; b.height = height;
-            b.rise = rise; b.rear = rear; b.swipe = swipe; b.life = life;
             b.born = GorillaClock.time;
             var go = Instantiate(prefab, root.transform);
             b.model = go.transform;
@@ -40,17 +49,21 @@ namespace Bubba.Gorilla
             return b;
         }
 
-        private void Dress(GameObject go)
+        private static Material Lit(Color c, Texture2D tex, Texture2D normal, float smooth)
         {
-            var color = Resources.Load<Texture2D>("PolarBear/PolarBear_Color");
-            var normal = Resources.Load<Texture2D>("PolarBear/PolarBear_Normal");
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) shader = Shader.Find("Standard");
-            var mat = new Material(shader) { color = Tint };
-            if (color != null) { mat.mainTexture = color; if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", color); }
+            var mat = new Material(shader) { color = c };
+            if (tex != null) { mat.mainTexture = tex; if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex); }
             if (normal != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", normal); mat.EnableKeyword("_NORMALMAP"); }
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.2f);
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.2f);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smooth);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", smooth);
+            return mat;
+        }
+
+        private void Dress(GameObject go)
+        {
+            var mat = Lit(Tint, Resources.Load<Texture2D>("PolarBear/PolarBear_Color"), Resources.Load<Texture2D>("PolarBear/PolarBear_Normal"), 0.2f);
             foreach (var r in go.GetComponentsInChildren<Renderer>())
             {
                 r.sharedMaterial = mat;
@@ -64,11 +77,11 @@ namespace Bubba.Gorilla
             return null;
         }
 
-        /// Finds the bones, which way the model faces and how big it was made.
+        /// Finds the bones, which way the model faces and how big it was made, and puts the fish in its paw.
         private void Rig()
         {
             chest = Bone("Chest"); head = Bone("Head");
-            lArm = Bone("LeftArm"); rArm = Bone("RightArm"); lFore = Bone("LeftForeArm"); rFore = Bone("RightForeArm");
+            lArm = Bone("LeftArm"); rArm = Bone("RightArm"); lFore = Bone("LeftForeArm"); rFore = Bone("RightForeArm"); rPaw = Bone("RightPaw");
             foreach (var t in new[] { chest, head, lArm, rArm, lFore, rFore }) if (t != null) rest[t] = t.localRotation;
             var spine = Bone("Spine");
             Vector3 fwd = Vector3.forward;
@@ -81,46 +94,109 @@ namespace Bubba.Gorilla
             model.localScale *= height / tall;
         }
 
+        /// A huge frozen trout, held by the tail in its right paw (made when it pulls it out).
+        private void MakeFish()
+        {
+            if (fish != null || rPaw == null || rFore == null) return;
+            float len = height * 0.5f;
+            var root = new GameObject("Frozen trout").transform;
+            var model3d = Resources.Load<GameObject>("PolarBear/FrozenTrout");
+            if (model3d != null)
+            {
+                var m = Instantiate(model3d, root).transform;
+                var rs = m.GetComponentsInChildren<Renderer>();
+                if (rs.Length > 0) { var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); m.localScale *= len / Mathf.Max(0.05f, Mathf.Max(bb.size.x, bb.size.z)); }
+                m.localPosition = Vector3.forward * len * 0.5f;
+            }
+            else
+            {
+                // Silver-blue scales under a skin of ice; a tail fin at the paw, the head out at the far end.
+                var skin = Lit(new Color(0.62f, 0.78f, 0.9f), null, null, 0.85f);
+                var dark = Lit(new Color(0.08f, 0.1f, 0.14f), null, null, 0.9f);
+                var fin = Lit(new Color(0.5f, 0.66f, 0.82f), null, null, 0.7f);
+                Part(PrimitiveType.Sphere, root, skin, new Vector3(0f, 0f, len * 0.55f), Quaternion.identity, new Vector3(len * 0.2f, len * 0.26f, len * 0.9f));
+                Part(PrimitiveType.Cube, root, fin, new Vector3(0f, 0f, len * 0.08f), Quaternion.Euler(0f, 0f, 45f), new Vector3(len * 0.03f, len * 0.22f, len * 0.22f));
+                Part(PrimitiveType.Cube, root, fin, new Vector3(0f, len * 0.14f, len * 0.55f), Quaternion.Euler(-20f, 0f, 0f), new Vector3(len * 0.02f, len * 0.12f, len * 0.25f));
+                foreach (float sx in new[] { -1f, 1f })
+                    Part(PrimitiveType.Sphere, root, dark, new Vector3(sx * len * 0.075f, len * 0.04f, len * 0.9f), Quaternion.identity, Vector3.one * len * 0.045f);
+                // Frost crystals stuck to it.
+                for (int i = 0; i < 5; i++)
+                    GorillaIce.Shard(root, root.TransformPoint(new Vector3(Random.Range(-0.08f, 0.08f) * len, len * 0.1f, Random.Range(0.3f, 0.85f) * len)),
+                        Quaternion.Euler(Random.Range(-40f, 40f), Random.Range(0f, 360f), Random.Range(-40f, 40f)), new Vector3(0.05f, 0.14f, 0.05f) * len);
+            }
+            Vector3 dir = (rPaw.position - rFore.position).normalized;
+            root.SetPositionAndRotation(rPaw.position - dir * len * 0.06f, Quaternion.LookRotation(dir, Vector3.up));
+            root.SetParent(rPaw, true);
+            fish = root;
+            GorillaSuperFx.Flash(rPaw.position, new Color(0.8f, 0.95f, 1f), height * 0.15f, 0.3f);
+            GorillaIce.Mist(rPaw.position, height * 0.15f, 3);
+        }
+
+        private static void Part(PrimitiveType type, Transform parent, Material m, Vector3 at, Quaternion rot, Vector3 size)
+        {
+            var g = GameObject.CreatePrimitive(type);
+            Object.Destroy(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = at; g.transform.localRotation = rot; g.transform.localScale = size;
+            g.GetComponent<Renderer>().sharedMaterial = m;
+        }
+
+        /// Where the fish is now (its middle), for the hits' sparkles.
+        public Vector3 FishAt => fish != null ? fish.position + fish.forward * height * 0.25f : at + Vector3.up * height * 0.5f;
+
         private void Update()
         {
             if (GorillaClock.Frozen) return;
             float t = GorillaClock.time - born;
-            if (t > life + 0.05f) { Destroy(gameObject); return; }
+            if (t > Life + 0.05f) { Destroy(gameObject); return; }
+            if (t >= Rise + Roar && fish == null) MakeFish();
             Pose(t);
             // Snow pouring off it as it comes up out of the floor and as it goes back down.
-            if ((t < rise || t > life - 0.4f) && GorillaClock.time > puff)
+            if ((t < Rise || t > Life - Sink) && GorillaClock.time > puff)
             {
                 puff = GorillaClock.time + 0.08f;
                 GorillaIce.Mist(at + Vector3.up * Random.Range(0.1f, 0.6f) * height, height * 0.25f, 1);
             }
         }
 
-        public static void Smooth(ref float k) => k = k * k * (3f - 2f * k);
+        private static float S(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
 
         private void Pose(float t)
         {
-            // Up out of the snow, and back down into it at the end.
-            float up = Mathf.Clamp01(t / rise); Smooth(ref up);
-            float down = Mathf.Clamp01((t - (life - 0.4f)) / 0.4f); Smooth(ref down);
-            float rearK = Mathf.Clamp01((t - rise) / rear); Smooth(ref rearK);
-            float hitK = Mathf.Clamp01((t - rise - rear) / swipe); hitK *= hitK; // falling: faster and faster
-            float after = Mathf.Clamp01((t - rise - rear - swipe - 0.25f) / 0.5f); Smooth(ref after);
-            float lean = Mathf.Lerp(-12f * rearK, 14f, hitK) * (1f - after);
+            float up = S(t / Rise);
+            float down = S((t - (Life - Sink)) / Sink);
+            float roar = S((t - Rise) / (Roar * 0.6f)) * (1f - S((t - Rise - Roar * 0.6f) / (Roar * 0.4f + Draw)));
+            float hold = S((t - Rise - Roar) / Draw) * (1f - S((t - (Life - Sink - 0.3f)) / 0.3f)); // fish up, ready
+            // Right arm's swing round (degrees about straight up; + out to its right, - across to its left).
+            float yaw = 0f;
+            if (t >= FirstSlap && t < WindupAt)
+            {
+                int i = Mathf.Min((int)Slaps - 1, (int)((t - FirstSlap) / Slap));
+                float k = S((t - FirstSlap - i * Slap) / Slap * 1.3f);
+                float from = i % 2 == 0 ? 70f : -60f, to = i % 2 == 0 ? -60f : 70f;
+                yaw = Mathf.Lerp(from, to, k);
+            }
+            else if (t >= WindupAt && t < SwatAt) yaw = Mathf.Lerp(70f, 115f, S((t - WindupAt) / Windup));
+            else if (t >= SwatAt) { float k = Mathf.Clamp01((t - SwatAt) / Swat); yaw = Mathf.Lerp(115f, -105f, k * k); }
+            else if (t >= Rise + Roar) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar) / Draw));
+            yaw *= hold;
+            float twist = yaw * 0.3f;
             Vector3 right = Vector3.Cross(Vector3.up, face);
-            transform.position = at + face * 0.08f * height * hitK * (1f - after) + Vector3.down * height * ((1f - up) * 0.95f + down * 0.95f);
+            float lean = (-10f * roar + 8f * hold);
+            transform.position = at + Vector3.down * height * ((1f - up) * 0.95f + down * 0.95f);
             transform.rotation = Quaternion.AngleAxis(lean, right) * Quaternion.LookRotation(face);
             model.localRotation = fix;
             model.localPosition = Vector3.zero;
             foreach (var kv in rest) kv.Key.localRotation = kv.Value;
-            // Rear back and roar, then both paws come down on them.
-            float chestA = Mathf.Lerp(-14f * rearK, 26f, hitK) * (1f - after);
-            float headA = Mathf.Lerp(-26f * rearK, 10f, hitK) * (1f - after);
-            float armA = Mathf.Lerp(-55f * rearK, 85f, hitK) * (1f - after);
-            float foreA = Mathf.Lerp(-30f * rearK, 30f, hitK) * (1f - after);
-            Turn(chest, chestA, right);
-            Turn(head, headA, right);
-            Turn(lArm, armA, right); Turn(rArm, armA, right);
-            Turn(lFore, foreA, right); Turn(rFore, foreA, right);
+            // Roar: head and chest thrown back, arms up. Holding the fish: right arm down to their height and swinging.
+            Turn(chest, -14f * roar, right);
+            if (chest != null) chest.rotation = Quaternion.AngleAxis(twist, Vector3.up) * chest.rotation;
+            Turn(head, -26f * roar + 6f * hold, right);
+            Turn(lArm, -45f * roar + 25f * hold, right);
+            Turn(lFore, -25f * roar, right);
+            Turn(rArm, -45f * roar + 40f * hold, right);
+            if (rArm != null) rArm.rotation = Quaternion.AngleAxis(yaw * 0.75f, Vector3.up) * rArm.rotation;
+            Turn(rFore, -25f * roar + 10f * hold, right);
         }
 
         /// Pitches a bone about the bear's sideways axis: positive tips it forward and down.
@@ -130,13 +206,10 @@ namespace Bubba.Gorilla
             b.rotation = Quaternion.AngleAxis(degrees, right) * b.rotation;
         }
 
-        /// Where its paws come down (on the floor in front of it), for the hit.
-        public Vector3 Strike => at + face * height * 0.4f;
-
         public void SinkNow()
         {
             float t = GorillaClock.time - born;
-            if (t < life - 0.4f) born -= (life - 0.4f) - t;
+            if (t < Life - Sink) born -= (Life - Sink) - t;
         }
     }
 }

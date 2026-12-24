@@ -75,6 +75,7 @@ for s, side in ((1, 'Right'), (-1, 'Left')):
     bone(side + 'Shoulder', (0.12 * s, 0.02, 1.38), (0.34 * s, 0.0, 1.32), 'Chest')
     bone(side + 'Arm', (0.34 * s, 0.0, 1.32), (0.5 * s, -0.16, 1.22), side + 'Shoulder')
     bone(side + 'ForeArm', (0.5 * s, -0.16, 1.22), (0.52 * s, -0.5, 1.48), side + 'Arm')
+    bone(side + 'Paw', (0.52 * s, -0.5, 1.48), (0.52 * s, -0.6, 1.52), side + 'ForeArm') # holds things (the fish): no skin on it
 arm = bpy.data.armatures.new('BearRig'); rig = bpy.data.objects.new('BearRig', arm)
 bpy.context.scene.collection.objects.link(rig)
 bpy.context.view_layer.objects.active = rig
@@ -95,12 +96,13 @@ D = np.stack([seg_dist(V, B[n][0], B[n][1]) for n in names], 1)
 x, y, z = V[:, 0], V[:, 1], V[:, 2]
 armzone = (np.abs(x) > 0.3) & (z > 1.0) & (z < 1.62)
 for j, n in enumerate(names):
-    if 'Arm' in n or 'Shoulder' in n:
+    if ('Arm' in n or 'Shoulder' in n) and not n.endswith('Paw'):
         right = n.startswith('Right')
         ok = armzone & ((x > 0) if right else (x < 0))
         if 'Shoulder' in n: ok = ok | ((np.abs(x) > 0.2) & (z > 1.15) & (z < 1.5) & ((x > 0) if right else (x < 0)))
         D[~ok, j] = np.inf
     if n == 'Head': D[(z < 1.45) | (np.abs(x) > 0.3), j] = np.inf
+    if n.endswith('Paw'): D[:, j] = np.inf
 legs = z < 0.8
 D[legs, :] = np.inf; D[legs, names.index('Root')] = 0.0
 W = np.where(np.isfinite(D), 1.0 / (D + 0.02) ** 4, 0)

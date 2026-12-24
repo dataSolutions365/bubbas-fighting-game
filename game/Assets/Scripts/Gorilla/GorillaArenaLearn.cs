@@ -62,7 +62,7 @@ namespace Bubba.Gorilla
             // Ice Queen
             { "Frost Bolt", "An ice bolt from her hand that freezes them in a block of ice." },
             { "Frost Spear", "A spear of ice forms in her hand and she throws it like a javelin. It freezes them solid." },
-            { "Polar Bear", "A snowstorm swirls round them and a nine-foot polar bear bursts up out of the snow behind them, roars, and brings both paws down." },
+            { "Polar Bear", "A nine-foot polar bear bursts up out of the snow behind them, roars, pulls out a giant frozen trout, slaps them left, right, left, and swats them away like a home run." },
             { "Winter's Throne", "The arena freezes, her throne rises and she sits on it, they're chained in ice, and a chandelier of icicles falls on them." },
             { "Frost Palms", "Left palm, right palm, then a two-handed blast of frost that blows them back." },
             { "Ice Dagger", "A dagger of ice forms in her hand for one heavy stab." },

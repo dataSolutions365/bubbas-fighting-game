@@ -95,6 +95,7 @@ namespace Bubba.Gorilla
         private const float SnowStorm = 0.8f, SnowBuild = 0.8f, SnowRaise = 0.6f, SnowSlam = 0.25f, SnowEnd = 3.1f;
         private GorillaIceProps.SnowmanParts snowman; // only if the bear's model is missing
         private GorillaPolarBear bear;
+        private int bearHits;
         private Vector3 snowAt;
 
         private void StartSnowman()
@@ -125,7 +126,8 @@ namespace Bubba.Gorilla
                 if (flat) away = Vector3.right * Mathf.Sign(away.x == 0f ? 1f : away.x);
                 snowAt = ClampToArena(opponent.transform.position + away * (opponent.Radius + 1.3f * s)); // far enough back that its slam lands on them, not through them
                 float bh = Mathf.Max(GorillaPolarBear.Feet9 * s, opponent.height * 1.3f);
-                bear = GorillaPolarBear.Make(snowAt, -away, bh, SnowBuild, SnowRaise, SnowSlam, SnowEnd - SnowStorm);
+                bear = GorillaPolarBear.Make(snowAt, -away, bh);
+                bearHits = 0; bearSaid = 0;
                 if (bear == null)
                 {
                     float h = Mathf.Max(height * 2f, opponent.height * 1.35f);
@@ -134,6 +136,7 @@ namespace Bubba.Gorilla
                 GorillaSuperFx.Ring(snowAt + Vector3.up * 0.05f, new Color(0.95f, 0.97f, 1f), 1.6f * s, 0.6f);
                 Said?.Invoke(this, bear != null ? "POLAR BEAR!" : "SNOWMAN!");
             }
+            if (bear != null) { RunBear(t - SnowStorm, s); return; }
             if (snowman != null && snowman.root != null)
             {
                 float r = Mathf.Clamp01((t - SnowStorm - SnowBuild) / SnowRaise);
@@ -161,17 +164,58 @@ namespace Bubba.Gorilla
                     WildHit?.Invoke(ChestOf(opponent), 1);
                 }
             }
-            if (wildPhase == 1 && bear != null && t >= SnowStorm + SnowBuild && t < SnowStorm + SnowBuild + 0.05f)
-                Said?.Invoke(this, "ROAR!");
             if (wildPhase == 2 && t >= SnowEnd)
             {
                 if (snowman != null) GorillaIceProps.Crumble(snowman);
                 snowman = null;
-                bear = null; // it sinks back into the snow by itself
                 if (!sigHit) { Missed(); return; }
                 EndWild();
             }
         }
+
+        /// The bear's part (bt: seconds since it was made): it roars, pulls out a frozen trout, slaps them left,
+        /// right, left (each knocks them a little to the side, so they stay in reach), then swats them away.
+        private void RunBear(float bt, float s)
+        {
+            if (bt < GorillaPolarBear.HitAt(0) && !opponent.IsKO) opponent.slowUntil = Mathf.Max(opponent.slowUntil, GorillaClock.time + 0.4f);
+            if (bt < GorillaPolarBear.WindupAt) GorillaIceProps.Snowstorm(opponent.transform.position, 1.6f * s, s);
+            if (bearSaid == 0 && bt >= GorillaPolarBear.Rise) { bearSaid = 1; Said?.Invoke(this, "ROAR!"); }
+            if (bearSaid == 1 && bt >= GorillaPolarBear.Rise + GorillaPolarBear.Roar) { bearSaid = 2; Said?.Invoke(this, "FROZEN TROUT!"); }
+            if (bearHits < GorillaPolarBear.Hits && bt >= GorillaPolarBear.HitAt(bearHits))
+            {
+                int i = bearHits++;
+                bool last = i == GorillaPolarBear.Hits - 1;
+                Vector3 d = opponent.transform.position - snowAt; d.y = 0f;
+                bool reach = d.magnitude <= opponent.Radius + 2.4f * s;
+                GorillaIce.Shatter(bear.FishAt, (last ? 0.7f : 0.35f) * s, last ? 10 : 4);
+                if (reach && !opponent.IsKO && !opponent.IsDown && !OpponentHigh)
+                {
+                    sigHit = true;
+                    bool blocking = opponent.IsBlocking;
+                    Vector3 toQueen = transform.position - snowAt; toQueen.y = 0f;
+                    toQueen = toQueen.sqrMagnitude > 1e-4f ? toQueen.normalized : Forward;
+                    Vector3 side = Vector3.Cross(Vector3.up, toQueen) * (i % 2 == 0 ? 1f : -1f);
+                    // Each slap comes from one side; the swat sends them flying toward her side of the arena.
+                    Vector3 from = last ? opponent.transform.position - toQueen : opponent.transform.position + side;
+                    float dmg = last ? (blocking ? 2f : 9f) : (blocking ? 1f : 3f);
+                    float dealt = opponent.TakeHit(dmg * Strength * power, last && !blocking, 0.2f, from, toHead: !last, special: true, force: last ? 16f : 3f);
+                    GainForHit(opponent, dealt, 0.4f);
+                    if (last && !blocking) opponent.Knockback(toQueen, 7f);
+                    Hitstop(last ? 0.16f : 0.07f); opponent.Hitstop(last ? 0.16f : 0.07f);
+                    if (last) { SuperSlowMo?.Invoke(0.35f, 0.3f); Said?.Invoke(this, "HOME RUN!"); }
+                    else Said?.Invoke(this, "SLAP!");
+                    WildHit?.Invoke(ChestOf(opponent), 1);
+                }
+            }
+            if (bt >= GorillaPolarBear.Life)
+            {
+                bear = null; bearSaid = 0;
+                wildPhase = 2;
+                if (!sigHit) { Missed(); return; }
+                EndWild();
+            }
+        }
+        private int bearSaid;
 
         private void QueenCleanup()
         {
