@@ -219,14 +219,21 @@ namespace Bubba.Gorilla
                 SuperDistance = 7.5f;
                 SuperYaw = Mathf.Lerp(-25f, 10f, t / ThronePoint);
                 // She steps up onto the throne's dais, backs onto the seat and sits down, facing them.
-                Lift(Mathf.SmoothStep(0f, ThroneDais * s, Mathf.Clamp01((t - 0.4f) / 0.6f)));
+                // (Only once the throne has grown up under her: before that she'd float over the floor.)
+                Lift(Mathf.SmoothStep(0f, ThroneDais * s, Mathf.Clamp01((t - 0.8f) / 0.4f)));
                 float back = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - (ThroneRise - 0.2f)) / (ThroneSitTime + 0.2f)));
                 transform.position = ClampToArena(sitFrom - wildDir * 0.85f * s * back);
                 TurnToward(wildDir);
-#if UNITY_EDITOR
-                if (GorillaClock.frame % 6 == 0)
-                    Debug.Log($"THRONE t={t:0.00} back={back:0.00} pos={transform.position} from={sitFrom} wildDir={wildDir} throne={(throne != null ? throne.transform.position.ToString() : "none")} sit={(sit != null ? sit.amount : -1f):0.00}/{(sit != null ? sit.target : -1f):0.0} hipsY={(Bone("Hips") != null ? Bone("Hips").position.y : -1f):0.00} bodyLocal={(body != null ? body.localPosition.ToString() : "none")}");
-#endif
+                // Once she's seated the camera comes round in front of her (three-quarters, past them in chains),
+                // so the seat, her knees and the throne's back all show.
+                if (t > ThroneRise)
+                {
+                    float frontYaw = Vector3.SignedAngle(Vector3.forward, -wildDir, Vector3.up) * 0.6f;
+                    float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - ThroneRise) / 0.8f));
+                    SuperYaw = Mathf.Lerp(SuperYaw, frontYaw, k);
+                    SuperFocus = Vector3.Lerp(SuperFocus, transform.position + Vector3.up * 1.1f * s, k);
+                    SuperDistance = Mathf.Lerp(7.5f, 5.5f, k);
+                }
                 if (t >= ThroneRise && sit != null && sit.target < 1f)
                 {
                     anim.Play(Clip("Idle", "FightIdle"), true, 0.6f);

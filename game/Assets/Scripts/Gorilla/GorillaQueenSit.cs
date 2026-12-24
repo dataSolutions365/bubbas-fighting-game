@@ -12,7 +12,7 @@ namespace Bubba.Gorilla
         public float target;          // 0 standing, 1 seated
         public float amount;          // eased toward target
         public float speed = 2.5f;    // how fast (full sit in about 1 / speed seconds)
-        private Transform body, hips;
+        private Transform body, hips, spine;
         private Transform[] legs;     // thigh, shin, foot; left then right
         private Vector3 dropped, leftAt; // last frame's drop, and where it left the body (undone if nobody reset it)
 
@@ -22,6 +22,7 @@ namespace Bubba.Gorilla
             if (s == null) s = f.gameObject.AddComponent<GorillaQueenSit>();
             s.body = f.body;
             s.hips = f.Bone("Hips");
+            s.spine = f.Bone("Spine");
             s.legs = new[] { f.Bone("LeftUpLeg"), f.Bone("LeftLeg"), f.Bone("LeftFoot"), f.Bone("RightUpLeg"), f.Bone("RightLeg"), f.Bone("RightFoot") };
             return s;
         }
@@ -64,13 +65,11 @@ namespace Bubba.Gorilla
                 shin.rotation = Quaternion.FromToRotation(shinNow, shinLerp) * shin.rotation;
                 foot.rotation = footWas;
             }
+            // Sitting back against the throne, a little.
+            if (spine != null) spine.rotation = Quaternion.AngleAxis(-8f * k, right) * spine.rotation;
             // Down until the feet are back on what they stood on.
             float footNow = (legs[2].position.y + legs[5].position.y) * 0.5f;
             dropped = Vector3.down * (footNow - footY);
-#if UNITY_EDITOR
-            if (GorillaClock.frame % 6 == 0)
-                Debug.Log($"SIT amount={amount:0.00} drop={footNow - footY:0.000} thigh={(legs[1].position - legs[0].position).normalized} shin={(legs[2].position - legs[1].position).normalized} hipsY={(hips != null ? hips.position.y : -1f):0.00}");
-#endif
             body.position += dropped;
             leftAt = body.localPosition;
         }
