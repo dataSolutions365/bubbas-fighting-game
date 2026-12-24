@@ -195,7 +195,7 @@ namespace Bubba.Gorilla
             if (bt < GorillaPolarBear.HitAt(0) && !opponent.IsKO) opponent.slowUntil = Mathf.Max(opponent.slowUntil, GorillaClock.time + 0.4f);
             if (bt < GorillaPolarBear.WindupAt) GorillaIceProps.Snowstorm(opponent.transform.position, 1.6f * s, s);
             if (bearSaid == 0 && bt >= GorillaPolarBear.Rise) { bearSaid = 1; Said?.Invoke(this, "ROAR!"); }
-            if (bearSaid == 1 && bt >= GorillaPolarBear.Rise + GorillaPolarBear.Roar + 0.3f) { bearSaid = 2; Said?.Invoke(this, "FROZEN TROUT!"); }
+            if (bearSaid == 1 && bt >= GorillaPolarBear.Rise + GorillaPolarBear.Roar + GorillaPolarBear.DigPull) { bearSaid = 2; Said?.Invoke(this, "FROZEN TROUT!"); }
             if (bearHits < GorillaPolarBear.Hits && bt >= GorillaPolarBear.HitAt(bearHits))
             {
                 int i = bearHits++;

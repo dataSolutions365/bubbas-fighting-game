@@ -15,7 +15,7 @@ namespace Bubba.Gorilla
         public const float Feet9 = 2.74f;
 
         // Beats, seconds from when it's made.
-        public const float Rise = 0.8f, Roar = 0.5f, Draw = 0.6f, Slap = 0.28f, Slaps = 3, Windup = 0.35f, Swat = 0.15f, Hold = 0.4f, Sink = 0.4f;
+        public const float Rise = 0.8f, Roar = 0.5f, Draw = 0.9f, Slap = 0.34f, Slaps = 3, Windup = 0.35f, Swat = 0.15f, Hold = 0.4f, Sink = 0.4f;
         public const float FirstSlap = Rise + Roar + Draw;
         public const float WindupAt = FirstSlap + Slap * Slaps;
         public const float SwatAt = WindupAt + Windup;
@@ -31,6 +31,8 @@ namespace Bubba.Gorilla
         private readonly System.Collections.Generic.Dictionary<Transform, Quaternion> rest = new System.Collections.Generic.Dictionary<Transform, Quaternion>();
         private float puff;
         private bool holed;
+        // Within the draw: down to the ice (punching through), a moment with its paw in the water, then up with the fish.
+        public const float DigDown = 0.3f, DigPull = 0.45f;
         /// The hole in the ice, on the floor just in front of it, out to its right where its paw comes down.
         private Vector3 HoleAt => at + face * height * 0.22f + Vector3.Cross(Vector3.up, face) * height * 0.12f;
 
@@ -160,15 +162,18 @@ namespace Bubba.Gorilla
             float t = GorillaClock.time - born;
             if (t > Life + 0.05f) { Destroy(gameObject); return; }
             // The ice hole: punched open as it bends down, the fish yanked out of it with a splash.
-            if (!holed && t >= Rise + Roar + 0.2f)
+            if (!holed && t >= Rise + Roar + DigDown)
             {
                 holed = true;
                 Vector3 hole = HoleAt;
-                GorillaSuperFx.Patch(hole, new Color(0.05f, 0.12f, 0.22f, 0.95f), height * 0.16f, Life - t);
-                GorillaSuperFx.Patch(hole, new Color(0.85f, 0.95f, 1f, 0.7f), height * 0.26f, Life - t);
-                GorillaIce.Shatter(hole + Vector3.up * 0.1f, height * 0.12f, 6);
+                // A dark round hole with a broken white rim and chunks of ice thrown up round it.
+                GorillaSuperFx.Patch(hole, new Color(0.85f, 0.95f, 1f, 0.85f), height * 0.36f, Life - t);
+                GorillaSuperFx.Patch(hole, new Color(0.02f, 0.07f, 0.15f, 1f), height * 0.24f, Life - t);
+                GorillaIce.Spikes(hole, height * 0.14f, Life - t - Sink);
+                GorillaIce.Shatter(hole + Vector3.up * 0.1f, height * 0.18f, 10);
+                GorillaSuperFx.Ring(hole + Vector3.up * 0.05f, new Color(0.9f, 0.97f, 1f), height * 0.3f, 0.4f);
             }
-            if (t >= Rise + Roar + 0.3f && fish == null && t < Life - Sink)
+            if (t >= Rise + Roar + DigPull && fish == null && t < Life - Sink)
             {
                 MakeFish();
                 GorillaIce.Mist(HoleAt + Vector3.up * 0.2f, height * 0.12f, 4);
@@ -196,7 +201,7 @@ namespace Bubba.Gorilla
             float up = S(t / Rise);
             float down = S((t - (Life - Sink)) / Sink);
             float roar = S((t - Rise) / (Roar * 0.6f)) * (1f - S((t - Rise - Roar * 0.6f) / (Roar * 0.4f + Draw)));
-            float hold = S((t - Rise - Roar - 0.3f) / (Draw - 0.3f)) * (1f - S((t - (Life - Sink - 0.3f)) / 0.3f)); // fish up, ready
+            float hold = S((t - Rise - Roar - DigPull) / (Draw - DigPull)) * (1f - S((t - (Life - Sink - 0.3f)) / 0.3f)); // fish up, ready
             // Right arm's swing round (degrees about straight up; + out to its right, - across to its left).
             float yaw = 0f;
             if (t >= FirstSlap && t < WindupAt)
@@ -208,16 +213,16 @@ namespace Bubba.Gorilla
             }
             else if (t >= WindupAt && t < SwatAt) yaw = Mathf.Lerp(70f, 120f, S((t - WindupAt) / Windup));
             else if (t >= SwatAt) { float k = Mathf.Clamp01((t - SwatAt) / Swat); yaw = Mathf.Lerp(120f, -110f, k * k); }
-            else if (t >= Rise + Roar + 0.3f) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar - 0.3f) / (Draw - 0.3f)));
+            else if (t >= Rise + Roar + DigPull) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar - DigPull) / (Draw - DigPull)));
             yaw *= hold;
             // The swat is a big overhead swing: the fish goes up high on the wind-up and comes down and across.
             float overhead = t >= WindupAt ? S((t - WindupAt) / Windup) * (1f - Mathf.Clamp01((t - SwatAt) / Swat)) : 0f;
             overhead *= hold;
             // Bending down to the ice hole and up again with the fish.
-            float dig = S((t - Rise - Roar) / 0.25f) * (1f - S((t - Rise - Roar - 0.3f) / 0.3f));
+            float dig = S((t - Rise - Roar) / DigDown) * (1f - S((t - Rise - Roar - DigPull) / (Draw - DigPull)));
             float twist = yaw * 0.45f;
             Vector3 right = Vector3.Cross(Vector3.up, face);
-            float lean = (-10f * roar + 8f * hold);
+            float lean = -10f * roar + 8f * hold + 38f * dig; // bends right over to reach the ice
             transform.position = at + Vector3.down * height * ((1f - up) * 0.95f + down * 0.95f);
             transform.rotation = Quaternion.AngleAxis(lean, right) * Quaternion.LookRotation(face);
             model.localRotation = fix;
@@ -230,7 +235,7 @@ namespace Bubba.Gorilla
             Turn(lArm, -45f * roar + 25f * hold, right);
             Turn(lFore, -25f * roar, right);
             // Out level for the slaps, so the fish sweeps a wide flat arc out in front of them.
-            Turn(rArm, -45f * roar + 38f * hold - 100f * overhead + 70f * dig, right); // fish at their chest
+            Turn(rArm, -45f * roar + 38f * hold - 100f * overhead + 85f * dig, right); // fish at their chest
             if (rArm != null) rArm.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * rArm.rotation;
             Turn(rFore, -25f * roar + 10f * hold, right);
         }
