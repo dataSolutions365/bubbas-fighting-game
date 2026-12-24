@@ -50,7 +50,7 @@ namespace Bubba.Gorilla
         {
             if (GorillaClock.Frozen) return;
             amount = Mathf.MoveTowards(amount, target, Time.deltaTime * speed);
-            Dress(target > 0f || amount > 0.02f);
+            Dress(target > 0f); // back to the stiff gown as soon as she starts to stand (the lap folds into a box as her legs straighten)
             if (body != null && dropped != Vector3.zero && (body.localPosition - leftAt).sqrMagnitude < 1e-10f) body.position -= dropped;
             dropped = Vector3.zero;
             if (amount <= 0.001f || body == null || legs == null) return;
@@ -70,10 +70,10 @@ namespace Bubba.Gorilla
                 Vector3 thighWant = (f + right * side * 0.04f + Vector3.down * 0.08f).normalized;
                 Vector3 thighNow = (shin.position - thigh.position).normalized;
                 thigh.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(thighNow, thighWant), k) * thigh.rotation;
-                // Shin: straight down from the knee, the foot a touch forward.
-                Vector3 shinWant = (Vector3.down + f * 0.12f).normalized;
+                // Shin: straight down from the knee.
+                Vector3 shinWant = Vector3.down;
                 Vector3 shinNow = (foot.position - shin.position).normalized;
-                Vector3 shinLerp = Vector3.Slerp(shinNow, shinWant, k);
+                Vector3 shinLerp = Vector3.Slerp(shinNow, shinWant, Mathf.Min(1f, k * 2.5f)); // shins hang straight early, so the hem never lifts
                 shin.rotation = Quaternion.FromToRotation(shinNow, shinLerp) * shin.rotation;
                 foot.rotation = footWas;
             }
