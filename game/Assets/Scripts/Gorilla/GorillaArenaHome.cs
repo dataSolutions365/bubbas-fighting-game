@@ -90,45 +90,28 @@ namespace Bubba.Gorilla
             GUI.DrawTextureWithTexCoords(new Rect(0, 0, w, h), tex, uv);
         }
 
-        /// Bubba's occasion: one chosen day in Chicago (UTC-6 all December, no
-        /// daylight saving). That day the game is "Champions of the Realm"; every other
-        /// day it is the normal name, so it changes back on its own. The web page makes the
-        /// same check in game/Web/bubba-occasion.js.
-        public static bool IsOccasion(System.DateTime utcNow)
-        {
-            var chicago = utcNow.AddHours(-6);
-            return false;
-        }
+        /// Optional extras for a special edition of the game, set from outside this file: a small line
+        /// above CHAMPIONS in the logo, and a line on the title screen. Both empty in the normal game.
+        public static string LogoTop, TitleLine;
 
-        /// Only Bubba's private copy has his name (Preston, 22 Dec 2026): the public
-        /// game is always plain "Champions of the Realm". The private build adds BUBBA_PRIVATE to the
-        /// scripting defines (Player Settings > Scripting Define Symbols, WebGL).
-#if BUBBA_PRIVATE
-        public const bool OccasionEdition = true;
-#else
-        public const bool OccasionEdition = false;
-#endif
-
-        private static bool OccasionToday => OccasionEdition && IsOccasion(System.DateTime.UtcNow);
-
-        /// CHAMPIONS / OF THE / REALM in gold letters with a black outline. On Bubba's occasion
-        /// BUBBA'S goes on top, and the letters shrink so the logo stays the same height.
+        /// CHAMPIONS / OF THE / REALM in gold letters with a black outline. With a LogoTop line
+        /// the letters shrink so the logo stays the same height.
         private static float RealmLogo(Rect area, float size, TextAnchor align, float s)
         {
-            bool occasion = OccasionToday;
-            if (occasion) size *= 0.81f;
+            bool extra = !string.IsNullOrEmpty(LogoTop);
+            if (extra) size *= 0.81f;
             var big = new GUIStyle(GUI.skin.label) { fontSize = (int)(size * s), fontStyle = FontStyle.Bold, alignment = align, wordWrap = false, clipping = TextClipping.Overflow };
             float wide = big.CalcSize(new GUIContent("CHAMPIONS")).x;
             if (wide > area.width) big.fontSize = Mathf.Max(10, (int)(big.fontSize * area.width / wide));
             var mid = new GUIStyle(big) { fontSize = Mathf.Max(8, (int)(big.fontSize * 0.42f)) };
             var gold = new Color(1f, 0.8f, 0.36f);
             float y = area.y, bigH = big.fontSize * 1.1f, midH = mid.fontSize * 1.3f;
-            if (occasion)
+            if (extra)
             {
-                var bubba = new GUIStyle(big) { fontSize = Mathf.Max(8, (int)(big.fontSize * 0.6f)) };
-                float bubbaH = bubba.fontSize * 1.1f;
-                Outlined(new Rect(area.x, y, area.width, bubbaH), "", bubba, gold, 2.5f * s);
-                y += bubbaH * 0.92f;
+                var top = new GUIStyle(big) { fontSize = Mathf.Max(8, (int)(big.fontSize * 0.6f)) };
+                float topH = top.fontSize * 1.1f;
+                Outlined(new Rect(area.x, y, area.width, topH), LogoTop, top, gold, 2.5f * s);
+                y += topH * 0.92f;
             }
             Outlined(new Rect(area.x, y, area.width, bigH), "CHAMPIONS", big, gold, 3f * s);
             y += bigH * 0.92f;
@@ -152,10 +135,10 @@ namespace Bubba.Gorilla
             RealmLogo(new Rect(24 * s, 12 * s, Mathf.Min(360 * s, w * 0.3f), 0), 64, TextAnchor.MiddleCenter, s);
 
             var tap = new GUIStyle(GUI.skin.label) { fontSize = (int)(34 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            if (OccasionToday)
+            if (!string.IsNullOrEmpty(TitleLine))
             {
-                var hbd = new GUIStyle(tap) { fontSize = (int)(30 * s) };
-                Outlined(new Rect(0, h - 140 * s, w, 46 * s), "", hbd, new Color(1f, 0.8f, 0.36f), 2f * s);
+                var line = new GUIStyle(tap) { fontSize = (int)(30 * s) };
+                Outlined(new Rect(0, h - 140 * s, w, 46 * s), TitleLine, line, new Color(1f, 0.8f, 0.36f), 2f * s);
             }
             float pulse = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(GorillaClock.time * 2.2f));
             var c = new Color(1f, 1f, 1f, pulse);
