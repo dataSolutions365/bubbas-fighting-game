@@ -226,7 +226,7 @@ namespace Bubba.Gorilla
                 if (opponent.iceBlock != null) Destroy(opponent.iceBlock);
                 Lift(0f);
                 Impact(under, 1.8f);
-                if (throne != null) throne.EndIn(1.6f);
+                if (throne != null) throne.EndIn(0.7f);
                 throne = null;
                 Finish(18f);
             }

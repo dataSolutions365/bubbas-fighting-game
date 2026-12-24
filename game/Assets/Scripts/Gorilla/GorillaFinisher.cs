@@ -433,9 +433,14 @@ namespace Bubba.Gorilla
             {
                 // Close on her face, pushing in slowly.
                 float k = t / StatueFace;
+                // In front of her face, the way she's really looking (not just toward them), never inside her head.
                 var head = winner.Bone("Head");
-                Vector3 face = head != null ? head.position : queenFace;
-                ShotPos = face + (away * 0.85f + side * 0.45f).normalized * Mathf.Lerp(1.25f, 0.85f, k) * winner.scale + Vector3.down * 0.05f;
+                Vector3 face = (head != null ? head.position : queenFace) + Vector3.up * 0.08f * winner.scale;
+                Vector3 front = winner.body != null ? winner.body.forward : away; front.y = 0f;
+                front = front.sqrMagnitude > 1e-4f ? front.normalized : away;
+                Vector3 across = Vector3.Cross(Vector3.up, front);
+                if (Vector3.Dot(across, side) < 0f) across = -across;
+                ShotPos = face + (front * 0.9f + across * 0.42f).normalized * Mathf.Lerp(1.6f, 1.2f, k) * Mathf.Max(1f, winner.scale);
                 ShotLook = face;
             }
             else if (t < StatueIced)
