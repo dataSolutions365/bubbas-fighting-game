@@ -125,7 +125,7 @@ namespace Bubba.Online
                     args.CustomLobbyName = pool;
                     args.IsVisible = true;
                     args.EnableClientSessionCreation = true;
-                    args.MatchmakingMode = MatchmakingMode.FillRoom;
+                    args.MatchmakingMode = global::Photon.Realtime.MatchmakingMode.FillRoom;
                 }
                 result = await r.StartGame(args);
             }

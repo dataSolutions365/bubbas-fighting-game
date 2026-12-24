@@ -137,7 +137,7 @@ namespace Bubba.Gorilla
             onlineStage = OnlineStage.Joining;
             // Two players who start looking in the same instant can each open a room and wait in it for
             // ever. So whoever is still alone after a while (a different while for each) looks again.
-            onlineSearchAgainAt = Now + 10.0 + new System.Random().NextDouble() * 10.0;
+            onlineSearchAgainAt = Now + 5.0 + new System.Random().NextDouble() * 8.0;
         }
 
         private void OnlineCreate()
