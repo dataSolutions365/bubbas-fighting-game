@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Bubba.Gorilla
 {
     /// The Ice Queen's summoned polar bear (Preston's model, Resources/PolarBear): nine feet tall on its hind legs.
-    /// It bursts up out of the snow behind her opponent and roars, pulls out a huge frozen trout, slaps them with it
+    /// It bursts up out of the snow behind her opponent and roars, punches a hole in the ice at its feet and pulls a
+    /// huge frozen trout out of it, slaps them with it
     /// left, right, left, winds up and swats them across the arena like a home run, then sinks back into the snow.
     /// The FBX has bones but no animation; this poses them by hand. The fish is a stand-in built from shapes until
     /// a model of one comes (Resources/PolarBear/FrozenTrout, if it's there, is used instead).
@@ -14,7 +15,7 @@ namespace Bubba.Gorilla
         public const float Feet9 = 2.74f;
 
         // Beats, seconds from when it's made.
-        public const float Rise = 0.8f, Roar = 0.5f, Draw = 0.25f, Slap = 0.28f, Slaps = 3, Windup = 0.35f, Swat = 0.15f, Hold = 0.4f, Sink = 0.4f;
+        public const float Rise = 0.8f, Roar = 0.5f, Draw = 0.6f, Slap = 0.28f, Slaps = 3, Windup = 0.35f, Swat = 0.15f, Hold = 0.4f, Sink = 0.4f;
         public const float FirstSlap = Rise + Roar + Draw;
         public const float WindupAt = FirstSlap + Slap * Slaps;
         public const float SwatAt = WindupAt + Windup;
@@ -29,6 +30,9 @@ namespace Bubba.Gorilla
         private Quaternion fix;
         private readonly System.Collections.Generic.Dictionary<Transform, Quaternion> rest = new System.Collections.Generic.Dictionary<Transform, Quaternion>();
         private float puff;
+        private bool holed;
+        /// The hole in the ice, on the floor just in front of it, out to its right where its paw comes down.
+        private Vector3 HoleAt => at + face * height * 0.22f + Vector3.Cross(Vector3.up, face) * height * 0.12f;
 
         /// A bear `height` metres tall at `at`, facing `face`. Null if the model isn't in the build.
         public static GorillaPolarBear Make(Vector3 at, Vector3 face, float height)
@@ -155,7 +159,21 @@ namespace Bubba.Gorilla
             if (GorillaClock.Frozen) return;
             float t = GorillaClock.time - born;
             if (t > Life + 0.05f) { Destroy(gameObject); return; }
-            if (t >= Rise + Roar && fish == null && t < Life - Sink) MakeFish();
+            // The ice hole: punched open as it bends down, the fish yanked out of it with a splash.
+            if (!holed && t >= Rise + Roar + 0.2f)
+            {
+                holed = true;
+                Vector3 hole = HoleAt;
+                GorillaSuperFx.Patch(hole, new Color(0.05f, 0.12f, 0.22f, 0.95f), height * 0.16f, Life - t);
+                GorillaSuperFx.Patch(hole, new Color(0.85f, 0.95f, 1f, 0.7f), height * 0.26f, Life - t);
+                GorillaIce.Shatter(hole + Vector3.up * 0.1f, height * 0.12f, 6);
+            }
+            if (t >= Rise + Roar + 0.3f && fish == null && t < Life - Sink)
+            {
+                MakeFish();
+                GorillaIce.Mist(HoleAt + Vector3.up * 0.2f, height * 0.12f, 4);
+                GorillaIce.Shatter(HoleAt + Vector3.up * 0.2f, height * 0.1f, 5);
+            }
             if (fish != null && fish.gameObject.activeSelf && t >= Life - Sink - 0.1f)
             {
                 // The fish shatters into ice before the bear goes back under (it would be left lying on the floor).
@@ -178,7 +196,7 @@ namespace Bubba.Gorilla
             float up = S(t / Rise);
             float down = S((t - (Life - Sink)) / Sink);
             float roar = S((t - Rise) / (Roar * 0.6f)) * (1f - S((t - Rise - Roar * 0.6f) / (Roar * 0.4f + Draw)));
-            float hold = S((t - Rise - Roar) / Draw) * (1f - S((t - (Life - Sink - 0.3f)) / 0.3f)); // fish up, ready
+            float hold = S((t - Rise - Roar - 0.3f) / (Draw - 0.3f)) * (1f - S((t - (Life - Sink - 0.3f)) / 0.3f)); // fish up, ready
             // Right arm's swing round (degrees about straight up; + out to its right, - across to its left).
             float yaw = 0f;
             if (t >= FirstSlap && t < WindupAt)
@@ -190,11 +208,13 @@ namespace Bubba.Gorilla
             }
             else if (t >= WindupAt && t < SwatAt) yaw = Mathf.Lerp(70f, 120f, S((t - WindupAt) / Windup));
             else if (t >= SwatAt) { float k = Mathf.Clamp01((t - SwatAt) / Swat); yaw = Mathf.Lerp(120f, -110f, k * k); }
-            else if (t >= Rise + Roar) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar) / Draw));
+            else if (t >= Rise + Roar + 0.3f) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar - 0.3f) / (Draw - 0.3f)));
             yaw *= hold;
             // The swat is a big overhead swing: the fish goes up high on the wind-up and comes down and across.
             float overhead = t >= WindupAt ? S((t - WindupAt) / Windup) * (1f - Mathf.Clamp01((t - SwatAt) / Swat)) : 0f;
             overhead *= hold;
+            // Bending down to the ice hole and up again with the fish.
+            float dig = S((t - Rise - Roar) / 0.25f) * (1f - S((t - Rise - Roar - 0.3f) / 0.3f));
             float twist = yaw * 0.45f;
             Vector3 right = Vector3.Cross(Vector3.up, face);
             float lean = (-10f * roar + 8f * hold);
@@ -204,13 +224,13 @@ namespace Bubba.Gorilla
             model.localPosition = Vector3.zero;
             foreach (var kv in rest) kv.Key.localRotation = kv.Value;
             // Roar: head and chest thrown back, arms up. Holding the fish: right arm down to their height and swinging.
-            Turn(chest, -14f * roar, right);
+            Turn(chest, -14f * roar + 42f * dig, right);
             if (chest != null) chest.rotation = Quaternion.AngleAxis(twist, Vector3.up) * chest.rotation;
-            Turn(head, -26f * roar + 6f * hold, right);
+            Turn(head, -26f * roar + 6f * hold + 15f * dig, right);
             Turn(lArm, -45f * roar + 25f * hold, right);
             Turn(lFore, -25f * roar, right);
             // Out level for the slaps, so the fish sweeps a wide flat arc out in front of them.
-            Turn(rArm, -45f * roar + 38f * hold - 100f * overhead, right); // fish at their chest
+            Turn(rArm, -45f * roar + 38f * hold - 100f * overhead + 70f * dig, right); // fish at their chest
             if (rArm != null) rArm.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * rArm.rotation;
             Turn(rFore, -25f * roar + 10f * hold, right);
         }

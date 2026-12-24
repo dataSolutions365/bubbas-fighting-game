@@ -185,10 +185,17 @@ namespace Bubba.Gorilla
         /// right, left (each knocks them a little to the side, so they stay in reach), then swats them away.
         private void RunBear(float bt, float s)
         {
+            // She glides back out of the way while it works, so the home run has room to land short of her.
+            if (bt > GorillaPolarBear.Rise && bt < GorillaPolarBear.HitAt(GorillaPolarBear.Hits - 1) && Distance < 5.2f * s)
+            {
+                Vector3 back = transform.position - opponent.transform.position; back.y = 0f;
+                if (back.sqrMagnitude > 1e-4f) transform.position = ClampToArena(transform.position + back.normalized * 2.2f * s * Dt);
+                if (GorillaClock.frame % 4 == 0) GorillaSuperFx.Patch(transform.position, new Color(0.8f, 0.94f, 1f, 0.55f), 0.5f * s, 0.9f);
+            }
             if (bt < GorillaPolarBear.HitAt(0) && !opponent.IsKO) opponent.slowUntil = Mathf.Max(opponent.slowUntil, GorillaClock.time + 0.4f);
             if (bt < GorillaPolarBear.WindupAt) GorillaIceProps.Snowstorm(opponent.transform.position, 1.6f * s, s);
             if (bearSaid == 0 && bt >= GorillaPolarBear.Rise) { bearSaid = 1; Said?.Invoke(this, "ROAR!"); }
-            if (bearSaid == 1 && bt >= GorillaPolarBear.Rise + GorillaPolarBear.Roar) { bearSaid = 2; Said?.Invoke(this, "FROZEN TROUT!"); }
+            if (bearSaid == 1 && bt >= GorillaPolarBear.Rise + GorillaPolarBear.Roar + 0.3f) { bearSaid = 2; Said?.Invoke(this, "FROZEN TROUT!"); }
             if (bearHits < GorillaPolarBear.Hits && bt >= GorillaPolarBear.HitAt(bearHits))
             {
                 int i = bearHits++;
@@ -211,7 +218,8 @@ namespace Bubba.Gorilla
                     // A home run: the swing sweeps from the bear's right to its left, so they fly off that way, across
                     // the arena past her (straight at her, they landed in her gown).
                     Vector3 bearLeft = Vector3.Cross(toQueen, Vector3.up);
-                    if (last && !blocking) opponent.Knockback((bearLeft * 0.85f + toQueen * 0.35f).normalized, 15f);
+                    // (Off to the side where there's room; never far enough along toward her to land on her.)
+                    if (last && !blocking) opponent.Knockback((bearLeft * 0.85f + toQueen * 0.35f).normalized, Mathf.Clamp((Distance - 1.5f * s) * 3f, 4f, 12f));
                     Hitstop(last ? 0.16f : 0.07f); opponent.Hitstop(last ? 0.16f : 0.07f);
                     if (last) { SuperSlowMo?.Invoke(0.35f, 0.3f); Said?.Invoke(this, "HOME RUN!"); }
                     else Said?.Invoke(this, "SLAP!");
