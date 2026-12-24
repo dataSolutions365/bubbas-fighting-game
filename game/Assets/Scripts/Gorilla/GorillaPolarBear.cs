@@ -204,7 +204,7 @@ namespace Bubba.Gorilla
             Turn(lArm, -45f * roar + 25f * hold, right);
             Turn(lFore, -25f * roar, right);
             // Out level for the slaps, so the fish sweeps a wide flat arc out in front of them.
-            Turn(rArm, -45f * roar + 60f * hold - 110f * overhead, right);
+            Turn(rArm, -45f * roar + 38f * hold - 100f * overhead, right); // fish at their chest
             if (rArm != null) rArm.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * rArm.rotation;
             Turn(rFore, -25f * roar + 10f * hold, right);
         }

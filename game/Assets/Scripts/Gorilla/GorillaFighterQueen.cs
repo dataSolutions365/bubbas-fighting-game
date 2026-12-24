@@ -204,11 +204,14 @@ namespace Bubba.Gorilla
                     toQueen = toQueen.sqrMagnitude > 1e-4f ? toQueen.normalized : Forward;
                     Vector3 side = Vector3.Cross(Vector3.up, toQueen) * (i % 2 == 0 ? 1f : -1f);
                     // Each slap comes from one side; the swat sends them flying toward her side of the arena.
-                    Vector3 from = last ? opponent.transform.position - toQueen : opponent.transform.position + side;
+                    Vector3 from = last ? opponent.transform.position - Vector3.Cross(toQueen, Vector3.up) : opponent.transform.position + side;
                     float dmg = last ? (blocking ? 2f : 9f) : (blocking ? 1f : 3f);
                     float dealt = opponent.TakeHit(dmg * Strength * power, last && !blocking, 0.2f, from, toHead: !last, special: true, force: last ? 16f : 1.5f);
                     GainForHit(opponent, dealt, 0.4f);
-                    if (last && !blocking) opponent.Knockback(toQueen, 15f); // a home run: right across the arena
+                    // A home run: the swing sweeps from the bear's right to its left, so they fly off that way, across
+                    // the arena past her (straight at her, they landed in her gown).
+                    Vector3 bearLeft = Vector3.Cross(toQueen, Vector3.up);
+                    if (last && !blocking) opponent.Knockback((bearLeft * 0.85f + toQueen * 0.35f).normalized, 15f);
                     Hitstop(last ? 0.16f : 0.07f); opponent.Hitstop(last ? 0.16f : 0.07f);
                     if (last) { SuperSlowMo?.Invoke(0.35f, 0.3f); Said?.Invoke(this, "HOME RUN!"); }
                     else Said?.Invoke(this, "SLAP!");
