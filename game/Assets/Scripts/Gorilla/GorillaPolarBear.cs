@@ -107,6 +107,12 @@ namespace Bubba.Gorilla
                 var rs = m.GetComponentsInChildren<Renderer>();
                 if (rs.Length > 0) { var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); m.localScale *= len / Mathf.Max(0.05f, Mathf.Max(bb.size.x, bb.size.z)); }
                 m.localPosition = Vector3.forward * len * 0.5f;
+                // Its own colours under a cold, glossy skin of ice.
+                var skinMat = Lit(new Color(0.85f, 0.93f, 1f), Resources.Load<Texture2D>("PolarBear/FrozenTrout_Color"), Resources.Load<Texture2D>("PolarBear/FrozenTrout_Normal"), 0.75f);
+                foreach (var r in rs) r.sharedMaterial = skinMat;
+                for (int i = 0; i < 5; i++)
+                    GorillaIce.Shard(root, new Vector3(Random.Range(-0.05f, 0.05f) * len, len * 0.08f, Random.Range(0.25f, 0.85f) * len),
+                        Quaternion.Euler(Random.Range(-40f, 40f), Random.Range(0f, 360f), Random.Range(-40f, 40f)), new Vector3(0.04f, 0.1f, 0.04f) * len);
             }
             else
             {
