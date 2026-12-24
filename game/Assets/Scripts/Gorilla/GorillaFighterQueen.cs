@@ -104,6 +104,7 @@ namespace Bubba.Gorilla
             Begin(new GorillaMove(Clip("SpellCast2", "SpellCast", "Taunt"), 0.7f) { passThrough = true, airFrom = -1f, airTo = 2f });
             moveDuration = 30f; // ends when the snowman's done
             Said?.Invoke(this, "SNOWSTORM!");
+            if (IsQueen) GorillaBearCountry.Prepare(); // the Ice Lake for the trip, built now rather than at the cut
         }
 
         private void RunSnowman()
@@ -246,7 +247,14 @@ namespace Bubba.Gorilla
                     // (Off to the side where there's room; never far enough along toward her to land on her.)
                     if (last && !blocking) opponent.Knockback((bearLeft * 0.85f + toQueen * 0.35f).normalized, Mathf.Clamp((Distance - 1.5f * s) * 3f, 4f, 12f));
                     Hitstop(last ? 0.16f : 0.07f); opponent.Hitstop(last ? 0.16f : 0.07f);
-                    if (last) { SuperSlowMo?.Invoke(0.35f, 0.3f); Said?.Invoke(this, "HOME RUN!"); }
+                    if (last)
+                    {
+                        // Lands with weight: a long freeze on the contact, a crack of light and shake, then slow motion as they fly.
+                        Hitstop(0.22f); opponent.Hitstop(0.22f);
+                        SuperImpact?.Invoke(this, ChestOf(opponent), 1.3f, new Color(0.85f, 0.95f, 1f));
+                        SuperSlowMo?.Invoke(0.25f, 0.55f);
+                        Said?.Invoke(this, "HOME RUN!");
+                    }
                     else Said?.Invoke(this, "SLAP!");
                     WildHit?.Invoke(ChestOf(opponent), 1);
                 }
@@ -339,7 +347,7 @@ namespace Bubba.Gorilla
                     WildImpact(tripFrom);
                 }
             }
-            if (trip == Trip.There && bearHits >= GorillaPolarBear.Hits && tt - (bearBorn - SnowStorm) >= GorillaPolarBear.HitAt(GorillaPolarBear.Hits - 1) + 0.04f)
+            if (trip == Trip.There && bearHits >= GorillaPolarBear.Hits && tt - (bearBorn - SnowStorm) >= GorillaPolarBear.HitAt(GorillaPolarBear.Hits - 1) + 0.3f)
             {
                 // The home run knocks them all the way back: cut to the arena on the hit, with them still flying.
                 trip = Trip.Back;
@@ -429,6 +437,14 @@ namespace Bubba.Gorilla
                 MovieDir = -bearCamSide;
                 SuperFocus = Vector3.Lerp(bear.At, opp, 0.5f) + Vector3.up * Mathf.Max(1.2f, h * 0.45f);
                 SuperDistance = 0.8f * h + 2.4f;
+            }
+            else if (bt < GorillaPolarBear.SwatAt)
+            {
+                // The wind-up, close and low in front of it: it rears back over them with the fish cocked.
+                MovieShotId = 8;
+                MovieDir = (-bearCamSide * 0.55f - face * 0.85f + Vector3.up * 0.25f).normalized;
+                SuperFocus = bear.At + Vector3.up * h * 0.6f;
+                SuperDistance = 0.8f * h + 2.6f;
             }
             else
             {

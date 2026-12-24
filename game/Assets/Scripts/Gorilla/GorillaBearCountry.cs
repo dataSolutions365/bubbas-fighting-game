@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Bubba.Gorilla
 {
     /// Bear country: the frozen wild the Ice Queen blasts her opponent off to for the Polar Bear. While it's up the
-    /// arena is hidden (not destroyed) and a snowfield takes its place round the fight: pines, snowy mountains, the
-    /// northern lights over a dusk sky, snow coming down. Built in code; nothing in it collides or moves the fighters.
+    /// arena is hidden (not destroyed) and the Ice Lake arena's own scenery takes its place round the fight (the same
+    /// 3D models, lights, fog and northern lights as when you pick that arena), built once and kept hidden until needed.
+    /// If that can't be built, a simple snowfield made of shapes stands in. Nothing in it collides or moves the fighters.
     public class GorillaBearCountry : MonoBehaviour
     {
         public static readonly Color Sky = new Color(0.2f, 0.27f, 0.42f);
@@ -18,8 +19,38 @@ namespace Bubba.Gorilla
         private UnityEngine.Rendering.AmbientMode amMode;
 
         /// Puts it up round `centre` (on the floor), hiding everything under `arena`.
+        private static GorillaStage lake;
+        private static bool lakeFog; private static Color lakeFogColor, lakeSky, lakeAmSky, lakeAmEq, lakeAmGround;
+        private static float lakeFogStart, lakeFogEnd, lakeReflect; private static FogMode lakeFogMode;
+        private static UnityEngine.Rendering.AmbientMode lakeAmMode;
+        private bool usingLake;
+        private float reflect;
+        /// The sky colour to clear the camera to while it's up.
+        public Color SkyColor => usingLake ? lakeSky : Sky;
+
+        /// Builds the Ice Lake scenery ahead of time, hidden (it takes a moment: better at the start of the move than at the cut).
+        public static void Prepare()
+        {
+            if (lake != null || !GorillaStage.Ready(ArenaKind.Ice)) return;
+            bool fog = RenderSettings.fog; Color fogColor = RenderSettings.fogColor; float fs = RenderSettings.fogStartDistance, fe = RenderSettings.fogEndDistance;
+            FogMode fm = RenderSettings.fogMode; var am = RenderSettings.ambientMode; Color a1 = RenderSettings.ambientSkyColor, a2 = RenderSettings.ambientEquatorColor, a3 = RenderSettings.ambientGroundColor;
+            float refl = RenderSettings.reflectionIntensity;
+            lake = new GameObject("Bear country (Ice Lake)").AddComponent<GorillaStage>();
+            lake.Build(ArenaKind.Ice);
+            foreach (var city in lake.GetComponentsInChildren<GorillaCity>(true)) city.NoGrade = true;
+            lakeFog = RenderSettings.fog; lakeFogColor = RenderSettings.fogColor; lakeFogStart = RenderSettings.fogStartDistance;
+            lakeFogEnd = RenderSettings.fogEndDistance; lakeFogMode = RenderSettings.fogMode; lakeAmMode = RenderSettings.ambientMode;
+            lakeAmSky = RenderSettings.ambientSkyColor; lakeAmEq = RenderSettings.ambientEquatorColor; lakeAmGround = RenderSettings.ambientGroundColor;
+            lakeReflect = RenderSettings.reflectionIntensity; lakeSky = lake.sky;
+            lake.gameObject.SetActive(false);
+            RenderSettings.fog = fog; RenderSettings.fogColor = fogColor; RenderSettings.fogStartDistance = fs; RenderSettings.fogEndDistance = fe;
+            RenderSettings.fogMode = fm; RenderSettings.ambientMode = am; RenderSettings.ambientSkyColor = a1; RenderSettings.ambientEquatorColor = a2;
+            RenderSettings.ambientGroundColor = a3; RenderSettings.reflectionIntensity = refl;
+        }
+
         public static GorillaBearCountry Show(Vector3 centre, Transform arena)
         {
+            Prepare();
             var c = new GameObject("Bear country").AddComponent<GorillaBearCountry>();
             c.transform.position = new Vector3(centre.x, 0f, centre.z);
             if (arena != null)
@@ -32,7 +63,9 @@ namespace Bubba.Gorilla
             c.fogEnd = RenderSettings.fogEndDistance; c.fogMode = RenderSettings.fogMode;
             c.amMode = RenderSettings.ambientMode; c.amSky = RenderSettings.ambientSkyColor;
             c.amEq = RenderSettings.ambientEquatorColor; c.amGround = RenderSettings.ambientGroundColor;
-            c.Build();
+            c.reflect = RenderSettings.reflectionIntensity;
+            if (lake != null) { c.usingLake = true; lake.gameObject.SetActive(true); }
+            else c.Build();
             c.Weather();
             return c;
         }
@@ -41,6 +74,14 @@ namespace Bubba.Gorilla
         public void Weather()
         {
             foreach (var r in hidden) if (r != null) r.enabled = false;
+            if (usingLake)
+            {
+                RenderSettings.fog = lakeFog; RenderSettings.fogColor = lakeFogColor; RenderSettings.fogStartDistance = lakeFogStart;
+                RenderSettings.fogEndDistance = lakeFogEnd; RenderSettings.fogMode = lakeFogMode; RenderSettings.ambientMode = lakeAmMode;
+                RenderSettings.ambientSkyColor = lakeAmSky; RenderSettings.ambientEquatorColor = lakeAmEq; RenderSettings.ambientGroundColor = lakeAmGround;
+                RenderSettings.reflectionIntensity = lakeReflect;
+                return;
+            }
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = FogColor;
             RenderSettings.fogStartDistance = 40f; RenderSettings.fogEndDistance = 170f;
             // Dusk: dim and blue, so the white bear stands out against the snow instead of melting into it.
@@ -54,6 +95,8 @@ namespace Bubba.Gorilla
         public void Hide()
         {
             for (int i = 0; i < hidden.Count; i++) if (hidden[i] != null) hidden[i].enabled = wasOn[i];
+            if (usingLake && lake != null) lake.gameObject.SetActive(false);
+            RenderSettings.reflectionIntensity = reflect;
             foreach (var l in dimmed) if (l != null) l.enabled = true;
             RenderSettings.fog = fog; RenderSettings.fogColor = fogColor; RenderSettings.fogStartDistance = fogStart;
             RenderSettings.fogEndDistance = fogEnd; RenderSettings.fogMode = fogMode;

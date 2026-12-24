@@ -149,6 +149,9 @@ namespace Bubba.Gorilla
         private static Texture2D Picture()
         {
             if (tex != null) return tex;
+            // The painted map (made from real coastlines; tools/blender/15_trip_map.py), else a rough one drawn here.
+            var painted = Resources.Load<Texture2D>("PolarBear/TripMap");
+            if (painted != null) return tex = painted;
             const int W = 640, H = 360;
             tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             var px = new Color[W * H];

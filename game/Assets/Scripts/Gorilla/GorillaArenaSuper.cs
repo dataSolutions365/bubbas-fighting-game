@@ -149,7 +149,7 @@ namespace Bubba.Gorilla
             if (country != null)
             {
                 country.Weather();
-                if (cam != null) cam.backgroundColor = GorillaBearCountry.Sky;
+                if (cam != null) cam.backgroundColor = country.SkyColor;
             }
         }
 

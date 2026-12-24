@@ -44,6 +44,8 @@ namespace Bubba.Gorilla
         private bool addedPost;
         /// Off for a quick comparison or on a weak phone.
         public static bool FilmLook = true;
+        /// Leaves the camera's colour grade alone (a second city shown for a moment, like the Polar Bear's Ice Lake).
+        [System.NonSerialized] public bool NoGrade;
         private float lastFar;
 
         // ------------------------------------------------------------ mesh building
@@ -1364,7 +1366,7 @@ namespace Bubba.Gorilla
             if (sky != null) sky.position = cam.transform.position;
             if (cam != lastCam) { RestoreFar(); lastCam = cam; lastFar = cam.farClipPlane; }
             if (cam.farClipPlane < 1100f) cam.farClipPlane = 1100f;
-            if (FilmLook && post == null)
+            if (FilmLook && !NoGrade && post == null)
             {
                 post = cam.GetComponent<Bubba.Intro.IntroPost>();
                 if (post == null) { post = cam.gameObject.AddComponent<Bubba.Intro.IntroPost>(); addedPost = true; }

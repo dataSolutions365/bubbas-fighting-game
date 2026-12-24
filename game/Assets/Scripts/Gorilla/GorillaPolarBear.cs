@@ -15,7 +15,7 @@ namespace Bubba.Gorilla
         public const float Feet9 = 2.74f;
 
         // Beats, seconds from when it's made.
-        public const float Rise = 0.8f, Roar = 0.5f, Draw = 0.9f, Slap = 0.34f, Slaps = 3, Windup = 0.35f, Swat = 0.15f, Hold = 0.4f, Sink = 0.4f;
+        public const float Rise = 0.8f, Roar = 0.5f, Draw = 0.9f, Slap = 0.34f, Slaps = 3, Windup = 0.7f, Swat = 0.16f, Hold = 0.6f, Sink = 0.4f;
         public const float FirstSlap = Rise + Roar + Draw;
         public const float WindupAt = FirstSlap + Slap * Slaps;
         public const float SwatAt = WindupAt + Windup;
@@ -246,20 +246,26 @@ namespace Bubba.Gorilla
                 float from = i % 2 == 0 ? 80f : -70f, to = i % 2 == 0 ? -70f : 80f;
                 yaw = Mathf.Lerp(from, to, k);
             }
-            else if (t >= WindupAt && t < SwatAt) yaw = Mathf.Lerp(70f, 120f, S((t - WindupAt) / Windup));
-            else if (t >= SwatAt) { float k = Mathf.Clamp01((t - SwatAt) / Swat); yaw = Mathf.Lerp(120f, -110f, k * k); }
+            // The home run: it rears back with the fish cocked over its shoulder like a bat, holds a beat at the top,
+            // then rips it round flat and fast and follows right through.
+            else if (t >= WindupAt && t < SwatAt) yaw = Mathf.Lerp(70f, 155f, S((t - WindupAt) / (Windup * 0.82f)));
+            else if (t >= SwatAt) { float k = Mathf.Clamp01((t - SwatAt) / Swat); yaw = Mathf.Lerp(155f, -130f, k * k * (3f - 2f * k)); }
             else if (t >= Rise + Roar + DigPull) yaw = Mathf.Lerp(0f, 70f, S((t - Rise - Roar - DigPull) / (Draw - DigPull)));
             yaw *= hold;
             // The swat is a big overhead swing: the fish goes up high on the wind-up and comes down and across.
-            float overhead = t >= WindupAt ? S((t - WindupAt) / Windup) * (1f - Mathf.Clamp01((t - SwatAt) / Swat)) : 0f;
+            float load = t >= WindupAt ? S((t - WindupAt) / (Windup * 0.82f)) : 0f;           // reared back
+            float through = t >= SwatAt ? S((t - SwatAt) / Swat) * (1f - S((t - SwatAt - Swat - Hold * 0.5f) / (Hold * 0.5f))) : 0f; // followed through
+            float overhead = load * 0.55f * (1f - Mathf.Clamp01((t - SwatAt) / Swat)); // bat up at the shoulder, swung level
             overhead *= hold;
+            // The whole body turns into it: away on the load, round past them on the follow-through.
+            float bodyYaw = (40f * load * (1f - Mathf.Clamp01((t - SwatAt) / Swat)) - 50f * through) * hold;
             // Bending down to the ice hole and up again with the fish.
             float dig = S((t - Rise - Roar) / DigDown) * (1f - S((t - Rise - Roar - DigPull) / (Draw - DigPull)));
             float twist = yaw * 0.45f;
             Vector3 right = Vector3.Cross(Vector3.up, face);
-            float lean = -10f * roar + 8f * hold + 38f * dig; // bends right over to reach the ice
+            float lean = -10f * roar + 8f * hold + 38f * dig - 14f * load * (1f - through) + 12f * through; // bends to the ice; leans back to load, into the swing
             transform.position = at + Vector3.down * height * ((1f - up) * 0.95f + down * 0.95f);
-            transform.rotation = Quaternion.AngleAxis(lean, right) * Quaternion.LookRotation(face);
+            transform.rotation = Quaternion.AngleAxis(bodyYaw, Vector3.up) * Quaternion.AngleAxis(lean, right) * Quaternion.LookRotation(face);
             model.localRotation = fix;
             model.localPosition = Vector3.zero;
             foreach (var kv in rest) kv.Key.localRotation = kv.Value;
@@ -267,7 +273,9 @@ namespace Bubba.Gorilla
             Turn(chest, -14f * roar + 42f * dig, right);
             if (chest != null) chest.rotation = Quaternion.AngleAxis(twist, Vector3.up) * chest.rotation;
             Turn(head, -26f * roar + 6f * hold + 15f * dig, right);
-            Turn(lArm, -45f * roar + 25f * hold, right);
+            Turn(lArm, -45f * roar + 25f * hold - 50f * overhead, right);
+            // The other paw comes across too, as if both are on the bat.
+            if (lArm != null) lArm.rotation = Quaternion.AngleAxis(yaw * 0.6f * (load + through) * 0.5f, Vector3.up) * lArm.rotation;
             Turn(lFore, -25f * roar, right);
             // Out level for the slaps, so the fish sweeps a wide flat arc out in front of them.
             Turn(rArm, -45f * roar + 38f * hold - 100f * overhead + 85f * dig, right); // fish at their chest
