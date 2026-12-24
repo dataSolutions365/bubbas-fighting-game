@@ -103,13 +103,14 @@ public static class StageShots
     }
 
     /// LEARN MOVES: plays every fighter's moves through the learn screen's demo and logs which landed.
-    ///   Unity -projectPath game -executeMethod StageShots.LearnClipFromCommandLine -learnOut <folder> [-learnOnly dino,icequeen]
+    ///   Unity -projectPath game -executeMethod StageShots.LearnClipFromCommandLine -learnOut <folder> [-learnOnly dino,icequeen] [-learnFoes megaton,hedgehog]
     public static void LearnClipFromCommandLine()
     {
         string folder = Path.GetFullPath("Recordings/learn-moves");
         var args = Environment.GetCommandLineArgs();
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnOut") folder = args[i + 1];
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnOnly") Environment.SetEnvironmentVariable("BUBBA_LEARN_ONLY", args[i + 1]);
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-learnFoes") Environment.SetEnvironmentVariable("BUBBA_LEARN_FOES", args[i + 1]);
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
         Directory.CreateDirectory(folder);
         EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");

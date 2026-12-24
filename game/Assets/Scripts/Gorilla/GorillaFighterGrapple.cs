@@ -285,6 +285,12 @@ namespace Bubba.Gorilla
                     nextGrab = d.magnitude > 0.3f ? Grab.Fling : Grab.Throw;
                 }
             }
+            if (IsQueen)
+            {
+                QueenFrostbite(v, t);
+                // Frostbite Throw: she always spins them and flings them away across the ice.
+                if (nextGrab == Grab.Throw) { flingDir = flat ? Vector3.right * Mathf.Sign(ToOpponent.x == 0f ? 1f : ToOpponent.x) : ToOpponent; nextGrab = Grab.Fling; }
+            }
             if (t < HoldSeconds || (nextGrab == Grab.None && t < HoldSeconds * 2f)) return;
 
             grabFrom = transform.position;

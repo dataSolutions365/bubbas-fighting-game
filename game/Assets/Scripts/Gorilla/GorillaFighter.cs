@@ -369,7 +369,8 @@ namespace Bubba.Gorilla
             SawDash, BuzzSaw, SawStorm, JavelinThrow, GoldenLance, RoyalJoust, FireTornado,
             SawFrenzy, FrisbeeSaws, GatlingArms, MagnetPull, RocketStomp,
             SparkPlug, RocketFist, OverclockBarrage,
-            FlameWave, ChromeWhip, MercuryGeyser, FrostNova, Blizzard, KnightsRiposte, JavelinRain }
+            FlameWave, ChromeWhip, MercuryGeyser, FrostNova, Blizzard, KnightsRiposte, JavelinRain,
+            SnowmanSlam, WintersThrone }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"
@@ -1031,6 +1032,7 @@ namespace Bubba.Gorilla
             moveElapsed += Dt;
             float p = Progress;
             DriveTiming();
+            QueenTick();
             if (Current.travel != 0f && moveDuration > 0f)
                 Slide(moveDir * (Current.travel * scale * Dt / moveDuration));
             if (stepTotal != 0f && !hitDone)

@@ -62,7 +62,7 @@ namespace Bubba.Gorilla
             return ices[Random.Range(0, ices.Length)];
         }
 
-        private static Transform Shard(Transform parent, Vector3 at, Quaternion rot, Vector3 scale)
+        internal static Transform Shard(Transform parent, Vector3 at, Quaternion rot, Vector3 scale)
         {
             var g = new GameObject("Ice shard");
             g.transform.SetParent(parent, false);

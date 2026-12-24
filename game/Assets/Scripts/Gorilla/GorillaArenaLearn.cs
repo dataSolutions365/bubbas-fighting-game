@@ -61,6 +61,17 @@ namespace Bubba.Gorilla
             { "Megaton Drop", "Jumps high and drops his whole weight on them." },
             // Ice Queen
             { "Frost Bolt", "An ice bolt from her hand that freezes them in a block of ice." },
+            { "Frost Spear", "A spear of ice forms in her hand and she throws it like a javelin. It freezes them solid." },
+            { "Snowstorm Snowman", "A snowstorm packs into a giant snowman behind them, and he brings both fists down." },
+            { "Winter's Throne", "The arena freezes, her throne rises, they're chained in ice, and a chandelier of icicles falls on them." },
+            { "Frost Palms", "Left palm, right palm, then a two-handed blast of frost that blows them back." },
+            { "Ice Dagger", "A dagger of ice forms in her hand for one heavy stab." },
+            { "Scepter Strikes", "An ice scepter forms in her hand: a swing, a backhand, then a smash that cracks the ice." },
+            { "Frozen Floor", "A slick of ice shoots along the floor and their feet go out from under them." },
+            { "Icicle Drop", "She points up and a huge icicle falls on them, from up to 4 m away." },
+            { "Glide Strike", "She skates in on a sheet of ice and drives both palms into them." },
+            { "Frostbite Throw", "Frost climbs up their arm, then she spins them and flings them across the ice." },
+            { "Rising Palm", "Two palms, then a rising palm strike that lifts them off their feet." },
             { "Glacier Spikes", "Ice spikes burst out of the floor in a line toward them." },
             { "Absolute Zero", "Frozen in the air, spiked from below, then shattered." },
             { "Frost Nova", "A blast of frost all around her, for anyone too close." },
@@ -99,7 +110,7 @@ namespace Bubba.Gorilla
             { "LIGHTS OUT fireking", "He turns into a dragon." },
             { "LIGHTS OUT chromesea", "She lifts them into the air with her mind and a towering wave of chrome rises." },
             { "LIGHTS OUT megaton", "Critical Mass: his steel arms power up until they blow." },
-            { "LIGHTS OUT icequeen", "Frost creeps over them until they're an ice statue, then they shatter." },
+            { "LIGHTS OUT icequeen", "A movie scene: frost creeps over them until they're an ice statue, she walks up, taps it once, and it shatters." },
             { "LIGHTS OUT metalzinc", "He grows into a giant." },
             { "LIGHTS OUT siraurelius", "A royal decree." },
         };
@@ -146,7 +157,7 @@ namespace Bubba.Gorilla
         {
             "Frost Nova" => 1.8f, "Knight's Riposte" => 1.6f, "Spark Plug" => 1.5f, "Saw Frenzy" => 1.6f, "Roar" => 1.8f, "Quill Burst" => 1.8f,
             "Fireball" => 4.5f, "Flame Wave" => 4.5f, "Chrome Whip" => 4.5f, "Rocket Fist" => 5f, "Horn Beam" => 4.5f,
-            "Shuriken" => 4.5f, "Javelin Throw" => 4.5f, "Buzz Saw" => 4.5f, "Frost Bolt" => 4.5f, "Frisbee Saws" => 4.5f,
+            "Shuriken" => 4.5f, "Javelin Throw" => 4.5f, "Buzz Saw" => 4.5f, "Frost Bolt" => 4.5f, "Frost Spear" => 4.5f, "Icicle Drop" => 3f, "Frisbee Saws" => 4.5f,
             _ => 3f,
         };
 
@@ -186,6 +197,7 @@ namespace Bubba.Gorilla
                 if (name == "Knight's Riposte") m.foeSwingAt = 0.3f;
                 list.Add(m);
             }
+            if (def.fighterId == "icequeen") QueenBasics(list);
             string N(GorillaFighter.Signature sig) => GorillaFighter.SignatureName(sig);
             if (def.signature != GorillaFighter.Signature.None) Special("Q", N(def.signature), "(1 bar)", MoveGap(N(def.signature)), (ref GorillaCommand c) => c.signature = true);
             if (def.ultimate != GorillaFighter.Signature.None) Special("G", N(def.ultimate), "(2 bars)", MoveGap(N(def.ultimate)), (ref GorillaCommand c) => c.ultimate = true);
@@ -208,6 +220,29 @@ namespace Bubba.Gorilla
                 tip = (TipFor("LIGHTS OUT " + def.fighterId) + " Win the last round: they stand there dazed. Press J (or tap PUNCH) fast.").Trim(),
             });
             return list;
+        }
+
+        /// The Ice Queen's basic moves have their own names (and three scepter strikes, not two kicks).
+        private static void QueenBasics(List<LearnMove> list)
+        {
+            foreach (var m in list)
+            {
+                string name = m.name switch
+                {
+                    "Punch combo" => "Frost Palms", "Kick combo" => "Scepter Strikes", "Power punch" => "Ice Dagger", "Uppercut" => "Rising Palm",
+                    "Low kick and sweep" => "Frozen Floor", "Grab and throw" => "Frostbite Throw", "Charge punch" => "Glide Strike", "Flip kick" => "Icicle Drop",
+                    _ => m.name,
+                };
+                if (name == m.name) continue;
+                m.name = name;
+                m.tip = TipFor(name);
+                if (name == "Scepter Strikes")
+                {
+                    m.key = "K K K"; m.phoneKey = "KICK x3";
+                    m.presses = new (float, Press)[] { (0f, (ref GorillaCommand c) => c.kick = true), (0.45f, (ref GorillaCommand c) => c.kick = true), (0.9f, (ref GorillaCommand c) => c.kick = true) };
+                }
+                if (name == "Icicle Drop") m.gap = 3f;
+            }
         }
 
         // ----- The screen -----

@@ -30,10 +30,10 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s) || IsOwnSig(s);
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.SnowmanSlam || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s) || IsOwnSig(s);
 
         private static bool IsNewcomerSuper(Signature s) =>
-            s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || IsRound2Super(s) || s == Signature.OverclockBarrage;
+            s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || s == Signature.WintersThrone || IsRound2Super(s) || s == Signature.OverclockBarrage;
 
         /// Fire King's blade is out for these (it moves from his back to his hand).
         private static bool IsFireSig(Signature s) => s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.FireTornado
@@ -52,7 +52,9 @@ namespace Bubba.Gorilla
             Signature.PistonPunch => "Piston Punch",
             Signature.MegatonDrop => "Megaton Drop",
             Signature.SteelStorm => "Steel Storm",
-            Signature.FrostBolt => "Frost Bolt",
+            Signature.FrostBolt => "Frost Spear",
+            Signature.SnowmanSlam => "Snowstorm Snowman",
+            Signature.WintersThrone => "Winter's Throne",
             Signature.GlacierSpikes => "Glacier Spikes",
             Signature.AbsoluteZero => "Absolute Zero",
             Signature.SparkPlug => "Spark Plug",
@@ -67,7 +69,7 @@ namespace Bubba.Gorilla
             s == Signature.SparkPlug ? GorillaMegatonArms.Static : s == Signature.RocketFist ? GorillaMegatonArms.Vent : s == Signature.OverclockBarrage ? GorillaMegatonArms.Molten :
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball || s == Signature.FireTornado ? Lava
             : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
-            : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero ? Ice
+            : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero || s == Signature.SnowmanSlam || s == Signature.WintersThrone ? Ice
             : Steel;
 
         private Vector3 geyserAt;
@@ -110,7 +112,11 @@ namespace Bubba.Gorilla
                     Begin(new GorillaMove(Clip("PowerPunch", "Cross", "Uppercut"), 0.75f));
                     break;
                 case Signature.FrostBolt:
-                    Begin(new GorillaMove(Clip("SpellCast", "Cross", "Jab", "PowerPunch"), 0.8f));
+                    if (IsQueen) StartFrostSpear();
+                    else Begin(new GorillaMove(Clip("SpellCast", "Cross", "Jab", "PowerPunch"), 0.8f));
+                    break;
+                case Signature.SnowmanSlam:
+                    StartSnowman();
                     break;
                 case Signature.Fireball:
                     Begin(new GorillaMove(Clip("SpellCast", "Cross", "Jab", "PowerPunch"), 0.8f));
@@ -157,6 +163,7 @@ namespace Bubba.Gorilla
                 case Signature.FireTornado: RunFireTornado(); break;
                 case Signature.PistonPunch: RunPistonPunch(); break;
                 case Signature.FrostBolt: RunFrostBolt(); break;
+                case Signature.SnowmanSlam: RunSnowman(); break;
                 case Signature.Fireball: RunFireball(); break;
                 case Signature.GlacierSpikes: RunEruption(); break; // the same line of bursts, in ice
                 case Signature.SawDash: case Signature.BuzzSaw: case Signature.JavelinThrow: case Signature.GoldenLance: RunRound2(); break;
@@ -176,6 +183,7 @@ namespace Bubba.Gorilla
             Round2Cleanup();
             MegatonCleanup();
             OwnCleanup();
+            QueenCleanup();
         }
 
         /// A clean hit from a special: damage, a little meter back, a short freeze.
@@ -723,6 +731,7 @@ namespace Bubba.Gorilla
                 case Signature.VolcanoCrown: RunVolcanoCrown(); break;
                 case Signature.ChromeTsunami: RunChromeTsunami(); break;
                 case Signature.AbsoluteZero: RunAbsoluteZero(); break;
+                case Signature.WintersThrone: RunWintersThrone(); break;
                 case Signature.RoyalJoust: RunRoyalJoust(); break;
                 case Signature.OverclockBarrage: RunOverclockBarrage(); break;
                 default: RunSteelStorm(); break; // Steel Storm, and Metal Zinc's Saw Storm
@@ -931,7 +940,8 @@ namespace Bubba.Gorilla
         }
         // ----- Fire and ice in every hit -----
 
-        private bool IceSig => activeSig == Signature.GlacierSpikes || activeSig == Signature.FrostBolt || activeSig == Signature.AbsoluteZero;
+        private bool IceSig => activeSig == Signature.GlacierSpikes || activeSig == Signature.FrostBolt || activeSig == Signature.AbsoluteZero
+            || activeSig == Signature.SnowmanSlam || activeSig == Signature.WintersThrone;
 
         /// Called on the hit frame of every normal strike. Fire King's cuts and kicks burn,
         /// the Ice Queen's chill (the other fighter slows down for a moment).
@@ -958,6 +968,7 @@ namespace Bubba.Gorilla
             {
                 opponent.slowUntil = Mathf.Max(opponent.slowUntil, GorillaClock.time + 0.9f);
                 GorillaSuperFx.Flash(at, Ice, 0.45f, 0.18f);
+                QueenStrikeFrame(m);
                 if (opponent.HitsInCombo == 4 && !opponent.IsDown)
                 {
                     // Four chilling hits in a row freeze them solid for a moment. The next hit shatters the ice
@@ -1013,8 +1024,9 @@ namespace Bubba.Gorilla
                 float along = Vector3.Dot(d, dir), off = (d - dir * along).magnitude;
                 bool hit = OpponentHittable && along > 0f && along < reach && off < opponent.Radius + 0.45f;
                 Vector3 to = hit ? ChestOf(opponent) : from + dir * reach;
-                GorillaIce.Bolt(from, to, Mathf.Max(1f, scale * 0.8f)); // a spear of ice that shatters where it hits
-                Said?.Invoke(this, "FROST BOLT!");
+                if (IsQueen) DropQueenProp(); // the spear leaves her hand
+                GorillaIce.Bolt(from, to, Mathf.Max(1f, scale * 0.8f) * (IsQueen ? 1.6f : 1f)); // a spear of ice that shatters where it hits
+                Said?.Invoke(this, IsQueen ? "FROST SPEAR!" : "FROST BOLT!");
                 if (hit)
                 {
                     sigHit = true;

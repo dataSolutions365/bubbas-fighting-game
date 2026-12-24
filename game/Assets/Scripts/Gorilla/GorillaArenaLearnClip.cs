@@ -65,11 +65,16 @@ namespace Bubba.Gorilla
             for (int me = 0; me < roster.Length; me++)
             {
                 if (keep != null && !keep.Contains(roster[me].fighterId)) continue;
-                OpenLearn();
-                learnPick = me;
-                learnFoe = (me + 1) % roster.Length;
+                // BUBBA_LEARN_FOES=megaton,hedgehog,dino plays every move on each of them (default: the next fighter).
+                string foesEnv = System.Environment.GetEnvironmentVariable("BUBBA_LEARN_FOES");
+                var foes = string.IsNullOrEmpty(foesEnv) ? new[] { (me + 1) % roster.Length }
+                    : foesEnv.Split(',').Select(id => System.Array.FindIndex(roster, d => d.fighterId == id)).Where(i => i >= 0 && i != me).ToArray();
+                foreach (int foe in foes)
                 foreach (var m in LearnMoves(roster[me]).Where(x => x.watch))
                 {
+                    OpenLearn();
+                    learnPick = me;
+                    learnFoe = foe;
                     int hits = 0;
                     StartDemo(m);
                     if (!demoing || player == null || rival == null) { log.AppendLine($"{roster[me].displayName}: {m.name}: demo did not start"); missed++; continue; }
@@ -82,7 +87,9 @@ namespace Bubba.Gorilla
                     bool ok = hits > 0 || m.name == "Thick Hide" || m.name == "Frenzy" || m.name == "Chest Beat";
                     if (!ok) missed++;
                     log.AppendLine($"{roster[me].displayName} vs {roster[learnFoe].displayName}: [{m.key}] {m.name}: {(ok ? "LANDED" : "NO HIT")} ({hits} hits){(demoStep < 3 ? ", did not finish" : "")}");
-                    if (m == LearnMoves(roster[me]).First(x => x.watch))
+                    if (m.finisher) log.AppendLine($"  LIGHTS OUT took {GorillaFinisher.Length(GorillaFinisher.For(player) ?? GorillaFinisher.Kind.Shatter):0.0} game s");
+                    log.AppendLine($"  props left: {(GorillaIceProp.Any("Snowman") || GorillaIceProp.Any("Ice throne") || GorillaIceProp.Any("Ice chains") ? "YES (snowman/throne/chains still there)" : "none")}");
+                    if (m == LearnMoves(roster[me]).First(x => x.watch) && foe == foes[0])
                     {
                         // Once per fighter: REPLAY rebuilds the same demo, BACK returns to the list.
                         ReplayDemo();

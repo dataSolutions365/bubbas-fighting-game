@@ -61,6 +61,7 @@ namespace Bubba.Gorilla
             }
             // A re-timed strike whooshes when the snap starts, not during the wind-up.
             if (m.damage > 0f) { if (warped) whooshPending = true; else Swung?.Invoke(this, m); }
+            QueenBegan(m);
         }
 
         private string lastFlinchClip;

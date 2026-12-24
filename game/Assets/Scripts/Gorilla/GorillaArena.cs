@@ -127,11 +127,11 @@ namespace Bubba.Gorilla
                              role = "BOSS", statPower = 10, statSpeed = 6, statToughness = 9, statReach = 7,
                              blurb = "The top boss, last on the ladder. A 9-foot giant with two steel robot arms, quicker than he looks, and every punch is a wrecking ball. His right forearm fires off on a chain from across the ring, and when his arms overclock they glow molten." },
             new FighterDef { displayName = "Ice Queen", folder = "IceQueen", fighterId = "icequeen", height = 1.8f, legLength = 1f,
-                             maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.GlacierSpikes, superMove = GorillaFighter.Signature.AbsoluteZero,
+                             maxHealth = 105f, walkSpeed = 1.5f, hasHammer = false, power = 1.05f, signature = GorillaFighter.Signature.FrostBolt, ultimate = GorillaFighter.Signature.SnowmanSlam, superMove = GorillaFighter.Signature.WintersThrone,
                              tough = false, impact = 1.1f, weapons = "Ice", needsModel = true, human = true,
-                             abilities = new[] { "frost-nova", "blizzard", "thick-hide", "frenzy" },
+                             abilities = new string[0], // her three specials are her own: Frost Spear, Snowstorm Snowman, Winter's Throne
                              role = "QUEEN", statPower = 6, statSpeed = 7, statToughness = 5, statReach = 8,
-                             blurb = "Queen of ice. Every hit chills you and slows you down, and four in a row freeze you solid. She fires frost bolts and splits the floor with ice spikes." },
+                             blurb = "A calm ice sorceress who never hurries. Every hit chills you, four in a row freeze you solid. She throws spears of ice, calls a giant snowman out of a snowstorm, and rules from her throne of ice." },
             new FighterDef { displayName = "Metal Zinc", folder = "MetalZinc", fighterId = "metalzinc", height = 1.89f, legLength = 1f,
                              maxHealth = 115f, walkSpeed = 1.55f, hasHammer = false, power = 1.1f, signature = GorillaFighter.Signature.SawDash, ultimate = GorillaFighter.Signature.BuzzSaw, superMove = GorillaFighter.Signature.SawStorm,
                              tough = false, impact = 1.2f, weapons = "Saw blades", needsModel = true, human = true, // a machine: no roars
@@ -487,7 +487,7 @@ namespace Bubba.Gorilla
             if (session == null || this == null) return;
             // Every fighter brings its own specials, and keeps the ones you picked for it.
             await SwitchLoadout(session, def);
-            if (session.Profile.equippedAbilities.Count == 0 || session.Profile.equippedAbilities.Any(id => !def.abilities.Contains(id)))
+            if (def.abilities.Length > 0 && (session.Profile.equippedAbilities.Count == 0 || session.Profile.equippedAbilities.Any(id => !def.abilities.Contains(id))))
                 await session.Equip(def.abilities.Take(2).ToList());
             if (this == null || round != roundSerial) return; // another fight has started meanwhile
             var equipped = session.Profile.equippedAbilities.Where(id => def.abilities.Contains(id)).Select(id => abilityLibrary.Find(id)).Where(a => a != null).ToArray();
@@ -885,21 +885,37 @@ namespace Bubba.Gorilla
         /// Fire King: the same sword set as the warrior, but heavier and harder. No ninja flips:
         /// his jumping attack is a downward chop.
         /// The Ice Queen fights in a floor-length gown: no kicks, knees or flips (her legs are hidden and the gown
-        /// would tip over). Every "kick" is an icy palm strike or a two-handed blast instead, and she glides, not sprints.
+        /// would tip over). She's a calm ice sorceress who never hurries: slow, heavy strikes, each one a moment.
+        ///   J J J  Frost Palms: left palm, right palm, then a two-handed push of frost that blows them back
+        ///   U      Ice Dagger: a dagger of ice forms in her hand for one heavy stab
+        ///   K K K  Scepter Strikes: an ice scepter forms in her hand; swing, backhand, overhead smash
+        ///   F+K    Frozen Floor: a slick of ice shoots along the floor and their feet go out from under them
+        ///   I      Icicle Drop: she points up and a huge icicle falls on them (from up to 4 m away)
+        ///   L      Glide Strike: she skates in on a sheet of ice and drives both palms into them
+        /// The props and the heavy moment on the last hit are in GorillaFighterQueen.
         private static void QueenMoves(GorillaMoveSet m)
         {
             GorillaMove Palm(string clip, float speed, float damage, float hitAt, bool big = false, string hand = "RightHand") =>
                 new GorillaMove(clip, speed, damage: damage, hitAt: hitAt, bigHit: big) { limb = hand, aimAt = "Spine1", stepIn = 0.9f };
-            m.kick1 = Palm("Jab", 1.2f, 6f, 0.4f, hand: "LeftHand");
-            m.kick2 = Palm("Hook", 1.15f, 7f, 0.4f);
-            m.kick3 = Palm("PowerPunch", 1.05f, 12f, 0.45f, big: true);
-            m.lowKick = Palm("BodyJab", 1.25f, 4f, 0.4f, hand: "LeftHand");
-            m.sweep = Palm("BodyCross", 1.1f, 8f, 0.42f, big: true);
-            m.knee = Palm("Uppercut", 1.1f, 7f, 0.3f);
-            m.flipKick = new GorillaMove("PowerPunch", 1f, travel: 1.4f, damage: 14f, range: 1.9f, hitAt: 0.45f, cooldown: 1.5f, bigHit: true) { limb = "RightHand", aimAt = "Spine2", stepIn = 0.8f };
-            m.slam = new GorillaMove("PowerPunch", 1f, travel: 1.6f, damage: 12f, range: 1.9f, hitAt: 0.45f, cooldown: 1.2f, bigHit: true) { limb = "RightHand", aimAt = "Spine2", stepIn = 0.8f };
+            m.jab = Palm("Jab", 1f, 5f, 0.42f, hand: "LeftHand");
+            m.cross = Palm("Cross", 1f, 6f, 0.33f);
+            m.hook = Palm("SpellCast", 0.9f, 10f, 0.45f, big: true);
+            m.power = Palm("PowerPunch", 0.9f, 11f, 0.47f, big: true);
+            m.uppercut = Palm("Uppercut", 0.95f, 11f, 0.3f, big: true);
+            m.kick1 = Palm("Hook", 1.05f, 6f, 0.4f);
+            m.kick2 = Palm("Cross", 1.05f, 7f, 0.33f);
+            m.kick3 = Palm("SpellCast2", 0.95f, 13f, 0.68f, big: true);
+            m.lowKick = Palm("BodyJab", 1.1f, 4f, 0.4f, hand: "LeftHand");
+            m.sweep = Palm("BodyCross", 1f, 8f, 0.42f, big: true);
+            m.knee = Palm("Uppercut", 1f, 7f, 0.3f);
+            m.flipKick = new GorillaMove("Uppercut", 0.85f, damage: 14f, range: 4f, hitAt: 0.55f, cooldown: 1.5f, bigHit: true) { limb = "", stepIn = 0f };
+            m.slam = m.flipKick.Copy();
+            m.lunge = new GorillaMove("SpellCast", 1f, travel: 2.2f, damage: 13f, hitAt: 0.45f, cooldown: 2f, bigHit: true) { limb = "RightHand", aimAt = "Spine1", stepIn = 1.2f };
+            // She glides, never runs: the run is her walk, sped up, over a sheet of ice.
+            m.runClip = m.walkClip;
             m.runSpeed = 1.9f; m.runBoost = 1.4f;
             m.tauntClips = new[] { "Taunt", "Flex" };
+            m.comboWindow = 0.6f;
         }
 
         private static void KingMoves(GorillaMoveSet m)
@@ -1334,6 +1350,7 @@ namespace Bubba.Gorilla
 
         private void Restart()
         {
+            GorillaIceProp.ClearAll(); // the Ice Queen's snowman, throne, icicles: nothing carries into the next round
             // The next round of a best of three: everyone's power meter carries over until they use it.
             var meters = keepMatch ? MetersNow() : null;
             if (arenaPick != homeArena) GoToArena(homeArena);

@@ -6,10 +6,11 @@ namespace Bubba.Gorilla
     /// The knockout finishers. Played on the fighter who was just knocked out, when the fight is over.
     ///   Underworld (Fire King): they burst into flames, a glowing lava pit opens under them and they
     ///                           sink down into it, then it closes.
-    ///   Shatter (Ice Queen):    frost creeps over them until they're an ice statue of themselves (their own
-    ///                           body turns to ice, needles of ice burst up round their feet), she sends a
-    ///                           frosty kiss their way, cracks of light run through them and the statue
-    ///                           bursts into ice shards.
+    ///   Shatter (Ice Queen):    a short movie (about 9 s with the slow motion): a close-up of her face as her
+    ///                           eyes glow; a low wide shot as frost races over the floor and climbs them until
+    ///                           they're an ice statue of themselves; the camera circles the statue; over her
+    ///                           shoulder she glides up and taps it once; it bursts into shards in slow motion
+    ///                           and she turns her back. The camera shots are in ShatterShot.
     /// Nothing gory: only fire, lava, ice and light. Everything comes back as it was when they're
     /// no longer knocked out (a rematch, the next round).
     [DefaultExecutionOrder(200)] // after GorillaBody has put the body on the floor
@@ -18,7 +19,7 @@ namespace Bubba.Gorilla
         public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush, BigDaddy, F5, MindTide, TommyGun, GiantZinc, RoyalDecree, MeteorDrop, DragonForm, HydraulicSlam, CriticalMass }
 
         /// How long the finisher runs (game seconds). The arena waits this long before the K.O. banner.
-        public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? 2.8f : MoreLength(k);
+        public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? StatueEnd : MoreLength(k);
 
         private static readonly Color Lava = new Color(1f, 0.4f, 0.05f);
         private static readonly Color Ice = new Color(0.6f, 0.9f, 1f);
@@ -151,9 +152,13 @@ namespace Bubba.Gorilla
                 block.localScale = size;
                 block.GetComponent<Renderer>().enabled = false;
                 FreezeBody();
-                GorillaIce.Spikes(spot, 0.75f * S, StatueBurst + 0.1f);
-                Frost(block.position, 40);
-                winner?.Announce("FROZEN SOLID!");
+                if (winner != null)
+                {
+                    queenFrom = winner.transform.position;
+                    var head = winner.Bone("Head");
+                    queenFace = head != null ? head.position : winner.transform.position + Vector3.up * winner.height * 0.9f;
+                    winner.FinisherMove(0.8f, "Idle", "FightIdle");
+                }
             }
             var lightGo = new GameObject("Finisher light");
             lightGo.transform.position = spot + Vector3.up * 0.6f;
@@ -186,7 +191,8 @@ namespace Bubba.Gorilla
                 sink = Mathf.SmoothStep(0f, 1f, k) * 1.1f * S;
                 if (sink > 0f) victim.transform.position -= Vector3.up * sink;
             }
-            else if (kind != Kind.Shatter)
+            else if (kind == Kind.Shatter) ShatterShot(t);
+            else
             {
                 // Thrown, lifted or spun: where this frame's finisher wants them, from where they really are.
                 MoveMore(t, out shift, out spin);
@@ -261,7 +267,9 @@ namespace Bubba.Gorilla
             }
         }
 
-        private const float StatueKiss = 0.6f, StatueCrack = 1.35f, StatueBurst = 1.75f;
+        // The movie's beats (game seconds; it plays at 0.85x after a moment of slow motion, so about 9.5 s in all).
+        private const float StatueFace = 1.3f, StatueIced = 2.8f, StatueOrbit = 4.2f, StatueTap = 5.45f, StatueBurst = 5.6f, StatueEnd = 7.3f;
+        private Vector3 queenFrom, queenFace;
         private readonly List<Renderer> iced = new List<Renderer>();
         private readonly List<Material[]> icedFrom = new List<Material[]>();
         private readonly List<Material> iceMats = new List<Material>();
@@ -321,36 +329,52 @@ namespace Bubba.Gorilla
 
         private void Shatter(float t)
         {
-            // Frost creeps over them (0 to 0.5 s): an ice statue of themselves.
-            if (!burst) IceOver(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.5f)));
-            if (lamp != null) lamp.intensity = burst ? Mathf.Max(0f, 3f - (t - StatueBurst) * 4f) : 1.5f * Mathf.Clamp01(t / 0.3f) + (cracked ? 1f : 0f);
-            if (step == 0 && t > StatueKiss)
+            // 1. Her face (0 to StatueFace): her eyes glow cold, frost on her breath.
+            if (step == 0)
             {
                 step = 1;
-                winner?.FinisherMove(1f, "Taunt", "Flex", "Victory");
-                winner?.Announce("A KISS GOODBYE...");
+                GorillaSuperFx.Flash(queenFace, new Color(0.6f, 0.9f, 1f), 0.25f * S, 0.8f);
             }
-            // Her frosty kiss drifts across to them: a trail of cold mist from her to the statue.
-            if (step == 1 && t > StatueKiss + 0.25f && t < StatueCrack && winner != null && GorillaClock.time > kissPuff)
+            if (t < StatueFace && GorillaClock.time > kissPuff)
             {
-                kissPuff = GorillaClock.time + 0.04f;
-                var head = winner.Bone("Head");
-                Vector3 a = head != null ? head.position : winner.transform.position + Vector3.up * winner.height * 0.85f;
-                Vector3 b = block != null ? block.position : spot + Vector3.up;
-                float k = Mathf.Clamp01((t - StatueKiss - 0.25f) / (StatueCrack - StatueKiss - 0.3f));
-                Vector3 p = Vector3.Lerp(a, b, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.3f;
-                GorillaSuperFx.Puff(p, new Color(0.85f, 0.95f, 1f, 0.6f), 0.35f * S, 0.5f);
-                GorillaSuperFx.Flash(p, new Color(0.7f, 0.9f, 1f), 0.15f * S, 0.2f);
+                kissPuff = GorillaClock.time + 0.12f;
+                GorillaSuperFx.Puff(queenFace + (winner != null ? winner.ToOpponent : Vector3.forward) * 0.15f, new Color(0.9f, 0.97f, 1f, 0.5f), 0.12f * S, 0.6f);
             }
-            if (!cracked && t > StatueCrack)
+            // 2. Frost races across the floor to them and climbs up them until they're an ice statue.
+            if (step == 1 && t > StatueFace)
+            {
+                step = 2;
+                if (winner != null)
+                {
+                    Vector3 from = winner.transform.position, to = spot;
+                    for (int i = 0; i < 6; i++) GorillaSuperFx.Patch(Vector3.Lerp(from, to, i / 5f), new Color(0.82f, 0.95f, 1f, 0.6f), 0.7f * S, StatueEnd - t + 0.5f);
+                }
+                GorillaIce.Spikes(spot, 0.75f * S, StatueBurst - t + 0.1f);
+                Frost(block != null ? block.position : spot, 40);
+                winner?.Announce("FROZEN SOLID!");
+            }
+            if (!burst) IceOver(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - StatueFace) / (StatueIced - StatueFace))));
+            if (lamp != null) lamp.intensity = burst ? Mathf.Max(0f, 3f - (t - StatueBurst) * 3f) : 1.6f * Mathf.Clamp01((t - StatueFace) / 0.4f) + (cracked ? 1f : 0f);
+            // 4. She glides up to the statue (on a sheet of ice) and taps it with one finger.
+            if (winner != null && t > StatueOrbit && !burst)
+            {
+                Vector3 to = spot - (spot - queenFrom).normalized * (winner.Radius + victim.Radius + 0.15f * S);
+                to.y = queenFrom.y;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - StatueOrbit) / (StatueTap - StatueOrbit - 0.35f)));
+                winner.transform.position = Vector3.Lerp(queenFrom, to, k);
+                if (winner.body != null) { Vector3 d = spot - winner.transform.position; d.y = 0f; if (d.sqrMagnitude > 1e-4f) winner.body.rotation = Quaternion.LookRotation(d); }
+                if (step == 2) { step = 3; winner.FinisherMove(1f, "GorillaWalk", "Idle"); }
+                if (step == 3 && t > StatueTap - 0.35f) { step = 4; winner.FinisherMove(1f, "Jab", "Cross"); }
+            }
+            if (!cracked && t > StatueTap)
             {
                 cracked = true;
-                // Cracks of light run through the statue.
+                // Where her finger touches, cracks of light run through the statue.
                 for (int i = 0; i < 6; i++) GorillaSuperFx.Flash(OnStatue(), Color.white, Random.Range(0.18f, 0.32f) * S, 0.35f);
                 GorillaIce.Shatter(OnStatue(), 0.6f * S, 5);
-                Frost(block != null ? block.position : spot, 20);
                 winner?.Announce("CRACK...");
             }
+            // 5. The statue bursts into shards; they fly out past the camera.
             if (!burst && t > StatueBurst)
             {
                 burst = true;
@@ -359,8 +383,9 @@ namespace Bubba.Gorilla
                 if (block != null) block.gameObject.SetActive(false);
                 for (int i = 0; i < 4; i++) GorillaIce.Shatter(OnStatue(), 0.9f * S, 8);
                 GorillaSuperFx.Flash(mid, new Color(0.75f, 0.92f, 1f), 1.6f * S, 0.35f);
-                // The whole thing bursts into ice shards and a puff of frost.
-                for (int i = 0; i < 26; i++)
+                Vector3 toCam = Camera.main != null ? Camera.main.transform.position - mid : Vector3.back;
+                toCam = toCam.normalized;
+                for (int i = 0; i < 30; i++)
                 {
                     var shard = Shape(PrimitiveType.Cube, "Ice shard", i % 3 == 0 ? new Color(0.95f, 0.99f, 1f, 0.9f) : new Color(0.72f, 0.94f, 1f, 0.9f));
                     shard.position = mid + new Vector3(Random.Range(-0.4f, 0.4f) * S, Random.Range(-0.5f, 0.5f) * victim.height, Random.Range(-0.4f, 0.4f) * S);
@@ -368,7 +393,9 @@ namespace Bubba.Gorilla
                     shard.localScale = new Vector3(Random.Range(0.06f, 0.16f), Random.Range(0.12f, 0.34f), Random.Range(0.05f, 0.12f)) * S;
                     var fly = shard.gameObject.AddComponent<GorillaSuperRubble>();
                     Vector3 out_ = shard.position - mid; out_.y = 0f;
-                    fly.vel = out_.normalized * Random.Range(2f, 5f) * S + Vector3.up * Random.Range(2f, 5.5f) * S;
+                    // A third of them come straight at the camera.
+                    Vector3 dir = i % 3 == 0 ? (toCam + Random.insideUnitSphere * 0.25f).normalized : out_.normalized;
+                    fly.vel = dir * Random.Range(2.5f, 5.5f) * S + Vector3.up * Random.Range(1.5f, 4.5f) * S;
                 }
                 Frost(mid, 90);
                 var frostDisc = SoftDisc("Frost", new Color(0.75f, 0.93f, 1f, 0.7f));
@@ -376,13 +403,71 @@ namespace Bubba.Gorilla
                 frostDisc.localScale = new Vector3(2.6f * S, 2.6f * S, 1f);
                 winner?.Announce("SHATTERED!");
             }
-            // The shards fade out as they settle.
-            if (burst && t > StatueBurst + 0.45f)
+            // She turns her back on what's left.
+            if (burst && winner != null && winner.body != null)
             {
-                float a = Mathf.Clamp01(1f - (t - StatueBurst - 0.45f) / 0.6f) * 0.9f;
+                Vector3 d = winner.transform.position - spot; d.y = 0f;
+                if (d.sqrMagnitude > 1e-4f) winner.body.rotation = Quaternion.Slerp(winner.body.rotation, Quaternion.LookRotation(d), 1f - Mathf.Exp(-3f * Time.deltaTime));
+                if (step == 4 && t > StatueBurst + 0.5f) { step = 5; winner.FinisherMove(0.8f, "Taunt", "Flex", "Idle"); }
+            }
+            // The shards fade out as they settle.
+            if (burst && t > StatueBurst + 0.9f)
+            {
+                float a = Mathf.Clamp01(1f - (t - StatueBurst - 0.9f) / 0.7f) * 0.9f;
                 foreach (var g in made)
                     if (g != null && g.name == "Ice shard") g.GetComponent<Renderer>().sharedMaterial.color = new Color(0.72f, 0.94f, 1f, a);
             }
+        }
+
+        /// The Shatter movie's camera: one shot per beat.
+        private void ShatterShot(float t)
+        {
+            if (winner == null || victim == null || t > StatueEnd - 0.12f) { HasShot = false; return; }
+            Vector3 statue = block != null ? block.position : spot + Vector3.up * victim.height * 0.5f;
+            Vector3 away = spot - queenFrom; away.y = 0f;
+            away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.right;
+            Vector3 side = Vector3.Cross(Vector3.up, away);
+            // Keep the camera on the side the fight was filmed from.
+            if (Camera.main != null && Vector3.Dot(side, Camera.main.transform.position - spot) < 0f) side = -side;
+            if (t < StatueFace)
+            {
+                // Close on her face, pushing in slowly.
+                float k = t / StatueFace;
+                var head = winner.Bone("Head");
+                Vector3 face = head != null ? head.position : queenFace;
+                ShotPos = face + (away * 0.85f + side * 0.45f).normalized * Mathf.Lerp(1.25f, 0.85f, k) * winner.scale + Vector3.down * 0.05f;
+                ShotLook = face;
+            }
+            else if (t < StatueIced)
+            {
+                // Low and wide from the floor: the frost racing across to them.
+                float k = (t - StatueFace) / (StatueIced - StatueFace);
+                Vector3 mid = Vector3.Lerp(queenFrom, spot, 0.6f);
+                ShotPos = mid + side * Mathf.Lerp(4.2f, 3.4f, k) * S + Vector3.up * 0.3f;
+                ShotLook = Vector3.Lerp(mid, spot, k) + Vector3.up * Mathf.Lerp(0.3f, victim.height * 0.45f, k);
+            }
+            else if (t < StatueOrbit)
+            {
+                // Slowly round the statue.
+                float k = Mathf.SmoothStep(0f, 1f, (t - StatueIced) / (StatueOrbit - StatueIced));
+                Vector3 r = Quaternion.AngleAxis(Mathf.Lerp(-30f, 90f, k), Vector3.up) * side;
+                ShotPos = statue + r * 2.6f * S + Vector3.up * 0.35f * victim.height;
+                ShotLook = statue;
+            }
+            else if (t < StatueBurst)
+            {
+                // Over her shoulder as she glides up to it.
+                Vector3 me = winner.transform.position;
+                ShotPos = me - away * 1.3f * winner.scale + side * 0.55f * winner.scale + Vector3.up * winner.height * 1.02f;
+                ShotLook = statue;
+            }
+            else
+            {
+                // Face on to the burst: the shards come at the camera.
+                ShotPos = statue + side * 2.4f * S - away * 0.6f * S + Vector3.up * 0.2f * victim.height;
+                ShotLook = Vector3.Lerp(statue, winner.transform.position + Vector3.up * winner.height * 0.6f, Mathf.Clamp01((t - StatueBurst - 0.5f) / 1f));
+            }
+            HasShot = true;
         }
 
         private void Hide()

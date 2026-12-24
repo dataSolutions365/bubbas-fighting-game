@@ -63,7 +63,6 @@ namespace Bubba.Gorilla
                 ("fireking", "flame-wave", 4.5f), ("fireking", "fire-tornado", 3f), ("fireking", "magma-lunge", 4f),
                 ("chromesea", "chrome-whip", 4.5f), ("chromesea", "mercury-geyser", 4f),
                 ("megaton", "piston-punch", 4f), ("megaton", "megaton-drop", 4f),
-                ("icequeen", "frost-nova", 1.8f), ("icequeen", "blizzard", 3f),
                 ("siraurelius", "knights-riposte", 1.6f), ("siraurelius", "javelin-rain", 4f),
             };
             // BUBBA_OWN_ONLY=megaton-drop,piston-punch records just those.

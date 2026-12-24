@@ -20,7 +20,7 @@ namespace Bubba.Gorilla
         private float BarSize => moves.specialMax / MaxBars;
         /// How many bars a special costs.
         public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
-            || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes
+            || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes || s == Signature.SnowmanSlam
             || s == Signature.BuzzSaw || s == Signature.GoldenLance || s == Signature.FireTornado
             || s == Signature.FrisbeeSaws || s == Signature.GatlingArms || s == Signature.RocketFist
             || s == Signature.MercuryGeyser || s == Signature.Blizzard || s == Signature.JavelinRain ? 2 : 1;
@@ -143,7 +143,7 @@ namespace Bubba.Gorilla
             if (opponent != null) opponent.CaughtBySuper(0.85f);
             if (activeSig == Signature.OverclockBarrage) MegatonPowerUp();
             GorillaSuperFx.Aura(transform, height, SuperColor(activeSig), 0.85f);
-            if (activeSig == Signature.AbsoluteZero)
+            if (activeSig == Signature.AbsoluteZero || activeSig == Signature.WintersThrone)
             {
                 // Frost spreading out from her feet instead of a blue ring.
                 GorillaSuperFx.Patch(transform.position, new Color(0.85f, 0.95f, 1f, 0.5f), Mathf.Max(0.8f, scale * 0.8f), 1.6f);
@@ -177,7 +177,8 @@ namespace Bubba.Gorilla
                 SuperDistance = Mathf.Lerp(SuperDistance, 6.5f + Distance * 0.4f, Dt * 4f);
                 SuperYaw = Mathf.Lerp(SuperYaw, 0f, Dt * 3f);
                 TurnToward(ToOpponent);
-                if (!SuperReaches(t)) return;
+                // Winter's Throne doesn't rush in: the cold comes to them where they stand.
+                if (activeSig != Signature.WintersThrone && !SuperReaches(t)) return;
                 Connect();
                 return;
             }
@@ -186,7 +187,7 @@ namespace Bubba.Gorilla
                 case Signature.CanopyCrash: RunCanopyCrash(); break;
                 case Signature.MeteorStomp: RunMeteorStomp(); break;
                 case Signature.TwisterRide: RunTwisterRide(); break;
-                case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero:
+                case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero: case Signature.WintersThrone:
                 case Signature.SawStorm: case Signature.RoyalJoust: case Signature.OverclockBarrage: RunNewcomerSuper(); break;
                 default: RunHundredShadows(); break;
             }
@@ -263,7 +264,7 @@ namespace Bubba.Gorilla
             GorillaSuperFx.Crater(at, size);
             // The shock of the landing rolls out as dust, not as a coloured ring.
             GorillaSuperFx.Ring(at + Vector3.up * 0.04f, new Color(0.7f, 0.64f, 0.56f), size * 1.1f, 0.6f);
-            if (activeSig == Signature.AbsoluteZero)
+            if (activeSig == Signature.AbsoluteZero || activeSig == Signature.WintersThrone)
             {
                 GorillaIce.Shatter(at + Vector3.up * 0.3f, size * 0.6f, 14);
                 GorillaIce.Mist(at + Vector3.up * 0.2f, size * 0.8f, 6);
