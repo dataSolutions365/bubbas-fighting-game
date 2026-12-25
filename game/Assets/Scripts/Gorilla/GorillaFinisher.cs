@@ -314,11 +314,11 @@ namespace Bubba.Gorilla
             {
                 var m = iceMats[i];
                 if (m == null) continue;
-                Color c = Color.Lerp(iceBase[i], ice, k * 0.8f);
+                Color c = Color.Lerp(iceBase[i], ice, k * 0.6f); // (enough of them left to read their face through the ice)
                 c.a = iceBase[i].a;
                 if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
                 if (m.HasProperty("_Color")) m.SetColor("_Color", c);
-                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", new Color(0.25f, 0.45f, 0.6f) * k);
+                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", new Color(0.12f, 0.22f, 0.32f) * k);
                 if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", Mathf.Lerp(0.3f, 0.9f, k));
                 if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", Mathf.Lerp(0.3f, 0.9f, k));
             }
@@ -362,14 +362,14 @@ namespace Bubba.Gorilla
                 faceLamp.type = LightType.Point;
                 faceLamp.color = new Color(0.8f, 0.92f, 1f);
                 faceLamp.range = 2.5f * Mathf.Max(1f, winner != null ? winner.scale : 1f);
-                faceLamp.intensity = 2.2f;
+                faceLamp.intensity = 1.4f;
                 faceLamp.renderMode = LightRenderMode.ForcePixel;
                 made.Add(lg);
             }
             if (faceLamp != null)
             {
                 if (t > StatueFace) { faceLamp.intensity = Mathf.Max(0f, faceLamp.intensity - Time.deltaTime * 6f); }
-                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.5f) + Vector3.up * 0.15f;
+                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.5f) - Vector3.up * 0.12f; // from below the crown
             }
             if (t > StatueBack && t < StatueFace && GorillaClock.time > kissPuff)
             {
@@ -392,7 +392,7 @@ namespace Bubba.Gorilla
             // A snowstorm swirls round them while the frost climbs.
             if (step >= 2 && t < StatueOrbit + 0.3f && !burst) GorillaIceProps.Snowstorm(spot, 1.1f * S, S);
             if (!burst) IceOver(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - StatueFace) / (StatueIced - StatueFace))));
-            if (lamp != null) lamp.intensity = burst ? Mathf.Max(0f, 3f - (t - StatueBurst) * 3f) : 1.6f * Mathf.Clamp01((t - StatueFace) / 0.4f) + (cracked ? 1f : 0f);
+            if (lamp != null) lamp.intensity = burst ? Mathf.Max(0f, 1.6f - (t - StatueBurst) * 2f) : 0.9f * Mathf.Clamp01((t - StatueFace) / 0.4f) + (cracked ? 0.6f : 0f);
             // 4. From where she stands, far off, she reaches out and closes her hand.
             if (winner != null && t > StatueOrbit && !burst)
             {
@@ -415,8 +415,8 @@ namespace Bubba.Gorilla
                 Vector3 mid = block != null ? block.position : spot + Vector3.up * victim.height * 0.5f;
                 Hide();
                 if (block != null) block.gameObject.SetActive(false);
-                for (int i = 0; i < 4; i++) GorillaIce.Shatter(OnStatue(), 0.9f * S, 8);
-                GorillaSuperFx.Flash(mid, new Color(0.75f, 0.92f, 1f), 1.6f * S, 0.35f);
+                for (int i = 0; i < 3; i++) GorillaIce.Shatter(OnStatue(), 0.8f * S, 6);
+                GorillaSuperFx.Flash(mid, new Color(0.6f, 0.85f, 1f), 0.8f * S, 0.25f);
                 Vector3 toCam = Camera.main != null ? Camera.main.transform.position - mid : Vector3.back;
                 toCam = toCam.normalized;
                 for (int i = 0; i < 30; i++)
@@ -431,7 +431,7 @@ namespace Bubba.Gorilla
                     Vector3 dir = i % 3 == 0 ? (toCam + Random.insideUnitSphere * 0.25f).normalized : out_.normalized;
                     fly.vel = dir * Random.Range(2.5f, 5.5f) * S + Vector3.up * Random.Range(1.5f, 4.5f) * S;
                 }
-                Frost(mid, 90);
+                Frost(mid, 45);
                 var frostDisc = SoftDisc("Frost", new Color(0.75f, 0.93f, 1f, 0.7f));
                 frostDisc.position = spot + Vector3.up * 0.015f;
                 frostDisc.localScale = new Vector3(2.6f * S, 2.6f * S, 1f);
@@ -482,8 +482,8 @@ namespace Bubba.Gorilla
                 Vector3 front = winner.body != null ? winner.body.forward : away; front.y = 0f;
                 front = front.sqrMagnitude > 1e-4f ? front.normalized : away;
                 Vector3 across = Vector3.Cross(Vector3.up, front);
-                if (Vector3.Dot(across, side) < 0f) across = -across;
-                ShotPos = face + (front * 0.9f + across * 0.42f).normalized * Mathf.Lerp(1.1f, 0.8f, k) * Mathf.Max(1f, winner.scale);
+                if (Vector3.Dot(across, side) > 0f) across = -across; // (the far side: her casting arm came across the lens on the near side)
+                ShotPos = face + (front * 0.9f + across * 0.42f).normalized * Mathf.Lerp(1.3f, 1.0f, k) * Mathf.Max(1f, winner.scale);
                 ShotLook = face;
             }
             else if (t < StatueIced)
@@ -514,7 +514,7 @@ namespace Bubba.Gorilla
             {
                 // Face on to the burst: the shards come at the camera.
                 ShotPos = statue + side * 2.4f * S - away * 0.6f * S + Vector3.up * 0.2f * victim.height;
-                ShotLook = Vector3.Lerp(statue, winner.transform.position + Vector3.up * winner.height * 0.6f, Mathf.Clamp01((t - StatueBurst - 0.5f) / 1f));
+                ShotLook = Vector3.Lerp(statue, winner.transform.position + Vector3.up * winner.height * 0.6f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - StatueBurst - 0.2f) / 0.5f)));
             }
             HasShot = true;
         }
