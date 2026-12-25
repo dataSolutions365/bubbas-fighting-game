@@ -57,6 +57,7 @@ namespace Bubba.Gorilla
             var f = victim.gameObject.AddComponent<GorillaFinisher>();
             f.victim = victim; f.winner = winner; f.kind = kind; f.start = GorillaClock.time;
             f.Begin();
+            GorillaFinisherFilm.TryPlay(winner, victim); // the movie version, where one has been filmed
             var undo = victim.GetComponent<GorillaFinisherUndo>() ?? victim.gameObject.AddComponent<GorillaFinisherUndo>();
             undo.finisher = f;
             return f;
@@ -180,7 +181,7 @@ namespace Bubba.Gorilla
         {
             if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
             if (victim == null) { Destroy(this); return; }
-            if (!victim.IsKO) { Restore(); Destroy(this); return; }
+            if (!victim.IsKO) { GorillaFinisherFilm.Stop(); Restore(); Destroy(this); return; }
             float t = GorillaClock.time - start;
             if (kind == Kind.Underworld) Underworld(t); else if (kind == Kind.Shatter) Shatter(t); else RunMore(t);
         }
