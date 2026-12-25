@@ -686,6 +686,9 @@ namespace Bubba.Gorilla
             var animator = model.GetComponent<Animator>();
             if (animator == null) animator = model.AddComponent<Animator>();
             animator.applyRootMotion = false;
+            // Bones move whether or not the fighter is on screen: the fight reads them (feet on the floor), and
+            // online both devices must get the same answer though one of them may not be drawing him just then.
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             var f = root.AddComponent<GorillaFighter>();
             f.moves = MovesFor(def);
             f.body = body;
