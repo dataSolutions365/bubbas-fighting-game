@@ -4,7 +4,7 @@
 import json, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 d=json.load(open('/tmp/geo/countries.json'))
-W,H=1280,720; West,East,South,North=-178.,-48.,6.,82.
+W,H=1280,720; West,East,South,North=-184.,-50.,6.,84.
 def P(lo,la): return ((lo-West)/(East-West)*W, (1-(la-South)/(North-South))*H)
 names={'United States of America','Canada','Mexico','Greenland','Guatemala','Belize','Honduras','El Salvador','Nicaragua','Costa Rica','Panama','Cuba','Russia','The Bahamas','Haiti','Dominican Republic','Jamaica','Puerto Rico'}
 land=Image.new('L',(W,H),0); dl=ImageDraw.Draw(land)
@@ -55,5 +55,5 @@ img=img*(1-gr[...,None]*0.15)+np.stack([0.5,0.65,0.85])*gr[...,None]*0.15
 # vignette
 vx=(xx/W-.5); vy=(yy/H-.5); v=1-0.6*(vx*vx+vy*vy)
 img=np.clip(img*v[...,None],0,1)
-Image.fromarray((img*255).astype(np.uint8)).save('/tmp/ed/mapgen/TripMap.png')
+Image.fromarray((img*255).astype(np.uint8)).save('game/Assets/Resources/PolarBear/TripMap.png')
 print(P(-95,38),P(-151,64))

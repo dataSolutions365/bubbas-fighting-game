@@ -417,8 +417,8 @@ namespace Bubba.Gorilla
                     // A still wide shot of the bear waiting, so they're seen dropping into it out of the sky.
                     MovieShotId = 7;
                     MovieDir = (tripFace * -0.2f - bearCamSide + Vector3.up * 0.3f).normalized; // low, looking up into the sky they fall out of
-                    SuperFocus = Vector3.Lerp(tripFrom, bear.At, 0.5f) + Vector3.up * h * 1.3f;
-                    SuperDistance = 2.4f * h + 5f;
+                    SuperFocus = Vector3.Lerp(tripFrom, bear.At, 0.55f) + Vector3.up * h * 1.1f;
+                    SuperDistance = 1.7f * h + 4f;
                 }
             }
             else if (bt < drawEnd)
@@ -438,8 +438,9 @@ namespace Bubba.Gorilla
                 SuperFocus = Vector3.Lerp(bear.At, opp, 0.5f) + Vector3.up * Mathf.Max(1.2f, h * 0.45f);
                 SuperDistance = 0.8f * h + 2.4f;
             }
-            else if (bt < GorillaPolarBear.SwatAt)
+            else if (bt < GorillaPolarBear.HitAt(GorillaPolarBear.Hits - 1) + 0.12f)
             {
+                // (Held through the contact, so the crack of the hit is on screen before the cut to them flying.)
                 // The wind-up, close and low in front of it: it rears back over them with the fish cocked.
                 MovieShotId = 8;
                 MovieDir = (-bearCamSide * 0.55f - face * 0.85f + Vector3.up * 0.25f).normalized;

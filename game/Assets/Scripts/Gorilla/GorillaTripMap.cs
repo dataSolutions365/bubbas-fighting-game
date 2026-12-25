@@ -9,7 +9,7 @@ namespace Bubba.Gorilla
     public class GorillaTripMap : MonoBehaviour
     {
         // The map shows longitude -175..-50, latitude 12..76.
-        private const float West = -178f, East = -48f, South = 6f, North = 82f;
+        private const float West = -184f, East = -50f, South = 6f, North = 84f;
         private static readonly Vector2 Arena = new Vector2(-95f, 38f), Alaska = new Vector2(-151f, 64f);
         private static Texture2D tex;
 
@@ -93,7 +93,7 @@ namespace Bubba.Gorilla
             // Back far enough that the whole map fits inside the film bars, whatever the screen's shape.
             float tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             float fitTall = 0.5f / (0.8f * tan), fitWide = (16f / 9f) * 0.5f / (0.8f * tan * Mathf.Max(0.3f, cam.aspect));
-            float d = Mathf.Max(fitTall, fitWide);
+            float d = fitWide * 0.8f; // edge to edge across the screen (the film bars trim a little top and bottom)
             cam.transform.position = Home - Vector3.forward * d;
             cam.transform.rotation = Quaternion.identity;
             cam.backgroundColor = SeaColor;
