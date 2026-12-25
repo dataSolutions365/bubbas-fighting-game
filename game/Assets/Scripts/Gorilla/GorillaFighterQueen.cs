@@ -287,7 +287,7 @@ namespace Bubba.Gorilla
         // ----- The trip to bear country -----
         // She blasts them up out of the arena; a quick map shows them streaking north; they come down out of the sky into
         // the snow at the bear's feet. After the home run they're back in the arena, landing where it sent them.
-        private enum Trip { None, Launch, Map, Fall, There, Fly, Back, Landed }
+        private enum Trip { None, Launch, Map, Fall, There, Fly, MapHome, Back, Landed }
         private Trip trip;
         public const float TripCrouch = 0.25f, TripUp = 0.85f, TripMapAt = 0.85f, TripMapFor = 1.0f, TripLandAt = 2.45f;
         private Vector3 tripFrom, tripFace;
@@ -299,10 +299,12 @@ namespace Bubba.Gorilla
         private bool flySparkle;
         private readonly List<Renderer> tripHidden = new List<Renderer>();
         /// True while the fight has cut away to bear country (the arena hides and the snowfield shows).
-        public bool CutAway => BearShot && (trip == Trip.Map || trip == Trip.Fall || trip == Trip.There || trip == Trip.Fly);
+        public bool CutAway => BearShot && (trip == Trip.Map || trip == Trip.Fall || trip == Trip.There || trip == Trip.Fly || trip == Trip.MapHome);
         public Vector3 CutAwayAt => tripFrom;
         /// 0..1 through the map, or -1 when it isn't showing.
         public float TripMap { get; private set; } = -1f;
+        /// The map is showing the flight home (Alaska back to the arena).
+        public bool TripMapHome { get; private set; }
 
         /// True while the home run has them (the bear's part is over), so the caller does nothing else this frame.
         private bool RunTrip(float tt, float s)
@@ -365,7 +367,7 @@ namespace Bubba.Gorilla
                     WildImpact(tripFrom);
                 }
             }
-            if (trip == Trip.Fly || trip == Trip.Back || trip == Trip.Landed)
+            if (trip == Trip.Fly || trip == Trip.MapHome || trip == Trip.Back || trip == Trip.Landed)
             {
                 if (flyAt < 0f) flyAt = tt;
                 float ft = tt - flyAt;
@@ -382,10 +384,18 @@ namespace Bubba.Gorilla
                     MovieDir = (flyDir * 0.75f + Vector3.up * 0.5f).normalized;
                     SuperFocus = flyFrom + flyDir * 3f * s + Vector3.up * 3.5f * s;
                     SuperDistance = 7f;
-                    if (ft >= FlyFor)
+                    if (ft >= FlyFor) { trip = Trip.MapHome; flyAt = tt; TripMapHome = true; TripMap = 0f; }
+                    return true;
+                }
+                if (trip == Trip.MapHome)
+                {
+                    // The same map as on the way out, the streak running back from Alaska to the arena.
+                    TripMap = Mathf.Clamp01(ft / TripMapFor);
+                    HeldHeight(v, sky * 1.5f);
+                    if (ft >= TripMapFor)
                     {
-                        // Back in the arena: they come down out of the sky well clear of her.
-                        trip = Trip.Back; flyAt = tt;
+                        // Back in the arena: they come down out of the sky well clear of her, like they went up.
+                        trip = Trip.Back; flyAt = tt; TripMap = -1f; TripMapHome = false;
                         HideQueen(false);
                         if (bear != null) bear.Vanish();
                         Vector3 off = tripFrom - transform.position; off.y = 0f;
@@ -470,7 +480,7 @@ namespace Bubba.Gorilla
             if (trip == Trip.None) return;
             if (opponent != null && opponent.heldBy == this) { opponent.transform.position = tripFrom; opponent.LetGo(); }
             HideQueen(false);
-            trip = Trip.None; TripMap = -1f;
+            trip = Trip.None; TripMap = -1f; TripMapHome = false;
         }
 
         /// The bear's part filmed like a movie, in whatever arena they're in: a low shot up at it as it rises and

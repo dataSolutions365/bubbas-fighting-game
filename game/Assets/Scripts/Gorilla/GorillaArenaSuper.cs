@@ -162,7 +162,7 @@ namespace Bubba.Gorilla
             if (who == null || cam == null || selecting) { if (tripMap != null) tripMap.gameObject.SetActive(false); return; }
             if (tripMap == null) tripMap = GorillaTripMap.Make();
             tripMap.gameObject.SetActive(true);
-            tripMap.Show(cam, who.TripMap);
+            tripMap.Show(cam, who.TripMap, who.TripMapHome);
         }
 
         /// Film bars, the dark power-up moment and the super's name.

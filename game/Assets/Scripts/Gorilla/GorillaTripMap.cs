@@ -85,7 +85,7 @@ namespace Bubba.Gorilla
             new Vector3(((lonLat.x - West) / (East - West) - 0.5f) * 16f / 9f, (lonLat.y - South) / (North - South) - 0.5f, z);
 
         /// Points the camera at the map, k (0..1) of the way through the flight.
-        public void Show(Camera cam, float k)
+        public void Show(Camera cam, float k, bool home = false)
         {
             transform.position = Home;
             transform.rotation = Quaternion.identity;
@@ -99,6 +99,8 @@ namespace Bubba.Gorilla
             cam.backgroundColor = SeaColor;
 
             Vector3 a = OnBoard(Arena, -0.001f), b = OnBoard(Alaska, -0.001f);
+            Vector3 alaskaAt = b, arenaAt = a;
+            if (home) { a = alaskaAt; b = arenaAt; } // the way back: Alaska to the arena
             Vector3 c = (a + b) * 0.5f + Vector3.up * 0.22f;
             Vector3 P(float u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
             float reach = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.8f));
@@ -111,13 +113,13 @@ namespace Bubba.Gorilla
             }
             head.localPosition = P(reach) + Vector3.back * 0.001f;
             head.localScale = Vector3.one * 0.08f;
-            label.transform.localPosition = b + new Vector3(0.06f, -0.09f, -0.004f); // under it, clear of the film bar
-            labelShadow.transform.localPosition = b + new Vector3(0.064f, -0.094f, -0.003f);
-            float show = Mathf.Clamp01(k * 3f);
+            label.transform.localPosition = alaskaAt + new Vector3(0.06f, -0.09f, -0.004f); // under it, clear of the film bar
+            labelShadow.transform.localPosition = alaskaAt + new Vector3(0.064f, -0.094f, -0.003f);
+            float show = home ? 1f - Mathf.Clamp01(k * 2f - 0.4f) : Mathf.Clamp01(k * 3f);
             label.color = new Color(1f, 0.85f, 0.3f, show);
             labelShadow.color = new Color(0.02f, 0.05f, 0.12f, show);
-            from.transform.localPosition = a + new Vector3(0f, -0.06f, -0.002f);
-            from.color = new Color(1f, 0.85f, 0.3f, 1f - Mathf.Clamp01(k * 2f - 0.6f));
+            from.transform.localPosition = arenaAt + new Vector3(0f, -0.06f, -0.002f);
+            from.color = new Color(1f, 0.85f, 0.3f, home ? 1f : 1f - Mathf.Clamp01(k * 2f - 0.6f));
         }
 
         // Rough outline of North America (longitude, latitude), clockwise from the Bering Strait.
