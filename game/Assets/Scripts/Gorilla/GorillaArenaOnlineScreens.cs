@@ -205,6 +205,10 @@ namespace Bubba.Gorilla
                 if (OnlineButton(new Rect(cx + 10 * u, y, bw, bh), "LEAVE", "Back to the home screen", false, u)) { OnlineClose(); GoHome(); }
                 return;
             }
+            // How the connection is doing, small in the corner: a slow fight can be told from a slow phone.
+            int skips = onlinePacer != null ? onlinePacer.Level : 0;
+            string doing = $"Speed {Mathf.RoundToInt(Mathf.Clamp01(onlineSpeed) * 100f)}%" + (skips > 0 ? $"  Drawing 1 in {skips + 1}" : "") + (pingMs >= 0 ? $"  Ping {pingMs}" : "");
+            GUI.Label(new Rect(6 * u, h - 18 * u, 300 * u, 16 * u), doing, OnlineText(10 * u, TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.45f), false));
             // Mid-fight: a small LEAVE that needs a second tap.
             bool asked = Now - onlineLeaveAskedAt < 3.0;
             var st = new GUIStyle(GUI.skin.button) { fontSize = (int)(12 * u), fontStyle = FontStyle.Bold };

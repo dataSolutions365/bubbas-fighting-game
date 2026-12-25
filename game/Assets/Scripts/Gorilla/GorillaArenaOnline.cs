@@ -46,6 +46,13 @@ namespace Bubba.Gorilla
         private bool onlinePlays, onlineNextPlays, onlineQueued;
         private Random.State onlineRandom;
         private double onlineLastFrame, onlineCredit, onlineFrozenSince;
+        // A device too slow to draw every frame in a tick's time draws fewer of them, so the fight keeps its speed.
+        private RenderPacer onlinePacer;
+        private bool onlineSkipsDrawing;
+        // How fast the fight really runs (1 = full speed), measured each second, for the small line on screen.
+        private float onlineSpeed = 1f;
+        private double onlineSpeedSince;
+        private int onlineSpeedTicks;
         private bool onlineRematchMine, onlineRematchTheirs;
 
         // Editor check only (GorillaArenaOnlineCheck.cs): scripted buttons per tick, every tick's checksum, a fixed seed and clock.
@@ -211,12 +218,17 @@ namespace Bubba.Gorilla
             return ids.ToArray();
         }
 
+        /// The frames a second this device says it manages. The fight plays 60 ticks a second only when both
+        /// say 55 or more. A phone always says 30 at most: the fight is heavier to draw than this screen, and
+        /// a fight at 30 that holds its speed beats one at 60 in slow motion.
+        private float OnlineFpsToTell => Application.isMobilePlatform || touch.Active ? Mathf.Min(onlineFps, 30f) : onlineFps;
+
         private void OnlineSendPick()
         {
             if (net == null || !net.HasPeer) return;
             var def = roster[myOnlinePick];
             var sp = OnlineSpecialsOf(def);
-            net.Send(OnlineProtocol.WritePick(def.fighterId, sp[0], sp[1], myReady, (byte)Mathf.Clamp(Mathf.RoundToInt(onlineFps), 1, 255)));
+            net.Send(OnlineProtocol.WritePick(def.fighterId, sp[0], sp[1], myReady, (byte)Mathf.Clamp(Mathf.RoundToInt(OnlineFpsToTell), 1, 255)));
         }
 
         private int OnlineRosterIndex(string fighterId)
@@ -279,7 +291,7 @@ namespace Bubba.Gorilla
         {
             if (!onlineHost || net == null || !net.HasPeer || peerPick < 0) return;
             var mine = OnlineSpecialsOf(roster[myOnlinePick]);
-            int tickMicros = Mathf.Min(onlineFps, peerFps) >= 55f ? 16667 : 33333;
+            int tickMicros = Mathf.Min(OnlineFpsToTell, peerFps) >= 55f ? 16667 : 33333;
             // The shared clock starts past both devices' own clocks (theirs has moved on as ours has since they said hello).
             int mineNow = Mathf.CeilToInt(GorillaClock.time);
             int theirsNow = peerClock + Mathf.Max(0, mineNow - myClockAtHello);
@@ -385,7 +397,10 @@ namespace Bubba.Gorilla
             onlineHostInput = onlineGuestInput = onlineLatched = NetInput.None;
             onlineNextPlays = false;
             onlineCredit = 0.0;
-            onlineLastFrame = onlineFrozenSince = Now;
+            onlineLastFrame = onlineFrozenSince = onlineSpeedSince = Now;
+            onlinePacer = new RenderPacer();
+            onlineSpeed = 1f;
+            onlineSpeedTicks = 0;
             // The arena is built afresh on both devices so both draw the same random numbers doing it,
             // then the fight gets its own seed.
             Random.InitState(s.seed);
@@ -451,7 +466,7 @@ namespace Bubba.Gorilla
         /// player is pressing, send it if a tick was played, and decide whether the next frame plays one.
         public void OnlineFrameEnd()
         {
-            if (!OnlineFight || lockstep == null || player == null || rival == null) return;
+            if (!OnlineFight || lockstep == null || player == null || rival == null) { OnlineDrawEveryFrame(); return; }
             if (onlinePlays) onlineRandom = Random.state;
             // A press made while waiting isn't lost: presses add up until they're sent; held buttons are as they are now.
             var now = OnlineInput(ReadKeys());
@@ -467,7 +482,7 @@ namespace Bubba.Gorilla
                 onlineTickLog?.Invoke(lockstep.Tick, hash);
                 OnlineTrace(hash);
                 // A line every ten seconds or so: with both devices' logs side by side, the checksums must match.
-                if (lockstep.Tick % 600 == 0) Debug.Log($"Online fight: tick {lockstep.Tick} checksum {hash:x8} score {playerWins}-{rivalWins}");
+                if (lockstep.Tick % 600 == 0) Debug.Log($"Online fight: tick {lockstep.Tick} checksum {hash:x8} score {playerWins}-{rivalWins} speed {onlineSpeed * 100f:0}% skips {onlinePacer?.Level ?? 0} drawn frame {(onlinePacer != null ? onlinePacer.DrawnSeconds * 1000.0 : 0):0} ms");
                 if (onlineTestInput != null) onlineLatched = onlineTestInput(lockstep.Tick);
                 lockstep.QueueLocal(onlineLatched);
                 onlineLatched = NetInput.None;
@@ -484,6 +499,14 @@ namespace Bubba.Gorilla
             // due from half its time on, and then owes the rest: a frame that comes a hair early still plays, so
             // a 60 Hz screen plays every frame, while the long-run rate stays one tick per tick's time.
             double t = Now, tickSeconds = onlineStart.tickMicros / 1000000.0;
+            OnlinePaceDrawing(t - onlineLastFrame, tickSeconds);
+            if (onlinePlays) onlineSpeedTicks++;
+            if (t - onlineSpeedSince >= 1.0)
+            {
+                onlineSpeed = (float)(onlineSpeedTicks * tickSeconds / (t - onlineSpeedSince));
+                onlineSpeedSince = t;
+                onlineSpeedTicks = 0;
+            }
             onlineCredit = System.Math.Min(onlineCredit + (t - onlineLastFrame), tickSeconds * 2.0);
             onlineLastFrame = t;
             bool due = onlineCredit >= tickSeconds * 0.5 || onlineTestInput != null; // the check runs as fast as it can
@@ -493,6 +516,27 @@ namespace Bubba.Gorilla
 
             if (lockstep.CanAdvance || onlinePlays) onlineFrozenSince = t;
             else if (t - onlineFrozenSince > GiveUpAfter) OnlineStop("Lost the connection to the other player.");
+        }
+
+        /// Is the next frame drawn? Every one, unless this device can't keep the fight at speed that way.
+        /// Never skips while waiting for the other player, once the match is won, or in the automatic check.
+        private void OnlinePaceDrawing(double lastFrame, double tickSeconds)
+        {
+            bool draw = onlinePacer == null || onlinePacer.DrawNext(lastFrame, tickSeconds);
+            if (!lockstep.CanAdvance || MatchDecided || onlineTestInput != null) draw = true;
+            if (draw) { OnlineDrawEveryFrame(); return; }
+            // "Draw every Nth frame", with an N that neither this frame's number nor the next one's divides by.
+            int n = 1000, frame = Time.frameCount;
+            while (frame % n == 0 || (frame + 1) % n == 0) n--;
+            UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = n;
+            onlineSkipsDrawing = true;
+        }
+
+        private void OnlineDrawEveryFrame()
+        {
+            if (!onlineSkipsDrawing) return;
+            onlineSkipsDrawing = false;
+            UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 1;
         }
 
         /// Waiting on the other player's buttons for long enough to say so.
@@ -598,6 +642,7 @@ namespace Bubba.Gorilla
         {
             if (onlineStage != OnlineStage.Fight && onlineStage != OnlineStage.Starting) return;
             if (!keepClock) GorillaClock.EndOnline();
+            OnlineDrawEveryFrame();
             lockstep = null;
             onlineArm = 0;
             if (onlineStage == OnlineStage.Fight)
