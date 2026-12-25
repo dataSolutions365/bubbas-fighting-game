@@ -4,6 +4,8 @@ A guide for finding things without reading the whole project. Read this first, t
 open only the files it points to. Every code file, with its size and one line on what it
 does, is in [codemap/files.md](codemap/files.md) (made by `python3 tools/map/codemap.py`;
 run it again after adding or moving scripts).
+For who-calls-what questions, `bash tools/map/graph.sh` builds a [Graphify](https://pypi.org/project/graphifyy/)
+graph of the code (about 3,150 symbols, no AI used) with `graph.html` to browse.
 
 Written 2026-12-25 from branch `claude/project-thread-9cloip` (commit 632c138).
 
