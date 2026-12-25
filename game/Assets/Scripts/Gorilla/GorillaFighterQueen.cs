@@ -294,7 +294,7 @@ namespace Bubba.Gorilla
         private Vector3 tripFrom, tripFace;
         private float tripHeight, bearBorn;
         // The home run: up and away out of bear country, then down out of the sky back in the arena.
-        public const float FlyFor = 0.6f, BackFor = 0.8f, LandedFor = 0.7f;
+        public const float FlyFor = 0.9f, BackFor = 0.8f, LandedFor = 0.7f;
         private Vector3 flyDir, flyFrom, landAt;
         private float flyAt;
         private bool flySparkle;
@@ -376,15 +376,18 @@ namespace Bubba.Gorilla
                 {
                     // Out of the park: a still shot from behind the bear as they sail up and away into the sky, shrinking to a twinkle.
                     float k = Mathf.Clamp01(ft / FlyFor);
-                    v.transform.position = flyFrom + flyDir * 34f * s * Mathf.Pow(k, 1.2f);
-                    HeldHeight(v, 1f * s + 30f * s * Mathf.Pow(k, 1.1f));
+                    // Like the way out: they leave the ground in shot and rocket up out of the top of it.
+                    v.transform.position = flyFrom + flyDir * 10f * s * Mathf.Pow(k, 1.6f);
+                    HeldHeight(v, sky * 1.5f * Mathf.Pow(k, 1.6f));
                     if (v.body != null) v.body.Rotate(flyDir.z * 700f * Dt, 900f * Dt, -flyDir.x * 700f * Dt, Space.World);
                     if (GorillaClock.frame % 2 == 0 && v.body != null) GorillaIce.Shatter(v.body.position, 0.35f * s, 2);
                     if (!flySparkle && k > 0.8f && v.body != null) { flySparkle = true; GorillaIce.Shatter(v.body.position, 1.6f * s, 14); }
                     MovieShotId = 9;
-                    MovieDir = (flyDir * 0.75f + Vector3.up * 0.5f).normalized;
-                    SuperFocus = flyFrom + flyDir * 3f * s + Vector3.up * 3.5f * s;
-                    SuperDistance = 7f;
+                    if (bearCamSide == Vector3.zero) bearCamSide = CamSide(tripFace, flyFrom);
+                    // The same still, low shot looking up as the launch, so the trip home starts like the trip out.
+                    MovieDir = (-bearCamSide * 0.9f + flyDir * 0.3f + Vector3.up * 0.45f).normalized;
+                    SuperFocus = flyFrom + Vector3.up * (2.6f * s + 2.2f * s * Mathf.SmoothStep(0f, 1f, k));
+                    SuperDistance = 8.5f;
                     if (ft >= FlyFor) { trip = Trip.MapHome; flyAt = tt; TripMapHome = true; TripMap = 0f; }
                     return true;
                 }
