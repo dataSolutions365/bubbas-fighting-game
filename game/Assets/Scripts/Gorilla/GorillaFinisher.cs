@@ -368,14 +368,6 @@ namespace Bubba.Gorilla
                 faceLamp.renderMode = LightRenderMode.ForcePixel;
                 made.Add(lg);
             }
-            // Her crown is bright white: in the close-up the glow is turned down so it stays a crown, not a white blob.
-            var grade = Camera.main != null ? Camera.main.GetComponent<Bubba.Intro.IntroPost>() : null;
-            if (grade != null)
-            {
-                bool close = t > StatueBack && t < StatueFace;
-                if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.85f; }
-                else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; }
-            }
             if (faceLamp != null)
             {
                 if (t > StatueFace) { faceLamp.intensity = Mathf.Max(0f, faceLamp.intensity - Time.deltaTime * 6f); }
@@ -471,9 +463,21 @@ namespace Bubba.Gorilla
         }
 
         /// The Shatter movie's camera: one shot per beat.
+
+        /// Her crown is bright white: in the close-up the glow is turned down so it stays a crown, not a white blob.
+        /// Called from the shot itself, so it changes on the same frame as the cut.
+        private void CrownGlow(bool close)
+        {
+            var grade = Camera.main != null ? Camera.main.GetComponent<Bubba.Intro.IntroPost>() : null;
+            if (grade == null) return;
+            if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.85f; }
+            else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; }
+        }
+
         private int shotSide; // +1 or -1, set on the first frame of the shots (each finisher is a new GorillaFinisher)
         private void ShatterShot(float t)
         {
+            CrownGlow(winner != null && victim != null && t > StatueBack && t < StatueFace && t <= StatueEnd - 0.12f);
             if (winner == null || victim == null || t > StatueEnd - 0.12f) { HasShot = false; return; }
             Vector3 statue = block != null ? block.position : spot + Vector3.up * victim.height * 0.5f;
             Vector3 away = spot - queenFrom; away.y = 0f;
