@@ -119,6 +119,28 @@ public static class StageShots
         EditorApplication.isPlaying = true;
     }
 
+    /// A LIGHTS OUT filmed like the intro: 1920x1080, every frame at 30 fps, film look, on its own set.
+    ///   Unity -projectPath game -executeMethod StageShots.FinisherFilmFromCommandLine -filmOut <folder> -filmOnly icequeen -filmFoe megaton [-filmSet FrozenPalace]
+    /// Writes frames/f00000.jpg and film.txt (the frames where the finisher starts and ends) for ffmpeg.
+    public static void FinisherFilmFromCommandLine()
+    {
+        string folder = Path.GetFullPath("Recordings/finisher-film");
+        string set = "FrozenPalace";
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-filmOut") folder = args[i + 1];
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-filmOnly") Environment.SetEnvironmentVariable("BUBBA_LEARN_ONLY", args[i + 1]);
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-filmFoe") Environment.SetEnvironmentVariable("BUBBA_LEARN_FOES", args[i + 1]);
+        for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-filmSet") set = args[i + 1];
+        Environment.SetEnvironmentVariable("BUBBA_LEARN_ARENA", set);
+        Environment.SetEnvironmentVariable("BUBBA_FILM", "1");
+        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        EditorSceneManager.OpenScene("Assets/Scenes/GorillaArena.unity");
+        Environment.SetEnvironmentVariable("BUBBA_LEARN_CLIP", folder);
+        EditorUtility.audioMasterMute = true;
+        EditorApplication.isPlaying = true;
+    }
+
     /// A review clip of every fighter's own two specials (see GorillaArenaOwnSpecialsClip.cs): frames, captions, specials.txt.
     ///   Unity -batchmode -projectPath game -executeMethod StageShots.OwnSpecialsClipFromCommandLine -ownOut <folder>
     public static void OwnSpecialsClipFromCommandLine()

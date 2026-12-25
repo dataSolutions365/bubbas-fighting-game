@@ -12,6 +12,8 @@ namespace Bubba.Gorilla
     /// and logs whether each move reached the opponent (StageShots.LearnClipFromCommandLine, or
     /// BUBBA_LEARN_CLIP=<folder>). Writes frames/f00000.jpg (one in three), captions.txt and learn.txt.
     /// BUBBA_LEARN_ONLY=dino,icequeen plays just those fighters. Run without -batchmode to film the HUD.
+    /// BUBBA_FILM=1 films only the LIGHTS OUT, every frame at 1920x1080 30 fps with the full film look, and writes
+    /// film.txt with the frames where the finisher starts and ends (StageShots.FinisherFilmFromCommandLine).
     public partial class GorillaArena
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -38,8 +40,11 @@ namespace Bubba.Gorilla
             LeaveHomeScene();
             AudioListener.volume = 0f;
             Time.captureFramerate = 30;
-            const int W = 960, H = 540;
-            var rt = new RenderTexture(W, H, 24) { antiAliasing = 4 };
+            bool film = System.Environment.GetEnvironmentVariable("BUBBA_FILM") == "1";
+            int W = film ? 1920 : 960, H = film ? 1080 : 540;
+            var rt = new RenderTexture(W, H, 24) { antiAliasing = film ? 8 : 4 };
+            if (film) { QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowResolution = ShadowResolution.VeryHigh; QualitySettings.pixelLightCount = 8; QualitySettings.lodBias = 4f; }
+            int filmStart = -1, filmEnd = -1;
             var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
             int frameNo = 0, tick = 0;
             string caption = "";
@@ -49,7 +54,14 @@ namespace Bubba.Gorilla
             afterCamera = () => { if (wanted == null) return; var w = wanted; wanted = null; ShootNow(w); };
             void ShootNow(string c)
             {
-                if (tick++ % 3 != 0) return;
+                if (tick++ % (film ? 1 : 3) != 0) return;
+                if (film)
+                {
+                    // The movie look of the intro: camera motion blur, a little more grain and colour fringing.
+                    var post = cam.GetComponent<Bubba.Intro.IntroPost>();
+                    if (post != null) { post.motion = 0.5f; post.grain = 0.022f; post.chroma = 0.0025f; }
+                    if (DemoFinisherPlaying) { if (filmStart < 0) filmStart = frameNo; filmEnd = frameNo; }
+                }
                 if (c != caption) { caption = c; captions.AppendLine($"{frameNo}|{c}"); }
                 cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
                 var prev = RenderTexture.active; RenderTexture.active = rt;
@@ -66,7 +78,7 @@ namespace Bubba.Gorilla
                 }
                 tex.Apply();
                 RenderTexture.active = prev;
-                File.WriteAllBytes(Path.Combine(frameDir, $"f{frameNo:00000}.jpg"), tex.EncodeToJPG(85));
+                File.WriteAllBytes(Path.Combine(frameDir, $"f{frameNo:00000}.jpg"), tex.EncodeToJPG(film ? 95 : 85));
                 frameNo++;
             }
 
@@ -81,7 +93,7 @@ namespace Bubba.Gorilla
                 var foes = string.IsNullOrEmpty(foesEnv) ? new[] { (me + 1) % roster.Length }
                     : foesEnv.Split(',').Select(id => System.Array.FindIndex(roster, d => d.fighterId == id)).Where(i => i >= 0 && i != me).ToArray();
                 foreach (int foe in foes)
-                foreach (var m in LearnMoves(roster[me]).Where(x => x.watch))
+                foreach (var m in LearnMoves(roster[me]).Where(x => x.watch && (!film || x.finisher)))
                 {
                     OpenLearn();
                     learnPick = me;
@@ -122,6 +134,7 @@ namespace Bubba.Gorilla
             log.AppendLine($"\n{total} moves, {missed} missed, {frameNo} frames, {errors.Count} errors");
             foreach (var e in errors.Distinct().Take(20)) log.AppendLine(e);
             File.WriteAllText(Path.Combine(folder, "captions.txt"), captions.ToString());
+            if (film) File.WriteAllText(Path.Combine(folder, "film.txt"), $"start {filmStart}\nend {filmEnd}\nfps 30\n");
             File.WriteAllText(Path.Combine(folder, "learn.txt"), log.ToString());
             Time.captureFramerate = 0;
             File.WriteAllText(Path.Combine(folder, "done.txt"), "ok");

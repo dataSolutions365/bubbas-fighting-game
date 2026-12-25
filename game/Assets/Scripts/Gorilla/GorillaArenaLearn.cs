@@ -364,6 +364,11 @@ namespace Bubba.Gorilla
             ladderMode = false;
             tagMode = false;
             if (arenaPick == ArenaKind.Cliff) arenaPick = ArenaKind.BoxingRing; // nobody falls off while learning
+#if UNITY_EDITOR
+            // A film recording can pick its set (BUBBA_LEARN_ARENA=FrozenPalace).
+            string set = System.Environment.GetEnvironmentVariable("BUBBA_LEARN_ARENA");
+            if (!string.IsNullOrEmpty(set) && System.Enum.TryParse<ArenaKind>(set, out var setKind)) arenaPick = setKind;
+#endif
             demoMove = m;
             demoStep = 0;
             demoPress = 0;
