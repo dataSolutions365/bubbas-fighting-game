@@ -258,13 +258,14 @@ namespace Bubba.Gorilla
                         trip = Trip.Fly;
                     }
                     else if (last && !blocking) opponent.Knockback((bearLeft * 0.85f + toQueen * 0.35f).normalized, Mathf.Clamp((Distance - 1.5f * s) * 3f, 4f, 12f));
-                    Hitstop(last ? 0.16f : 0.07f); opponent.Hitstop(last ? 0.16f : 0.07f);
+                    Hitstop(last ? (parkOut ? 0.1f : 0.16f) : 0.07f); opponent.Hitstop(last ? (parkOut ? 0.1f : 0.16f) : 0.07f);
                     if (last)
                     {
-                        // Lands with weight: a long freeze on the contact, a crack of light and shake, then slow motion as they fly.
-                        Hitstop(0.22f); opponent.Hitstop(0.22f);
+                        // Lands with weight: a freeze on the contact, a crack of light and shake. Out of the park they go
+                        // straight off it (a long freeze in slow motion left them standing there for a second).
+                        if (!parkOut) { Hitstop(0.22f); opponent.Hitstop(0.22f); }
                         SuperImpact?.Invoke(this, ChestOf(opponent), 1.3f, new Color(0.85f, 0.95f, 1f));
-                        SuperSlowMo?.Invoke(0.25f, 0.55f);
+                        if (!parkOut) SuperSlowMo?.Invoke(0.25f, 0.55f);
                         Said?.Invoke(this, "HOME RUN!");
                     }
                     else Said?.Invoke(this, "SLAP!");
@@ -293,7 +294,7 @@ namespace Bubba.Gorilla
         private Vector3 tripFrom, tripFace;
         private float tripHeight, bearBorn;
         // The home run: up and away out of bear country, then down out of the sky back in the arena.
-        public const float FlyFor = 0.8f, BackFor = 0.8f, LandedFor = 0.7f;
+        public const float FlyFor = 0.6f, BackFor = 0.8f, LandedFor = 0.7f;
         private Vector3 flyDir, flyFrom, landAt;
         private float flyAt;
         private bool flySparkle;
@@ -379,7 +380,7 @@ namespace Bubba.Gorilla
                     HeldHeight(v, 1f * s + 30f * s * Mathf.Pow(k, 1.1f));
                     if (v.body != null) v.body.Rotate(flyDir.z * 700f * Dt, 900f * Dt, -flyDir.x * 700f * Dt, Space.World);
                     if (GorillaClock.frame % 2 == 0 && v.body != null) GorillaIce.Shatter(v.body.position, 0.35f * s, 2);
-                    if (!flySparkle && k > 0.85f && v.body != null) { flySparkle = true; GorillaIce.Shatter(v.body.position, 1.6f * s, 14); }
+                    if (!flySparkle && k > 0.8f && v.body != null) { flySparkle = true; GorillaIce.Shatter(v.body.position, 1.6f * s, 14); }
                     MovieShotId = 9;
                     MovieDir = (flyDir * 0.75f + Vector3.up * 0.5f).normalized;
                     SuperFocus = flyFrom + flyDir * 3f * s + Vector3.up * 3.5f * s;
