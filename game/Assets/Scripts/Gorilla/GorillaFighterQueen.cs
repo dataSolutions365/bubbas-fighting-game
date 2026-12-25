@@ -385,8 +385,9 @@ namespace Bubba.Gorilla
                     MovieShotId = 9;
                     if (bearCamSide == Vector3.zero) bearCamSide = CamSide(tripFace, flyFrom);
                     // The same still, low shot looking up as the launch, so the trip home starts like the trip out.
-                    MovieDir = (-bearCamSide * 0.9f + flyDir * 0.3f + Vector3.up * 0.45f).normalized;
-                    SuperFocus = flyFrom + Vector3.up * (2.6f * s + 2.2f * s * Mathf.SmoothStep(0f, 1f, k));
+                    // (Tilted up less than the launch: the Ice Lake backdrop's top edge shows if it looks up any further.)
+                    MovieDir = (-bearCamSide * 0.9f + flyDir * 0.3f + Vector3.up * 0.15f).normalized;
+                    SuperFocus = flyFrom + Vector3.up * (2.2f * s + 1.2f * s * Mathf.SmoothStep(0f, 1f, k));
                     SuperDistance = 8.5f;
                     if (ft >= FlyFor) { trip = Trip.MapHome; flyAt = tt; TripMapHome = true; TripMap = 0f; }
                     return true;
