@@ -167,7 +167,7 @@ namespace Bubba.Gorilla
                     Said?.Invoke(this, bear != null ? "POLAR BEAR!" : "SNOWMAN!");
                 }
             }
-            if (trip != Trip.None) RunTrip(t - SnowStorm, s);
+            if (trip != Trip.None && RunTrip(t - SnowStorm, s)) return; // flying home (or just landed and done)
             if (trip != Trip.None && bear == null && t - SnowStorm < TripMapAt + 0.35f) return; // still flying there
             if (bear != null) { RunBear(t - bearBorn, s); return; }
             if (snowman != null && snowman.root != null)
@@ -239,13 +239,25 @@ namespace Bubba.Gorilla
                     // Each slap comes from one side; the swat sends them flying toward her side of the arena.
                     Vector3 from = last ? opponent.transform.position - Vector3.Cross(toQueen, Vector3.up) : opponent.transform.position + side;
                     float dmg = last ? (blocking ? 2f : 9f) : (blocking ? 1f : 3f);
-                    float dealt = opponent.TakeHit(dmg * Strength * power, last && !blocking, 0.2f, from, toHead: !last, special: true, force: last ? 16f : 1.5f);
+                    // Out of bear country the home run sends them clean out of the park: part of it now, the rest when they come down.
+                    bool parkOut = last && !blocking && trip == Trip.There;
+                    if (parkOut) dmg = 4f;
+                    float dealt = opponent.TakeHit(dmg * Strength * power, last && !blocking && !parkOut, 0.2f, from, toHead: !last, special: true, force: parkOut ? 0f : last ? 16f : 1.5f);
                     GainForHit(opponent, dealt, 0.4f);
                     // A home run: the swing sweeps from the bear's right to its left, so they fly off that way, across
                     // the arena past her (straight at her, they landed in her gown).
                     Vector3 bearLeft = Vector3.Cross(toQueen, Vector3.up);
                     // (Off to the side where there's room; never far enough along toward her to land on her.)
-                    if (last && !blocking) opponent.Knockback((bearLeft * 0.85f + toQueen * 0.35f).normalized, Mathf.Clamp((Distance - 1.5f * s) * 3f, 4f, 12f));
+                    if (parkOut)
+                    {
+                        Vector3 away = opponent.transform.position - bear.At; away.y = 0f;
+                        flyDir = (bearLeft * 0.6f + (away.sqrMagnitude > 1e-4f ? away.normalized : -toQueen) * 0.8f).normalized;
+                        flyFrom = opponent.transform.position; flyFrom.y = 0f;
+                        flyAt = -1f; flySparkle = false;
+                        opponent.GetHeld(this, true); // (after the hit: a hit lets go)
+                        trip = Trip.Fly;
+                    }
+                    else if (last && !blocking) opponent.Knockback((bearLeft * 0.85f + toQueen * 0.35f).normalized, Mathf.Clamp((Distance - 1.5f * s) * 3f, 4f, 12f));
                     Hitstop(last ? 0.16f : 0.07f); opponent.Hitstop(last ? 0.16f : 0.07f);
                     if (last)
                     {
@@ -275,19 +287,25 @@ namespace Bubba.Gorilla
         // ----- The trip to bear country -----
         // She blasts them up out of the arena; a quick map shows them streaking north; they come down out of the sky into
         // the snow at the bear's feet. After the home run they're back in the arena, landing where it sent them.
-        private enum Trip { None, Launch, Map, Fall, There, Back }
+        private enum Trip { None, Launch, Map, Fall, There, Fly, Back, Landed }
         private Trip trip;
         public const float TripCrouch = 0.25f, TripUp = 0.85f, TripMapAt = 0.85f, TripMapFor = 1.0f, TripLandAt = 2.45f;
         private Vector3 tripFrom, tripFace;
         private float tripHeight, bearBorn;
+        // The home run: up and away out of bear country, then down out of the sky back in the arena.
+        public const float FlyFor = 0.8f, BackFor = 0.8f, LandedFor = 0.7f;
+        private Vector3 flyDir, flyFrom, landAt;
+        private float flyAt;
+        private bool flySparkle;
         private readonly List<Renderer> tripHidden = new List<Renderer>();
         /// True while the fight has cut away to bear country (the arena hides and the snowfield shows).
-        public bool CutAway => BearShot && (trip == Trip.Map || trip == Trip.Fall || trip == Trip.There);
+        public bool CutAway => BearShot && (trip == Trip.Map || trip == Trip.Fall || trip == Trip.There || trip == Trip.Fly);
         public Vector3 CutAwayAt => tripFrom;
         /// 0..1 through the map, or -1 when it isn't showing.
         public float TripMap { get; private set; } = -1f;
 
-        private void RunTrip(float tt, float s)
+        /// True while the home run has them (the bear's part is over), so the caller does nothing else this frame.
+        private bool RunTrip(float tt, float s)
         {
             var v = opponent;
             float sky = 14f * s;
@@ -347,13 +365,81 @@ namespace Bubba.Gorilla
                     WildImpact(tripFrom);
                 }
             }
-            if (trip == Trip.There && bearHits >= GorillaPolarBear.Hits && tt - (bearBorn - SnowStorm) >= GorillaPolarBear.HitAt(GorillaPolarBear.Hits - 1) + 0.3f)
+            if (trip == Trip.Fly || trip == Trip.Back || trip == Trip.Landed)
             {
-                // The home run knocks them all the way back: cut to the arena on the hit, with them still flying.
-                trip = Trip.Back;
-                HideQueen(false);
-                if (bear != null) bear.Vanish();
+                if (flyAt < 0f) flyAt = tt;
+                float ft = tt - flyAt;
+                if (trip == Trip.Fly)
+                {
+                    // Out of the park: a still shot from behind the bear as they sail up and away into the sky, shrinking to a twinkle.
+                    float k = Mathf.Clamp01(ft / FlyFor);
+                    v.transform.position = flyFrom + flyDir * 34f * s * Mathf.Pow(k, 1.2f);
+                    HeldHeight(v, 1f * s + 30f * s * Mathf.Pow(k, 1.1f));
+                    if (v.body != null) v.body.Rotate(flyDir.z * 700f * Dt, 900f * Dt, -flyDir.x * 700f * Dt, Space.World);
+                    if (GorillaClock.frame % 2 == 0 && v.body != null) GorillaIce.Shatter(v.body.position, 0.35f * s, 2);
+                    if (!flySparkle && k > 0.85f && v.body != null) { flySparkle = true; GorillaIce.Shatter(v.body.position, 1.6f * s, 14); }
+                    MovieShotId = 9;
+                    MovieDir = (flyDir * 0.75f + Vector3.up * 0.5f).normalized;
+                    SuperFocus = flyFrom + flyDir * 3f * s + Vector3.up * 3.5f * s;
+                    SuperDistance = 7f;
+                    if (ft >= FlyFor)
+                    {
+                        // Back in the arena: they come down out of the sky well clear of her.
+                        trip = Trip.Back; flyAt = tt;
+                        HideQueen(false);
+                        if (bear != null) bear.Vanish();
+                        Vector3 off = tripFrom - transform.position; off.y = 0f;
+                        landAt = ClampToArena(tripFrom + (off.sqrMagnitude > 1e-4f ? off.normalized : -tripFace) * 1.5f * s);
+                        landAt.y = 0f;
+                        HeldHeight(v, sky * 1.5f);
+                    }
+                    return true;
+                }
+                if (trip == Trip.Back)
+                {
+                    float k = Mathf.Clamp01(ft / BackFor);
+                    v.transform.position = landAt; HeldHeight(v, sky * 1.5f * (1f - k * k));
+                    if (v.body != null) v.body.Rotate(0f, 0f, 500f * Dt, Space.Self);
+                    if (GorillaClock.frame % 3 == 0 && v.body != null) GorillaIce.Shatter(v.body.position, 0.3f * s, 2);
+                    MovieShotId = 10;
+                    if (bearCamSide == Vector3.zero) bearCamSide = CamSide(tripFace, landAt);
+                    MovieDir = (-bearCamSide + Vector3.up * 0.25f).normalized; // low, looking up at the sky they drop out of
+                    SuperFocus = landAt + Vector3.up * (1.2f * s + 3.5f * s * (1f - k));
+                    SuperDistance = 8f;
+                    if (ft >= BackFor)
+                    {
+                        trip = Trip.Landed; flyAt = tt;
+                        v.transform.position = landAt;
+                        v.LetGo();
+                        GorillaSuperFx.Ring(landAt + Vector3.up * 0.05f, Color.white, 2.6f * s, 0.5f);
+                        GorillaIce.Mist(landAt + Vector3.up * 0.3f, 1.6f * s, 8);
+                        GorillaIce.Shatter(landAt + Vector3.up * 0.2f, 1f * s, 12);
+                        if (!v.IsKO)
+                        {
+                            float dealt = v.TakeHit(5f * Strength * power, true, 0.2f, transform.position, special: true, force: 4f);
+                            GainForHit(v, dealt, 0.3f);
+                        }
+                        Hitstop(0.12f); v.Hitstop(0.12f);
+                        WildImpact(landAt);
+                    }
+                    return true;
+                }
+                // Landed: hold on them face down in the ring for a beat, then back to the fight.
+                MovieShotId = 10;
+                MovieDir = (-bearCamSide + Vector3.up * 0.1f).normalized;
+                SuperFocus = landAt + Vector3.up * 0.9f * s;
+                SuperDistance = 6.5f;
+                if (ft >= LandedFor)
+                {
+                    if (bear != null) bear.SinkNow();
+                    bear = null; bearSaid = 0; bearCamSide = Vector3.zero; MovieDir = Vector3.zero;
+                    EndTrip();
+                    wildPhase = 2;
+                    if (!sigHit) Missed(); else EndWild();
+                }
+                return true;
             }
+            return false;
         }
 
         /// How high they are off the floor: a fighter's height lives on its body (the root stays on the floor).
