@@ -6,7 +6,7 @@
 #   a full fist in the punch, strike and guard clips,
 #   closed round the grip in the sword and hammer clips (right hand; the left makes a fist),
 #   a loose half-curl everywhere else, and open hands for grabs and throws.
-#   blender -b --python 9_fists.py -- in.fbx out.fbx [knuckle=0.5] [fist=78] [thumb=40]
+#   blender -b --python 9_fists.py -- in.fbx out.fbx [knuckle=0.5] [fist=78] [thumb=40] [thumbmin=20]
 #   knuckle: where the knuckles are, as a share of the hand from the wrist to the finger tips. fist: degrees per joint.
 #   thumb: how far the thumb folds across, in degrees. (The thumb is the edge of the hand on the palm-and-inside,
 #   short of the finger tips; it stays on the hand bone in the curl.)
@@ -17,6 +17,7 @@ args = sys.argv[sys.argv.index('--') + 1:]
 src, dst = args[:2]
 opt = dict(a.split('=') for a in args[2:] if '=' in a)
 KN = float(opt.get('knuckle', 0.5)); FIST = math.radians(float(opt.get('fist', 78))); THUMB = math.radians(float(opt.get('thumb', 40)))
+THUMB_MIN = int(opt.get('thumbmin', 20))  # thumb verts needed for a thumb bone (Ice Queen needs 15)
 FIST_CLIPS = {'BoxIdle', 'FightIdle', 'Jab', 'Cross', 'Hook', 'BodyJab', 'BodyCross', 'PowerPunch', 'Uppercut', 'GuardBlock',
               'Speedbag', 'GroundPunch', 'JumpAttack', 'Flex', 'RoarMutant', 'Knee', 'FlyingKnee', 'HighKick', 'FrontKick', 'SpinKick',
               'KickBack', 'KickFront', 'KickSide', 'DropKick', 'FlipKick', 'Sweep', 'Capoeira', 'GorillaRun', 'GorillaWalk', 'RunArc',
@@ -81,7 +82,7 @@ for side, sg in (('Left', 1), ('Right', -1)):
     thumb = m & (edge > -0.18 * (hi_ - lo_)) & (t < k2)
     print(side, 'thumb on the', 'a+' if sgn > 0 else 'a-', 'side, a =', np.round(a, 2))
     tb = None
-    if thumb.sum() > 20:
+    if thumb.sum() > THUMB_MIN:
         tt = t[thumb]; base_t = np.percentile(tt, 15)
         p0 = co[thumb & (t < np.percentile(tt, 30))].mean(0); p1 = co[thumb & (t > np.percentile(tt, 80))].mean(0)
         tb = eb.new(side + 'Thumb'); tb.head = Vector(p0); tb.tail = Vector(p1); tb.parent = hand; tb.align_roll(Vector(n))
