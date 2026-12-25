@@ -12,32 +12,50 @@ namespace Bubba.Gorilla
     public class GorillaFinisherFilm : MonoBehaviour
     {
         private const float Snap = 0.18f;      // white flash in and out
-        private const float LoadWait = 0.6f;   // give up on the film if it isn't ready by then
+        private const float LoadWait = 1.0f;   // after the press, give up on the film if it isn't ready by then
 
         private static GorillaFinisherFilm current;
         private VideoPlayer player;
         private RenderTexture target;
-        private float askedAt, shownAt = -1f, endedAt = -1f;
-        private bool failed;
+        private string path;
+        private float playAskedAt = -1f, shownAt = -1f, endedAt = -1f;
+        private bool prepared, failed;
 
         public static string PathFor(string winner, string loser) =>
             Path.Combine(Application.streamingAssetsPath, "LightsOut", winner + "_vs_" + loser + ".mp4");
 
-        /// Starts the film for this LIGHTS OUT if there is one. Called as the finisher begins.
-        public static void TryPlay(GorillaFighter winner, GorillaFighter loser)
+        /// Starts loading the film as soon as "LIGHTS OUT!" shows, so it is ready by the time the player presses.
+        /// Nothing is drawn until Play.
+        public static void Prepare(GorillaFighter winner, GorillaFighter loser)
         {
+            string path = FilmFor(winner, loser);
+            if (path == null) { Stop(); return; }
+            if (current != null && current.path == path) return;
             Stop();
-            if (winner == null || loser == null) return;
-#if UNITY_EDITOR
-            if (System.Environment.GetEnvironmentVariable("BUBBA_FILM") == "1") return; // filming the in-game version
-#endif
-            string path = PathFor(winner.fighterId, loser.fighterId);
-#if !UNITY_WEBGL || UNITY_EDITOR
-            if (!File.Exists(path)) return;
-#endif
             var go = new GameObject("LIGHTS OUT film");
             current = go.AddComponent<GorillaFinisherFilm>();
             current.Begin(path);
+        }
+
+        /// The finisher was chosen: show the film now if it is loaded, or as soon as it loads within LoadWait.
+        /// Safe to call twice (the press and the in-game finisher's start both call it).
+        public static void TryPlay(GorillaFighter winner, GorillaFighter loser)
+        {
+            Prepare(winner, loser);
+            if (current != null && current.playAskedAt < 0f) current.AskPlay();
+        }
+
+        private static string FilmFor(GorillaFighter winner, GorillaFighter loser)
+        {
+            if (winner == null || loser == null) return null;
+#if UNITY_EDITOR
+            if (System.Environment.GetEnvironmentVariable("BUBBA_FILM") == "1") return null; // filming the in-game version
+#endif
+            string path = PathFor(winner.fighterId, loser.fighterId);
+#if !UNITY_WEBGL || UNITY_EDITOR
+            if (!File.Exists(path)) return null;
+#endif
+            return path;
         }
 
         /// Ends any film now (a round reset or the fight being left).
@@ -52,7 +70,7 @@ namespace Bubba.Gorilla
 
         private void Begin(string path)
         {
-            askedAt = GorillaClock.unscaledTime;
+            this.path = path;
             target = new RenderTexture(1280, 720, 0);
             player = gameObject.AddComponent<VideoPlayer>();
             player.playOnAwake = false;
@@ -63,16 +81,30 @@ namespace Bubba.Gorilla
             player.audioOutputMode = VideoAudioOutputMode.None; // the game's own finisher sounds play underneath
             player.isLooping = false;
             player.errorReceived += (p, msg) => { failed = true; Debug.LogWarning("LIGHTS OUT film: " + msg); };
-            player.prepareCompleted += p => { if (!failed && GorillaClock.unscaledTime - askedAt <= LoadWait) { p.Play(); shownAt = GorillaClock.unscaledTime; } else failed = true; };
+            player.prepareCompleted += p => { prepared = true; if (playAskedAt >= 0f) Show(); };
             player.loopPointReached += p => endedAt = GorillaClock.unscaledTime;
             player.Prepare();
+        }
+
+        private void AskPlay()
+        {
+            playAskedAt = GorillaClock.unscaledTime;
+            if (prepared) Show();
+        }
+
+        private void Show()
+        {
+            if (failed || shownAt >= 0f) return;
+            if (GorillaClock.unscaledTime - playAskedAt > LoadWait) { failed = true; return; } // too late: the in-game version is already on
+            player.Play();
+            shownAt = GorillaClock.unscaledTime;
         }
 
         private void Update()
         {
             if (GorillaClock.Frozen) return;
             if (failed && endedAt < 0f) { Stop(); return; }
-            if (shownAt < 0f && GorillaClock.unscaledTime - askedAt > LoadWait) { failed = true; return; }
+            if (playAskedAt >= 0f && shownAt < 0f && GorillaClock.unscaledTime - playAskedAt > LoadWait) { failed = true; return; }
             if (endedAt >= 0f && GorillaClock.unscaledTime - endedAt > Snap) Stop();
         }
 

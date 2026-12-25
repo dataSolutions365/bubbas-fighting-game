@@ -35,6 +35,7 @@ namespace Bubba.Gorilla
                 bannerUntil = finishUntil;
                 hitFlashUntil = GorillaClock.time + 0.3f;
                 shakeSize = 0.1f;
+                if (kind != null) GorillaFinisherFilm.Prepare(player, rival); // load the movie while they wait
             }
             if (finishState != 1) return;
             bool go = keys.AnyAttack && !player.IsKO;
@@ -47,6 +48,8 @@ namespace Bubba.Gorilla
             rival.KnockOut(fall: !(go && (kind == GorillaFinisher.Kind.TommyGun || kind == GorillaFinisher.Kind.HydraulicSlam || kind == GorillaFinisher.Kind.CriticalMass)));
             hitFlashUntil = GorillaClock.time + 0.5f;
             shakeSize = 0.16f;
+            if (go && kind != null) GorillaFinisherFilm.TryPlay(player, rival); // the movie covers the blackout too
+            else GorillaFinisherFilm.Stop();
             if (slowMo != null) StopCoroutine(slowMo);
             slowMo = StartCoroutine(go && kind != null ? LightsOut(rival, player, kind.Value) : KnockoutSlowMotion());
         }
@@ -174,6 +177,7 @@ namespace Bubba.Gorilla
         private void ResetFinishThem()
         {
             finishState = 0;
+            GorillaFinisherFilm.Stop();
             Undim();
             lightsOutAt = -1f;
             if (rival != null) rival.spareAtZero = false;
