@@ -64,6 +64,15 @@ public static class WebBuild
         // Hand the save code (loaded in <head> below) the game once it's running.
         html = Swap(html, "}).then((unityInstance) => {", "}).then((unityInstance) => {\n                if (window.BubbaFirebase) window.BubbaFirebase.attach(unityInstance);");
         html = Swap(html, "let canvas = document.querySelector(\"#unity-canvas\");", "let canvas = document.querySelector(\"#unity-canvas\"); canvas.style.outline = \"none\";");
+        // A second visit loads the game from the browser's own copy instead of downloading ~97 MB again.
+        // The file names stay the same every build, so each one is asked for with its contents' fingerprint
+        // (?v=...): a new build means new addresses, and the copy kept for an address is never out of date.
+        // Some hosts (Firebase Hosting with no-cache) never answer "you already have it", so the copy is
+        // used without asking ("immutable").
+        string folder = Path.GetDirectoryName(page) + "/Build/";
+        foreach (var file in new[] { "Web.data.unityweb", "Web.framework.js.unityweb", "Web.wasm.unityweb" })
+            html = Swap(html, "buildUrl + \"/" + file + "\",", "buildUrl + \"/" + file + "?v=" + Fingerprint(folder + file) + "\",");
+        html = Swap(html, "streamingAssetsUrl: \"StreamingAssets\",", "streamingAssetsUrl: \"StreamingAssets\",\n        cacheControl: function (url) { return /\\?v=/.test(url) ? \"immutable\" : \"no-store\"; },");
         const string full = "let fullscreenContainer = document.querySelector(\"#unity-fullscreen-container\");";
         html = Swap(html, full, full + File.ReadAllText("Assets/Editor/WebTurn.txt"));
         // Opened from an iPhone home screen icon, the page has no browser bars.
@@ -76,6 +85,14 @@ public static class WebBuild
     }
 
     public const string GameName = "Champions of the Realm";
+
+    /// The first 12 hex digits of the file's SHA-256: changes whenever the file does.
+    private static string Fingerprint(string file)
+    {
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+        using (var s = File.OpenRead(file))
+            return System.BitConverter.ToString(sha.ComputeHash(s)).Replace("-", "").Substring(0, 12).ToLowerInvariant();
+    }
 
     private static string Swap(string html, string from, string to)
     {

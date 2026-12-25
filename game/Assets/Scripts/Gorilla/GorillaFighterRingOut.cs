@@ -251,6 +251,10 @@ namespace Bubba.Gorilla
         public void KeepLevel()
         {
             if (!RaisedRing) return;
+            // Around the World: he runs off past the ropes and round a planet far above the ring. Leave him be:
+            // this would pull him down onto the mat (so he vanished from the planet shot), and its push back from
+            // the ropes reads his bones, which online could put him in a different spot on each device.
+            if (IsWorldRunning) return;
             var p = transform.position;
             if (outside && !InRingMove) p = ClampOutside(IsKO ? OffTheRingSide(p) : p);
             else if (ringStep == RingStep.Lying || ringStep == RingStep.Rising || (ringStep == RingStep.Falling && ringY < -0.2f)) { p = OffTheRingSide(p); p.y = ringY; }
