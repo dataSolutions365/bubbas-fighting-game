@@ -334,6 +334,8 @@ namespace Bubba.Gorilla
             ? block.position + Vector3.Scale(new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.4f, 0.4f), Random.Range(-0.35f, 0.35f)), block.localScale)
             : spot + Vector3.up * victim.height * 0.5f;
 
+        private bool crownDimmed;
+        private float bloomWas, threshWas, exposureWas;
         private void Shatter(float t)
         {
             // 1. She glides back away from them, over a sheet of ice, and raises her hands.
@@ -362,9 +364,17 @@ namespace Bubba.Gorilla
                 faceLamp.type = LightType.Point;
                 faceLamp.color = new Color(0.8f, 0.92f, 1f);
                 faceLamp.range = 2.5f * Mathf.Max(1f, winner != null ? winner.scale : 1f);
-                faceLamp.intensity = 1.4f;
+                faceLamp.intensity = 1.1f;
                 faceLamp.renderMode = LightRenderMode.ForcePixel;
                 made.Add(lg);
+            }
+            // Her crown is bright white: in the close-up the glow is turned down so it stays a crown, not a white blob.
+            var grade = Camera.main != null ? Camera.main.GetComponent<Bubba.Intro.IntroPost>() : null;
+            if (grade != null)
+            {
+                bool close = t > StatueBack && t < StatueFace;
+                if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.85f; }
+                else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; }
             }
             if (faceLamp != null)
             {
@@ -390,7 +400,14 @@ namespace Bubba.Gorilla
                 winner?.Announce("FROZEN SOLID!");
             }
             // A snowstorm swirls round them while the frost climbs.
-            if (step >= 2 && t < StatueOrbit + 0.3f && !burst) GorillaIceProps.Snowstorm(spot, 1.1f * S, S);
+            // A soft snow swirls round them while the frost climbs (the full snowstorm's white streaks cluttered the shot).
+            if (step >= 2 && t < StatueOrbit + 0.3f && !burst && GorillaClock.frame % 3 == 0)
+            {
+                float a = Random.Range(0f, Mathf.PI * 2f);
+                Vector3 p = spot + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 1.1f * S * Random.Range(0.6f, 1f) + Vector3.up * Random.Range(0.2f, 2f) * S;
+                GorillaSuperFx.Streak(p, p + Vector3.Cross(Vector3.up, p - spot).normalized * 0.4f * S, new Color(0.9f, 0.96f, 1f, 0.3f), 0.012f * S, 0.25f);
+                if (Random.value < 0.5f) GorillaIce.Mist(spot + Vector3.up * Random.Range(0.3f, 1.6f) * S, 0.6f * S, 1);
+            }
             if (!burst) IceOver(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - StatueFace) / (StatueIced - StatueFace))));
             if (lamp != null) lamp.intensity = burst ? Mathf.Max(0f, 1.6f - (t - StatueBurst) * 2f) : 0.9f * Mathf.Clamp01((t - StatueFace) / 0.4f) + (cracked ? 0.6f : 0f);
             // 4. From where she stands, far off, she reaches out and closes her hand.
@@ -537,6 +554,12 @@ namespace Bubba.Gorilla
         /// Everything back the way it was.
         public void Restore()
         {
+            if (crownDimmed)
+            {
+                crownDimmed = false;
+                var grade = Camera.main != null ? Camera.main.GetComponent<Bubba.Intro.IntroPost>() : null;
+                if (grade != null) { grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; }
+            }
             Unsink();
             if (victim != null) victim.HoldPose(false);
             Thaw();
