@@ -474,10 +474,15 @@ namespace Bubba.Gorilla
             else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; }
         }
 
+        private bool closeLast;
         private int shotSide; // +1 or -1, set on the first frame of the shots (each finisher is a new GorillaFinisher)
         private void ShatterShot(float t)
         {
-            CrownGlow(winner != null && victim != null && t > StatueBack && t < StatueFace && t <= StatueEnd - 0.12f);
+            // The camera takes up a new shot one frame after it's chosen here (films v4 and v5 measured the glow
+            // changing one frame before the cut at both ends), so the glow follows last frame's choice.
+            bool closeNow = winner != null && victim != null && t > StatueBack && t < StatueFace && t <= StatueEnd - 0.12f;
+            CrownGlow(closeLast);
+            closeLast = closeNow;
             if (winner == null || victim == null || t > StatueEnd - 0.12f) { HasShot = false; return; }
             Vector3 statue = block != null ? block.position : spot + Vector3.up * victim.height * 0.5f;
             Vector3 away = spot - queenFrom; away.y = 0f;
