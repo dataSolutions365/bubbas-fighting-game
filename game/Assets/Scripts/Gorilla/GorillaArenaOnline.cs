@@ -48,7 +48,8 @@ namespace Bubba.Gorilla
         private double onlineLastFrame, onlineCredit, onlineFrozenSince;
         // A device too slow to draw every frame in a tick's time draws fewer of them, so the fight keeps its speed.
         private RenderPacer onlinePacer;
-        private bool onlineSkipsDrawing;
+        private bool onlineSkipsDrawing, onlineLighter;
+        private ShadowQuality onlineShadowsWere;
         // How fast the fight really runs (1 = full speed), measured each second, for the small line on screen.
         private float onlineSpeed = 1f;
         private double onlineSpeedSince;
@@ -299,7 +300,7 @@ namespace Bubba.Gorilla
             {
                 seed = onlineTestSeed != 0 ? onlineTestSeed : new System.Random().Next(),
                 tickMicros = tickMicros,
-                delayTicks = (byte)LockstepSession.DelayFor(pingMs < 0 ? 120 : pingMs, tickMicros, OnlineTransports.SlackMs),
+                delayTicks = (byte)LockstepSession.DelayFor(pingMs < 0 ? 300 : pingMs, tickMicros, OnlineTransports.SlackMs),
                 arena = (byte)arenaPick,
                 hostFighter = roster[myOnlinePick].fighterId,
                 guestFighter = roster[peerPick].fighterId,
@@ -482,7 +483,7 @@ namespace Bubba.Gorilla
                 onlineTickLog?.Invoke(lockstep.Tick, hash);
                 OnlineTrace(hash);
                 // A line every ten seconds or so: with both devices' logs side by side, the checksums must match.
-                if (lockstep.Tick % 600 == 0) Debug.Log($"Online fight: tick {lockstep.Tick} checksum {hash:x8} score {playerWins}-{rivalWins} speed {onlineSpeed * 100f:0}% skips {onlinePacer?.Level ?? 0} drawn frame {(onlinePacer != null ? onlinePacer.DrawnSeconds * 1000.0 : 0):0} ms");
+                if (lockstep.Tick % 600 == 0) Debug.Log($"Online fight: tick {lockstep.Tick} checksum {hash:x8} score {playerWins}-{rivalWins} speed {onlineSpeed * 100f:0}% skips {onlinePacer?.Level ?? 0}{(onlineLighter ? " no shadows" : "")} drawn frame {(onlinePacer != null ? onlinePacer.DrawnSeconds * 1000.0 : 0):0} ms");
                 if (onlineTestInput != null) onlineLatched = onlineTestInput(lockstep.Tick);
                 lockstep.QueueLocal(onlineLatched);
                 onlineLatched = NetInput.None;
@@ -522,14 +523,31 @@ namespace Bubba.Gorilla
         /// Never skips while waiting for the other player, once the match is won, or in the automatic check.
         private void OnlinePaceDrawing(double lastFrame, double tickSeconds)
         {
-            bool draw = onlinePacer == null || onlinePacer.DrawNext(lastFrame, tickSeconds);
-            if (!lockstep.CanAdvance || MatchDecided || onlineTestInput != null) draw = true;
+            // Only frames that played a tick say how fast this device is: a frame spent waiting for the other
+            // player does no fight work, and is always drawn.
+            bool busy = onlinePlays && lockstep.CanAdvance && !MatchDecided && onlineTestInput == null;
+            bool draw = !busy || onlinePacer == null || onlinePacer.DrawNext(lastFrame, tickSeconds);
+            // A device that has to leave frames out also draws without shadows for the rest of the fight:
+            // the frames it does draw come sooner. Looks only; the fight itself is the same on both devices.
+            if (onlinePacer != null && onlinePacer.Level > 0 && !onlineLighter)
+            {
+                onlineLighter = true;
+                onlineShadowsWere = QualitySettings.shadows;
+                QualitySettings.shadows = ShadowQuality.Disable;
+            }
             if (draw) { OnlineDrawEveryFrame(); return; }
             // "Draw every Nth frame", with an N that neither this frame's number nor the next one's divides by.
             int n = 1000, frame = Time.frameCount;
             while (frame % n == 0 || (frame + 1) % n == 0) n--;
             UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = n;
             onlineSkipsDrawing = true;
+        }
+
+        private void OnlineFullLooks()
+        {
+            if (!onlineLighter) return;
+            onlineLighter = false;
+            QualitySettings.shadows = onlineShadowsWere;
         }
 
         private void OnlineDrawEveryFrame()
@@ -643,6 +661,7 @@ namespace Bubba.Gorilla
             if (onlineStage != OnlineStage.Fight && onlineStage != OnlineStage.Starting) return;
             if (!keepClock) GorillaClock.EndOnline();
             OnlineDrawEveryFrame();
+            OnlineFullLooks();
             lockstep = null;
             onlineArm = 0;
             if (onlineStage == OnlineStage.Fight)

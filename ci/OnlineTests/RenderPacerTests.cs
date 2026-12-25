@@ -48,10 +48,14 @@ public class RenderPacerTests
         r = Run(new RenderPacer(), 62, 16.7, Tick30);
         Assert.True(r.perFrame <= Tick30 * 1.06, $"{r.perFrame * 1000:0.0} ms a frame");
         Assert.InRange(r.drawnShare, 0.3, 0.45);
+        // Measured on a phone-speed browser: 94 ms drawn, 17 ms undrawn. Four undrawn after each: 32.4 ms.
+        r = Run(new RenderPacer(), 94, 17, Tick30, 3000, 700);
+        Assert.True(r.perFrame <= Tick30 * 1.06, $"{r.perFrame * 1000:0.0} ms a frame");
+        Assert.InRange(r.drawnShare, 0.18, 0.25);
     }
 
     [Fact]
-    public void Always_draws_at_least_one_frame_in_three()
+    public void Never_leaves_more_than_the_most_frames_in_a_row_undrawn()
     {
         var p = new RenderPacer();
         double last = 0;

@@ -4,7 +4,7 @@ namespace Bubba.Online
 {
     /// An online fight plays one tick per frame, so a device that can't draw a frame in a tick's time
     /// slows the fight down for both players. Drawing is most of a frame's work, so such a device draws
-    /// only every second or third frame: the fight keeps its speed and the picture is a little choppier.
+    /// only every second, third... up to every sixth frame: the fight keeps its speed and the picture is a little choppier.
     ///
     /// This decides, frame by frame, whether the next one is drawn. It goes by how long frames really
     /// take: first with every frame drawn, then with some left out. If leaving frames out doesn't make
@@ -12,13 +12,13 @@ namespace Bubba.Online
     public class RenderPacer
     {
         /// At most this many frames in a row go undrawn.
-        public const int MostSkips = 2;
+        public const int MostSkips = 5;
 
         private const int SettleFrames = 2;    // the first frames after a change still carry the old way's work
         private const int WatchFrames = 20;    // drawn frames watched before any are left out
         private const int JudgeFrames = 45;    // frames at a skip level before it is judged
-        private const int RecheckFrames = 360; // then every frame is drawn for a moment, to see if the device got faster
-        private const int RecheckLength = 8;
+        private const int RecheckFrames = 900; // then every frame is drawn for a moment, to see if the device got faster
+        private const int RecheckLength = 5;
         private const int GiveUpFrames = 600;  // after skipping gained too little, how long before trying again
         private const double EnoughGain = 0.8; // frames must come this much faster, or skipping isn't worth it
 
@@ -96,9 +96,9 @@ namespace Bubba.Online
         private int Wanted(double tickSeconds)
         {
             if (alone < 0 || alone <= tickSeconds * 1.1) return 0;
-            for (int k = 1; k < MostSkips; k++)
+            for (int k = 1; k <= MostSkips; k++)
                 if ((alone + k / 60.0) / (k + 1) <= tickSeconds * 1.05) return k;
-            return MostSkips;
+            return 1; // out of reach: start with one, and go on only while it keeps gaining
         }
     }
 }
