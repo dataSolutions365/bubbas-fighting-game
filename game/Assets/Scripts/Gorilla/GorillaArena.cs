@@ -1165,6 +1165,8 @@ namespace Bubba.Gorilla
             UpdateCamera();
         }
 
+        private bool finisherLens; // a finisher shot changed the lens; put it back after
+
         /// The camera looks at the fight from the side, and swings around as the
         /// gorillas circle each other. Hold the right mouse button and drag to look
         /// around; the mouse wheel zooms.
@@ -1189,9 +1191,12 @@ namespace Bubba.Gorilla
             {
                 cam.transform.position = GorillaFinisher.ShotPos + Shake(cam.transform.right, Vector3.up);
                 cam.transform.rotation = Quaternion.LookRotation(GorillaFinisher.ShotLook - GorillaFinisher.ShotPos);
+                if (GorillaFinisher.ShotFov > 0f) { cam.fieldOfView = GorillaFinisher.ShotFov; finisherLens = true; }
+                else if (finisherLens) { cam.fieldOfView = 38f; finisherLens = false; }
                 HideNearRopes();
                 return;
             }
+            if (finisherLens) { cam.fieldOfView = 38f; finisherLens = false; } // back to the fight lens after a finisher's portrait shot
 
             if (flat) { SideCamera(); return; }
 

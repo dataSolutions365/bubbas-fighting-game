@@ -363,16 +363,16 @@ namespace Bubba.Gorilla
                 var lg = new GameObject("Finisher face light");
                 faceLamp = lg.AddComponent<Light>();
                 faceLamp.type = LightType.Point;
-                faceLamp.color = new Color(0.8f, 0.92f, 1f);
+                faceLamp.color = new Color(1f, 0.97f, 0.94f); // near-white, so her skin keeps its own colour
                 faceLamp.range = 2.5f * Mathf.Max(1f, winner != null ? winner.scale : 1f);
-                faceLamp.intensity = 1.1f;
+                faceLamp.intensity = 0.9f;
                 faceLamp.renderMode = LightRenderMode.ForcePixel;
                 made.Add(lg);
             }
             if (faceLamp != null)
             {
                 if (t > StatueFace) { faceLamp.intensity = Mathf.Max(0f, faceLamp.intensity - Time.deltaTime * 6f); }
-                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.5f) - Vector3.up * 0.12f; // from below the crown
+                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.6f) + Vector3.up * 0.3f * S; // a soft key from just above the lens, like a portrait light (from below it shadowed her jaw and flattened her cheeks)
             }
             if (t > StatueBack && t < StatueFace && GorillaClock.time > kissPuff)
             {
@@ -484,6 +484,7 @@ namespace Bubba.Gorilla
             bool closeNow = winner != null && victim != null && t > StatueBack && t < StatueFace && t <= StatueEnd - 0.12f;
             CrownGlow(closeLast);
             closeLast = closeNow;
+            ShotFov = 0f;
             if (winner == null || victim == null || t > StatueEnd - 0.12f) { HasShot = false; return; }
             Vector3 statue = block != null ? block.position : spot + Vector3.up * victim.height * 0.5f;
             Vector3 away = spot - queenFrom; away.y = 0f;
@@ -513,7 +514,10 @@ namespace Bubba.Gorilla
                 front = front.sqrMagnitude > 1e-4f ? front.normalized : away;
                 Vector3 across = Vector3.Cross(Vector3.up, front);
                 if (Vector3.Dot(across, side) > 0f) across = -across; // (the far side: her casting arm came across the lens on the near side)
-                ShotPos = face + (front * 0.9f + across * 0.42f).normalized * Mathf.Lerp(1.3f, 1.0f, k) * Mathf.Max(1f, winner.scale);
+                // A portrait: almost straight on, level with her eyes, on a long lens from further back (up close on the
+                // normal lens her face came out narrow and stretched, not like her model).
+                ShotFov = 22f;
+                ShotPos = face + (front + across * 0.22f).normalized * Mathf.Lerp(2.3f, 1.9f, k) * Mathf.Max(1f, winner.scale);
                 ShotLook = face;
             }
             else if (t < StatueIced)
@@ -564,6 +568,7 @@ namespace Bubba.Gorilla
         /// Everything back the way it was.
         public void Restore()
         {
+            ShotFov = 0f;
             if (crownDimmed)
             {
                 crownDimmed = false;

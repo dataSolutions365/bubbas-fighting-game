@@ -332,6 +332,9 @@ namespace Bubba.Gorilla
         public static bool HasShot { get; private set; }
         public static Vector3 ShotPos { get; private set; }
         public static Vector3 ShotLook { get; private set; }
+        /// The lens for that shot, in degrees (0 = the arena camera's own). A portrait close-up uses a long lens from further back,
+        /// so a face isn't stretched by the camera being right up against it.
+        public static float ShotFov { get; private set; }
 
         /// Giant Zinc's two shots, both from the side so the one on the floor is always in the picture:
         /// a wide one, low down and looking up, while he grows (the whole robot and them at his feet), then a cut
