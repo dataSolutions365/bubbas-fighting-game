@@ -76,21 +76,27 @@ namespace Bubba.Gorilla
 
         // Everybody fills the meter at the same rate, whoever they are and however hard they hit:
         // the meter goes up by how big a share of the other fighter's health a hit takes (and of your
-        // own health a hit costs you). Taking a whole health bar off someone is worth 1.3 full meters
-        // (about one super and one heavy special in a fight); losing your own whole health bar, 0.6.
-        // Hits that come from a special count half.
-        private const float MeterPerHealthDealt = 1.32f, MeterPerHealthTaken = 0.6f;
+        // own health a hit costs you). Taking a whole health bar off someone is worth 1 full meter
+        // (3 bars; about 15 ordinary punches a bar, Preston liked that); losing your own whole health bar, 0.45. Hits from specials (and supers, and the
+        // things they throw) fill nothing: a special can't refill the bar it just used.
+        // No single hit is worth more than a quarter of a bar (a hit you take, 0.15 of a bar), so the
+        // second level (2 bars) always takes at least 8 hits, however strong the fighter or the hit.
+        // No speed boost for hits in a row any more, so those hits come at a normal pace.
+        private const float MeterPerHealthDealt = 1.0f, MeterPerHealthTaken = 0.45f;
+        public const float MaxBarsPerHitDealt = 0.25f, MaxBarsPerHitTaken = 0.15f;
 
         private void GainForHit(GorillaFighter victim, float dealt, float share = 1f)
         {
-            if (dealt <= 0f || victim == null) return;
-            AddSpecial(dealt / Mathf.Max(1f, victim.moves.maxHealth) * moves.specialMax * MeterPerHealthDealt * share);
+            if (dealt <= 0f || victim == null || share < 1f || InSpecial) return;
+            float gain = dealt / Mathf.Max(1f, victim.moves.maxHealth) * moves.specialMax * MeterPerHealthDealt * share;
+            AddSpecial(Mathf.Min(gain, MaxBarsPerHitDealt * BarSize));
         }
 
         private void GainForHurt(float taken)
         {
             if (taken <= 0f) return;
-            AddSpecial(taken / Mathf.Max(1f, moves.maxHealth) * moves.specialMax * MeterPerHealthTaken);
+            float gain = taken / Mathf.Max(1f, moves.maxHealth) * moves.specialMax * MeterPerHealthTaken;
+            AddSpecial(Mathf.Min(gain, MaxBarsPerHitTaken * BarSize));
         }
 
 #if UNITY_EDITOR
@@ -103,8 +109,8 @@ namespace Bubba.Gorilla
         public float BarsExact => Special / BarSize;
 #endif
 
-        /// A special that never reached anybody gives back half of what it cost.
-        private void Refund() => Special = Mathf.Min(moves.specialMax, Special + spentBars * BarSize * 0.5f);
+        /// A special that never reached anybody gives back a quarter of what it cost.
+        private void Refund() => Special = Mathf.Min(moves.specialMax, Special + spentBars * BarSize * 0.25f);
 
         private string Clip(params string[] names)
         {

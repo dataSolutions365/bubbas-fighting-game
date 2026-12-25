@@ -655,6 +655,8 @@ namespace Bubba.Gorilla
         }
         /// Testing shortcut: fill the meter right away.
         public void FillSpecial() => Special = moves.specialMax;
+        /// Best of three: the meter this fighter had when the last round ended comes back for the next one.
+        public void KeepSpecial(float amount) => Special = Mathf.Clamp(amount, 0f, moves.specialMax);
         public void PickUpWeapon() { if (weapon != null) SetHammer(true, true); }
         private void SetHammer(bool has, bool drawn)
         {
