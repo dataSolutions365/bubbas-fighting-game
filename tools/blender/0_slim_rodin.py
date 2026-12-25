@@ -1,7 +1,7 @@
 # Step 0 for the Rodin (Hyper3D) models: they come at ~500k triangles with 2k textures.
 # This merges doubled vertices, decimates (Collapse) to a target triangle count and writes
 # the textures at the game size, named like the other fighters.
-#   blender -b --python 0_slim_rodin.py -- <in.glb> <out.blend> <Name> <target triangles> [texture px] [texture folder]
+#   blender -b --python 0_slim_rodin.py -- <in.glb> <out.blend> <Name> <target triangles> [texture px] [texture folder] [head=0.15:9000[:5000]]
 # The texture folder is for downloads whose glb has no textures inside (texture_diffuse.png, texture_normal.png ... from the zip).
 # Writes next to out.blend: <Name>_Color.png, <Name>_Normal.png and, when the model has one,
 # <Name>_MetalRough.png (glTF packing: G = roughness, B = metallic).
@@ -49,10 +49,45 @@ n0 = len(bm.verts); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); mer
 bmesh.ops.triangulate(bm, faces=bm.faces)
 bm.to_mesh(mesh.data); bm.free()
 tris1 = len(mesh.data.polygons)
-if tris1 > target:
-    dec = mesh.modifiers.new('dec', 'DECIMATE'); dec.decimate_type = 'COLLAPSE'; dec.ratio = target / tris1
+# head=<band>:<triangles> keeps the head detailed: the top <band> of the model's height (face, hair, crown) is
+# slimmed to its own triangle count and the rest takes what's left. A plain slim spread the triangles evenly,
+# so a 25k Ice Queen had only a few hundred on her face and it came out in flat facets (Preston: "deformed").
+head = next((x[5:] for x in args[6:] if x.startswith('head=')), None)
+def collapse(ratio, group=None):
+    dec = mesh.modifiers.new('dec', 'DECIMATE'); dec.decimate_type = 'COLLAPSE'; dec.ratio = max(0.0001, min(1.0, ratio))
     dec.use_collapse_triangulate = True
+    if group: dec.vertex_group = group; dec.vertex_group_factor = 1.0   # weight 0 = left alone
     bpy.ops.object.modifier_apply(modifier='dec')
+def tri_count(): return sum(len(p.vertices) - 2 for p in mesh.data.polygons)
+def head_tris(zcut):
+    vs = mesh.data.vertices
+    return sum(len(p.vertices) - 2 for p in mesh.data.polygons if min(vs[i].co.z for i in p.vertices) > zcut)
+if head and tris1 > target:
+    # head=<band>:<tris>[:<face tris>]: with a face count, the face (the front of the head, below the hairline)
+    # keeps that many on its own: a smooth face is the first thing a collapse slims, before the crown's spikes.
+    hp = head.split(':'); band, head_target = float(hp[0]), int(hp[1]); face_target = int(hp[2]) if len(hp) > 2 else 0
+    vs = mesh.data.vertices
+    zs = [v.co.z for v in vs]; ztop, zbot = max(zs), min(zs); zcut = ztop - band * (ztop - zbot)
+    yfront = min(v.co.y for v in vs if v.co.z > zcut)
+    ymid = sum(v.co.y for v in vs if v.co.z > zcut) / max(1, sum(1 for v in vs if v.co.z > zcut))
+    def in_face(co): return zcut < co.z < ztop - 0.45 * band * (ztop - zbot) and co.y < ymid + 0.02
+    def zone(co): return 2 if face_target and in_face(co) else 1 if co.z > zcut else 0
+    def count(z):
+        vs = mesh.data.vertices
+        return sum(len(p.vertices) - 2 for p in mesh.data.polygons if all(zone(vs[i].co) == z for i in p.vertices))
+    targets = {0: target - head_target, 1: head_target - face_target, 2: face_target}
+    before = {z: count(z) for z in targets}
+    for z in ([0, 1, 2] if face_target else [0, 1]):
+        for _ in range(3):
+            now = tri_count(); have = count(z)
+            if have <= targets[z] * 1.02: break
+            g = mesh.vertex_groups.new(name='slim_zone')
+            g.add([v.index for v in mesh.data.vertices if zone(v.co) == z], 1.0, 'REPLACE')
+            collapse((now - have + targets[z]) / now, 'slim_zone')
+            mesh.vertex_groups.remove(mesh.vertex_groups['slim_zone'])
+    print('HEAD above z %.3f: body %d -> %d, head %d -> %d, face %d -> %d' % (zcut, before[0], count(0), before[1], count(1), before[2], count(2)))
+elif tris1 > target:
+    collapse(target / tris1)
 tris2 = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
 for p in mesh.data.polygons: p.use_smooth = True
 
