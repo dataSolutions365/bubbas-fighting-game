@@ -454,6 +454,7 @@ namespace Bubba.Gorilla
         }
 
         /// The Shatter movie's camera: one shot per beat.
+        private int shotSide; // +1 or -1, set on the first frame of the shots (each finisher is a new GorillaFinisher)
         private void ShatterShot(float t)
         {
             if (winner == null || victim == null || t > StatueEnd - 0.12f) { HasShot = false; return; }
@@ -461,8 +462,10 @@ namespace Bubba.Gorilla
             Vector3 away = spot - queenFrom; away.y = 0f;
             away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.right;
             Vector3 side = Vector3.Cross(Vector3.up, away);
-            // Keep the camera on the side the fight was filmed from.
-            if (Camera.main != null && Vector3.Dot(side, Camera.main.transform.position - spot) < 0f) side = -side;
+            // Keep the camera on the side the fight was filmed from: decided once, on the first shot. (Asked again every
+            // frame, the face shot on the far side flipped it back and forth, so the close-up jumped between two angles.)
+            if (shotSide == 0) shotSide = Camera.main != null && Vector3.Dot(side, Camera.main.transform.position - spot) < 0f ? -1 : 1;
+            side *= shotSide;
             if (t < StatueBack)
             {
                 // Wide, from the side and a little low, drifting slowly: her gliding away, them frozen mid-fall.
