@@ -47,6 +47,12 @@ namespace Bubba.Gorilla
         public Vector3 MovieDir { get; private set; }
         /// Changes at each cut of a movie shot, so the camera jumps there instead of gliding.
         public int MovieShotId { get; private set; }
+        /// A super filmed as a movie (Royal Joust): the camera stands exactly here and looks there, with this lens
+        /// (0 = the fight lens). Cuts straight to it; the arena films nothing else while it is set.
+        public bool HasSuperShot { get; private set; }
+        public Vector3 SuperShotPos { get; private set; }
+        public Vector3 SuperShotLook { get; private set; }
+        public float SuperShotFov { get; private set; }
         /// where, how big (1 = a normal slam), colour of the light
         public event Action<GorillaFighter, Vector3, float, Color> SuperImpact;
         /// how slow (0.3 = under a third of normal speed), for how long in real seconds
@@ -184,7 +190,8 @@ namespace Bubba.Gorilla
                 SuperYaw = Mathf.Lerp(SuperYaw, 0f, Dt * 3f);
                 TurnToward(ToOpponent);
                 // Winter's Throne doesn't rush in: the cold comes to them where they stand.
-                if (activeSig != Signature.WintersThrone && !SuperReaches(t)) return;
+                // Royal Joust doesn't either: his horse does the charging.
+            if (activeSig != Signature.WintersThrone && activeSig != Signature.RoyalJoust && !SuperReaches(t)) return;
                 Connect();
                 return;
             }

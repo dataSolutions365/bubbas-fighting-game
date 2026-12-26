@@ -1,0 +1,400 @@
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// Sir Aurelius's SUPER!, Royal Joust, filmed like a movie (its own shots, hard cuts): he calls, his war horse
+    /// gallops up, and he charges in the saddle with a lance. The first pass throws them; the horse wheels round for
+    /// a second pass that throws them higher; the horse rears, and he's back on his feet for the fight.
+    public partial class GorillaFighter
+    {
+        // The movie's beats, in game seconds from the moment the super gets hold of them.
+        private const float JoustHorseIn = 1.1f, JoustMount = 2.0f, JoustPass1End = 3.6f, JoustTurnEnd = 4.5f,
+            JoustPass2End = 5.9f, JoustRearEnd = 7.0f, JoustOff = 7.1f, JoustRise = 4.0f;
+        private const float JoustSide = 1.1f, JoustTurnRadius = 1.6f, JoustStart = 13f, JoustFar = 10f, JoustBack = 6f;
+
+        private GorillaRide joustRide;
+        private Transform joustLance, joustSaddle;
+        private Vector3 joustLane, joustSideDir, joustMe;   // charge line, its side (where the first pass runs), where he stood
+        private Vector3 joustFrom, joustTo;                 // the opponent's flight
+        private float joustFlyAt = -1f, joustFlyFor, joustPeak, joustGallop, joustSpin;
+        private int joustHits, joustShot = -1;
+        private bool joustLanded, joustRisen, joustSword;
+
+        private float JoustLen => horse != null ? horse.localScale.y : 1f;
+
+        /// He raises his sword and calls; his war horse gallops up; he charges, wheels round, and charges again.
+        private void RunRoyalJoust()
+        {
+            if (ShowingOff()) { if (horse != null) PoseHorse(horse.position, horse.forward, 0f, 0f); return; }
+            float t = moveElapsed - wildAt;
+            Vector3 under = superBase;
+            if (Fresh2())
+            {
+                joustLane = wildDir; joustLane.y = 0f;
+                if (joustLane.sqrMagnitude < 1e-4f) joustLane = Forward;
+                joustLane.Normalize();
+                // The first pass runs on the camera's side of them, so the horse is never hidden behind them.
+                Vector3 side = Vector3.Cross(Vector3.up, joustLane);
+                var c = Camera.main;
+                if (c != null && Vector3.Dot(c.transform.position - under, side) < 0f) side = -side;
+                joustSideDir = side;
+                joustMe = transform.position;
+                joustHits = 0; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
+                anim.Play(Clip("SwordGuard", "FightIdle", "Idle"), false, 0.9f, true, 0.2f);
+                Said?.Invoke(this, "ROYAL JOUST!");
+                if (opponent.anim.Has("Dizzy")) opponent.anim.Play("Dizzy", true, 1f);
+            }
+            Vector3 lane = joustLane, s = joustSideDir;
+            float S = Mathf.Max(0.8f, height / 1.95f);
+            Vector3 chest = opponent.transform.position + Vector3.up * opponent.height * 0.6f;
+
+            // ----- the horse -----
+            if (t >= JoustHorseIn && horse == null) MakeJoustHorse();
+            Vector3 hp, hf; float speed, rear = 0f;
+            JoustHorsePath(t, under, out hp, out hf, out speed, out rear);
+            if (horse != null)
+            {
+                joustGallop += Dt * Mathf.PI * 2f * 2.6f * Mathf.Clamp(speed / 14f, 0.45f, 1.1f);
+                PoseHorse(hp, hf, Mathf.Clamp01(speed / 5f), rear);
+            }
+
+            // ----- him -----
+            bool riding = t >= JoustMount && t < JoustOff;
+            if (riding && joustRide == null) Mount();
+            if (riding)
+            {
+                transform.position = new Vector3(horse.position.x, transform.position.y, horse.position.z);
+                if (body != null) body.rotation = Quaternion.LookRotation(hf);
+                Vector3 hand = joustRide != null && Bone("RightHand") != null ? Bone("RightHand").position : transform.position + Vector3.up * height;
+                float ahead = Vector3.Dot(chest - hand, hf);
+                Vector3 level = (hf - Vector3.up * 0.06f).normalized;
+                Vector3 aim = level;
+                if (t > JoustRearEnd - 1.1f) aim = (hf + Vector3.up * 1.6f).normalized; // raised to the sky as the horse rears
+                else if (ahead > 0f) aim = Vector3.Slerp(level, (chest - hand).normalized, Mathf.Clamp01((8f * S - ahead) / (3.5f * S)));
+                else aim = (hf + Vector3.up * 0.35f).normalized; // through them and up
+                joustRide.lanceAim = aim;
+                joustRide.lean = t < JoustPass2End ? 10f : -6f;
+            }
+            else if (t < JoustMount)
+            {
+                TurnToward(lane);
+            }
+
+            // ----- the hits -----
+            if (joustHits == 0 && riding && Vector3.Dot(opponent.transform.position - horse.position, lane) <= 1.7f * S)
+            {
+                joustHits = 1;
+                JoustHit(5f, 1.1f, 0.4f);
+                JoustLaunch(opponent.transform.position + lane * 3.2f * S - s * 0.7f * S, 2.0f * S, 0.85f);
+            }
+            else if (joustHits == 1 && t > JoustTurnEnd - 0.2f && Vector3.Dot(horse.position - opponent.transform.position, lane) <= 1.7f * S)
+            {
+                joustHits = 2;
+                JoustHit(6f, 1.6f, 0.5f);
+                Said?.Invoke(this, "FOR THE CROWN!");
+                JoustLaunch(opponent.transform.position - lane * 4.5f * S + s * 1.2f * S, 3.5f * S, 1.05f);
+            }
+
+            // ----- them -----
+            JoustVictim(t, lane);
+
+            // ----- the shots -----
+            JoustShots(t, under, hp, lane, s, S);
+
+            if (t < JoustOff) return;
+            // Back on his feet beside his horse; the horse stands behind him while he shows off.
+            Dismount();
+            Finish(12f);
+        }
+
+        private void JoustHit(float damage, float flash, float slow)
+        {
+            Vector3 at = opponent.transform.position + Vector3.up * opponent.height * 0.6f;
+            WildDamage(damage, at);
+            GorillaSuperFx.Flash(at, Gold, flash, 0.3f);
+            GorillaSlash.At(at, 1.6f * scale, 4, Gold);
+            if (opponent.pose != null) opponent.pose.free = true;
+            SuperSlowMo?.Invoke(0.3f, slow);
+        }
+
+        private void JoustLaunch(Vector3 to, float peak, float seconds)
+        {
+            joustFrom = opponent.transform.position; joustFrom.y = 0f;
+            joustTo = ClampToArena(to);
+            joustPeak = peak;
+            joustFlyFor = seconds;
+            joustFlyAt = moveElapsed;
+            joustLanded = false;
+            joustSpin = 0f;
+            opponent.anim.Play(opponent.anim.Has("Thrown") ? "Thrown" : opponent.anim.Has("KnockDown") ? "KnockDown" : "HitHead", false, 1f);
+        }
+
+        /// Dazed on their feet, flying, flat on the floor, or getting up for the second pass.
+        private void JoustVictim(float t, Vector3 lane)
+        {
+            if (joustFlyAt < 0f)
+            {
+                Vector3 look = horse != null && t >= JoustMount ? horse.position - opponent.transform.position : transform.position - opponent.transform.position;
+                look.y = 0f;
+                HoldAt(opponent.transform.position, 0f, Quaternion.LookRotation(look.sqrMagnitude > 1e-4f ? look.normalized : -lane));
+                return;
+            }
+            float k = (moveElapsed - joustFlyAt) / joustFlyFor;
+            Vector3 away = joustTo - joustFrom; away.y = 0f;
+            Vector3 face = away.sqrMagnitude > 1e-4f ? -away.normalized : -lane; // flying backwards, facing the lance
+            if (k < 1f)
+            {
+                joustSpin += Dt * 520f;
+                Vector3 p = Vector3.Lerp(joustFrom, joustTo, k);
+                HoldAt(p, joustPeak * 4f * k * (1f - k), Quaternion.LookRotation(face) * Quaternion.Euler(-joustSpin, 0f, 0f));
+                return;
+            }
+            if (!joustLanded)
+            {
+                joustLanded = true;
+                Impact(joustTo, joustHits >= 2 ? 2.2f : 1.2f);
+                if (opponent.anim.Has("KnockDown")) { opponent.anim.Play("KnockDown", false, 1f); opponent.anim.Skip(0.85f); }
+            }
+            // Up again for the second pass, turning to face the horse coming back.
+            if (joustHits == 1 && t >= JoustRise)
+            {
+                if (!joustRisen)
+                {
+                    joustRisen = true;
+                    opponent.anim.Play(opponent.anim.Has("GroundRise") ? "GroundRise" : "Idle", false, 1.3f);
+                }
+                if (t > JoustRise + 0.6f && opponent.anim.Has("Dizzy") && opponent.anim.CurrentClip != "Dizzy") opponent.anim.Play("Dizzy", true, 1f, true, 0.15f);
+                Vector3 toHorse = horse != null ? horse.position - joustTo : lane; toHorse.y = 0f;
+                Quaternion want = Quaternion.LookRotation(toHorse.sqrMagnitude > 1e-4f ? toHorse.normalized : lane);
+                float turn = Mathf.Clamp01((t - JoustRise - 0.5f) / 0.4f);
+                HoldAt(joustTo, 0f, Quaternion.Slerp(Quaternion.LookRotation(face), want, turn));
+                return;
+            }
+            HoldAt(joustTo, 0f, Quaternion.LookRotation(face));
+        }
+
+        /// Where the horse is at t, which way it faces, how fast it goes, and how far it rears (degrees).
+        private void JoustHorsePath(float t, Vector3 under, out Vector3 p, out Vector3 f, out float speed, out float rear)
+        {
+            Vector3 lane = joustLane, s = joustSideDir;
+            float S = Mathf.Max(0.8f, height / 1.95f);
+            rear = 0f;
+            if (t < JoustMount)
+            {
+                // Up to him from behind, slowing to a stop at his side.
+                Vector3 a = joustMe - lane * 9f * S + s * 4f * S, b = joustMe + s * 1.3f * S;
+                float k = Mathf.Clamp01((t - JoustHorseIn) / (JoustMount - JoustHorseIn - 0.1f));
+                float e = 1f - (1f - k) * (1f - k);
+                p = Vector3.Lerp(a, b, e);
+                f = Vector3.Slerp((b - a).normalized, lane, e * e);
+                speed = (b - a).magnitude * 2f * (1f - k) / (JoustMount - JoustHorseIn - 0.1f);
+                return;
+            }
+            Vector3 p0 = under - lane * JoustStart * S + s * JoustSide * S, p1 = under + lane * JoustFar * S + s * JoustSide * S;
+            if (t < JoustPass1End)
+            {
+                float k = (t - JoustMount) / (JoustPass1End - JoustMount);
+                p = Vector3.Lerp(p0, p1, k); f = lane;
+                speed = (p1 - p0).magnitude / (JoustPass1End - JoustMount);
+                return;
+            }
+            float r = JoustTurnRadius * S;
+            Vector3 c = p1 - s * r;
+            if (t < JoustTurnEnd)
+            {
+                // Wheels round, toward their side, for the second pass.
+                float th = Mathf.PI * (t - JoustPass1End) / (JoustTurnEnd - JoustPass1End);
+                p = c + s * r * Mathf.Cos(th) + lane * r * Mathf.Sin(th);
+                f = (-s * Mathf.Sin(th) + lane * Mathf.Cos(th)).normalized;
+                speed = Mathf.PI * r / (JoustTurnEnd - JoustPass1End);
+                return;
+            }
+            Vector3 p2 = c - s * r, p3 = under - lane * JoustBack * S + s * (JoustSide * S - 2f * r);
+            if (t < JoustPass2End)
+            {
+                float k = (t - JoustTurnEnd) / (JoustPass2End - JoustTurnEnd);
+                float e = k * k * (3f - 2f * k);
+                p = Vector3.Lerp(p2, p3, e); f = -lane;
+                speed = (p3 - p2).magnitude * 6f * k * (1f - k) / (JoustPass2End - JoustTurnEnd);
+                speed = Mathf.Max(speed, 3f);
+                return;
+            }
+            // Rears up on its hind legs.
+            p = p3; f = -lane; speed = 0f;
+            float rk = Mathf.Clamp01((t - JoustPass2End) / (JoustRearEnd - JoustPass2End));
+            rear = Mathf.Sin(rk * Mathf.PI) * 34f;
+        }
+
+        private void MakeJoustHorse()
+        {
+            MakeHorse(joustMe, joustMe + joustLane); // (MakeHorse only builds it; the joust moves it)
+            if (horse == null) return;
+            // The saddle: on the top of its back, a little behind the middle.
+            Vector3 top = new Vector3(0f, 1.35f, -0.05f);
+            Bounds all = new Bounds();
+            bool any = false;
+            var verts = new System.Collections.Generic.List<Vector3>();
+            foreach (var mf in horse.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+                bool leg = false;
+                for (int i = 0; i < 4; i++) if (horseLegs[i] != null && mf.transform.IsChildOf(horseLegs[i])) leg = true;
+                if (leg) continue;
+                foreach (var v in mf.sharedMesh.vertices)
+                {
+                    Vector3 w = horse.InverseTransformPoint(mf.transform.TransformPoint(v));
+                    verts.Add(w);
+                    if (!any) { all = new Bounds(w, Vector3.zero); any = true; } else all.Encapsulate(w);
+                }
+            }
+            foreach (var sm in horse.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (sm.sharedMesh == null || !sm.sharedMesh.isReadable) continue;
+                foreach (var v in sm.sharedMesh.vertices)
+                {
+                    Vector3 w = horse.InverseTransformPoint(sm.transform.TransformPoint(v));
+                    verts.Add(w);
+                    if (!any) { all = new Bounds(w, Vector3.zero); any = true; } else all.Encapsulate(w);
+                }
+            }
+            if (any)
+            {
+                float zc = all.center.z - all.size.z * 0.04f, best = float.MinValue;
+                foreach (var w in verts)
+                    if (Mathf.Abs(w.z - zc) < all.size.z * 0.06f && Mathf.Abs(w.x - all.center.x) < all.size.x * 0.2f && w.y > best) best = w.y;
+                top = new Vector3(all.center.x, best > float.MinValue ? best : all.max.y * 0.62f, zc);
+            }
+            joustSaddle = new GameObject("Saddle").transform;
+            joustSaddle.SetParent(horse, false);
+            joustSaddle.localPosition = top + Vector3.up * 0.06f;
+            // A royal blanket under him: red, gold edged.
+            var cloth = GorillaThrownProp.MakePart(horse, PrimitiveType.Cube, new Color(0.62f, 0.07f, 0.09f), top + Vector3.down * 0.04f, new Vector3(0.62f, 0.05f, 0.62f), Vector3.zero, 0.1f);
+            GorillaThrownProp.MakePart(cloth, PrimitiveType.Cube, Gold, new Vector3(0f, -0.2f, 0f), new Vector3(1.06f, 0.6f, 1.06f), Vector3.zero, 0.6f);
+        }
+
+        /// The horse at p facing f; gallop 0 (standing) to 1 (flat out); rear in degrees (front up, on its hind legs).
+        private void PoseHorse(Vector3 p, Vector3 f, float gallop, float rear)
+        {
+            if (horse == null) return;
+            f.y = 0f;
+            if (f.sqrMagnitude < 1e-4f) f = horse.forward;
+            Quaternion flat = Quaternion.LookRotation(f.normalized);
+            Quaternion up = flat * Quaternion.Euler(-rear, 0f, 0f);
+            // Rearing turns about its hind feet.
+            Vector3 hind = Vector3.back * 0.9f * JoustLen;
+            Vector3 pos = p + flat * hind - up * hind;
+            pos.y = Mathf.Abs(Mathf.Sin(joustGallop)) * 0.08f * JoustLen * gallop + Mathf.Max(0f, pos.y);
+            horse.position = pos;
+            horse.rotation = up;
+            float[] lag = { 0f, 0.18f, 0.5f, 0.68f };
+            for (int i = 0; i < 4; i++)
+            {
+                if (horseLegs[i] == null) continue;
+                float swing = Mathf.Sin(joustGallop + lag[i] * Mathf.PI * 2f) * 32f * gallop;
+                if (rear > 1f && i < 2) swing = -40f * (rear / 34f) + Mathf.Sin(GorillaClock.time * 9f + i * 2f) * 18f; // front hooves paw the air
+                horseLegs[i].localRotation = horseLegRest[i] * Quaternion.Euler(swing, 0f, 0f);
+            }
+            if (gallop > 0.5f && GorillaClock.frame % 4 == 0)
+                GorillaSuperFx.Streak(new Vector3(p.x, 0.05f, p.z), new Vector3(p.x, 0.05f, p.z) - f.normalized * 1.2f, new Color(0.6f, 0.52f, 0.42f, 0.5f), 0.3f, 0.35f);
+        }
+
+        private void Mount()
+        {
+            joustRide = GorillaRide.On(this);
+            joustRide.saddle = joustSaddle;
+            Lift(0f);
+            anim.Play(Clip("FightIdle", "BoxIdle", "Idle"), true, 1f, true, 0f);
+            var carried = GetComponentInChildren<GorillaHeldSword>();
+            if (carried != null) { carried.force = 0; joustSword = true; } // sword on his back: the lance is his weapon now
+            if (joustLance == null) joustLance = MakeLance(Mathf.Max(0.8f, height / 1.95f));
+            joustRide.lance = joustLance;
+            joustRide.lanceAim = joustLane;
+            Said?.Invoke(this, "CHARGE!");
+        }
+
+        private void Dismount()
+        {
+            Vector3 lane = joustLane;
+            // Standing just off them (inside the arena), his horse behind him.
+            Vector3 stand = ClampToArena(opponent.transform.position - lane * (Gap + 1.6f) + joustSideDir * 0.4f);
+            if (joustRide != null) { joustRide.saddle = null; joustRide.lance = null; }
+            if (joustLance != null) { Destroy(joustLance.gameObject); joustLance = null; }
+            transform.position = new Vector3(stand.x, transform.position.y, stand.z);
+            if (body != null) { Vector3 to = opponent.transform.position - stand; to.y = 0f; if (to.sqrMagnitude > 1e-4f) body.rotation = Quaternion.LookRotation(to.normalized); }
+            HasSuperShot = false;
+            if (horse != null)
+            {
+                Vector3 to = opponent.transform.position - stand; to.y = 0f;
+                Vector3 side = Vector3.Cross(Vector3.up, to.sqrMagnitude > 1e-4f ? to.normalized : lane);
+                PoseHorse(stand - lane * 1.2f + side * 1.6f * JoustLen, to.sqrMagnitude > 1e-4f ? to : lane, 0f, 0f);
+            }
+        }
+
+        /// A tournament lance: gold point and hand guard, white and gold shaft, gripped at its origin, pointing +Z.
+        private static Transform MakeLance(float size)
+        {
+            var root = new GameObject("Lance").transform;
+            Color white = new Color(0.92f, 0.9f, 0.86f);
+            GorillaThrownProp.MakePart(root, PrimitiveType.Cylinder, white, new Vector3(0f, 0f, -0.3f), new Vector3(0.07f, 0.35f, 0.07f), new Vector3(90f, 0f, 0f));
+            GorillaThrownProp.MakePart(root, PrimitiveType.Cylinder, Gold, new Vector3(0f, 0f, 0.75f), new Vector3(0.13f, 0.55f, 0.13f), new Vector3(90f, 0f, 0f), 0.6f);
+            GorillaThrownProp.MakePart(root, PrimitiveType.Cylinder, white, new Vector3(0f, 0f, 1.8f), new Vector3(0.1f, 0.5f, 0.1f), new Vector3(90f, 0f, 0f));
+            GorillaThrownProp.MakePart(root, PrimitiveType.Cylinder, Gold, new Vector3(0f, 0f, 2.65f), new Vector3(0.07f, 0.35f, 0.07f), new Vector3(90f, 0f, 0f), 0.6f);
+            GorillaThrownProp.MakePart(root, PrimitiveType.Capsule, Gold, new Vector3(0f, 0f, 3.1f), new Vector3(0.06f, 0.16f, 0.06f), new Vector3(90f, 0f, 0f), 0.7f);
+            GorillaThrownProp.MakePart(root, PrimitiveType.Sphere, Gold, new Vector3(0f, 0f, 0.22f), new Vector3(0.34f, 0.34f, 0.16f), Vector3.zero, 0.6f); // hand guard
+            root.localScale = Vector3.one * size;
+            return root;
+        }
+
+        /// The movie's shots. Each beat has its own; the arena cuts straight to it.
+        private void JoustShots(float t, Vector3 under, Vector3 hp, Vector3 lane, Vector3 s, float S)
+        {
+            Vector3 up = Vector3.up, me = joustMe;
+            float h = height;
+            if (t < JoustHorseIn)
+                Shot(1, me + lane * 1.7f * S + s * 1.5f * S + up * h * 0.82f, me + up * h * 0.78f, 30f); // him, calling
+            else if (t < JoustMount)
+                Shot(2, me + lane * 3.0f * S - s * 3.5f * S + up * 1.1f * S, me - lane * 2f * S + s * 1.2f * S + up * 1.2f * S, 40f); // the horse coming up behind him
+            else if (t < JoustMount + 0.55f)
+                Shot(3, under - lane * 2.5f * S + s * 2.7f * S + up * 0.45f * S, hp + up * 1.6f * S, 42f); // low, the charge coming at us
+            else if (t < JoustPass1End)
+                Shot(4, under + lane * 3f * S - s * 4f * S + up * 2f * S, under + up * 1.1f * S - lane * 0.5f * S + s * 0.5f * S, 44f); // the first hit, from in front of them
+            else if (t < JoustTurnEnd)
+                Shot(5, under + lane * 4f * S - s * 9f * S + up * 4f * S, under + lane * 6f * S + up * 0.6f * S, 40f); // high: it wheels round
+            else if (joustHits < 2 || moveElapsed - joustFlyAt < 0.35f)
+            {
+                // Over his shoulder for the second charge.
+                Vector3 at = opponent.transform.position + up * opponent.height * 0.55f;
+                Shot(6, hp + lane * 3.4f * S - s * 1.3f * S + up * 2.5f * S, at, 44f);
+            }
+            else if (t < JoustPass2End + 0.35f)
+            {
+                Vector3 mid = (joustFrom + joustTo) * 0.5f;
+                Shot(7, mid + s * 6.5f * S + up * 1.0f * S, mid + up * 1.6f * S, 44f); // they fly and crash
+            }
+            else
+            {
+                Vector3 p3 = hp;
+                Shot(8, p3 - lane * 4.4f * S + s * 1.6f * S + up * 0.5f * S, p3 + up * 2.2f * S, 40f); // low: the horse rears
+            }
+        }
+
+        private void Shot(int id, Vector3 pos, Vector3 look, float fov)
+        {
+            if (id != joustShot) { joustShot = id; MovieShotId++; }
+            HasSuperShot = true;
+            SuperShotPos = pos; SuperShotLook = look; SuperShotFov = fov;
+            SuperFocus = look;
+        }
+
+        private void JoustCleanup()
+        {
+            HasSuperShot = false;
+            if (joustRide != null) Destroy(joustRide);
+            joustRide = null;
+            if (joustLance != null) Destroy(joustLance.gameObject);
+            joustLance = null;
+            joustSaddle = null;
+            if (joustSword) { var carried = GetComponentInChildren<GorillaHeldSword>(); if (carried != null) carried.force = -1; joustSword = false; }
+        }
+    }
+}

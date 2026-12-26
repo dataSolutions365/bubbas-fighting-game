@@ -14,6 +14,7 @@ namespace Bubba.Gorilla
     /// BUBBA_LEARN_ONLY=dino,icequeen plays just those fighters. Run without -batchmode to film the HUD.
     /// BUBBA_FILM=1 films only the LIGHTS OUT, every frame at 1920x1080 30 fps with the full film look, and writes
     /// film.txt with the frames where the finisher starts and ends (StageShots.FinisherFilmFromCommandLine).
+    /// BUBBA_FILM_SUPER=1 with it films the SUPER! instead (-filmSuper).
     public partial class GorillaArena
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -41,6 +42,7 @@ namespace Bubba.Gorilla
             AudioListener.volume = 0f;
             Time.captureFramerate = 30;
             bool film = System.Environment.GetEnvironmentVariable("BUBBA_FILM") == "1";
+            bool filmSuper = film && System.Environment.GetEnvironmentVariable("BUBBA_FILM_SUPER") == "1"; // the SUPER! instead of the LIGHTS OUT
             int W = film ? 1920 : 960, H = film ? 1080 : 540;
             var rt = new RenderTexture(W, H, 24) { antiAliasing = film ? 8 : 4 };
             if (film) { QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowResolution = ShadowResolution.VeryHigh; QualitySettings.pixelLightCount = 8; QualitySettings.lodBias = 4f; }
@@ -60,7 +62,7 @@ namespace Bubba.Gorilla
                     // The movie look of the intro: camera motion blur, a little more grain and colour fringing.
                     var post = cam.GetComponent<Bubba.Intro.IntroPost>();
                     if (post != null) { post.motion = 0.5f; post.grain = 0.022f; post.chroma = 0.0025f; }
-                    if (DemoFinisherPlaying) { if (filmStart < 0) filmStart = frameNo; filmEnd = frameNo; }
+                    if (filmSuper ? player != null && player.InSuper : DemoFinisherPlaying) { if (filmStart < 0) filmStart = frameNo; filmEnd = frameNo; }
                 }
                 if (c != caption) { caption = c; captions.AppendLine($"{frameNo}|{c}"); }
                 cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
@@ -93,7 +95,7 @@ namespace Bubba.Gorilla
                 var foes = string.IsNullOrEmpty(foesEnv) ? new[] { (me + 1) % roster.Length }
                     : foesEnv.Split(',').Select(id => System.Array.FindIndex(roster, d => d.fighterId == id)).Where(i => i >= 0 && i != me).ToArray();
                 foreach (int foe in foes)
-                foreach (var m in LearnMoves(roster[me]).Where(x => x.watch && (!film || x.finisher)))
+                foreach (var m in LearnMoves(roster[me]).Where(x => x.watch && (!film || (filmSuper ? x.key == "V" : x.finisher))))
                 {
                     OpenLearn();
                     learnPick = me;

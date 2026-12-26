@@ -108,7 +108,20 @@ namespace Bubba.Gorilla
             if (who == null) superWho = null;
             superBlend = Mathf.MoveTowards(superBlend, who != null ? 1f : 0f, dt / (who != null ? 0.3f : 0.6f));
             if (who != null && !who.InSuper) superBlend = 1f; // a movie shot cuts straight in, like a film
-            if (superBlend <= 0f) return;
+            if (superBlend <= 0f) { if (superLens) { cam.fieldOfView = 38f; superLens = false; } return; }
+
+            if (who != null && who.InSuper && who.HasSuperShot)
+            {
+                // A movie super's own shot: straight there, no gliding.
+                superBlend = 1f;
+                superCamPos = who.SuperShotPos;
+                superLook = who.SuperShotLook;
+                cam.transform.position = superCamPos + Shake(cam.transform.right, Vector3.up) * 0.6f;
+                cam.transform.rotation = Quaternion.LookRotation(superLook - superCamPos);
+                if (who.SuperShotFov > 0f) { cam.fieldOfView = who.SuperShotFov; superLens = true; }
+                return;
+            }
+            if (superLens) { cam.fieldOfView = 38f; superLens = false; }
 
             if (who != null)
             {
@@ -128,6 +141,7 @@ namespace Bubba.Gorilla
         }
 
         private int movieShot;
+        private bool superLens; // a movie super's shot changed the lens; put it back after
         private GorillaBearCountry country;
         private float cutFlashAt = -99f;
 

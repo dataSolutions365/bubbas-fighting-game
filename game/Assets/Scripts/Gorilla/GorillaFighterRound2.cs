@@ -77,6 +77,7 @@ namespace Bubba.Gorilla
             heldJavelin = null;
             if (horse != null) Destroy(horse.gameObject);
             horse = null;
+            JoustCleanup();
             ZincCleanup();
         }
 
@@ -221,82 +222,6 @@ namespace Bubba.Gorilla
             Vector3 run = toCam.normalized * Mathf.Cos(35f * Mathf.Deg2Rad) + wildDir * Mathf.Sin(35f * Mathf.Deg2Rad);
             run.y = 0f;
             return run.sqrMagnitude > 1e-4f ? run.normalized : side;
-        }
-
-        /// He raises his sword and calls; his war horse thunders through them and throws them high, and he
-        /// leaps after them and cuts them down.
-        private void RunRoyalJoust()
-        {
-            TickHorse();
-            if (ShowingOff()) return;
-            float t = moveElapsed - wildAt;
-            Vector3 under = superBase;
-            const float top = 3f;
-            Vector3 side = Vector3.Cross(Vector3.up, wildDir).normalized;
-            if (wildPhase == 3)
-            {
-                if (Fresh2())
-                {
-                    anim.Play(Clip("SwordPowerUp", "Taunt", "Flex"), false, 1.2f, true, 0.2f);
-                    Said?.Invoke(this, "ROYAL JOUST!");
-                    // Through them at 35 degrees to the camera: it comes from the far side, so it is seen galloping in
-                    // (straight across the line between them it ran along the camera's view: never seen coming), and it
-                    // passes about a metre from him and well beside the camera.
-                    MakeHorse(under - HorseRunDir(side) * 10f * scale, under + HorseRunDir(side) * 10f * scale);
-                }
-                HoldAt(under, 0f, Quaternion.LookRotation(-wildDir));
-                SuperFocus = under + Vector3.up * 1.4f;
-                SuperDistance = 8f;
-                if (horse != null && Vector3.Dot(horse.position - under, (horseTo - horseFrom).normalized) < -0.4f * scale) return;
-                if (horse == null && t < HorseRun * 0.5f) return;
-                WildDamage(6f, ChestOf(opponent));
-                GorillaSuperFx.Flash(ChestOf(opponent), Gold, 1.1f, 0.25f);
-                opponent.anim.Play(opponent.anim.Has("KnockDown") ? "KnockDown" : "HitHead", false, 0.5f);
-                if (opponent.pose != null) opponent.pose.free = true;
-                Hitstop(0.08f);
-                wildPhase = 4;
-                wildAt = moveElapsed;
-                return;
-            }
-            if (wildPhase == 4)
-            {
-                // Thrown high, tumbling.
-                float k = Mathf.Clamp01(t / 0.5f);
-                HoldAt(under, top * (1f - (1f - k) * (1f - k)), Tumble(t * 320f));
-                SuperFocus = under + Vector3.up * 2f;
-                SuperDistance = 8.5f;
-                if (t < 0.55f) return;
-                wildPhase = 5;
-                wildAt = moveElapsed;
-                anim.Play(Clip("SwordChop", "SwordHeavy", "PowerPunch"), false, 1f, true, 0.15f);
-                SuperSlowMo?.Invoke(0.3f, 0.45f);
-                return;
-            }
-            if (wildPhase == 5)
-            {
-                // He leaps up beside them, blade over his head...
-                float k = Mathf.Clamp01(t / 0.45f);
-                Lift(Mathf.Lerp(0f, top - 0.6f, 1f - (1f - k) * (1f - k)));
-                HoldAt(under, top, Tumble(176f + t * 200f));
-                Slide(wildDir * Mathf.Max(0f, Vector3.Dot(under - wildDir * (Gap + 0.2f) - transform.position, wildDir)) * Dt * 4f);
-                SuperFocus = under + Vector3.up * top * 0.8f;
-                if (t < 0.45f) return;
-                GorillaSlash.At(opponent.transform.position, 2f, 3, Gold);
-                wildPhase = 6;
-                wildAt = moveElapsed;
-                return;
-            }
-            if (wildPhase == 6)
-            {
-                // ...and brings them down into the floor.
-                float k = Mathf.Clamp01(t / 0.28f);
-                float y = Mathf.Lerp(top, 0f, k * k);
-                HoldAt(under, y, OnBack);
-                Lift(Mathf.Max(0f, y - 0.6f));
-                if (k < 1f) return;
-                Impact(under, 2.2f);
-                Finish(17f);
-            }
         }
     }
 }

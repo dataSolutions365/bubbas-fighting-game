@@ -120,7 +120,7 @@ public static class StageShots
     }
 
     /// A LIGHTS OUT filmed like the intro: 1920x1080, every frame at 30 fps, film look, on its own set.
-    ///   Unity -projectPath game -executeMethod StageShots.FinisherFilmFromCommandLine -filmOut <folder> -filmOnly icequeen -filmFoe megaton [-filmSet FrozenPalace]
+    ///   Unity -projectPath game -executeMethod StageShots.FinisherFilmFromCommandLine -filmOut <folder> -filmOnly icequeen -filmFoe megaton [-filmSet FrozenPalace] [-filmSuper]
     /// Writes frames/f00000.jpg and film.txt (the frames where the finisher starts and ends) for ffmpeg.
     public static void FinisherFilmFromCommandLine()
     {
@@ -131,6 +131,7 @@ public static class StageShots
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-filmOnly") Environment.SetEnvironmentVariable("BUBBA_LEARN_ONLY", args[i + 1]);
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-filmFoe") Environment.SetEnvironmentVariable("BUBBA_LEARN_FOES", args[i + 1]);
         for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-filmSet") set = args[i + 1];
+        Environment.SetEnvironmentVariable("BUBBA_FILM_SUPER", Array.IndexOf(args, "-filmSuper") >= 0 ? "1" : null);
         Environment.SetEnvironmentVariable("BUBBA_LEARN_ARENA", set);
         Environment.SetEnvironmentVariable("BUBBA_FILM", "1");
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
