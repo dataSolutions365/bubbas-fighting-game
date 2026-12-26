@@ -212,15 +212,22 @@ namespace Bubba.Gorilla
         private static void JoustDust(Vector3 at, float size)
         {
             at.y = 0f;
-            Color dust = new Color(0.66f, 0.58f, 0.47f, 0.55f), dark = new Color(0.5f, 0.43f, 0.35f, 0.5f);
-            for (int i = 0; i < 12; i++)
+            // Darker and thicker than the sand it's thrown off, so it shows against the arena floor and the sky.
+            Color light = new Color(0.82f, 0.74f, 0.62f, 0.9f), mid = new Color(0.6f, 0.5f, 0.38f, 0.9f), dark = new Color(0.42f, 0.34f, 0.26f, 0.85f);
+            for (int i = 0; i < 18; i++)
             {
-                Vector3 dir = Quaternion.Euler(0f, i * 30f + Random.Range(-12f, 12f), 0f) * Vector3.forward;
-                GorillaSuperFx.Puff(at + dir * Random.Range(0.4f, 0.9f) * size + Vector3.up * 0.25f * size, i % 3 == 0 ? dark : dust, Random.Range(0.8f, 1.2f) * size, Random.Range(0.9f, 1.4f));
+                Vector3 dir = Quaternion.Euler(0f, i * 20f + Random.Range(-8f, 8f), 0f) * Vector3.forward;
+                Color c = i % 3 == 0 ? dark : i % 3 == 1 ? mid : light;
+                GorillaSuperFx.Puff(at + dir * Random.Range(0.5f, 1.3f) * size + Vector3.up * 0.35f * size, c, Random.Range(1.2f, 1.7f) * size, Random.Range(1.4f, 2.1f));
             }
-            for (int i = 0; i < 5; i++)
-                GorillaSuperFx.Puff(at + Random.insideUnitSphere * 0.3f * size + Vector3.up * (0.5f + i * 0.35f) * size, dust, Random.Range(0.9f, 1.3f) * size, Random.Range(1.0f, 1.5f));
-            GorillaSuperFx.Ring(at + Vector3.up * 0.05f, new Color(0.72f, 0.64f, 0.52f), size * 1.2f, 0.7f);
+            // A cloud thrown up high over the spot.
+            for (int i = 0; i < 9; i++)
+                GorillaSuperFx.Puff(at + Random.insideUnitSphere * 0.5f * size + Vector3.up * (0.6f + i * 0.45f) * size, i % 2 == 0 ? mid : light, Random.Range(1.3f, 1.9f) * size, Random.Range(1.6f, 2.3f));
+            GorillaSuperFx.Ring(at + Vector3.up * 0.05f, new Color(0.55f, 0.46f, 0.35f), size * 1.5f, 0.9f);
+            // Clods of dirt flung out.
+            for (int i = 0; i < 14; i++)
+                GorillaSuperRubble.Throw(at + Random.insideUnitSphere * 0.4f * size + Vector3.up * 0.1f, Random.Range(0.03f, 0.07f) * Mathf.Sqrt(size),
+                    new Vector3(Random.Range(-2.5f, 2.5f), Random.Range(3f, 6f), Random.Range(-2.5f, 2.5f)) * Mathf.Sqrt(size));
         }
 
         private void JoustHit(float damage, float flash, float slow)
