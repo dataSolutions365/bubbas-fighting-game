@@ -38,6 +38,7 @@ namespace Bubba.Gorilla
             Kind.Cyclone => 1.7f,
             Kind.TailLaunch => 0.35f,
             Kind.ShadowCut => 1.1f,
+            Kind.RoyalDrag => DragYank,
             _ => 0.6f,
         };
 
