@@ -9,7 +9,7 @@ namespace Bubba.Gorilla
     {
         // The movie's beats, in game seconds from the moment the super gets hold of them.
         private const float JoustHorseIn = 1.1f, JoustMount = 2.0f, JoustPass1End = 3.6f, JoustTurnEnd = 4.5f,
-            JoustPass2End = 5.9f, JoustRearEnd = 7.0f, JoustOff = 7.1f, JoustRise = 4.0f;
+            JoustPass2End = 5.9f, JoustRearEnd = 7.0f, JoustSlamHit = 7.35f, JoustOff = 7.95f, JoustRise = 4.0f;
         private const float JoustSide = 1.1f, JoustTurnRadius = 1.6f, JoustStart = 13f, JoustFar = 10f, JoustBack = 6f;
 
         private GorillaRide joustRide;
@@ -18,7 +18,9 @@ namespace Bubba.Gorilla
         private Vector3 joustFrom, joustTo;                 // the opponent's flight
         private float joustFlyAt = -1f, joustFlyFor, joustPeak, joustGallop, joustSpin;
         private int joustHits, joustShot = -1;
-        private bool joustLanded, joustRisen, joustSword;
+        private bool joustLanded, joustRisen, joustSword, joustCarry;
+        private float joustCarryAt;
+        private Vector3 joustSlamAt;
 
         private float JoustLen => horse != null ? horse.localScale.y : 1f;
 
@@ -40,7 +42,7 @@ namespace Bubba.Gorilla
                 if (c != null && Vector3.Dot(c.transform.forward, side) < 0f) side = -side;
                 joustSideDir = side;
                 joustMe = transform.position;
-                joustHits = 0; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
+                joustHits = 0; joustCarry = false; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
                 anim.Play(Clip("SwordGuard", "FightIdle", "Idle"), false, 0.9f, true, 0.2f);
                 Said?.Invoke(this, "ROYAL JOUST!");
                 if (opponent.anim.Has("Dizzy")) opponent.anim.Play("Dizzy", true, 1f);
@@ -70,7 +72,22 @@ namespace Bubba.Gorilla
                 float ahead = Vector3.Dot(chest - hand, hf);
                 Vector3 level = (hf - Vector3.up * 0.06f).normalized;
                 Vector3 aim = level;
-                if (t > JoustRearEnd - 1.1f) aim = (hf + Vector3.up * 1.6f).normalized; // raised to the sky as the horse rears
+                if (joustHits >= 2)
+                {
+                    // Up goes the lance with them hooked on its tip, high over the horse, and then down it comes.
+                    float a;
+                    if (t < JoustRearEnd)
+                    {
+                        float up = Mathf.Clamp01((moveElapsed - joustCarryAt) / Mathf.Max(0.3f, JoustPass2End - joustCarryAt));
+                        a = Mathf.Lerp(8f, 62f, up * up * (3f - 2f * up)) + Mathf.Clamp01((t - JoustPass2End) / 0.5f) * 10f;
+                    }
+                    else
+                    {
+                        float k = Mathf.Clamp01((t - JoustRearEnd) / (JoustSlamHit - JoustRearEnd));
+                        a = Mathf.Lerp(72f, -22f, k * k);
+                    }
+                    aim = (hf * Mathf.Cos(a * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(a * Mathf.Deg2Rad)).normalized;
+                }
                 else if (ahead > 0f) aim = Vector3.Slerp(level, (chest - hand).normalized, Mathf.Clamp01((8f * S - ahead) / (3.5f * S)));
                 else aim = (hf + Vector3.up * 0.35f).normalized; // through them and up
                 joustRide.lanceAim = aim;
@@ -93,7 +110,23 @@ namespace Bubba.Gorilla
                 joustHits = 2;
                 JoustHit(6f, 1.6f, 0.5f);
                 Said?.Invoke(this, "FOR THE CROWN!");
-                JoustLaunch(opponent.transform.position - lane * 4.5f * S + s * 1.2f * S, 2.8f * S, 1.05f);
+                // Hooked on the tip of the lance (by the belt: no harm done) and lifted off their feet.
+                joustCarry = true;
+                joustCarryAt = moveElapsed;
+                if (joustRide != null) joustRide.carry = CarryOnLance;
+                opponent.anim.Play(opponent.anim.Has("Thrown") ? "Thrown" : "HitHead", true, 0.6f);
+            }
+            if (joustCarry && t >= JoustSlamHit)
+            {
+                // Slammed down off the lance into the ground in front of the horse.
+                joustCarry = false;
+                if (joustRide != null) joustRide.carry = null;
+                Vector3 at = joustSlamAt; // (not pulled into the ring yet: he dismounts on a cut, and Finish does that then)
+                joustTo = at; joustFrom = at - (horse != null ? horse.position - at : lane); joustFrom.y = 0f;
+                joustFlyAt = moveElapsed - 10f; joustFlyFor = 1f; joustLanded = false; // lying where they hit
+                GorillaSlash.At(at + Vector3.up * 0.4f, 2.2f * scale, 4, Gold);
+                GorillaSuperFx.Flash(at + Vector3.up * 0.5f, Gold, 1.8f, 0.35f);
+                SuperSlowMo?.Invoke(0.3f, 0.35f);
             }
 
             // ----- them -----
@@ -133,6 +166,7 @@ namespace Bubba.Gorilla
         /// Dazed on their feet, flying, flat on the floor, or getting up for the second pass.
         private void JoustVictim(float t, Vector3 lane)
         {
+            if (joustCarry) return; // the lance has them (CarryOnLance, after his pose)
             if (joustFlyAt < 0f)
             {
                 Vector3 look = horse != null && t >= JoustMount ? horse.position - opponent.transform.position : transform.position - opponent.transform.position;
@@ -171,7 +205,24 @@ namespace Bubba.Gorilla
                 HoldAt(joustTo, 0f, Quaternion.Slerp(Quaternion.LookRotation(face), want, turn));
                 return;
             }
-            HoldAt(joustTo, 0f, Quaternion.LookRotation(face));
+            if (joustHits >= 2) { opponent.transform.position = joustTo; if (opponent.body != null) opponent.body.rotation = Quaternion.LookRotation(face); }
+            else HoldAt(joustTo, 0f, Quaternion.LookRotation(face));
+        }
+
+        /// Them across the tip of the lance, face down, lying crosswise over it like a sack. Runs after his pose.
+        private void CarryOnLance(Vector3 tip, Vector3 dir)
+        {
+            if (!joustCarry || opponent == null) return;
+            Vector3 flat = dir; flat.y = 0f;
+            if (flat.sqrMagnitude < 1e-4f) flat = joustLane;
+            Vector3 across = Vector3.Cross(Vector3.up, flat.normalized);
+            // Lifted gently over the first moment, so they don't jump onto the tip.
+            float k = Mathf.Clamp01((moveElapsed - joustCarryAt) / 0.2f);
+            Vector3 hang = tip - across * opponent.height * 0.48f + Vector3.up * opponent.height * 0.1f;
+            Vector3 from = opponent.transform.position;
+            opponent.transform.position = Vector3.Lerp(from, hang, k < 1f ? 0.5f : 1f);
+            if (opponent.body != null) opponent.body.rotation = Quaternion.LookRotation(Vector3.down, across);
+            joustSlamAt = new Vector3(tip.x, 0f, tip.z);
         }
 
         /// Where the horse is at t, which way it faces, how fast it goes, and how far it rears (degrees).
@@ -313,9 +364,11 @@ namespace Bubba.Gorilla
         private void Dismount()
         {
             Vector3 lane = joustLane;
+            opponent.transform.position = ClampToArena(opponent.transform.position); // back inside the ring, on the cut
             // Standing just off them (inside the arena), his horse behind him.
             Vector3 stand = ClampToArena(opponent.transform.position - lane * (Gap + 1.6f) + joustSideDir * 0.4f);
-            if (joustRide != null) { joustRide.saddle = null; joustRide.lance = null; }
+            joustCarry = false;
+            if (joustRide != null) { joustRide.saddle = null; joustRide.lance = null; joustRide.carry = null; }
             if (joustLance != null) { Destroy(joustLance.gameObject); joustLance = null; }
             transform.position = new Vector3(stand.x, transform.position.y, stand.z);
             if (body != null) { Vector3 to = opponent.transform.position - stand; to.y = 0f; if (to.sqrMagnitude > 1e-4f) body.rotation = Quaternion.LookRotation(to.normalized); }
@@ -358,21 +411,24 @@ namespace Bubba.Gorilla
                 Shot(4, under + lane * 3f * S - s * 4f * S + up * 2f * S, under + up * 1.1f * S - lane * 0.5f * S + s * 0.5f * S, 44f); // the first hit, from in front of them
             else if (t < JoustTurnEnd)
                 Shot(5, under + lane * 4f * S - s * 9f * S + up * 4f * S, under + lane * 6f * S + up * 0.6f * S, 40f); // high: it wheels round
-            else if (joustHits < 2 || moveElapsed - joustFlyAt < 0.12f)
+            else if (joustHits < 2 || moveElapsed - joustCarryAt < 0.15f)
             {
                 // Over his shoulder for the second charge.
                 Vector3 at = opponent.transform.position + up * opponent.height * 0.55f;
                 Shot(6, hp + lane * 3.4f * S - s * 1.3f * S + up * 2.5f * S, at, 44f);
             }
-            else if (t < JoustPass2End + 0.35f)
+            else if (t < JoustRearEnd)
             {
-                Vector3 mid = (joustFrom + joustTo) * 0.5f;
-                Shot(7, mid - s * 9f * S + up * 1.6f * S, opponent.transform.position + up * (1.0f * S + opponent.height * 0.3f), 46f); // follows them up and down // they fly and crash
+                // From the side: carried up high on the lance, the horse rearing under them.
+                Vector3 p3 = under - lane * JoustBack * S + s * (JoustSide * S - 2f * JoustTurnRadius * S);
+                Vector3 at = Vector3.Lerp(p3 + up * 2.2f * S, opponent.transform.position, 0.6f);
+                Shot(7, p3 - lane * 1.5f * S - s * 9f * S + up * 1.3f * S, at, 46f);
             }
             else
             {
-                Vector3 p3 = hp;
-                Shot(8, p3 - lane * 4.4f * S - s * 1.6f * S + up * 0.5f * S, p3 + up * 2.2f * S, 40f); // low: the horse rears
+                // Low, in front: down it comes.
+                Vector3 at = joustSlamAt;
+                Shot(8, at - s * 6.5f * S - lane * 2f * S + up * 0.8f * S, at + up * 1.3f * S + lane * 1.2f * S, 44f);
             }
         }
 
@@ -387,6 +443,7 @@ namespace Bubba.Gorilla
         private void JoustCleanup()
         {
             HasSuperShot = false;
+            joustCarry = false;
             if (joustRide != null) Destroy(joustRide);
             joustRide = null;
             if (joustLance != null) Destroy(joustLance.gameObject);
