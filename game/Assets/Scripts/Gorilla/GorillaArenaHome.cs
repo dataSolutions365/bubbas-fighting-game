@@ -232,6 +232,8 @@ namespace Bubba.Gorilla
             if (MenuRow(new Rect(colX, y, colW, 60 * s), "LEARN MOVES", "Watch every fighter's moves", s, touch.Active)) OpenLearn();
             y += 70 * s;
 
+            ShareButton(s); // top right, over the sky
+
             // The big gold battle button, bottom middle, under the fighters' feet.
             float bw = Mathf.Min(400 * s, w * 0.4f), bh = 88 * s;
             float bx = Mathf.Max(band + 10 * s, (w - bw) / 2f);
