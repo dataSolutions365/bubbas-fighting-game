@@ -365,7 +365,7 @@ namespace Bubba.Gorilla
                 faceLamp.type = LightType.Point;
                 faceLamp.color = new Color(1f, 0.97f, 0.94f); // near-white, so her skin keeps its own colour
                 faceLamp.range = 2.5f * Mathf.Max(1f, winner != null ? winner.scale : 1f);
-                faceLamp.intensity = 0.5f; // her skin should read like its texture, not white
+                faceLamp.intensity = 0.3f; // her skin should read like its texture, not white
                 faceLamp.renderMode = LightRenderMode.ForcePixel;
                 made.Add(lg);
             }
@@ -534,7 +534,7 @@ namespace Bubba.Gorilla
                 // Decided on the shot's first frame, so the camera holds still while her head moves.
                 if (closeFront == Vector3.zero)
                 {
-                    closeFront = FaceForward(winner, head, winner.body != null ? winner.body.forward : away); closeFront.y = 0f; // level with her eyes, not up under her chin
+                    closeFront = FaceForward(winner, head, winner.body != null ? winner.body.forward : away); closeFront.y = Mathf.Clamp(closeFront.y, -0.15f, 0.5f); // straight into her face: she tips her head back while casting, so a level camera looked up under her chin
                     closeFront = closeFront.sqrMagnitude > 1e-4f ? closeFront.normalized : away;
                 }
                 Vector3 front = closeFront;
