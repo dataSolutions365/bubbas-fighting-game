@@ -178,7 +178,7 @@ namespace Bubba.Gorilla
                 dragHorse.gameObject.SetActive(false);
                 dragLine.enabled = false;
             }
-            if (dragStep == 5 && t > DragBow) { dragStep = 6; winner?.FinisherMove(0.6f, "Idle", "FightIdle"); winner?.Announce("JUSTICE IS SERVED."); }
+            if (dragStep == 5 && t > DragBow) { dragStep = 6; winner?.FinisherMove(0.6f, "Idle", "BoxIdle"); winner?.Announce("JUSTICE IS SERVED."); }
             // Dust off them as they're dragged.
             if (dragStep == 4 && speed > 1f && GorillaClock.frame % 2 == 0)
                 GorillaSuperFx.Puff(victim.transform.position + Vector3.up * 0.15f, new Color(0.62f, 0.55f, 0.45f, 0.5f), 0.45f * S, 0.8f);
@@ -239,10 +239,11 @@ namespace Bubba.Gorilla
             {
                 float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - DragBow - 0.15f) / 0.5f)) * (1f - 0.4f * Mathf.Clamp01((t - DragEnd + 0.4f) / 0.4f));
                 Vector3 axis = winner.body != null ? winner.body.right : Vector3.right;
-                foreach (var n in new[] { "Spine", "Spine1", "Spine2" })
+                // A deep court bow: most of it from the waist, the head dipping last (the first take read as a crouch).
+                foreach (var (n, deg) in new[] { ("Spine", 24f), ("Spine1", 18f), ("Spine2", 12f), ("Neck", 10f), ("Head", 8f) })
                 {
                     var bone = winner.Bone(n);
-                    if (bone != null) bone.rotation = Quaternion.AngleAxis(16f * k, axis) * bone.rotation;
+                    if (bone != null) bone.rotation = Quaternion.AngleAxis(deg * k, axis) * bone.rotation;
                 }
             }
 
@@ -297,9 +298,13 @@ namespace Bubba.Gorilla
             else
             {
                 // He turns to us and bows.
-                ShotFov = 32f;
-                ShotPos = k - dragDir * 3.6f * ks + Vector3.up * 1.35f * ks;
-                ShotLook = k + Vector3.up * 1.15f * ks;
+                // Framed on where his body really is (hips) and how tall he stands (head), head to feet.
+                var hips = winner.Bone("Hips"); var head = winner.Bone("Head");
+                Vector3 hp = hips != null ? hips.position : k; hp.y = 0f;
+                float top = head != null ? Mathf.Max(0.8f, head.position.y + 0.3f * ks) : 2f * ks;
+                ShotFov = 34f;
+                ShotPos = hp - dragDir * top * 2.1f + Vector3.up * top * 0.55f;
+                ShotLook = hp + Vector3.up * top * 0.48f;
             }
             HasShot = true;
         }
