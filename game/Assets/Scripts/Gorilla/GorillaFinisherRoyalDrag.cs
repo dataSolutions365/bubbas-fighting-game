@@ -4,12 +4,12 @@ namespace Bubba.Gorilla
 {
     /// Royal Drag (Sir Aurelius's LIGHTS OUT, Preston's idea): he whistles for his war horse, ropes their feet,
     /// ties the rope to the saddle and sends the horse off at a gallop. It drags them out of the arena and away
-    /// into the distance until they're gone, and he bows. Filmed like a movie: its own shots, hard cuts.
+    /// out of the picture and away, and he bows. Filmed like a movie: its own shots, hard cuts.
     public partial class GorillaFinisher
     {
         // Beats (game seconds into the finisher).
         private const float DragHorseIn = 0.2f, DragHorseStop = 1.7f, DragThrow = 1.75f, DragTied = 2.15f;
-        private const float DragOrder = 2.5f, DragYank = 3.1f, DragWide = 4.8f, DragGone = 6.3f, DragBow = 6.5f, DragEnd = 7.8f;
+        private const float DragOrder = 2.5f, DragYank = 3.1f, DragWide = 4.4f, DragGone = 4.4f, DragBow = 5.4f, DragEnd = 6.8f;
         private const float DragRope = 2.4f;          // rope length while dragging (metres, times their size)
 
         private Transform dragHorse;
@@ -19,12 +19,14 @@ namespace Bubba.Gorilla
         private Vector3 dragDir, dragSide, hitch, horseIn, knightAt, dragCamSide;
         private float dragSpin, dragBeat, lastDragT;
         private int dragStep;
+        private Quaternion dragKnightRot;
+        private bool dragKnightSet;
 
         private float HorseScale => winner != null ? Mathf.Max(0.8f, winner.height / 1.95f) : 1f;
 
         private void BeginRoyalDrag()
         {
-            dragStep = 0; dragSpin = 0f; dragBeat = 0f; lastDragT = 0f;
+            dragStep = 0; dragSpin = 0f; dragBeat = 0f; lastDragT = 0f; dragKnightSet = false;
             knightAt = winner != null ? winner.transform.position : spot - Vector3.right * 2f;
             knightAt.y = 0f;
             // Away from the camera and a little to the side away from him, so the horse runs off into the picture.
@@ -38,8 +40,10 @@ namespace Bubba.Gorilla
             dragSide = Vector3.Cross(Vector3.up, dragDir);
             if (Vector3.Dot(dragSide, knightAt - spot) > 0f) dragSide = -dragSide; // the side away from him
             dragCamSide = cam != null && Vector3.Dot(cam.transform.position - spot, dragSide) < 0f ? -dragSide : dragSide;
-            hitch = spot + dragDir * (2f + 1.2f * HorseScale) * Mathf.Max(1f, S);
-            horseIn = hitch + dragSide * 14f;
+            hitch = spot + dragDir * (1.6f + 1.2f * HorseScale);
+            // It gallops in from far off down the way it will leave (across the wide shot, not away from the lens),
+            // stops beyond them and turns round.
+            horseIn = hitch + dragDir * 14f;
 
             dragHorse = new GameObject("Royal war horse").transform;
             made.Add(dragHorse.gameObject);
@@ -95,11 +99,11 @@ namespace Bubba.Gorilla
             if (t < DragYank) { speed = 0f; return hitch; }
             // Off at a gallop: accelerating hard, then flat out.
             float u = t - DragYank;
-            const float accel = 9f, top = 13f;
+            const float accel = 14f, top = 15f;
             float tTop = top / accel;
             float d = u < tTop ? 0.5f * accel * u * u : 0.5f * accel * tTop * tTop + top * (u - tTop);
             speed = Mathf.Min(top, accel * u);
-            return hitch + dragDir * d * Mathf.Max(1f, S);
+            return hitch + dragDir * d;
         }
 
         private Vector3 HorseRump => dragHorse.position - dragHorse.forward * 1.05f * HorseScale + Vector3.up * 1.25f * HorseScale;
@@ -123,8 +127,8 @@ namespace Bubba.Gorilla
             dragBeat += dt * Mathf.PI * 2f * Mathf.Lerp(0f, 2.6f, Mathf.Clamp01(speed / 6f));
             p.y = Mathf.Abs(Mathf.Sin(dragBeat)) * 0.08f * HorseScale * Mathf.Clamp01(speed / 4f);
             dragHorse.position = p;
-            Quaternion face = t < DragHorseStop ? Quaternion.LookRotation(hitch - horseIn)
-                : Quaternion.Slerp(Quaternion.LookRotation(hitch - horseIn), Quaternion.LookRotation(dragDir), Mathf.SmoothStep(0f, 1f, (t - DragHorseStop) / 0.6f));
+            float about = t < DragHorseStop ? 0f : Mathf.SmoothStep(0f, 1f, (t - DragHorseStop - 0.1f) / 0.7f) * 180f;
+            Quaternion face = Quaternion.AngleAxis(about, Vector3.up) * Quaternion.LookRotation(-dragDir);
             // It rears up as he gives the order, then bolts.
             float rear = Mathf.Sin(Mathf.Clamp01((t - (DragYank - 0.45f)) / 0.5f) * Mathf.PI) * 22f;
             dragHorse.rotation = face * Quaternion.Euler(-rear, 0f, 0f);
@@ -136,11 +140,13 @@ namespace Bubba.Gorilla
                 GorillaSuperFx.Puff(new Vector3(p.x, 0.1f, p.z) - dragHorse.forward * 0.9f * HorseScale, new Color(0.62f, 0.55f, 0.45f, 0.55f), 0.35f * HorseScale, 0.7f);
 
             // The knight: faces them, then watches the horse go, then turns to us and bows.
+            // Turned here, set in RoyalDragLate: his own Update keeps turning him back to face them.
             if (winner != null && winner.body != null)
             {
                 Vector3 look = t < DragYank ? spot - winner.transform.position : t < DragBow ? dragDir : -dragDir;
                 look.y = 0f;
-                if (look.sqrMagnitude > 1e-4f) winner.body.rotation = Quaternion.Slerp(winner.body.rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-8f * dt));
+                if (!dragKnightSet) { dragKnightRot = winner.body.rotation; dragKnightSet = true; }
+                if (look.sqrMagnitude > 1e-4f) dragKnightRot = Quaternion.Slerp(dragKnightRot, Quaternion.LookRotation(look), 1f - Mathf.Exp(-8f * dt));
             }
 
             if (dragStep == 0 && t > DragThrow) { dragStep = 1; winner?.FinisherMove(1.1f, "ThrowA", "Fling", "Hook"); }
@@ -159,11 +165,15 @@ namespace Bubba.Gorilla
             {
                 dragStep = 4;
                 victim.FallNow(); // the rope snaps tight and takes their feet
+                victim.anim.Skip(0.7f); // straight to the floor: the whole fall took 1.7 s, so they slid along standing up
                 Burst(spot + Vector3.up * 0.2f, 40, Dust, new Color(0.45f, 0.4f, 0.33f), 3f, 0.4f, 0.4f, false, 1f);
             }
             if (dragStep == 4 && t > DragGone)
             {
                 dragStep = 5;
+                // Off out of the picture: a trail of dust hangs where they went.
+                for (int i = 0; i < 6; i++)
+                    GorillaSuperFx.Puff(spot + dragDir * (1.5f + i * 1.6f) + Vector3.up * 0.3f, new Color(0.62f, 0.55f, 0.45f, 0.45f), 0.9f, 1.6f);
                 Hide();
                 dragHorse.gameObject.SetActive(false);
                 dragLine.enabled = false;
@@ -222,6 +232,8 @@ namespace Bubba.Gorilla
                 }
             }
 
+            if (winner != null && winner.body != null && dragKnightSet) winner.body.rotation = dragKnightRot;
+
             // His bow: the spine bends forward over half a second, holds, and straightens a little.
             if (winner != null && t > DragBow + 0.15f)
             {
@@ -242,7 +254,8 @@ namespace Bubba.Gorilla
         {
             ShotFov = 0f;
             if (winner == null || dragHorse == null || t > DragEnd) { HasShot = false; return; }
-            Vector3 k = winner.transform.position; k.y = 0f;
+            Vector3 k = winner.body != null ? winner.body.position : winner.transform.position; k.y = 0f; // the body: the root stays where the round began
+            float ks = Mathf.Max(1f, winner.scale);
             Vector3 v = victim.transform.position; v.y = 0f;
             if (t < DragThrow)
             {
@@ -261,29 +274,32 @@ namespace Bubba.Gorilla
             {
                 // On him, from the front: sword up, the order given.
                 Vector3 toCam = (spot - k); toCam.y = 0f; toCam = toCam.sqrMagnitude > 1e-4f ? toCam.normalized : dragDir;
-                Vector3 front = (toCam + dragCamSide * 0.6f).normalized;
+                // From the side he faces them on, a little in front: (toCam + side) put the camera behind them.
+                Vector3 across = Vector3.Cross(Vector3.up, toCam);
+                if (Vector3.Dot(across, dragCamSide) < 0f) across = -across;
+                Vector3 front = (across + toCam * 0.6f).normalized;
                 ShotFov = 30f;
-                ShotPos = k + front * 3.6f * S + Vector3.up * 1.5f * S;
-                ShotLook = k + Vector3.up * 1.35f * S;
+                ShotPos = k + front * 3.6f * ks + Vector3.up * 1.5f * ks;
+                ShotLook = k + Vector3.up * 1.35f * ks;
             }
             else if (t < DragWide)
             {
-                // Tracking beside them as they're hauled away, low over the ground.
-                ShotPos = v + dragCamSide * 2.8f * S + dragDir * 1.6f * S + Vector3.up * 0.8f * S;
-                ShotLook = v + dragDir * 1.4f * S + Vector3.up * 0.35f * S;
+                // Low and still beside where they fell: yanked off their feet and hauled out of the picture.
+                ShotPos = spot + dragCamSide * 3.2f * S - dragDir * 0.8f * S + Vector3.up * 0.7f * S;
+                ShotLook = spot + dragDir * 1.5f + Vector3.up * 0.5f * S;
             }
             else if (t < DragBow)
             {
-                // From behind him, still: the horse and them shrinking into the distance until they're gone.
-                ShotPos = k - dragDir * 3.2f * S + dragCamSide * 0.9f * S + Vector3.up * 1.9f * S;
-                ShotLook = k + dragDir * 18f + Vector3.up * 0.6f;
+                // From behind him, still: the dust settling where they went.
+                ShotPos = k - dragDir * 3.2f * ks + dragCamSide * 0.9f * ks + Vector3.up * 1.9f * ks;
+                ShotLook = k + dragDir * 10f + Vector3.up * 0.6f;
             }
             else
             {
                 // He turns to us and bows.
                 ShotFov = 32f;
-                ShotPos = k - dragDir * 4f * S + Vector3.up * 1.4f * S;
-                ShotLook = k + Vector3.up * 1.1f * S;
+                ShotPos = k - dragDir * 3.6f * ks + Vector3.up * 1.35f * ks;
+                ShotLook = k + Vector3.up * 1.15f * ks;
             }
             HasShot = true;
         }
