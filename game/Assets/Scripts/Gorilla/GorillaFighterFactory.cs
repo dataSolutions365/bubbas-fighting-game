@@ -34,7 +34,7 @@ namespace Bubba.Gorilla
 
         private void RunFactorySuper()
         {
-            if (ShowingOff()) return;
+            if (ShowingOff()) { KeepDown(); return; }
             float t = moveElapsed - wildAt;
             float S = Mathf.Max(0.8f, opponent.height / 1.95f); // their size: where they lie on the belt
             if (Fresh2())
@@ -170,6 +170,7 @@ namespace Bubba.Gorilla
             facBrand = null;
             HasSuperShot = false;
             Finish(15f);
+            KeepDown();
         }
 
         private static float Smooth01(float k, float power)
@@ -360,7 +361,7 @@ namespace Bubba.Gorilla
             if (front.sqrMagnitude < 1e-6f || front.y < 0f) front = Vector3.up; else front.Normalize();
             float S = opponent.height / 1.95f;
             Vector3 at = chest.position + front * 0.1f * S;
-            FacShot(4, at + front * 1.05f * S - up * 0.75f * S, at, 34f);
+            FacShot(4, at + front * 1.25f * S - up * 0.4f * S, at, 30f);
         }
 
         private void FacShot(int id, Vector3 pos, Vector3 look, float fov)

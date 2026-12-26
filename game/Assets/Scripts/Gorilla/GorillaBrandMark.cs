@@ -9,6 +9,29 @@ namespace Bubba.Gorilla
     {
         private TextMesh text, glow;
         private Light lamp;
+        private GorillaFighter who;
+        private Transform chest;
+        private float depth;
+
+        /// Stays on the front of the chest, out past any armour, and turns in the chest's plane so the letters read
+        /// the right way up to the camera however they're lying.
+        private void LateUpdate()
+        {
+            if (GorillaClock.Frozen) return;
+            if (who == null || chest == null) return;
+            var neck = who.Bone("Neck"); var hips = who.Bone("Hips");
+            var la = who.Bone("LeftArm"); var ra = who.Bone("RightArm");
+            if (neck == null || hips == null || la == null || ra == null) return;
+            Vector3 up = (neck.position - hips.position).normalized;
+            Vector3 front = Vector3.Cross(ra.position - la.position, up);
+            if (front.sqrMagnitude < 1e-6f) return;
+            front.Normalize();
+            var cam = Camera.main;
+            Vector3 read = cam != null ? Vector3.ProjectOnPlane(cam.transform.up, front) : up;
+            if (read.sqrMagnitude < 1e-4f) read = up;
+            transform.position = chest.position + front * depth + up * 0.03f;
+            transform.rotation = Quaternion.LookRotation(-front, read.normalized);
+        }
         private float heatAt, coolFrom = -1f, coolFor = 3f;
         private const float FadeSeconds = 1.4f;
 
@@ -32,15 +55,16 @@ namespace Bubba.Gorilla
             Vector3 front = Vector3.Cross(right, up);
             if (front.sqrMagnitude < 1e-6f) front = who.body.forward;
             front.Normalize();
-            float depth = 0.15f * who.height / 1.95f;
+            float depth = 0.21f * who.height / 1.95f;
             root.transform.position = chest.position + front * depth + (neck != null ? (neck.position - chest.position) * 0.05f : Vector3.zero);
             root.transform.rotation = Quaternion.LookRotation(-front, up); // a TextMesh is read from its -Z side
             root.transform.SetParent(chest, true);
+            mark.who = who; mark.chest = chest; mark.depth = depth;
             mark.glow = Make(root.transform, font, "Glow", 1.18f);
             mark.text = Make(root.transform, font, "Letters", 1f);
             // Fit across the chest.
             var mf = mark.text.GetComponent<MeshFilter>();
-            float want = 0.44f * who.height / 1.95f;
+            float want = 0.55f * who.height / 1.95f;
             float have = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.x : 0f;
             if (have < 1e-3f) have = 0.47f; // (about how wide 7 bold letters come out at this size)
             root.transform.localScale *= want / have;

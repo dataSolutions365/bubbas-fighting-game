@@ -179,25 +179,28 @@ namespace Bubba.Gorilla
             foreach (var q in poly) centroid += q;
             centroid /= poly.Count;
             int n = poly.Count;
+            // One winding throughout (clockwise seen from above = facing up in Unity); both-way faces had cancelled
+            // each other's normals and lit the slabs flat white.
+            float area = 0f;
+            for (int i = 0; i < n; i++) { var p0 = poly[i]; var p1 = poly[(i + 1) % n]; area += p0.x * p1.y - p1.x * p0.y; }
+            if (area > 0f) { poly = new List<Vector2>(poly); poly.Reverse(); }
             var v = new List<Vector3>(); var tri = new List<int>();
             const float th = 0.22f;
-            // Top and bottom: fans from the middle.
-            v.Add(Vector3.zero); for (int i = 0; i < n; i++) v.Add(new Vector3(poly[i].x - centroid.x, 0f, poly[i].y - centroid.y));
-            for (int i = 0; i < n; i++) { tri.Add(0); tri.Add(1 + (i + 1) % n); tri.Add(1 + i); }
-            int b0 = v.Count;
-            v.Add(Vector3.down * th); for (int i = 0; i < n; i++) v.Add(new Vector3(poly[i].x - centroid.x, -th, poly[i].y - centroid.y));
-            for (int i = 0; i < n; i++) { tri.Add(b0); tri.Add(b0 + 1 + i); tri.Add(b0 + 1 + (i + 1) % n); }
-            // Sides.
             for (int i = 0; i < n; i++)
             {
-                int j = (i + 1) % n, s0 = v.Count;
-                v.Add(v[1 + i]); v.Add(v[1 + j]); v.Add(v[b0 + 1 + j]); v.Add(v[b0 + 1 + i]);
-                tri.Add(s0); tri.Add(s0 + 1); tri.Add(s0 + 2); tri.Add(s0); tri.Add(s0 + 2); tri.Add(s0 + 3);
-                tri.Add(s0); tri.Add(s0 + 2); tri.Add(s0 + 1); tri.Add(s0); tri.Add(s0 + 3); tri.Add(s0 + 2); // (both faces: winding varies)
+                // Top: its own vertices (flat normal up).
+                int j = (i + 1) % n, k0 = v.Count;
+                v.Add(Vector3.zero); v.Add(new Vector3(poly[i].x - centroid.x, 0f, poly[i].y - centroid.y)); v.Add(new Vector3(poly[j].x - centroid.x, 0f, poly[j].y - centroid.y));
+                tri.Add(k0); tri.Add(k0 + 1); tri.Add(k0 + 2);
+                // Bottom.
+                int b0 = v.Count;
+                v.Add(Vector3.down * th); v.Add(new Vector3(poly[i].x - centroid.x, -th, poly[i].y - centroid.y)); v.Add(new Vector3(poly[j].x - centroid.x, -th, poly[j].y - centroid.y));
+                tri.Add(b0); tri.Add(b0 + 2); tri.Add(b0 + 1);
+                // Side.
+                int s0 = v.Count;
+                v.Add(v[k0 + 1]); v.Add(v[k0 + 2]); v.Add(v[b0 + 2]); v.Add(v[b0 + 1]);
+                tri.Add(s0); tri.Add(s0 + 2); tri.Add(s0 + 1); tri.Add(s0); tri.Add(s0 + 3); tri.Add(s0 + 2);
             }
-            // Top faces drawn both ways too (the ring's winding depends on the wedge).
-            int topCount = tri.Count;
-            for (int i = 0; i < n; i++) { tri.Add(0); tri.Add(1 + i); tri.Add(1 + (i + 1) % n); }
             var mesh = new Mesh();
             mesh.SetVertices(v); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
             var g = new GameObject("Floor slab");
@@ -275,7 +278,9 @@ namespace Bubba.Gorilla
                     Vector2 tangent = new Vector2(-rim.y, rim.x).normalized;
                     tiles.Add(o); tileHome.Add(o.localPosition);
                     tileTip.Add(new Vector3(tangent.x, 0f, tangent.y) * 1f);
-                    tileSpin.Add(new Vector3((12f + (float)rnd.NextDouble() * 16f), 0.15f + (float)rnd.NextDouble() * 0.25f, 0f));
+                    float tip = 8f + (float)rnd.NextDouble() * 10f;
+                    float reach = Mathf.Max(0.2f, ((edge[i] + edge[j]) * 0.5f - oc).magnitude); // centroid to the square's edge: that edge stays level
+                    tileSpin.Add(new Vector3(tip, reach * Mathf.Sin(tip * Mathf.Deg2Rad), 0f));
                     // Inner pieces: each wedge broken in two, near and far.
                     Vector2 inA = ring[i] * 0.45f, inB = ring[j] * 0.5f;
                     foreach (var poly in new[] { new List<Vector2> { Vector2.zero, inA, inB }, new List<Vector2> { inA, ring[i], ring[j], inB } })

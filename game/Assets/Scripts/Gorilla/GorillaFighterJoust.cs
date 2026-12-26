@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         /// He raises his sword and calls; his war horse gallops up; he charges, wheels round, and charges again.
         private void RunRoyalJoust()
         {
-            if (ShowingOff()) { if (horse != null) PoseHorse(horse.position, horse.forward, 0f, 0f); return; }
+            if (ShowingOff()) { if (horse != null) PoseHorse(horse.position, horse.forward, 0f, 0f); KeepDown(); return; }
             float t = moveElapsed - wildAt;
             Vector3 under = superBase;
             if (Fresh2())
@@ -168,6 +168,7 @@ namespace Bubba.Gorilla
             // Back on his feet beside his horse; the horse stands behind him while he shows off.
             Dismount();
             Finish(8f);
+            KeepDown();
         }
 
         /// The lance's angle above level (degrees) once it has them: up high as the horse rears, on past upright for
@@ -203,6 +204,18 @@ namespace Bubba.Gorilla
             if (who == null || !who.anim.Has("KnockDown")) return;
             who.anim.Play("KnockDown", false, 0.02f, true, 0.06f);
             who.anim.Skip(0.6f);
+        }
+
+        /// After the last blow they stay lying (the knock-down from its lying part on), never standing up first.
+        private void KeepDown()
+        {
+            var v = opponent;
+            if (v == null || v.IsKO || moveElapsed - wildAt > 0.6f) return;
+            if (v.Current == v.moves.knockdown && v.anim.CurrentClip == "KnockDown" && v.anim.Progress < 0.58f)
+            {
+                v.anim.Skip(0.6f);
+                v.moveElapsed = Mathf.Max(v.moveElapsed, v.moveDuration * 0.6f);
+            }
         }
 
         /// How far he leans forward over the horse's neck (degrees; back is negative).
