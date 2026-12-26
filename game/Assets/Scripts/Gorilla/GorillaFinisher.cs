@@ -336,7 +336,7 @@ namespace Bubba.Gorilla
             : spot + Vector3.up * victim.height * 0.5f;
 
         private bool crownDimmed;
-        private float bloomWas, threshWas, exposureWas;
+        private float bloomWas, threshWas, exposureWas, contrastWas;
         private void Shatter(float t)
         {
             // 1. She glides back away from them, over a sheet of ice, and raises her hands.
@@ -471,8 +471,8 @@ namespace Bubba.Gorilla
         {
             var grade = Camera.main != null ? Camera.main.GetComponent<Bubba.Intro.IntroPost>() : null;
             if (grade == null) return;
-            if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.85f; }
-            else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; }
+            if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; contrastWas = grade.contrast; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.7f; grade.contrast = 1f; } // her skin measured ~22% over its texture at 0.85; flat contrast keeps her eye make-up soft
+            else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; grade.contrast = contrastWas; }
         }
 
         /// The way a fighter's face points right now: the body's forward at the bind pose, carried round by the Head bone
@@ -534,7 +534,7 @@ namespace Bubba.Gorilla
                 // Decided on the shot's first frame, so the camera holds still while her head moves.
                 if (closeFront == Vector3.zero)
                 {
-                    closeFront = FaceForward(winner, head, winner.body != null ? winner.body.forward : away); closeFront.y *= 0.3f;
+                    closeFront = FaceForward(winner, head, winner.body != null ? winner.body.forward : away); closeFront.y = 0f; // level with her eyes, not up under her chin
                     closeFront = closeFront.sqrMagnitude > 1e-4f ? closeFront.normalized : away;
                 }
                 Vector3 front = closeFront;
@@ -599,7 +599,7 @@ namespace Bubba.Gorilla
             {
                 crownDimmed = false;
                 var grade = Camera.main != null ? Camera.main.GetComponent<Bubba.Intro.IntroPost>() : null;
-                if (grade != null) { grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; }
+                if (grade != null) { grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; grade.contrast = contrastWas; }
             }
             Unsink();
             if (victim != null) victim.HoldPose(false);
