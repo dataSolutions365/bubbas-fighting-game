@@ -363,16 +363,17 @@ namespace Bubba.Gorilla
                 var lg = new GameObject("Finisher face light");
                 faceLamp = lg.AddComponent<Light>();
                 faceLamp.type = LightType.Point;
-                faceLamp.color = new Color(1f, 0.97f, 0.94f); // near-white, so her skin keeps its own colour
+                faceLamp.color = new Color(1f, 0.88f, 0.78f); // warm: the arena's cold light left her skin too blue
                 faceLamp.range = 2.5f * Mathf.Max(1f, winner != null ? winner.scale : 1f);
-                faceLamp.intensity = 0.6f; // her skin should read like its texture, not white
+                faceLamp.intensity = 0.7f; // her skin should read like its texture, not white
                 faceLamp.renderMode = LightRenderMode.ForcePixel;
                 made.Add(lg);
             }
             if (faceLamp != null)
             {
                 if (t > StatueFace) { faceLamp.intensity = Mathf.Max(0f, faceLamp.intensity - Time.deltaTime * 6f); }
-                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.6f); // a fill from the lens: the scene light from above is the key, this lifts her shadow side
+                else if (fillAt != Vector3.zero) faceLamp.transform.position = fillAt; // a warm fill on her shadow side (from the lens it lit her bright cheek twice as much as the dark one)
+                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.6f);
             }
             if (t > StatueBack && t < StatueFace && GorillaClock.time > kissPuff)
             {
@@ -471,7 +472,7 @@ namespace Bubba.Gorilla
         {
             var grade = Camera.main != null ? Camera.main.GetComponent<Bubba.Intro.IntroPost>() : null;
             if (grade == null) return;
-            if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; contrastWas = grade.contrast; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.6f; grade.contrast = 1f; } // her skin measured ~18% over its texture at 0.7 (v12); flat contrast keeps her eye make-up soft
+            if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; contrastWas = grade.contrast; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.45f; grade.contrast = 1f; } // her skin measured ~18% over its texture at 0.7 (v12; x0.45 was the best of 3 takes); flat contrast keeps her eye make-up soft
             else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; grade.contrast = contrastWas; }
         }
 
@@ -496,6 +497,7 @@ namespace Bubba.Gorilla
 
         private bool closeLast;
         private Vector3 closeFront; // the close-up's direction, set on its first frame
+        private Vector3 fillAt;     // where the close-up's face light stands (zero until the close-up starts)
         private int shotSide; // +1 or -1, set on the first frame of the shots (each finisher is a new GorillaFinisher)
         private void ShatterShot(float t)
         {
@@ -540,6 +542,7 @@ namespace Bubba.Gorilla
                 Vector3 front = closeFront;
                 Vector3 across = Vector3.Cross(Vector3.up, front);
                 if (Vector3.Dot(across, side) > 0f) across = -across; // (the far side: her casting arm came across the lens on the near side)
+                fillAt = face + (front * 0.8f - across * 0.7f).normalized * 0.9f * Mathf.Max(1f, winner.scale); // the face light: on her shadow side, opposite the lens's offset
                 // A portrait: almost straight on, level with her eyes, on a long lens from further back (up close on the
                 // normal lens her face came out narrow and stretched, not like her model).
                 ShotFov = 22f;
