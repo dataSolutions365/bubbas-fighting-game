@@ -32,6 +32,14 @@ namespace Bubba.Gorilla
         private int trebStep;
         private Quaternion trebKnightRot;
         private bool trebKnightSet;
+        private GorillaHeldSword trebSword;
+
+        /// His sword goes back to doing what the fight says.
+        private void ReleaseTrebSword()
+        {
+            if (trebSword != null) trebSword.force = -1;
+            trebSword = null;
+        }
         // Their whole transform is set while they're knocked, rolled and thrown; taken back first thing every frame.
         private bool trebMoved;
         private Vector3 trebMovedPos;
@@ -40,7 +48,7 @@ namespace Bubba.Gorilla
         private static readonly Color TrebWood = new Color(0.52f, 0.36f, 0.22f);
         private static readonly Color TrebDark = new Color(0.32f, 0.22f, 0.14f);
         private static readonly Color TrebIron = new Color(0.25f, 0.25f, 0.27f);
-        private static readonly Color TrebSteel = new Color(0.78f, 0.79f, 0.83f);
+        private static readonly Color TrebSteel = new Color(0.86f, 0.7f, 0.36f); // gold, like his own armour
 
         private void BeginTrebuchet()
         {
@@ -70,6 +78,9 @@ namespace Bubba.Gorilla
             PoseTreb(0f);
             MakeTrebGuards();
 
+            // His sword out, in his hand, for the whole movie (the stance and the order need it).
+            trebSword = winner != null ? winner.GetComponentInChildren<GorillaHeldSword>() : null;
+            if (trebSword != null) trebSword.force = 1;
             winner?.FinisherMove(1f, "SwordGuard", "Idle");
             winner?.Announce("BRING FORTH THE TREBUCHET!");
         }
@@ -198,8 +209,10 @@ namespace Bubba.Gorilla
             var hand = trebHand;
             TrebPart(PrimitiveType.Cylinder, "Cuff", hand, new Vector3(0f, 0.05f, -0.15f), new Vector3(0.95f, 0.3f, 0.75f), Quaternion.Euler(90f, 0f, 0f), steel);
             TrebPart(PrimitiveType.Cube, "Cuff rim", hand, new Vector3(0f, 0.05f, -0.42f), new Vector3(1.05f, 0.7f, 0.1f), Quaternion.identity, iron);
-            TrebPart(PrimitiveType.Cube, "Palm", hand, new Vector3(0f, -0.05f, TrebHand * 0.85f), new Vector3(1.6f, 0.32f, 1.5f), Quaternion.identity, steel);
-            TrebPart(PrimitiveType.Cube, "Knuckle plate", hand, new Vector3(0f, -0.2f, TrebHand * 0.85f + 0.55f), new Vector3(1.65f, 0.12f, 0.35f), Quaternion.identity, iron);
+            TrebPart(PrimitiveType.Cube, "Palm", hand, new Vector3(0f, -0.05f, TrebHand * 0.85f), new Vector3(1.5f, 0.26f, 1.4f), Quaternion.identity, steel);
+            // The back of the hand, domed, so it isn't a flat slab.
+            TrebPart(PrimitiveType.Sphere, "Back of hand", hand, new Vector3(0f, -0.14f, TrebHand * 0.85f), new Vector3(1.62f, 0.42f, 1.55f), Quaternion.identity, steel);
+            TrebPart(PrimitiveType.Capsule, "Knuckle plate", hand, new Vector3(0f, -0.2f, TrebHand * 0.85f + 0.6f), new Vector3(0.22f, 0.85f, 0.3f), Quaternion.Euler(0f, 0f, 90f), iron);
             float root = TrebHand * 0.85f + 0.75f;
             for (int i = 0; i < 4; i++)
             {
@@ -214,13 +227,13 @@ namespace Bubba.Gorilla
                     bend += j == 0 ? 10f : 32f;
                     float seg = (j == 0 ? 0.42f : j == 1 ? 0.34f : 0.28f) * len;
                     Vector3 dir = Quaternion.Euler(-bend, 0f, 0f) * Vector3.forward;
-                    TrebPart(PrimitiveType.Cube, "Finger", hand, at + dir * seg * 0.5f, new Vector3(0.3f, 0.26f, seg), Quaternion.LookRotation(dir, Quaternion.Euler(-bend, 0f, 0f) * Vector3.up), steel);
+                    TrebPart(PrimitiveType.Capsule, "Finger", hand, at + dir * seg * 0.5f, new Vector3(0.3f, seg * 0.5f + 0.15f, 0.28f), Quaternion.FromToRotation(Vector3.up, dir), steel);
                     at += dir * seg;
                     if (j < 2) TrebPart(PrimitiveType.Sphere, "Joint", hand, at, new Vector3(0.26f, 0.26f, 0.26f), Quaternion.identity, iron);
                 }
             }
             TrebPart(PrimitiveType.Sphere, "Thumb knuckle", hand, new Vector3(0.9f, 0.0f, TrebHand * 0.45f), new Vector3(0.42f, 0.42f, 0.42f), Quaternion.identity, iron);
-            TrebPart(PrimitiveType.Cube, "Thumb", hand, new Vector3(1.05f, 0.2f, TrebHand * 0.8f), new Vector3(0.34f, 0.3f, 0.8f), Quaternion.Euler(-35f, -30f, 0f), steel);
+            TrebPart(PrimitiveType.Capsule, "Thumb", hand, new Vector3(1.05f, 0.2f, TrebHand * 0.8f), new Vector3(0.34f, 0.45f, 0.32f), Quaternion.Euler(-35f, -30f, 0f) * Quaternion.Euler(90f, 0f, 0f), steel);
         }
 
         private void PlaceTrebuchet(Vector3 at)
@@ -402,7 +415,8 @@ namespace Bubba.Gorilla
         {
             float dt = Mathf.Max(0f, t - lastTrebT); lastTrebT = t;
             if (treb == null) return;
-            if (t > TrebEnd)
+            if (t > TrebEnd) ReleaseTrebSword();
+            if (t > TrebEnd + 0.8f) // after the lights come back up, so the film never sees it go
             {
                 if (treb.gameObject.activeSelf)
                 {
@@ -602,7 +616,7 @@ namespace Bubba.Gorilla
             else if (t < TrebFire)
             {
                 // On him, from the front: sword up, the order given.
-                Vector3 front = (-trebFwd + trebCamSide * 0.5f).normalized;
+                Vector3 front = (-trebFwd - trebCamSide * 0.45f).normalized; // from his outer side: the gauntlet lies on the other
                 ShotFov = 30f;
                 ShotPos = k + front * 3.6f * ks + Vector3.up * 1.5f * ks;
                 ShotLook = k + Vector3.up * 1.35f * ks;

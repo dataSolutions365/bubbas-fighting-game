@@ -611,6 +611,7 @@ namespace Bubba.Gorilla
                 if (grade != null) { grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; grade.contrast = contrastWas; }
             }
             Unsink();
+            ReleaseTrebSword();
             if (victim != null) victim.HoldPose(false);
             Thaw();
             ReleaseShow();
