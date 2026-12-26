@@ -160,7 +160,7 @@ namespace Bubba.Gorilla
                 if (joustRide != null) joustRide.carry = null;
                 Vector3 at = joustSlamAt; // (not pulled into the ring yet: he dismounts on a cut, and Finish does that then)
                 joustTo = at; joustFrom = at - (horse != null ? horse.position - at : lane); joustFrom.y = 0f;
-                joustFlyAt = moveElapsed - 10f; joustFlyFor = 1f; joustLanded = false; // lying where they hit
+                joustFlyAt = moveElapsed; joustFlyFor = 0.001f; joustLanded = false; // lying where they hit (flyAt must not go below 0: that means "not flying yet" and stood them dazed)
                 GorillaSlash.At(at + Vector3.up * 0.4f, 2.4f * scale, 5, Gold);
                 JoustDust(at, 1.6f * S);
                 if (horse != null) JoustDust(horse.position + hf * 0.95f * JoustLen, 0.7f * S); // the horse's front hooves stamp down too
