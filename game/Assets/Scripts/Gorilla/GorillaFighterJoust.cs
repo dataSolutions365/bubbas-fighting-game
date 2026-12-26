@@ -367,7 +367,7 @@ namespace Bubba.Gorilla
             else if (t < JoustPass2End + 0.35f)
             {
                 Vector3 mid = (joustFrom + joustTo) * 0.5f;
-                Shot(7, mid - s * 9f * S + up * 1.6f * S, mid + up * 2.3f * S, 46f); // they fly and crash
+                Shot(7, mid - s * 9f * S + up * 1.6f * S, opponent.transform.position + up * (1.0f * S + opponent.height * 0.3f), 46f); // follows them up and down // they fly and crash
             }
             else
             {
