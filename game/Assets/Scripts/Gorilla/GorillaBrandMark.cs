@@ -1,0 +1,85 @@
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// The MEGATON stamp the factory press leaves on a fighter's chest: raised metal letters glowing white-hot,
+    /// cooling to orange, then fading away a few seconds into the fight. A mark like a stamped part, nothing more.
+    /// Rides on their chest bone. Switch: GorillaFighter.FactoryBrandOn.
+    public class GorillaBrandMark : MonoBehaviour
+    {
+        private TextMesh text, glow;
+        private float heatAt, coolFrom = -1f, coolFor = 3f;
+        private const float FadeSeconds = 1.4f;
+
+        public static GorillaBrandMark On(GorillaFighter who)
+        {
+            if (who == null) return null;
+            var chest = who.Bone("Spine2") ?? who.Bone("Spine1") ?? who.Bone("Spine");
+            if (chest == null || who.body == null) return null;
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) return null;
+            var root = new GameObject("MEGATON stamp");
+            var mark = root.AddComponent<GorillaBrandMark>();
+            // On the front of the chest, letters upright along their body: worked out from the bones, so it's right
+            // however the animation has laid them (on their back on the belt, the body still faces level).
+            var neck = who.Bone("Neck");
+            var hips = who.Bone("Hips");
+            var la = who.Bone("LeftArm") ?? who.Bone("LeftShoulder");
+            var ra = who.Bone("RightArm") ?? who.Bone("RightShoulder");
+            Vector3 up = neck != null && hips != null ? (neck.position - hips.position).normalized : who.body.up;
+            Vector3 right = la != null && ra != null ? (ra.position - la.position) : who.body.right;
+            Vector3 front = Vector3.Cross(right, up);
+            if (front.sqrMagnitude < 1e-6f) front = who.body.forward;
+            front.Normalize();
+            float depth = 0.15f * who.height / 1.95f;
+            root.transform.position = chest.position + front * depth + (neck != null ? (neck.position - chest.position) * 0.05f : Vector3.zero);
+            root.transform.rotation = Quaternion.LookRotation(-front, up); // a TextMesh is read from its -Z side
+            root.transform.SetParent(chest, true);
+            mark.glow = Make(root.transform, font, "Glow", 1.18f);
+            mark.text = Make(root.transform, font, "Letters", 1f);
+            // Fit across the chest.
+            var mf = mark.text.GetComponent<MeshFilter>();
+            float want = 0.3f * who.height / 1.95f;
+            float have = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.x : 0f;
+            if (have < 1e-3f) have = 0.47f; // (about how wide 7 bold letters come out at this size)
+            root.transform.localScale *= want / have;
+            mark.Heat();
+            return mark;
+        }
+
+        private static TextMesh Make(Transform parent, Font font, string name, float size)
+        {
+            var t = new GameObject(name).AddComponent<TextMesh>();
+            t.transform.SetParent(parent, false);
+            t.transform.localScale = Vector3.one * size;
+            if (size > 1f) t.transform.localPosition = Vector3.forward * 0.002f; // the glow just behind the letters
+            t.text = "MEGATON"; t.font = font; t.fontSize = 96; t.characterSize = 0.01f;
+            t.anchor = TextAnchor.MiddleCenter; t.alignment = TextAlignment.Center; t.fontStyle = FontStyle.Bold;
+            t.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            return t;
+        }
+
+        /// A fresh stamp: white-hot again.
+        public void Heat() { heatAt = GorillaClock.time; coolFrom = -1f; }
+
+        /// Start the fade: it holds `seconds`, then fades out and is gone.
+        public void Cool(float seconds) { coolFor = seconds; coolFrom = GorillaClock.time; }
+
+        private void Update()
+        {
+            if (GorillaClock.Frozen) return;
+            if (!GorillaFighter.FactoryBrandOn) { Destroy(gameObject); return; }
+            float hot = Mathf.Clamp01((GorillaClock.time - heatAt) / 1.6f);
+            Color c = Color.Lerp(new Color(1f, 0.97f, 0.8f), new Color(1f, 0.55f, 0.12f), hot);
+            float a = 1f;
+            if (coolFrom >= 0f)
+            {
+                float r = GorillaClock.time - coolFrom - coolFor;
+                if (r > 0f) a = 1f - Mathf.Clamp01(r / FadeSeconds);
+                if (r > FadeSeconds) { Destroy(gameObject); return; }
+            }
+            if (text != null) text.color = new Color(c.r, c.g, c.b, a);
+            if (glow != null) glow.color = new Color(1f, 0.4f, 0.05f, a * Mathf.Lerp(0.55f, 0.25f, hot));
+        }
+    }
+}

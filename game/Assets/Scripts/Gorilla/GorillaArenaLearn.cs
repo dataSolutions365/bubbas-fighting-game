@@ -56,7 +56,7 @@ namespace Bubba.Gorilla
             // Megaton
             { "Spark Plug", "A sparking steel punch that jolts them." },
             { "Rocket Fist", "Fires his forearm on a chain from across the ring." },
-            { "Overclock Barrage", "His arms overclock and glow molten for a barrage of punches." },
+            { "Factory Floor", "Off to his factory: the conveyor belt, three stamps of the giant press, an ankle-grab slam, and down through the floor." },
             { "Piston Punch", "A punch that drives in like a steel piston." },
             { "Megaton Drop", "Jumps high and drops his whole weight on them." },
             // Ice Queen

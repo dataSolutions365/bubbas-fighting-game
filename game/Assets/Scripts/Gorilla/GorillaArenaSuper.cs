@@ -165,7 +165,27 @@ namespace Bubba.Gorilla
                 country.Weather();
                 if (cam != null) cam.backgroundColor = country.SkyColor;
             }
+            // Megaton's factory (his SUPER!): the same, while he has them there.
+            var works = selecting || player == null || rival == null ? null : player.InFactory ? player : rival.InFactory ? rival : null;
+            if (works != null && factory == null)
+            {
+                factory = GorillaFactory.Show(works.FactoryCentre, works.FactoryForward, stage != null ? stage.transform : null);
+                cutFlashAt = GorillaClock.unscaledTime;
+            }
+            else if (works == null && factory != null)
+            {
+                factory.Hide();
+                factory = null;
+                cutFlashAt = GorillaClock.unscaledTime;
+            }
+            if (factory != null)
+            {
+                factory.Weather();
+                if (cam != null) cam.backgroundColor = GorillaFactory.Sky;
+            }
         }
+
+        private GorillaFactory factory;
 
         private GorillaTripMap tripMap;
 

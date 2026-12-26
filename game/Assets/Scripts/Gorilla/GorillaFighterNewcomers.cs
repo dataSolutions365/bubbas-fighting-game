@@ -59,7 +59,7 @@ namespace Bubba.Gorilla
             Signature.AbsoluteZero => "Absolute Zero",
             Signature.SparkPlug => "Spark Plug",
             Signature.RocketFist => "Rocket Fist",
-            Signature.OverclockBarrage => "Overclock Barrage",
+            Signature.OverclockBarrage => "Factory Floor",
             _ => Round2Name(s),
         };
 
@@ -733,7 +733,7 @@ namespace Bubba.Gorilla
                 case Signature.AbsoluteZero: RunAbsoluteZero(); break;
                 case Signature.WintersThrone: RunWintersThrone(); break;
                 case Signature.RoyalJoust: RunRoyalJoust(); break;
-                case Signature.OverclockBarrage: RunOverclockBarrage(); break;
+                case Signature.OverclockBarrage: RunFactorySuper(); break; // (RunOverclockBarrage kept, unused)
                 default: RunSteelStorm(); break; // Steel Storm, and Metal Zinc's Saw Storm
             }
         }

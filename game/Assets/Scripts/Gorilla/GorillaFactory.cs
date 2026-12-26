@@ -1,0 +1,313 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Bubba.Gorilla
+{
+    /// Megaton's factory: the set his SUPER! cuts away to. A big dim steel hall built from shapes: a conveyor belt
+    /// running across it, a giant yellow hydraulic press over the belt, pipes, girders and work lights, and a patch
+    /// of floor past the end of the belt that cracks and falls away. While it's up the arena is hidden (not
+    /// destroyed); Hide brings it back. Laid out in its own frame: +Z is the way Megaton faced when it began, the
+    /// belt runs along X at z = BeltZ. Nothing in it collides or moves the fighters: the super moves them.
+    public class GorillaFactory : MonoBehaviour
+    {
+        public const float BeltZ = 2.5f, BeltTop = 0.95f, BeltFrom = -7f, BeltTo = 5f, PressX = 0f, HoleX = 7.4f, HoleZ = 2.5f, HoleSize = 4f;
+        public const float PressUp = 4.1f;
+        public static GorillaFactory Current { get; private set; }
+        public static readonly Color Sky = new Color(0.05f, 0.05f, 0.06f);
+
+        /// Where the press head's underside is (metres above the floor), how fast the belt runs (m/s, + toward +X),
+        /// how far the cracks have spread (0..1) and how far the broken floor has fallen (0..1).
+        public float pressY = PressUp, beltSpeed, crack, drop;
+
+        private Transform press, rod, belt;
+        private readonly List<Transform> slats = new List<Transform>();
+        private readonly List<Transform> rollers = new List<Transform>();
+        private readonly List<Transform> cracks = new List<Transform>();
+        private readonly List<Transform> tiles = new List<Transform>();
+        private readonly List<Vector3> tileSpin = new List<Vector3>();
+        private readonly List<Vector3> tileHome = new List<Vector3>();
+        private float slide;
+        private readonly List<Material> mats = new List<Material>();
+
+        private readonly List<Renderer> hidden = new List<Renderer>();
+        private readonly List<bool> wasOn = new List<bool>();
+        private readonly List<Light> dimmed = new List<Light>();
+        private bool fog; private Color fogColor, amSky, amEq, amGround; private float fogStart, fogEnd; private FogMode fogMode;
+        private UnityEngine.Rendering.AmbientMode amMode;
+
+        public static GorillaFactory Show(Vector3 centre, Vector3 forward, Transform arena)
+        {
+            if (Current != null) return Current;
+            var f = new GameObject("Megaton's factory").AddComponent<GorillaFactory>();
+            forward.y = 0f;
+            f.transform.SetPositionAndRotation(new Vector3(centre.x, 0f, centre.z), Quaternion.LookRotation(forward.sqrMagnitude > 1e-4f ? forward.normalized : Vector3.forward));
+            if (arena != null)
+            {
+                foreach (var r in arena.GetComponentsInChildren<Renderer>(true)) { f.hidden.Add(r); f.wasOn.Add(r.enabled); r.enabled = false; }
+                foreach (var l in arena.GetComponentsInChildren<Light>()) if (l.enabled) { l.enabled = false; f.dimmed.Add(l); }
+            }
+            f.fog = RenderSettings.fog; f.fogColor = RenderSettings.fogColor; f.fogStart = RenderSettings.fogStartDistance;
+            f.fogEnd = RenderSettings.fogEndDistance; f.fogMode = RenderSettings.fogMode;
+            f.amMode = RenderSettings.ambientMode; f.amSky = RenderSettings.ambientSkyColor;
+            f.amEq = RenderSettings.ambientEquatorColor; f.amGround = RenderSettings.ambientGroundColor;
+            f.Build();
+            f.Weather();
+            Current = f;
+            return f;
+        }
+
+        /// A point in the factory's own frame, in the world.
+        public static Vector3 At(Vector3 centre, Vector3 forward, Vector3 local)
+        {
+            forward.y = 0f;
+            var rot = Quaternion.LookRotation(forward.sqrMagnitude > 1e-4f ? forward.normalized : Vector3.forward);
+            return new Vector3(centre.x, 0f, centre.z) + rot * local;
+        }
+
+        /// Every frame while it's up (the arena sets its own fog and ambient each frame).
+        public void Weather()
+        {
+            foreach (var r in hidden) if (r != null) r.enabled = false;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = new Color(0.16f, 0.15f, 0.15f);
+            RenderSettings.fogStartDistance = 14f; RenderSettings.fogEndDistance = 60f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.42f, 0.42f, 0.46f);
+            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.32f, 0.3f);
+            RenderSettings.ambientGroundColor = new Color(0.2f, 0.19f, 0.18f);
+        }
+
+        public void Hide()
+        {
+            for (int i = 0; i < hidden.Count; i++) if (hidden[i] != null) hidden[i].enabled = wasOn[i];
+            foreach (var l in dimmed) if (l != null) l.enabled = true;
+            RenderSettings.fog = fog; RenderSettings.fogColor = fogColor; RenderSettings.fogStartDistance = fogStart;
+            RenderSettings.fogEndDistance = fogEnd; RenderSettings.fogMode = fogMode;
+            RenderSettings.ambientMode = amMode; RenderSettings.ambientSkyColor = amSky;
+            RenderSettings.ambientEquatorColor = amEq; RenderSettings.ambientGroundColor = amGround;
+            if (Current == this) Current = null;
+            foreach (var m in mats) if (m != null) Destroy(m);
+            Destroy(gameObject);
+        }
+
+        private void OnDestroy() { if (Current == this) Current = null; }
+
+        private void Update()
+        {
+            if (GorillaClock.Frozen) return;
+            float dt = Time.deltaTime;
+            // The press head and its piston.
+            if (press != null)
+            {
+                press.localPosition = new Vector3(PressX, pressY + 0.45f, BeltZ);
+                if (rod != null)
+                {
+                    float top = 6.2f, bottom = pressY + 0.9f;
+                    rod.localPosition = new Vector3(PressX, (top + bottom) * 0.5f, BeltZ);
+                    rod.localScale = new Vector3(0.45f, Mathf.Max(0.05f, (top - bottom) * 0.5f), 0.45f);
+                }
+            }
+            // The belt: slats slide along and wrap round; the rollers turn.
+            slide += beltSpeed * dt;
+            float len = BeltTo - BeltFrom, gap = len / Mathf.Max(1, slats.Count);
+            for (int i = 0; i < slats.Count; i++)
+            {
+                float x = Mathf.Repeat(i * gap + slide, len) + BeltFrom;
+                slats[i].localPosition = new Vector3(x, BeltTop + 0.005f, BeltZ);
+            }
+            foreach (var r in rollers) r.localRotation = Quaternion.Euler(0f, 0f, -slide * 180f / (Mathf.PI * 0.12f)) * Quaternion.Euler(90f, 0f, 0f);
+            // Cracks spread out from the middle of the hole.
+            for (int i = 0; i < cracks.Count; i++)
+            {
+                var c = cracks[i];
+                float k = Mathf.Clamp01(crack * 1.6f - i * 0.04f);
+                c.gameObject.SetActive(k > 0.01f);
+                Vector3 s = c.localScale; s.z = Mathf.Max(0.01f, k * 2.4f); c.localScale = s;
+            }
+            // The broken floor drops away into the dark, tumbling.
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                float k = Mathf.Clamp01(drop * 1.3f - (i % 5) * 0.05f);
+                tiles[i].localPosition = tileHome[i] + Vector3.down * (k * k * 14f);
+                tiles[i].localRotation = Quaternion.Euler(tileSpin[i] * k);
+            }
+        }
+
+        private Material Mat(Color c, float metal = 0f, float gloss = 0.15f, Color? glow = null)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) shader = Shader.Find("Standard");
+            var m = new Material(shader) { color = c };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", gloss);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", gloss);
+            if (glow.HasValue) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", glow.Value); }
+            mats.Add(m);
+            return m;
+        }
+
+        private Transform Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 size, Material m, Vector3 euler = default)
+        {
+            var g = GameObject.CreatePrimitive(type);
+            Destroy(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            g.transform.localRotation = Quaternion.Euler(euler);
+            g.transform.localScale = size;
+            g.GetComponent<Renderer>().sharedMaterial = m;
+            return g.transform;
+        }
+
+        private void Build()
+        {
+            var t = transform;
+            var concrete = Mat(new Color(0.36f, 0.35f, 0.34f), 0f, 0.1f);
+            var wall = Mat(new Color(0.3f, 0.34f, 0.38f), 0.3f, 0.25f);
+            var steel = Mat(new Color(0.42f, 0.44f, 0.47f), 0.7f, 0.5f);
+            var dark = Mat(new Color(0.12f, 0.12f, 0.13f), 0.4f, 0.3f);
+            var rubber = Mat(new Color(0.07f, 0.07f, 0.075f), 0f, 0.2f);
+            var yellow = Mat(new Color(0.95f, 0.72f, 0.08f), 0.2f, 0.4f);
+            var black = Mat(new Color(0.05f, 0.05f, 0.05f), 0f, 0.2f);
+            var rust = Mat(new Color(0.5f, 0.26f, 0.12f), 0.3f, 0.2f);
+            var lamp = Mat(new Color(1f, 0.85f, 0.6f), 0f, 0.5f, new Color(2.2f, 1.7f, 1.1f));
+            var redGlow = Mat(new Color(1f, 0.25f, 0.1f), 0f, 0.5f, new Color(2f, 0.4f, 0.1f));
+            var crackMat = Mat(new Color(0.02f, 0.02f, 0.02f), 0f, 0f);
+
+            // Floor: concrete all round, with a square left open where the broken tiles sit (past the end of the belt).
+            float half = 16f, hx0 = HoleX - HoleSize * 0.5f, hx1 = HoleX + HoleSize * 0.5f, hz0 = HoleZ - HoleSize * 0.5f, hz1 = HoleZ + HoleSize * 0.5f;
+            void Slab(float x0, float x1, float z0, float z1) { if (x1 - x0 > 0.01f && z1 - z0 > 0.01f) Part(PrimitiveType.Cube, t, new Vector3((x0 + x1) * 0.5f, -0.1f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.2f, z1 - z0), concrete); }
+            Slab(-half, hx0, -half, half); Slab(hx1, half, -half, half); Slab(hx0, hx1, -half, hz0); Slab(hx0, hx1, hz1, half);
+            int n = 4; float ts = HoleSize / n;
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++)
+                {
+                    var p = new Vector3(hx0 + ts * (i + 0.5f), -0.1f, hz0 + ts * (j + 0.5f));
+                    tiles.Add(Part(PrimitiveType.Cube, t, p, new Vector3(ts * 0.995f, 0.2f, ts * 0.995f), concrete));
+                    tileHome.Add(p);
+                    tileSpin.Add(new Vector3(((i * 37 + j * 11) % 7 - 3) * 25f, ((i * 13 + j * 29) % 5 - 2) * 30f, ((i * 7 + j * 17) % 9 - 4) * 20f));
+                }
+            // The dark pit under it (only seen once the floor goes).
+            Part(PrimitiveType.Cube, t, new Vector3(HoleX, -9f, HoleZ), new Vector3(HoleSize + 0.2f, 0.2f, HoleSize + 0.2f), black);
+            for (int s = 0; s < 4; s++)
+            {
+                float a = s * 90f;
+                Vector3 off = Quaternion.Euler(0f, a, 0f) * new Vector3(0f, -4.5f, HoleSize * 0.5f + 0.1f);
+                Part(PrimitiveType.Cube, t, new Vector3(HoleX, 0f, HoleZ) + off, new Vector3(HoleSize + 0.2f, 9f, 0.2f), dark, new Vector3(0f, a, 0f));
+            }
+            // Cracks: dark lines from the middle of the hole outward.
+            for (int i = 0; i < 10; i++)
+            {
+                float a = i * 36f + (i % 3) * 11f;
+                var c = Part(PrimitiveType.Cube, t, new Vector3(HoleX, 0.012f, HoleZ), new Vector3(0.08f, 0.01f, 0.01f), crackMat, new Vector3(0f, a, 0f));
+                c.gameObject.SetActive(false);
+                cracks.Add(c);
+            }
+            // Hazard stripes round the hole and down the walkway.
+            for (int i = 0; i < 12; i++)
+                Part(PrimitiveType.Cube, t, new Vector3(-6f + i * 1.1f, 0.006f, -1.2f), new Vector3(0.55f, 0.01f, 0.18f), i % 2 == 0 ? yellow : black);
+
+            // Walls, roof and girders.
+            float wallH = 11f;
+            Part(PrimitiveType.Cube, t, new Vector3(0f, wallH * 0.5f, half), new Vector3(half * 2f, wallH, 0.4f), wall);
+            Part(PrimitiveType.Cube, t, new Vector3(0f, wallH * 0.5f, -half), new Vector3(half * 2f, wallH, 0.4f), wall);
+            Part(PrimitiveType.Cube, t, new Vector3(half, wallH * 0.5f, 0f), new Vector3(0.4f, wallH, half * 2f), wall);
+            Part(PrimitiveType.Cube, t, new Vector3(-half, wallH * 0.5f, 0f), new Vector3(0.4f, wallH, half * 2f), wall);
+            Part(PrimitiveType.Cube, t, new Vector3(0f, wallH, 0f), new Vector3(half * 2f, 0.3f, half * 2f), dark);
+            for (int i = -3; i <= 3; i++)
+            {
+                Part(PrimitiveType.Cube, t, new Vector3(i * 4.5f, wallH - 0.6f, 0f), new Vector3(0.35f, 0.7f, half * 2f), rust);
+                // Wall ribs (corrugated look) and pillars.
+                Part(PrimitiveType.Cube, t, new Vector3(i * 4.5f, wallH * 0.5f, half - 0.35f), new Vector3(0.5f, wallH, 0.5f), rust);
+                Part(PrimitiveType.Cube, t, new Vector3(i * 4.5f, wallH * 0.5f, -half + 0.35f), new Vector3(0.5f, wallH, 0.5f), rust);
+            }
+            // Pipes along the back wall, and a row of high windows glowing with daylight.
+            for (int i = 0; i < 3; i++)
+                Part(PrimitiveType.Cylinder, t, new Vector3(0f, 3.2f + i * 1.1f, half - 0.8f - i * 0.25f), new Vector3(0.35f - i * 0.06f, half, 0.35f - i * 0.06f), i == 1 ? rust : steel, new Vector3(0f, 0f, 90f));
+            var window = Mat(new Color(0.7f, 0.78f, 0.85f), 0f, 0.8f, new Color(0.9f, 1.0f, 1.1f));
+            for (int i = -3; i <= 3; i++)
+                Part(PrimitiveType.Cube, t, new Vector3(i * 4.5f + 2.25f, 8.3f, half - 0.25f), new Vector3(3.2f, 1.6f, 0.1f), window);
+            // Crates and drums by the walls.
+            for (int i = 0; i < 6; i++)
+            {
+                Part(PrimitiveType.Cube, t, new Vector3(-12f + i * 1.3f, 0.6f, half - 2.4f + (i % 2) * 0.3f), Vector3.one * 1.2f, rust, new Vector3(0f, i * 13f, 0f));
+                Part(PrimitiveType.Cylinder, t, new Vector3(9f + (i % 3) * 1.1f, 0.6f, -half + 2.2f + (i / 3) * 1.1f), new Vector3(0.8f, 0.6f, 0.8f), i % 2 == 0 ? redGlow : yellow);
+            }
+
+            // The conveyor belt.
+            belt = new GameObject("Belt").transform; belt.SetParent(t, false);
+            float len = BeltTo - BeltFrom, mid = (BeltTo + BeltFrom) * 0.5f;
+            Part(PrimitiveType.Cube, belt, new Vector3(mid, BeltTop - 0.25f, BeltZ), new Vector3(len + 0.4f, 0.45f, 1.9f), dark);
+            Part(PrimitiveType.Cube, belt, new Vector3(mid, BeltTop - 0.02f, BeltZ), new Vector3(len, 0.04f, 1.6f), rubber);
+            for (int side = -1; side <= 1; side += 2)
+                Part(PrimitiveType.Cube, belt, new Vector3(mid, BeltTop + 0.08f, BeltZ + side * 0.95f), new Vector3(len + 0.4f, 0.22f, 0.12f), yellow);
+            for (float x = BeltFrom; x <= BeltTo + 0.01f; x += 2f)
+                for (int side = -1; side <= 1; side += 2)
+                    Part(PrimitiveType.Cube, belt, new Vector3(x, (BeltTop - 0.45f) * 0.5f, BeltZ + side * 0.8f), new Vector3(0.15f, BeltTop - 0.45f, 0.15f), steel);
+            for (int i = 0; i < 24; i++)
+                slats.Add(Part(PrimitiveType.Cube, belt, new Vector3(BeltFrom + i * 0.5f, BeltTop, BeltZ), new Vector3(0.06f, 0.012f, 1.55f), steel));
+            rollers.Add(Part(PrimitiveType.Cylinder, belt, new Vector3(BeltFrom - 0.1f, BeltTop - 0.12f, BeltZ), new Vector3(0.24f, 0.85f, 0.24f), steel, new Vector3(90f, 0f, 0f)));
+            rollers.Add(Part(PrimitiveType.Cylinder, belt, new Vector3(BeltTo + 0.1f, BeltTop - 0.12f, BeltZ), new Vector3(0.24f, 0.85f, 0.24f), steel, new Vector3(90f, 0f, 0f)));
+            // A chute off the end of the belt, toward the hole.
+            Part(PrimitiveType.Cube, belt, new Vector3(BeltTo + 0.6f, BeltTop - 0.35f, BeltZ), new Vector3(1.2f, 0.06f, 1.5f), steel, new Vector3(0f, 0f, -28f));
+
+            // The start button: a yellow console by the start of the belt with a big red button on top.
+            Part(PrimitiveType.Cube, t, new Vector3(-7.3f, 0.5f, 0.7f), new Vector3(0.6f, 1.0f, 0.6f), yellow);
+            Part(PrimitiveType.Cube, t, new Vector3(-7.3f, 1.02f, 0.7f), new Vector3(0.64f, 0.06f, 0.64f), black);
+            Part(PrimitiveType.Cylinder, t, new Vector3(-7.3f, 1.1f, 0.7f), new Vector3(0.32f, 0.06f, 0.32f), redGlow);
+
+            // The hydraulic press: two yellow columns, a crossbeam, the piston and a heavy head with hazard stripes.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part(PrimitiveType.Cube, t, new Vector3(PressX, 3.3f, BeltZ + side * 1.45f), new Vector3(0.7f, 6.6f, 0.7f), yellow);
+                for (int k = 0; k < 6; k++)
+                    Part(PrimitiveType.Cube, t, new Vector3(PressX - 0.36f, 0.5f + k * 1.0f, BeltZ + side * 1.45f), new Vector3(0.02f, 0.35f, 0.72f), black, new Vector3(0f, 0f, 0f));
+            }
+            Part(PrimitiveType.Cube, t, new Vector3(PressX, 6.8f, BeltZ), new Vector3(1.4f, 0.9f, 3.8f), yellow);
+            Part(PrimitiveType.Cube, t, new Vector3(PressX, 6.8f, BeltZ - 1.95f), new Vector3(1.0f, 0.4f, 0.02f), redGlow);
+            rod = Part(PrimitiveType.Cylinder, t, new Vector3(PressX, 5f, BeltZ), new Vector3(0.45f, 1f, 0.45f), steel);
+            press = new GameObject("Press head").transform; press.SetParent(t, false);
+            Part(PrimitiveType.Cube, press, Vector3.zero, new Vector3(1.8f, 0.9f, 2.4f), steel);
+            Part(PrimitiveType.Cube, press, new Vector3(0f, -0.42f, 0f), new Vector3(1.9f, 0.08f, 2.5f), dark);
+            for (int k = 0; k < 6; k++)
+                Part(PrimitiveType.Cube, press, new Vector3(-0.92f, 0f, -1.0f + k * 0.4f), new Vector3(0.02f, 0.7f, 0.18f), k % 2 == 0 ? yellow : black, new Vector3(30f, 0f, 0f));
+            // The press's maker's mark on its face: MEGATON, in gold.
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font != null)
+            {
+                var label = new GameObject("MEGATON").AddComponent<TextMesh>();
+                label.transform.SetParent(press, false);
+                label.transform.localPosition = new Vector3(-0.92f, 0.05f, 0f);
+                label.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                label.text = "MEGATON"; label.font = font; label.fontSize = 96; label.characterSize = 0.035f;
+                label.anchor = TextAnchor.MiddleCenter; label.alignment = TextAlignment.Center; label.fontStyle = FontStyle.Bold;
+                label.color = new Color(1f, 0.8f, 0.25f);
+                label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+                var mf = label.GetComponent<MeshFilter>();
+                float have = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.x : 0f;
+                if (have < 1e-3f) have = 1.6f;
+                label.transform.localScale = Vector3.one * (1.9f / have) / 1f; // across the head's 2.4 m face
+
+            }
+
+            // Lights: hanging work lamps (warm), a cool fill from the windows, and a red warning lamp on the press.
+            var sun = new GameObject("Window light").AddComponent<Light>();
+            sun.transform.SetParent(t, false);
+            sun.transform.localRotation = Quaternion.Euler(52f, 200f, 0f);
+            sun.type = LightType.Directional; sun.color = new Color(0.8f, 0.86f, 1f); sun.intensity = 0.75f; sun.shadows = LightShadows.Soft;
+            Vector3[] lamps = { new Vector3(-4f, 7.5f, 1f), new Vector3(PressX, 8.5f, BeltZ - 2.5f), new Vector3(HoleX, 7.5f, 0.5f), new Vector3(-9f, 7.5f, 5f) };
+            foreach (var p in lamps)
+            {
+                Part(PrimitiveType.Cylinder, t, p + Vector3.up * 1.6f, new Vector3(0.03f, 1.6f, 0.03f), dark);
+                Part(PrimitiveType.Sphere, t, p, new Vector3(0.6f, 0.3f, 0.6f), lamp);
+                var l = new GameObject("Lamp").AddComponent<Light>();
+                l.transform.SetParent(t, false);
+                l.transform.localPosition = p + Vector3.down * 0.3f;
+                l.type = LightType.Point; l.range = 13f; l.intensity = 2.2f; l.color = new Color(1f, 0.82f, 0.6f);
+            }
+            var warn = new GameObject("Press warning light").AddComponent<Light>();
+            warn.transform.SetParent(t, false);
+            warn.transform.localPosition = new Vector3(PressX, 6.8f, BeltZ - 2.4f);
+            warn.type = LightType.Point; warn.range = 6f; warn.intensity = 1.6f; warn.color = new Color(1f, 0.3f, 0.12f);
+        }
+    }
+}

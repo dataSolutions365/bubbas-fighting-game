@@ -78,6 +78,7 @@ namespace Bubba.Gorilla
             if (horse != null) Destroy(horse.gameObject);
             horse = null;
             JoustCleanup();
+            FactoryCleanup();
             ZincCleanup();
         }
 
