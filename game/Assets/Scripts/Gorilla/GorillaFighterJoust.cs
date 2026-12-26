@@ -30,7 +30,16 @@ namespace Bubba.Gorilla
         /// He raises his sword and calls; his war horse gallops up; he charges, wheels round, and charges again.
         private void RunRoyalJoust()
         {
-            if (ShowingOff()) { if (horse != null) PoseHorse(horse.position, horse.forward, 0f, 0f); KeepDown(); return; }
+            if (ShowingOff())
+            {
+                if (horse != null) PoseHorse(horse.position, horse.forward, 0f, 0f);
+                KeepDown();
+                // The first moment after the last blow is his: a close shot of him, them out of frame (the last blow
+                // stands them up for a few frames before they go down).
+                if (moveElapsed - wildAt < 0.35f) { Vector3 to = opponent.transform.position - transform.position; to.y = 0f; to = to.sqrMagnitude > 1e-4f ? to.normalized : joustLane; Shot(10, transform.position + to * 1.9f + Vector3.up * height * 0.75f - joustSideDir * 0.5f, transform.position + Vector3.up * height * 0.7f, 36f); }
+                else HasSuperShot = false;
+                return;
+            }
             float t = moveElapsed - wildAt;
             Vector3 under = superBase;
             if (Fresh2())
@@ -169,6 +178,7 @@ namespace Bubba.Gorilla
             Dismount();
             Finish(8f);
             KeepDown();
+            { Vector3 to = opponent.transform.position - transform.position; to.y = 0f; to = to.sqrMagnitude > 1e-4f ? to.normalized : joustLane; Shot(10, transform.position + to * 1.9f + Vector3.up * height * 0.75f - joustSideDir * 0.5f, transform.position + Vector3.up * height * 0.7f, 36f); }
         }
 
         /// The lance's angle above level (degrees) once it has them: up high as the horse rears, on past upright for

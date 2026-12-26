@@ -56,7 +56,7 @@ namespace Bubba.Gorilla
             Vector3 front = Vector3.Cross(right, up);
             if (front.sqrMagnitude < 1e-6f) front = who.body.forward;
             front.Normalize();
-            float depth = 0.21f * who.height / 1.95f;
+            float depth = 0.26f * who.height / 1.95f;
             root.transform.position = chest.position + front * depth + (neck != null ? (neck.position - chest.position) * 0.05f : Vector3.zero);
             root.transform.rotation = Quaternion.LookRotation(-front, up); // a TextMesh is read from its -Z side
             root.transform.SetParent(chest, true);
@@ -71,8 +71,8 @@ namespace Bubba.Gorilla
             Object.Destroy(plate.GetComponent<Collider>());
             plate.name = "Stamp plate";
             plate.transform.SetParent(root.transform, false);
-            plate.transform.localPosition = new Vector3(mid.x, mid.y, 0.012f); // (centred on the letters as they came out)
-            plate.transform.localScale = new Vector3(size.x * 1.12f, Mathf.Max(size.y, 0.08f) * 1.35f, 0.01f);
+            plate.transform.localPosition = new Vector3(0f, mid.y, 0.012f);
+            plate.transform.localScale = new Vector3(size.x * 1.75f, Mathf.Max(size.y, 0.08f) * 1.35f, 0.01f);
             var pr = plate.GetComponent<Renderer>();
             var sh = Shader.Find("Unlit/Color");
             if (sh != null) { mark.plateMat = new Material(sh) { color = new Color(0.1f, 0.08f, 0.07f) }; pr.sharedMaterial = mark.plateMat; }
