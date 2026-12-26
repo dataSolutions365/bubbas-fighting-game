@@ -2,32 +2,37 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    /// Castle Trebuchet (Sir Aurelius's LIGHTS OUT, Preston's pick): his giant siege catapult rolls in behind them,
-    /// he flings them into its sling, gives the order with his sword, and it hurls them high over the castle wall
-    /// until they're a twinkle in the sky. Then he turns to us. Kid-safe: nobody gets hurt on screen, they just
-    /// fly away. Filmed like a movie: its own shots, hard cuts.
+    /// Castle Trebuchet (Sir Aurelius's LIGHTS OUT, Preston's pick and his notes): his giant siege catapult rolls in,
+    /// its arm ends in a huge iron gauntlet that slams down on them and knocks them flat, two castle guards run out
+    /// and roll them into its palm, he gives the order with his sword, and it hurls them high over the castle wall
+    /// until they're a twinkle in the sky. Kid-safe: nobody gets hurt on screen, they just fly away.
+    /// Filmed like a movie: its own shots, hard cuts.
     public partial class GorillaFinisher
     {
         // Beats (game seconds into the finisher).
-        private const float TrebRollIn = 0.25f, TrebParked = 1.5f, TrebToss = 1.9f, TrebInSling = 2.45f;
-        private const float TrebOrder = 2.9f, TrebChop = 3.45f, TrebFire = 3.85f, TrebRelease = 4.4f;
-        private const float TrebSky = 5.0f, TrebTwinkle = 6.7f, TrebProud = 7.0f, TrebEnd = 8.6f;
+        private const float TrebRollIn = 0.25f, TrebParked = 1.4f, TrebSlamStart = 1.55f, TrebSlamHit = 1.9f;
+        private const float TrebTurn = 2.2f, TrebTurned = 2.8f, TrebGuardsIn = 2.3f, TrebGuardsAt = 3.2f;
+        private const float TrebRoll = 3.3f, TrebRolled = 3.95f, TrebOrder = 4.2f, TrebChop = 4.6f;
+        private const float TrebFire = 4.95f, TrebRelease = 5.5f, TrebSky = 6.1f, TrebTwinkle = 7.8f, TrebProud = 8.0f, TrebEnd = 9.6f;
 
         // The machine, in its own space (metres before scaling): it throws towards +Z.
-        private const float TrebPivotY = 4.2f, TrebLong = 6.5f, TrebShort = 1.6f, TrebSling = 1.6f;
+        private const float TrebPivotY = 4.2f, TrebLong = 6.5f, TrebShort = 1.6f;
         private const float TrebRestAngle = 215f;  // the long arm pointing back and down to the ground
         private const float TrebReleaseAngle = 60f;
-        private static readonly Vector3 TrebPouchRest = new Vector3(0f, 0.25f, -3.75f);
+        private const float TrebStowed = 100f;     // upright while it rolls in
+        private const float TrebHand = 1.1f;       // from the wrist to the middle of the palm
 
-        private Transform treb, trebArm, trebWeight, trebPouch;
+        private Transform treb, trebArm, trebWeight, trebHand;
         private readonly Transform[] trebWheels = new Transform[4];
-        private LineRenderer trebRope;
-        private Vector3 trebFwd, trebSide, trebCamSide, trebBase, trebFrom, trebTossFrom, trebFlyFrom;
-        private float trebScale, trebWheelTurn, lastTrebT;
+        private readonly Transform[] trebGuards = new Transform[2];
+        private readonly GameObject[] trebGuardModels = new GameObject[2];
+        private readonly Vector3[] trebGuardFrom = new Vector3[2];
+        private Vector3 trebFwd, trebSide, trebCamSide, trebBase, trebFrom, trebKnocked, trebFlyFrom;
+        private float trebScale, trebFit, trebWheelTurn, lastTrebT, trebGuardY;
         private int trebStep;
         private Quaternion trebKnightRot;
         private bool trebKnightSet;
-        // Their whole transform is set while they're tossed and thrown; taken back first thing every frame.
+        // Their whole transform is set while they're knocked, rolled and thrown; taken back first thing every frame.
         private bool trebMoved;
         private Vector3 trebMovedPos;
         private Quaternion trebMovedRot;
@@ -35,6 +40,7 @@ namespace Bubba.Gorilla
         private static readonly Color TrebWood = new Color(0.52f, 0.36f, 0.22f);
         private static readonly Color TrebDark = new Color(0.32f, 0.22f, 0.14f);
         private static readonly Color TrebIron = new Color(0.25f, 0.25f, 0.27f);
+        private static readonly Color TrebSteel = new Color(0.62f, 0.63f, 0.66f);
 
         private void BeginTrebuchet()
         {
@@ -49,24 +55,20 @@ namespace Bubba.Gorilla
             Vector3 knight = winner != null ? winner.transform.position : spot - trebSide * 2f;
             // The camera works from the side away from him, so he never stands in the way.
             trebCamSide = Vector3.Dot(knight - spot, trebSide) > 0f ? -trebSide : trebSide;
-            // The sling's pouch lies on the floor just behind them; the machine stands beyond it.
-            trebBase = spot + trebFwd * (1.0f * S - TrebPouchRest.z * trebScale);
+            // The gauntlet comes down right where they stand; the machine stands beyond them.
+            trebFit = Mathf.Max(1f, victim.height / (1.8f * trebScale));
+            Vector3 restTip = new Vector3(0f, TrebPivotY, 0f) + TrebDir(TrebRestAngle) * TrebLong;
+            trebBase = spot + trebFwd * (-restTip.z + TrebHand * trebFit) * trebScale;
             trebBase.y = 0f;
+            // Knocked back towards us by the blow, then rolled back into the palm.
+            trebKnocked = spot - trebFwd * 1.7f * S;
             // It rolls in from far off behind them, on its own wheels, towards us.
             trebFrom = trebBase + trebFwd * 18f * trebScale;
 
             BuildTrebuchet();
             PlaceTrebuchet(trebFrom);
-            PoseTrebArm(TrebStowed, TrebPouchAt(0f, TrebStowed));
-
-            var lineGo = new GameObject("Trebuchet sling");
-            made.Add(lineGo);
-            trebRope = lineGo.AddComponent<LineRenderer>();
-            trebRope.positionCount = 2;
-            trebRope.widthMultiplier = 0.05f * trebScale;
-            trebRope.numCapVertices = 2;
-            trebRope.sharedMaterial = Mat(new Color(0.6f, 0.48f, 0.3f));
-            trebRope.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            PoseTreb(0f);
+            MakeTrebGuards();
 
             winner?.FinisherMove(1f, "SwordPowerUp", "Taunt", "Flex");
             winner?.Announce("BRING FORTH THE TREBUCHET!");
@@ -107,11 +109,41 @@ namespace Bubba.Gorilla
             return TrebPart(PrimitiveType.Cube, name, parent, (a + b) * 0.5f, new Vector3(w, w, d.magnitude), Quaternion.LookRotation(d), m);
         }
 
+        /// The star that winks where they vanish, big enough to see from far off.
+        private void TrebSparkle(Vector3 at)
+        {
+            var cam = Camera.main;
+            float far = cam != null ? Vector3.Distance(cam.transform.position, at) : 60f;
+            float size = Mathf.Max(1f, far * 0.06f);
+            Quaternion face = Quaternion.LookRotation(cam != null ? cam.transform.forward : trebFwd);
+            for (int i = 0; i < 4; i++)
+            {
+                var ray = Shape(PrimitiveType.Cube, "Twinkle", new Color(1f, 1f, 0.85f, 1f));
+                ray.position = at;
+                ray.rotation = face * Quaternion.Euler(0f, 0f, i * 45f);
+                ray.localScale = new Vector3(size * (i % 2 == 0 ? 1f : 0.55f), size * 0.06f, 0.01f);
+                Destroy(ray.gameObject, 0.5f);
+            }
+            GorillaSuperFx.Flash(at, Color.white, size * 0.4f, 0.45f);
+        }
+
+        /// Taken back first thing every frame, so the fighter's own code sees them where they really are.
+        private void UnmoveTrebVictim()
+        {
+            if (!trebMoved || victim == null) return;
+            trebMoved = false;
+            victim.transform.SetPositionAndRotation(trebMovedPos, trebMovedRot);
+        }
+
         private void BuildTrebuchet()
         {
             var wood = TrebMat(TrebWood);
             var dark = TrebMat(TrebDark);
             var iron = TrebMat(TrebIron);
+            var steel = TrebMat(TrebSteel);
+            if (steel.HasProperty("_Metallic")) steel.SetFloat("_Metallic", 0.6f);
+            if (steel.HasProperty("_Glossiness")) steel.SetFloat("_Glossiness", 0.55f);
+            if (steel.HasProperty("_Smoothness")) steel.SetFloat("_Smoothness", 0.55f);
             treb = new GameObject("Castle trebuchet").transform;
             made.Add(treb.gameObject);
             treb.localScale = Vector3.one * trebScale;
@@ -145,9 +177,9 @@ namespace Bubba.Gorilla
             trebArm = new GameObject("Arm").transform;
             trebArm.SetParent(treb, false);
             trebArm.localPosition = new Vector3(0f, TrebPivotY, 0f);
-            TrebPart(PrimitiveType.Cube, "Arm beam", trebArm, new Vector3(0f, 0f, (TrebLong - TrebShort) * 0.5f), new Vector3(0.28f, 0.34f, TrebLong + TrebShort), Quaternion.identity, wood);
-            TrebPart(PrimitiveType.Cube, "Arm band", trebArm, new Vector3(0f, 0f, TrebLong * 0.5f), new Vector3(0.32f, 0.38f, 0.14f), Quaternion.identity, iron);
-            TrebPart(PrimitiveType.Cube, "Arm band", trebArm, new Vector3(0f, 0f, -TrebShort * 0.6f), new Vector3(0.32f, 0.38f, 0.14f), Quaternion.identity, iron);
+            TrebPart(PrimitiveType.Cube, "Arm beam", trebArm, new Vector3(0f, 0f, (TrebLong - TrebShort) * 0.5f), new Vector3(0.3f, 0.36f, TrebLong + TrebShort), Quaternion.identity, wood);
+            TrebPart(PrimitiveType.Cube, "Arm band", trebArm, new Vector3(0f, 0f, TrebLong * 0.5f), new Vector3(0.34f, 0.4f, 0.14f), Quaternion.identity, iron);
+            TrebPart(PrimitiveType.Cube, "Arm band", trebArm, new Vector3(0f, 0f, -TrebShort * 0.6f), new Vector3(0.34f, 0.4f, 0.14f), Quaternion.identity, iron);
 
             // The counterweight: a big iron-bound crate of stones that hangs straight down from the short end.
             trebWeight = new GameObject("Counterweight").transform;
@@ -158,12 +190,24 @@ namespace Bubba.Gorilla
             TrebBeam("Weight strap", trebWeight, new Vector3(-0.5f, -0.3f, 0f), new Vector3(0f, 0f, 0f), 0.08f, iron);
             TrebBeam("Weight strap", trebWeight, new Vector3(0.5f, -0.3f, 0f), new Vector3(0f, 0f, 0f), 0.08f, iron);
 
-            // The sling's pouch: a leather cradle big enough to hold them.
-            trebPouch = new GameObject("Pouch").transform;
-            trebPouch.SetParent(treb, false);
-            // Sized to whoever goes in it (the machine itself is scaled already).
-            float fit = Mathf.Max(1f, victim.height / (1.8f * trebScale));
-            TrebPart(PrimitiveType.Sphere, "Pouch leather", trebPouch, Vector3.zero, new Vector3(1.4f, 0.3f, 2.0f) * fit, Quaternion.identity, TrebMat(new Color(0.42f, 0.27f, 0.16f)));
+            // The giant gauntlet on the end of the arm. Its own space: the wrist at the origin, fingers towards +Z,
+            // the palm facing +Y. Sized to whoever it has to hold (the machine itself is scaled already).
+            trebHand = new GameObject("Gauntlet").transform;
+            trebHand.SetParent(treb, false);
+            trebHand.localScale = Vector3.one * trebFit;
+            var hand = trebHand;
+            TrebPart(PrimitiveType.Cylinder, "Cuff", hand, new Vector3(0f, 0.05f, -0.15f), new Vector3(0.95f, 0.3f, 0.75f), Quaternion.Euler(90f, 0f, 0f), steel);
+            TrebPart(PrimitiveType.Cube, "Cuff rim", hand, new Vector3(0f, 0.05f, -0.42f), new Vector3(1.05f, 0.7f, 0.1f), Quaternion.identity, iron);
+            TrebPart(PrimitiveType.Cube, "Palm", hand, new Vector3(0f, -0.05f, TrebHand * 0.85f), new Vector3(1.6f, 0.32f, 1.5f), Quaternion.identity, steel);
+            TrebPart(PrimitiveType.Cube, "Knuckle plate", hand, new Vector3(0f, -0.2f, TrebHand * 0.85f + 0.55f), new Vector3(1.65f, 0.12f, 0.35f), Quaternion.identity, iron);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = -0.6f + i * 0.4f;
+                // Each finger: two plates, the tip curled up like a cupped hand.
+                TrebPart(PrimitiveType.Cube, "Finger", hand, new Vector3(x, 0.0f, TrebHand * 0.85f + 1.05f), new Vector3(0.3f, 0.26f, 0.62f), Quaternion.identity, steel);
+                TrebPart(PrimitiveType.Cube, "Finger tip", hand, new Vector3(x, 0.22f, TrebHand * 0.85f + 1.42f), new Vector3(0.28f, 0.24f, 0.45f), Quaternion.Euler(-50f, 0f, 0f), steel);
+            }
+            TrebPart(PrimitiveType.Cube, "Thumb", hand, new Vector3(0.95f, 0.15f, TrebHand * 0.6f), new Vector3(0.32f, 0.3f, 0.75f), Quaternion.Euler(-30f, -35f, 0f), steel);
         }
 
         private void PlaceTrebuchet(Vector3 at)
@@ -171,36 +215,33 @@ namespace Bubba.Gorilla
             treb.SetPositionAndRotation(at, Quaternion.LookRotation(trebFwd));
         }
 
-        /// Where the pouch lies on the floor, loaded, in the world.
-        private Vector3 TrebPouchRestWorld() => treb.TransformPoint(TrebPouchRest);
-
         /// The arm's long end at elevation phi (degrees from straight ahead, up towards the sky), in the machine's space.
         private static Vector3 TrebDir(float phi) => new Vector3(0f, Mathf.Sin(phi * Mathf.Deg2Rad), Mathf.Cos(phi * Mathf.Deg2Rad));
 
-        /// Turns the arm to phi, hangs the counterweight off the short end, puts the pouch where it's told.
-        private void PoseTrebArm(float phi, Vector3 pouchWorld)
-        {
-            Vector3 d = TrebDir(phi);
-            trebArm.localRotation = Quaternion.AngleAxis(-phi, Vector3.right); // +Z turned up to the angle
-            trebWeight.localPosition = new Vector3(0f, TrebPivotY, 0f) - d * TrebShort;
-            trebWeight.localRotation = Quaternion.identity;
-            trebPouch.position = pouchWorld;
-            Vector3 tip = TrebTip(phi);
-            Vector3 pull = tip - pouchWorld;
-            // Flat on the floor while it lies there (so they lie in it), hanging off the rope once it's up.
-            float floor = Mathf.Clamp01(1f - (pouchWorld.y - 0.25f * trebScale) / (1f * trebScale));
-            Vector3 up = pull.sqrMagnitude > 1e-4f ? Vector3.Lerp(pull.normalized, Vector3.up, floor) : Vector3.up;
-            trebPouch.rotation = Quaternion.LookRotation(trebFwd, up);
-        }
-
         private Vector3 TrebTip(float phi) => treb.TransformPoint(new Vector3(0f, TrebPivotY, 0f) + TrebDir(phi) * TrebLong);
 
-        /// The arm's angle at time t: still while loaded, swung over by the falling weight, then rocking to rest.
-        private const float TrebStowed = 100f; // upright while it rolls in, so the arm never sweeps through them
+        /// The arm's angle at time t.
         private static float TrebArmAngle(float t)
         {
-            if (t < TrebToss - 0.1f)
-                return Mathf.Lerp(TrebStowed, TrebRestAngle, Mathf.SmoothStep(0f, 1f, (t - TrebParked) / (TrebToss - 0.1f - TrebParked)));
+            if (t < TrebSlamStart) return TrebStowed;
+            if (t < TrebSlamHit)
+            {
+                // Down it comes, faster and faster.
+                float k = (t - TrebSlamStart) / (TrebSlamHit - TrebSlamStart);
+                return Mathf.Lerp(TrebStowed, TrebRestAngle, k * k);
+            }
+            if (t < TrebTurn)
+            {
+                // A little bounce off the floor.
+                float k = (t - TrebSlamHit) / (TrebTurn - TrebSlamHit);
+                return TrebRestAngle - Mathf.Sin(k * Mathf.PI) * 6f;
+            }
+            if (t < TrebTurned)
+            {
+                // Lifts a little while the gauntlet turns palm up, and lays it back down.
+                float k = (t - TrebTurn) / (TrebTurned - TrebTurn);
+                return TrebRestAngle - Mathf.Sin(k * Mathf.PI) * 16f;
+            }
             if (t < TrebFire) return TrebRestAngle;
             if (t < TrebRelease)
             {
@@ -208,32 +249,125 @@ namespace Bubba.Gorilla
                 return TrebRestAngle - (TrebRestAngle - TrebReleaseAngle) * k * k; // faster and faster as the weight drops
             }
             float u = t - TrebRelease;
-            // Swings on past upright and rocks back and forth, settling straight up (matches the speed at release).
-            return 90f - 30f * Mathf.Exp(-4f * u) * (Mathf.Cos(5f * u) + 4.55f * Mathf.Sin(5f * u)); // one big swing, then still
+            // On past upright in one big swing, then still (matches the speed at the release).
+            return 90f - 30f * Mathf.Exp(-4f * u) * (Mathf.Cos(5f * u) + 4.55f * Mathf.Sin(5f * u));
         }
 
-        /// Where the pouch is at time t: on the floor, then whipped round behind the arm, straight out at the release.
-        private Vector3 TrebPouchAt(float t, float phi)
+        /// How far the gauntlet has turned palm up (0: palm down, for the blow; 1: palm up, to hold them).
+        private static float TrebPalmUp(float t) => Mathf.SmoothStep(0f, 1f, (t - TrebTurn - 0.05f) / (TrebTurned - TrebTurn - 0.15f));
+
+        /// Puts the arm, weight and gauntlet where they are at time t.
+        private void PoseTreb(float t)
         {
-            Vector3 rest = TrebPouchRestWorld();
-            if (t < TrebToss - 0.1f)
-            {
-                // Hanging from the raised arm, then laid on the floor as the arm comes down.
-                Vector3 hang = TrebTip(phi) + Vector3.down * TrebSling * trebScale;
-                if (hang.y < 0.25f * trebScale) hang.y = 0.25f * trebScale;
-                float lay = Mathf.SmoothStep(0f, 1f, (t - TrebParked) / (TrebToss - 0.1f - TrebParked));
-                return Vector3.Lerp(hang, rest, lay * lay);
-            }
-            if (t < TrebFire) return rest;
+            float phi = TrebArmAngle(t);
+            Vector3 d = TrebDir(phi);
+            trebArm.localRotation = Quaternion.AngleAxis(-phi, Vector3.right); // +Z turned up to the angle
+            trebWeight.localPosition = new Vector3(0f, TrebPivotY, 0f) - d * TrebShort;
+            trebWeight.localRotation = Quaternion.identity;
+
+            // The gauntlet: straight on from the arm in the air; laid flat on the floor when it comes down.
             Vector3 tip = TrebTip(phi);
-            Vector3 restDir = treb.InverseTransformDirection(rest - TrebTip(TrebRestAngle)).normalized;
-            float psi0 = Mathf.Atan2(restDir.y, restDir.z) * Mathf.Rad2Deg - TrebRestAngle;
-            while (psi0 < 0f) psi0 += 360f;
-            float k = Mathf.Clamp01((t - TrebFire) / (TrebRelease - TrebFire));
-            float psi = t < TrebRelease ? psi0 * (1f - k * k * k) : 0f;
-            Vector3 p = tip + treb.TransformDirection(TrebDir(phi + psi)) * TrebSling * trebScale;
-            if (p.y < 0.25f * trebScale) p.y = 0.25f * trebScale; // dragged along the floor at first
-            return p;
+            Vector3 along = treb.TransformDirection(d);
+            float floor = Mathf.Clamp01(1f - (tip.y - 0.5f * trebScale) / (1.6f * trebScale));
+            Vector3 fwd = Vector3.Slerp(along, -trebFwd, floor).normalized;
+            Vector3 armUp = treb.TransformDirection(new Vector3(0f, Mathf.Cos(phi * Mathf.Deg2Rad), -Mathf.Sin(phi * Mathf.Deg2Rad)));
+            Vector3 palm = Vector3.Slerp(armUp, Vector3.up, floor);
+            // Palm down for the blow, turned over (round its own length) to hold them.
+            float over = t < TrebTurn ? 0f : TrebPalmUp(t);
+            palm = Quaternion.AngleAxis(180f * (1f - over), fwd) * palm;
+            if (t >= TrebFire) palm = armUp; // holding them as it throws
+            trebHand.SetPositionAndRotation(tip - Vector3.up * floor * 0.3f * trebScale, Quaternion.LookRotation(fwd, palm)); // resting on the floor
+        }
+
+        /// The middle of the palm, in the world.
+        private Vector3 TrebPalm => trebHand.TransformPoint(new Vector3(0f, 0.1f, TrebHand * 0.85f));
+
+        /// Two castle guards: copies of the knight in plain steel, posed by hand.
+        private void MakeTrebGuards()
+        {
+            var model = winner != null && winner.pose != null ? winner.pose.model : null;
+            if (model == null || winner.body == null) return;
+            for (int i = 0; i < 2; i++)
+            {
+                var holder = new GameObject("Castle guard").transform;
+                made.Add(holder.gameObject);
+                holder.SetPositionAndRotation(winner.body.position, winner.body.rotation);
+                var copy = Instantiate(model.gameObject, model.position, model.rotation);
+                copy.name = "Guard model";
+                foreach (var c in copy.GetComponentsInChildren<Collider>()) Destroy(c);
+                var an = copy.GetComponent<Animator>();
+                if (an != null) an.enabled = false;
+                copy.transform.SetParent(holder, true);
+                copy.transform.localScale = model.lossyScale * 0.92f;
+                foreach (var r in copy.GetComponentsInChildren<Renderer>())
+                {
+                    var ms = r.materials; // copies: the knight keeps his gold
+                    foreach (var m in ms)
+                    {
+                        mats.Add(m);
+                        Color c = new Color(0.68f, 0.72f, 0.82f);
+                        if (m.HasProperty("_Color")) m.color = c;
+                        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+                    }
+                    r.materials = ms;
+                    if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
+                }
+                trebGuards[i] = holder;
+                trebGuardModels[i] = copy;
+                trebGuardY = winner.body.position.y;
+                // They come running in from the side away from him.
+                trebGuardFrom[i] = trebKnocked + trebCamSide * (9f + i * 1.5f) - trebFwd * (1.5f + i * 1.2f);
+                holder.position = new Vector3(trebGuardFrom[i].x, trebGuardY, trebGuardFrom[i].z);
+                holder.gameObject.SetActive(false);
+            }
+        }
+
+        private Vector3 TrebGuardPush(int i) => trebKnocked - trebFwd * 0.85f * S + trebSide * (i == 0 ? 0.55f : -0.55f) * S;
+
+        private void PoseTrebGuard(int i, float t)
+        {
+            var g = trebGuards[i];
+            var copy = trebGuardModels[i];
+            if (g == null || copy == null || winner == null || winner.anim == null) return;
+            bool on = t > TrebGuardsIn && t < TrebEnd;
+            if (g.gameObject.activeSelf != on) g.gameObject.SetActive(on);
+            if (!on) return;
+            Vector3 push = TrebGuardPush(i);
+            Vector3 at; Vector3 face; string clip; float part;
+            float lag = i * 0.12f;
+            if (t < TrebGuardsAt + lag)
+            {
+                // Running in.
+                float k = Mathf.Clamp01((t - TrebGuardsIn - lag) / (TrebGuardsAt - TrebGuardsIn));
+                at = Vector3.Lerp(trebGuardFrom[i], push, k);
+                face = push - trebGuardFrom[i];
+                clip = winner.anim.Has("RunArc") ? "RunArc" : "GorillaRun";
+                part = Mathf.Repeat((t - TrebGuardsIn) * 1.6f, 1f);
+            }
+            else if (t < TrebRolled + 0.15f)
+            {
+                // Heave! Shoving them along as they roll.
+                float k = Mathf.Clamp01((t - TrebRoll) / (TrebRolled - TrebRoll));
+                at = push + trebFwd * (Vector3.Distance(trebKnocked, TrebPalm) - 0.6f * S) * Mathf.SmoothStep(0f, 1f, k) * 0.8f;
+                face = trebFwd;
+                clip = "ThrowA";
+                part = Mathf.Lerp(0.15f, 0.55f, Mathf.Clamp01((t - TrebGuardsAt) / (TrebRolled - TrebGuardsAt)));
+            }
+            else
+            {
+                // Step back and stand to attention; turn to watch it fly.
+                float k = Mathf.SmoothStep(0f, 1f, (t - TrebRolled - 0.15f) / 0.5f);
+                Vector3 shoved = push + trebFwd * (Vector3.Distance(trebKnocked, TrebPalm) - 0.6f * S) * 0.8f;
+                at = shoved - trebFwd * 1.4f * S * k + trebSide * (i == 0 ? 0.6f : -0.6f) * S * k;
+                face = t < TrebFire ? -trebFwd * 0.3f + trebCamSide * 0.2f : trebFwd;
+                clip = t < TrebFire ? "SwordGuard" : "Idle";
+                part = 0.3f;
+            }
+            face.y = 0f;
+            g.position = new Vector3(at.x, trebGuardY, at.z);
+            if (face.sqrMagnitude > 1e-4f) g.rotation = Quaternion.LookRotation(face);
+            var c = winner.anim.Clip(clip) ?? winner.anim.Clip("Idle");
+            if (c != null) c.SampleAnimation(copy, c.length * part);
         }
 
         /// Where they fly after the release: up and away over the wall, tumbling, until they're gone.
@@ -247,7 +381,15 @@ namespace Bubba.Gorilla
         {
             float dt = Mathf.Max(0f, t - lastTrebT); lastTrebT = t;
             if (treb == null) return;
-            if (t > TrebEnd) { if (treb.gameObject.activeSelf) { treb.gameObject.SetActive(false); if (trebRope != null) trebRope.enabled = false; } return; }
+            if (t > TrebEnd)
+            {
+                if (treb.gameObject.activeSelf)
+                {
+                    treb.gameObject.SetActive(false);
+                    foreach (var g in trebGuards) if (g != null) g.gameObject.SetActive(false);
+                }
+                return;
+            }
 
             // Rolls in and stops with a jolt.
             if (t < TrebParked + 0.05f)
@@ -267,8 +409,8 @@ namespace Bubba.Gorilla
                 trebStep = 1;
                 Burst(trebBase + Vector3.up * 0.2f, 40, Dust, new Color(0.45f, 0.4f, 0.33f), 3f, 0.5f, 0.4f, false, 1f);
             }
-            float phi = TrebArmAngle(t);
-            PoseTrebArm(phi, TrebPouchAt(t, phi));
+            PoseTreb(t);
+            for (int i = 0; i < 2; i++) PoseTrebGuard(i, t);
 
             // The knight: faces them, then turns to watch them fly, then to us.
             if (winner != null && winner.body != null)
@@ -279,138 +421,128 @@ namespace Bubba.Gorilla
                 if (look.sqrMagnitude > 1e-4f) trebKnightRot = Quaternion.Slerp(trebKnightRot, Quaternion.LookRotation(look), 1f - Mathf.Exp(-8f * dt));
             }
 
-            if (trebStep == 1 && t > TrebToss - 0.25f) { trebStep = 2; winner?.FinisherMove(1.2f, "ThrowA", "Fling", "Hook"); }
-            if (trebStep == 2 && t > TrebToss)
+            if (trebStep == 1 && t > TrebSlamStart - 0.15f)
+            {
+                trebStep = 2;
+                winner?.FinisherMove(1.1f, "SwordChop", "SwordHeavy", "Hook"); // he points it down at them
+            }
+            if (trebStep == 2 && t > TrebSlamHit)
             {
                 trebStep = 3;
                 victim.FallNow();
-                victim.anim.Skip(0.7f); // lying down already as they sail into the sling
-                var hips = victim.Bone("Hips");
-                trebTossFrom = hips != null ? hips.position : spot + Vector3.up * 0.9f * S;
-                Burst(spot + Vector3.up * 0.2f, 25, Dust, new Color(0.45f, 0.4f, 0.33f), 2f, 0.35f, 0.4f, false, 0.8f);
+                victim.anim.Skip(0.7f); // flat on the floor at once
+                Burst(spot + Vector3.up * 0.2f, 60, Dust, new Color(0.45f, 0.4f, 0.33f), 5f, 0.7f, 0.4f, false, 1.2f);
+                Burst(spot + Vector3.up * 0.4f, 25, Color.white, Dust, 4f, 0.3f, 0f, true, 0.5f);
             }
-            if (trebStep == 3 && t > TrebInSling)
+            if (trebStep == 3 && t > TrebGuardsIn)
             {
                 trebStep = 4;
-                Burst(TrebPouchRestWorld() + Vector3.up * 0.2f, 30, Dust, new Color(0.45f, 0.4f, 0.33f), 2.5f, 0.4f, 0.4f, false, 0.8f);
+                winner?.FinisherMove(1f, "Taunt", "Flex");
+                winner?.Announce("GUARDS!");
             }
-            if (trebStep == 4 && t > TrebOrder)
+            if (trebStep == 4 && t > TrebRolled)
             {
                 trebStep = 5;
+                Burst(TrebPalm + Vector3.up * 0.2f, 20, Dust, new Color(0.45f, 0.4f, 0.33f), 2f, 0.35f, 0.4f, false, 0.7f);
+            }
+            if (trebStep == 5 && t > TrebOrder)
+            {
+                trebStep = 6;
                 winner?.FinisherMove(1f, "SwordPowerUp", "Flex");
                 winner?.Announce("READY... AIM...");
             }
-            if (trebStep == 5 && t > TrebChop)
+            if (trebStep == 6 && t > TrebChop)
             {
-                trebStep = 6;
+                trebStep = 7;
                 winner?.FinisherMove(1.2f, "SwordChop", "SwordHeavy", "Hook");
                 winner?.Announce("FIRE!");
             }
-            if (trebStep == 6 && t > TrebFire)
+            if (trebStep == 7 && t > TrebFire)
             {
-                trebStep = 7;
+                trebStep = 8;
                 // The catch lets go: a crack and a puff where the arm was held down.
                 Burst(treb.TransformPoint(new Vector3(0f, 0.9f, -2.6f)), 20, Color.white, Dust, 2f, 0.3f, 0f, true, 0.5f);
             }
-            if (trebStep == 7 && t > TrebRelease)
+            if (trebStep == 8 && t > TrebRelease)
             {
-                trebStep = 8;
-                trebFlyFrom = TrebPouchAt(TrebRelease, TrebArmAngle(TrebRelease));
+                trebStep = 9;
+                trebFlyFrom = TrebPalm + Vector3.up * 0.3f * S;
                 Burst(trebFlyFrom, 25, Color.white, Dust, 3f, 0.3f, 0f, true, 0.5f);
             }
             // A streak of puffs behind them so you can follow them across the sky.
-            if (trebStep == 8 && t < TrebTwinkle && GorillaClock.frame % 2 == 0)
+            if (trebStep == 9 && t < TrebTwinkle && GorillaClock.frame % 2 == 0)
             {
                 Vector3 at = TrebFlight(t - TrebRelease);
                 GorillaSuperFx.Puff(at, new Color(1f, 0.97f, 0.9f, 0.7f), (0.6f + 0.5f * (t - TrebRelease)) * S, 0.9f);
             }
-            if (trebStep == 8 && t > TrebTwinkle)
+            if (trebStep == 9 && t > TrebTwinkle)
             {
-                trebStep = 9;
+                trebStep = 10;
                 Hide();
                 TrebSparkle(TrebFlight(TrebTwinkle - TrebRelease));
             }
-            if (trebStep == 9 && t > TrebProud)
+            if (trebStep == 10 && t > TrebProud)
             {
-                trebStep = 10;
-                winner?.FinisherMove(0.9f, "Victory", "Taunt", "Flex");
+                trebStep = 11;
+                winner?.FinisherMove(0.9f, "SwordPowerUp", "Flex");
                 winner?.Announce("SPECIAL DELIVERY!");
             }
         }
 
-        /// The star that winks where they vanish, big enough to see from far off.
-        private void TrebSparkle(Vector3 at)
-        {
-            var cam = Camera.main;
-            float far = cam != null ? Vector3.Distance(cam.transform.position, at) : 60f;
-            float size = Mathf.Max(1f, far * 0.06f);
-            Quaternion face = Quaternion.LookRotation(cam != null ? cam.transform.forward : trebFwd);
-            for (int i = 0; i < 4; i++)
-            {
-                var ray = Shape(PrimitiveType.Cube, "Twinkle", new Color(1f, 1f, 0.85f, 1f));
-                ray.position = at;
-                ray.rotation = face * Quaternion.Euler(0f, 0f, i * 45f);
-                ray.localScale = new Vector3(size * (i % 2 == 0 ? 1f : 0.55f), size * 0.06f, 0.01f);
-                Destroy(ray.gameObject, 0.5f);
-            }
-            GorillaSuperFx.Flash(at, Color.white, size * 0.4f, 0.45f);
-        }
-
-        /// After everyone is posed: puts them where the throw has them, turns the knight, and films it.
+        /// After everyone is posed: puts them where the blow, the guards and the throw have them, turns the knight,
+        /// and films it.
         private void TrebuchetLate(float t)
         {
-            if (trebStep >= 3 && trebStep < 9 && treb != null)
+            if (trebStep >= 3 && trebStep < 10 && treb != null)
             {
-                var hips = victim.Bone("Hips");
+                var hips = victim.Bone("Hips"); var head = victim.Bone("Head");
                 Vector3 pivot = hips != null ? hips.position : victim.transform.position + Vector3.up * 0.4f * S;
-                Vector3 want; float tumble;
-                Vector3 pouch = trebPouch.position + Vector3.up * 0.12f * S; // down in the leather
-                if (t < TrebInSling)
+                // Lying across the way they'll roll (head to one side), so they roll like a log.
+                float yaw = 0f;
+                if (hips != null && head != null)
                 {
-                    // Flung in a short arc into the pouch, turning over once.
-                    float k = Mathf.Clamp01((t - TrebToss) / (TrebInSling - TrebToss));
-                    want = Vector3.Lerp(trebTossFrom, pouch, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.6f * S;
-                    tumble = -360f * Mathf.SmoothStep(0f, 1f, k);
+                    Vector3 len = head.position - hips.position; len.y = 0f;
+                    if (len.sqrMagnitude > 0.01f) yaw = Vector3.SignedAngle(len, trebCamSide, Vector3.up);
+                }
+                Vector3 lie = trebKnocked + Vector3.up * (pivot.y - victim.transform.position.y);
+                Vector3 want; float roll = 0f;
+                if (t < TrebSlamHit + 0.3f)
+                {
+                    // Knocked back towards us by the blow.
+                    float k = Mathf.Clamp01((t - TrebSlamHit) / 0.3f);
+                    want = Vector3.Lerp(new Vector3(spot.x, lie.y, spot.z), lie, 1f - (1f - k) * (1f - k)) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.4f * S;
+                }
+                else if (t < TrebRoll) want = lie;
+                else if (t < TrebFire)
+                {
+                    // Rolled over and over into the palm.
+                    float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - TrebRoll) / (TrebRolled - TrebRoll)));
+                    Vector3 palm = TrebPalm + Vector3.up * lie.y;
+                    want = Vector3.Lerp(lie, palm, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.25f * S;
+                    roll = 360f * k;
                 }
                 else if (t < TrebRelease)
                 {
-                    want = pouch;
-                    // Lying in the pouch, they turn with it as it whips round.
-                    tumble = -Mathf.Clamp01((t - TrebFire) / (TrebRelease - TrebFire)) * 150f;
+                    want = TrebPalm + trebHand.up * lie.y;
+                    roll = 360f - Mathf.Clamp01((t - TrebFire) / (TrebRelease - TrebFire)) * 150f;
                 }
                 else
                 {
                     float u = t - TrebRelease;
                     want = TrebFlight(u);
-                    tumble = -150f - 540f * u; // head over heels all the way
+                    roll = 210f - 540f * u; // head over heels all the way
                 }
                 trebMovedPos = victim.transform.position;
                 trebMovedRot = victim.transform.rotation;
                 trebMoved = true;
-                Quaternion q = Quaternion.AngleAxis(tumble, trebSide);
+                Quaternion q = Quaternion.AngleAxis(roll, trebSide) * Quaternion.AngleAxis(yaw, Vector3.up);
                 victim.transform.rotation = q * victim.transform.rotation;
                 victim.transform.position = pivot + q * (victim.transform.position - pivot);
                 victim.transform.position += want - pivot;
             }
 
-            // The sling ropes from the arm's tip to the pouch.
-            if (trebRope != null && treb != null)
-            {
-                trebRope.enabled = t > TrebParked - 0.4f && t < TrebRelease + 0.6f;
-                trebRope.SetPosition(0, TrebTip(TrebArmAngle(t)));
-                trebRope.SetPosition(1, trebPouch.position);
-            }
-
             if (winner != null && winner.body != null && trebKnightSet) winner.body.rotation = trebKnightRot;
             TrebuchetShot(t);
-        }
-
-        /// Taken back first thing every frame, so the fighter's own code sees them where they really are.
-        private void UnmoveTrebVictim()
-        {
-            if (!trebMoved || victim == null) return;
-            trebMoved = false;
-            victim.transform.SetPositionAndRotation(trebMovedPos, trebMovedRot);
         }
 
         /// The movie's camera: one shot per beat, hard cuts.
@@ -421,38 +553,43 @@ namespace Bubba.Gorilla
             Vector3 k = winner.body != null ? winner.body.position : winner.transform.position; k.y = 0f;
             float ks = Mathf.Max(1f, winner.scale);
             float ts = trebScale;
-            if (t < TrebToss)
+            if (t < TrebSlamStart)
             {
-                // Wide from the front: him, them dazed, the great machine rolling in behind them.
-                Vector3 mid = Vector3.Lerp(Vector3.Lerp(k, spot, 0.5f), trebBase, 0.35f);
-                ShotFov = 40f;
-                ShotPos = mid - trebFwd * 13f * ts + trebCamSide * 2f * ts + Vector3.up * 2.6f * ts;
-                ShotLook = mid + Vector3.up * 2.2f * ts;
+                // Wide from the front, closer in: him, them dazed, the great machine rolling up behind them.
+                Vector3 mid = Vector3.Lerp(Vector3.Lerp(k, spot, 0.5f), trebBase, 0.3f);
+                ShotFov = 46f;
+                ShotPos = mid - trebFwd * 9f * ts + trebCamSide * 2.5f * ts + Vector3.up * 2.2f * ts;
+                ShotLook = mid + Vector3.up * 2.4f * ts;
+            }
+            else if (t < TrebGuardsIn)
+            {
+                // Low beside them, looking up as the gauntlet comes crashing down.
+                ShotFov = 44f;
+                ShotPos = spot + trebCamSide * 6.5f * S - trebFwd * 3.5f * S + Vector3.up * 1.0f * S;
+                ShotLook = spot + trebFwd * 0.8f * S + Vector3.up * 2.0f * S;
             }
             else if (t < TrebOrder)
             {
-                // From the side, low: flung through the air and into the sling.
-                Vector3 p = TrebPouchRestWorld(); p.y = 0f;
-                Vector3 mid = Vector3.Lerp(spot, p, 0.5f);
-                ShotFov = 38f;
-                ShotPos = mid + trebCamSide * 6.5f * S - trebFwd * 1.5f * S + Vector3.up * 1.3f * S;
-                ShotLook = mid + Vector3.up * 1.0f * S;
+                // From the side: the guards run in and roll them into the palm.
+                Vector3 mid = Vector3.Lerp(trebKnocked, TrebPalm, 0.5f); mid.y = 0f;
+                ShotFov = 40f;
+                ShotPos = mid + trebCamSide * 7.5f * S - trebFwd * 2.5f * S + Vector3.up * 1.8f * S;
+                ShotLook = mid + Vector3.up * 0.8f * S;
             }
             else if (t < TrebFire)
             {
                 // On him, from the front: sword up, the order given.
-                Vector3 toCam = -trebFwd;
-                Vector3 front = (toCam + trebCamSide * 0.5f).normalized;
+                Vector3 front = (-trebFwd + trebCamSide * 0.5f).normalized;
                 ShotFov = 30f;
                 ShotPos = k + front * 3.6f * ks + Vector3.up * 1.5f * ks;
                 ShotLook = k + Vector3.up * 1.35f * ks;
             }
             else if (t < TrebSky)
             {
-                // Square on from the side, wide: the weight drops, the arm whips over and lets fly.
-                ShotFov = 42f;
+                // From the side and behind, wide, towards the castle: the weight drops, the arm whips over and lets fly.
+                ShotFov = 44f;
                 ShotPos = trebBase + trebCamSide * 13f * ts - trebFwd * 10f * ts + Vector3.up * 3.2f * ts;
-                ShotLook = trebBase + trebFwd * 1.5f * ts + Vector3.up * 5f * ts;
+                ShotLook = trebBase + trebFwd * 1.5f * ts + Vector3.up * Mathf.Lerp(4f, 7f, Mathf.Clamp01((t - TrebRelease) / 0.5f)) * ts;
             }
             else if (t < TrebProud)
             {
@@ -464,12 +601,12 @@ namespace Bubba.Gorilla
             }
             else
             {
-                // He turns to us, pleased with himself, the arm still rocking behind him.
+                // He turns to us, sword raised, his guards and the machine behind him.
                 var hips = winner.Bone("Hips"); var head = winner.Bone("Head");
                 Vector3 hp = hips != null ? hips.position : k; hp.y = 0f;
                 float top = head != null ? Mathf.Max(0.8f, head.position.y + 0.3f * ks) : 2f * ks;
-                ShotFov = 34f;
-                ShotPos = hp - trebFwd * top * 2.3f + trebCamSide * top * 0.6f + Vector3.up * top * 0.6f;
+                ShotFov = 36f;
+                ShotPos = hp - trebFwd * top * 2.4f + trebCamSide * top * 0.6f + Vector3.up * top * 0.6f;
                 ShotLook = hp + trebFwd * 1.5f + Vector3.up * top * 0.6f;
             }
             HasShot = true;
