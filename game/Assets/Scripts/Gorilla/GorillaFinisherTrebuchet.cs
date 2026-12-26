@@ -416,7 +416,7 @@ namespace Bubba.Gorilla
             float dt = Mathf.Max(0f, t - lastTrebT); lastTrebT = t;
             if (treb == null) return;
             if (t > TrebEnd) ReleaseTrebSword();
-            if (t > TrebEnd + 0.8f) // after the lights come back up, so the film never sees it go
+            if (t > TrebEnd) // gone on the same frame the movie cuts back to the fight camera, so it reads as a cut
             {
                 if (treb.gameObject.activeSelf)
                 {
@@ -450,7 +450,7 @@ namespace Bubba.Gorilla
             // The knight: faces them, then turns to watch them fly, then to us.
             if (winner != null && winner.body != null)
             {
-                Vector3 look = t < TrebFire ? spot - winner.transform.position : t < TrebProud ? trebFwd : -trebFwd;
+                Vector3 look = t < TrebFire ? spot - winner.transform.position : t < TrebProud ? trebFwd : TrebProudCam() - winner.body.position;
                 look.y = 0f;
                 if (!trebKnightSet) { trebKnightRot = winner.body.rotation; trebKnightSet = true; }
                 if (look.sqrMagnitude > 1e-4f) trebKnightRot = Quaternion.Slerp(trebKnightRot, Quaternion.LookRotation(look), 1f - Mathf.Exp(-8f * dt));
@@ -522,7 +522,7 @@ namespace Bubba.Gorilla
                 winner?.FinisherMove(0.8f, "SwordGuard", "Idle");
                 winner?.Announce("SPECIAL DELIVERY!");
                 // Facing us straight away: the cut hides the turn.
-                if (winner != null && winner.body != null) trebKnightRot = Quaternion.LookRotation(-trebFwd);
+                if (winner != null && winner.body != null) { Vector3 to = TrebProudCam() - winner.body.position; to.y = 0f; trebKnightRot = Quaternion.LookRotation(to); }
             }
         }
 
@@ -580,6 +580,15 @@ namespace Bubba.Gorilla
 
             if (winner != null && winner.body != null && trebKnightSet) winner.body.rotation = trebKnightRot;
             TrebuchetShot(t);
+        }
+
+        /// Where the last shot's camera stands: beyond him and out on his far side, so the machine is behind it.
+        private Vector3 TrebProudCam()
+        {
+            Vector3 k = winner.body != null ? winner.body.position : winner.transform.position; k.y = 0f;
+            var head = winner.Bone("Head");
+            float top = head != null ? Mathf.Max(0.8f, head.position.y + 0.3f * Mathf.Max(1f, winner.scale)) : 2f;
+            return k + (trebFwd * 0.55f - trebCamSide * 1f).normalized * top * 2.5f + Vector3.up * top * 0.6f;
         }
 
         /// The movie's camera: one shot per beat, hard cuts.
@@ -642,9 +651,11 @@ namespace Bubba.Gorilla
                 var hips = winner.Bone("Hips"); var head = winner.Bone("Head");
                 Vector3 hp = hips != null ? hips.position : k; hp.y = 0f;
                 float top = head != null ? Mathf.Max(0.8f, head.position.y + 0.3f * ks) : 2f * ks;
+                // From beyond him, looking back towards the stands: the machine is behind the camera, so the cut back
+                // to the fight (when it goes) is clean.
                 ShotFov = 36f;
-                ShotPos = hp - trebFwd * top * 2.4f + trebCamSide * top * 0.6f + Vector3.up * top * 0.6f;
-                ShotLook = hp + trebFwd * 1.5f + Vector3.up * top * 0.6f;
+                ShotPos = TrebProudCam();
+                ShotLook = hp + Vector3.up * top * 0.6f;
             }
             HasShot = true;
         }
