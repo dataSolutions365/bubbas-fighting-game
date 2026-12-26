@@ -89,6 +89,8 @@ namespace Bubba.Gorilla
             RenderSettings.ambientMode = amMode; RenderSettings.ambientSkyColor = amSky;
             RenderSettings.ambientEquatorColor = amEq; RenderSettings.ambientGroundColor = amGround;
             if (Current == this) Current = null;
+            // Rubble thrown up in here mustn't rain into the arena after.
+            foreach (var r in FindObjectsOfType<GorillaSuperRubble>()) if (r != null) Destroy(r.gameObject);
             foreach (var m in mats) if (m != null) Destroy(m);
             foreach (var m in meshes) if (m != null) Destroy(m);
             Destroy(gameObject);

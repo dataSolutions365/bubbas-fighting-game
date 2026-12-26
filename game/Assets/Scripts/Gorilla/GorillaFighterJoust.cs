@@ -332,6 +332,9 @@ namespace Bubba.Gorilla
                     float r = t - JoustSlamHit - 0.05f;
                     float b = r > 0f && r < 0.3f ? Mathf.Sin(Mathf.PI * r / 0.3f) * 0.18f * opponent.height / 1.9f : 0f; // a small jolt off the ground
                     opponent.body.localPosition = Vector3.up * b;
+                    // Hold the lying frame: something in their own update restarted the knock-down a second later and
+                    // stood them up for three frames before the cut.
+                    if (opponent.anim.CurrentClip != "KnockDown" || opponent.anim.Progress < 0.55f || opponent.anim.Progress > 0.75f) LieFlat(opponent);
                     if (r >= 0.3f && !joustDust) { joustDust = true; JoustDust(joustTo, 0.9f); SuperImpact?.Invoke(this, joustTo, 0.7f, Gold); }
                 }
             }

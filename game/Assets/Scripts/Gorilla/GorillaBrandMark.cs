@@ -64,12 +64,14 @@ namespace Bubba.Gorilla
             mark.text = Make(root.transform, font, "Letters", 1f);
             // A dark steel plate behind the letters, so the hot letters stand out on any armour or shirt.
             var mf0 = mark.text.GetComponent<MeshFilter>();
-            Vector3 size = mf0 != null && mf0.sharedMesh != null && mf0.sharedMesh.bounds.size.x > 1e-3f ? mf0.sharedMesh.bounds.size : new Vector3(0.47f, 0.1f, 0f);
+            bool got = mf0 != null && mf0.sharedMesh != null && mf0.sharedMesh.bounds.size.x > 1e-3f;
+            Vector3 size = got ? mf0.sharedMesh.bounds.size : new Vector3(0.47f, 0.1f, 0f);
+            Vector3 mid = got ? mf0.sharedMesh.bounds.center : Vector3.zero;
             var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Object.Destroy(plate.GetComponent<Collider>());
             plate.name = "Stamp plate";
             plate.transform.SetParent(root.transform, false);
-            plate.transform.localPosition = new Vector3(0f, 0f, 0.012f);
+            plate.transform.localPosition = new Vector3(mid.x, mid.y, 0.012f); // (centred on the letters as they came out)
             plate.transform.localScale = new Vector3(size.x * 1.12f, Mathf.Max(size.y, 0.08f) * 1.35f, 0.01f);
             var pr = plate.GetComponent<Renderer>();
             var sh = Shader.Find("Unlit/Color");
