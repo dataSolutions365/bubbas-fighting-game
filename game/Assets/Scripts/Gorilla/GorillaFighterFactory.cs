@@ -15,10 +15,10 @@ namespace Bubba.Gorilla
 
         // The movie's beats, in game seconds from the moment he gets hold of them.
         private const float FacThrow = 0.15f, FacLand = 0.6f, FacButton = 0.85f, FacBeltOn = 1.05f, FacUnder = 2.2f,
-            FacStamp1 = 2.3f, FacStampGap = 0.42f, FacBeltOn2 = 3.55f, FacOffEnd = 4.25f, FacGrab = 4.7f, FacSwing = 4.95f,
-            FacSlam = 5.45f, FacCrack = 5.6f, FacDrop = 6.25f, FacBack = 6.95f, FacLanded = 7.55f, FacEnd = 8.2f;
+            FacStamp1 = 2.3f, FacStampGap = 0.42f, FacBrandShot = 3.42f, FacBeltOn2 = 4.1f, FacOffEnd = 4.8f, FacGrab = 5.25f, FacSwing = 5.5f,
+            FacSlam = 6.0f, FacCrack = 6.15f, FacDrop = 6.8f, FacBack = 7.5f, FacLanded = 8.1f, FacEnd = 8.75f;
 
-        private Vector3 facCentre, facFwd;
+        private Vector3 facCentre, facFwd, facSide;
         private Vector3 facBodyScale = Vector3.one;
         private int facShot = -1, facStamps;
         private bool facIn, facThrown, facLandFx, facButtonHit, facButtonFx, facScaled, facSlammed, facDropped, facLandedFx, facBackFx;
@@ -43,6 +43,10 @@ namespace Bubba.Gorilla
                 if (facFwd.sqrMagnitude < 1e-4f) facFwd = Forward;
                 facFwd.Normalize();
                 facIn = true; facShot = -1; facStamps = 0;
+                // The arena's backdrop (the castle...) is the way the fight camera looks: the landing shot looks that way.
+                facSide = Vector3.Cross(Vector3.up, facFwd);
+                var fightCam = Camera.main;
+                if (fightCam != null && Vector3.Dot(fightCam.transform.forward, facSide) < 0f) facSide = -facSide;
                 facThrown = facLandFx = facButtonHit = facButtonFx = facSlammed = facDropped = facLandedFx = facBackFx = false;
                 facBodyScale = opponent.body != null ? opponent.body.localScale : Vector3.one;
                 facScaled = true;
@@ -123,6 +127,13 @@ namespace Bubba.Gorilla
                 f.crack = Mathf.Clamp01((t - FacCrack) / (FacDrop - FacCrack));
                 f.drop = Mathf.Clamp01((t - FacDrop) / 0.8f);
             }
+            if (t >= FacDrop && !facDropped)
+            {
+                facDropped = true;
+                JoustDust(Fac(GorillaFactory.HoleX, 0f, GorillaFactory.HoleZ), 1.7f);
+                GorillaSuperFx.Crater(Fac(GorillaFactory.HoleX, 0f, GorillaFactory.HoleZ), 2.4f);
+                SuperImpact?.Invoke(this, Fac(GorillaFactory.HoleX, 0f, GorillaFactory.HoleZ), 1.6f, GorillaMegatonArms.Molten);
+            }
             // The stamps landing.
             int stamp = Mathf.Clamp(Mathf.FloorToInt((t - FacStamp1 - 0.07f) / FacStampGap) + 1, 0, 3);
             if (t >= FacStamp1 + 0.07f && stamp > facStamps)
@@ -200,7 +211,7 @@ namespace Bubba.Gorilla
             if (!facLandFx)
             {
                 facLandFx = true;
-                if (o.anim.Has("KnockDown")) { o.anim.Play("KnockDown", false, 1f); o.anim.Skip(0.85f); }
+                LieFlat(o);
                 Vector3 at = Fac(-4.6f, beltY, GorillaFactory.BeltZ);
                 GorillaSuperFx.Puff(at, new Color(0.6f, 0.6f, 0.62f, 0.45f), 0.9f, 0.7f);
                 SuperImpact?.Invoke(this, at, 0.6f, GorillaMegatonArms.Molten);
@@ -290,7 +301,7 @@ namespace Bubba.Gorilla
                     {
                         facBackFx = true;
                         Impact(p, 2.4f);
-                        if (o.anim.Has("KnockDown")) { o.anim.Play("KnockDown", false, 1f); o.anim.Skip(0.85f); }
+                        LieFlat(o);
                     }
                     if (t >= FacLanded) { Place(p, 0f, Quaternion.LookRotation(facFwd)); return; }
                 }
@@ -315,12 +326,12 @@ namespace Bubba.Gorilla
             {
                 // Riding the belt toward the press, from beside it.
                 float x = Mathf.Lerp(-5.2f, 0.85f * S, Smooth01((t - FacBeltOn) / (FacUnder - FacBeltOn), 1f));
-                FacShot(2, Fac(x - 2.6f, 1.9f, bz - 3.4f), Fac(x + 0.6f, by + 0.6f, bz), 46f);
+                FacShot(2, Fac(x - 3.2f, 2.0f, bz - 2.9f), Fac(x + 0.6f, by + 0.5f, bz), 46f);
             }
-            else if (t < FacStamp1 + 2f * FacStampGap + 0.3f)
-                FacShot(3, Fac(-3.4f, 1.7f, bz - 3.6f), Fac(0f, 1.9f, bz), 46f); // the press: stamp, stamp, stamp
+            else if (t < FacBrandShot)
+                FacShot(3, Fac(-2.2f, 2.4f, bz - 4.8f), Fac(0f, 1.7f, bz), 44f); // the press, clear of its columns: stamp, stamp, stamp
             else if (t < FacBeltOn2)
-                FacShot(4, Fac(2.3f * S, by + 1.55f * S, bz), Fac(0f, by + 0.25f, bz), 38f); // close on the chest: MEGATON
+                BrandShot(); // close on the chest: MEGATON
             else if (t < FacGrab)
                 FacShot(5, Fac(2.8f, 1.7f, bz - 4.6f), Fac(6.6f, 0.9f, bz), 46f); // off the end, at his feet
             else if (t < FacSlam)
@@ -332,12 +343,24 @@ namespace Bubba.Gorilla
             else
             {
                 // The arena, from low: out of the sky they come.
-                Vector3 side = Vector3.Cross(Vector3.up, facFwd);
-                var c = Camera.main;
-                if (c != null && Vector3.Dot(c.transform.forward, side) < 0f) side = -side;
                 Vector3 mid = ClampToArena(facCentre);
-                FacShot(9, mid - side * 7.5f + Vector3.up * 1.1f, mid + Vector3.up * 2.8f, 54f);
+                FacShot(9, mid - facSide * 7.5f + Vector3.up * 1.3f, mid + facSide * 2f + Vector3.up * 2.6f, 54f);
             }
+        }
+
+        /// Close over their chest, from the feet end, so the stamp reads the right way up.
+        private void BrandShot()
+        {
+            var chest = opponent.Bone("Spine2") ?? opponent.Bone("Spine1");
+            var neck = opponent.Bone("Neck"); var hips = opponent.Bone("Hips");
+            if (chest == null || neck == null || hips == null) { FacShot(4, Fac(2.3f, 2.5f, GorillaFactory.BeltZ), Fac(0f, GorillaFactory.BeltTop + 0.25f, GorillaFactory.BeltZ), 38f); return; }
+            Vector3 up = (neck.position - hips.position).normalized;
+            Vector3 la = (opponent.Bone("LeftArm") ?? chest).position, ra = (opponent.Bone("RightArm") ?? chest).position;
+            Vector3 front = Vector3.Cross(ra - la, up);
+            if (front.sqrMagnitude < 1e-6f || front.y < 0f) front = Vector3.up; else front.Normalize();
+            float S = opponent.height / 1.95f;
+            Vector3 at = chest.position + front * 0.1f * S;
+            FacShot(4, at + front * 1.05f * S - up * 0.75f * S, at, 34f);
         }
 
         private void FacShot(int id, Vector3 pos, Vector3 look, float fov)

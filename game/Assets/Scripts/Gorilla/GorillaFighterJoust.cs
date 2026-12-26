@@ -49,6 +49,9 @@ namespace Bubba.Gorilla
                 anim.Play(Clip("Idle", "FightIdle"), true, 1f, true, 0.2f);
                 Said?.Invoke(this, "ROYAL JOUST!");
                 joustDust = false;
+                // Sword away on his back from the start: held out, it swept through the horse as he turned to it.
+                var sheathed = GetComponentInChildren<GorillaHeldSword>();
+                if (sheathed != null) { sheathed.force = 0; joustSword = true; }
                 if (opponent.anim.Has("Dizzy")) opponent.anim.Play("Dizzy", true, 1f);
             }
             Vector3 lane = joustLane, s = joustSideDir;
@@ -194,6 +197,14 @@ namespace Bubba.Gorilla
             return -14f - 12f * Mathf.Exp(-r * 7f) * Mathf.Cos(r * 22f) + Mathf.Clamp01((r - 0.45f) / 0.5f) * 40f;
         }
 
+        /// Flat on their back (the knock-down clip's lying frame, the part before it gets up), held there.
+        private static void LieFlat(GorillaFighter who)
+        {
+            if (who == null || !who.anim.Has("KnockDown")) return;
+            who.anim.Play("KnockDown", false, 0.02f, true, 0.06f);
+            who.anim.Skip(0.6f);
+        }
+
         /// How far he leans forward over the horse's neck (degrees; back is negative).
         private float JoustLean(float t)
         {
@@ -277,7 +288,8 @@ namespace Bubba.Gorilla
             {
                 joustLanded = true;
                 Impact(joustTo, joustHits >= 2 ? 2.8f : 1.2f);
-                if (opponent.anim.Has("KnockDown")) { opponent.anim.Play("KnockDown", false, 1f); opponent.anim.Skip(0.85f); }
+                if (joustHits >= 2) LieFlat(opponent);
+                else if (opponent.anim.Has("KnockDown")) { opponent.anim.Play("KnockDown", false, 1f); opponent.anim.Skip(0.85f); }
             }
             // Up again for the second pass, turning to face the horse coming back.
             if (joustHits == 1 && t >= JoustRise)
@@ -302,9 +314,9 @@ namespace Bubba.Gorilla
                 {
                     opponent.body.rotation = Quaternion.LookRotation(face);
                     float r = t - JoustSlamHit - 0.05f;
-                    float b = r > 0f && r < 0.42f ? Mathf.Sin(Mathf.PI * r / 0.42f) * 0.5f * opponent.height / 1.9f : 0f;
+                    float b = r > 0f && r < 0.3f ? Mathf.Sin(Mathf.PI * r / 0.3f) * 0.18f * opponent.height / 1.9f : 0f; // a small jolt off the ground
                     opponent.body.localPosition = Vector3.up * b;
-                    if (r >= 0.42f && !joustDust) { joustDust = true; JoustDust(joustTo, 0.9f); SuperImpact?.Invoke(this, joustTo, 0.7f, Gold); }
+                    if (r >= 0.3f && !joustDust) { joustDust = true; JoustDust(joustTo, 0.9f); SuperImpact?.Invoke(this, joustTo, 0.7f, Gold); }
                 }
             }
             else HoldAt(joustTo, 0f, Quaternion.LookRotation(face));

@@ -8,6 +8,7 @@ namespace Bubba.Gorilla
     public class GorillaBrandMark : MonoBehaviour
     {
         private TextMesh text, glow;
+        private Light lamp;
         private float heatAt, coolFrom = -1f, coolFor = 3f;
         private const float FadeSeconds = 1.4f;
 
@@ -39,10 +40,15 @@ namespace Bubba.Gorilla
             mark.text = Make(root.transform, font, "Letters", 1f);
             // Fit across the chest.
             var mf = mark.text.GetComponent<MeshFilter>();
-            float want = 0.3f * who.height / 1.95f;
+            float want = 0.44f * who.height / 1.95f;
             float have = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.x : 0f;
             if (have < 1e-3f) have = 0.47f; // (about how wide 7 bold letters come out at this size)
             root.transform.localScale *= want / have;
+            // It glows: a little orange light on their chest while it's hot.
+            mark.lamp = new GameObject("Stamp glow").AddComponent<Light>();
+            mark.lamp.transform.SetParent(root.transform, false);
+            mark.lamp.transform.localPosition = Vector3.back * 0.15f / Mathf.Max(1e-3f, root.transform.lossyScale.z);
+            mark.lamp.type = LightType.Point; mark.lamp.color = new Color(1f, 0.5f, 0.12f); mark.lamp.range = 1.2f;
             mark.Heat();
             return mark;
         }
@@ -69,7 +75,7 @@ namespace Bubba.Gorilla
         {
             if (GorillaClock.Frozen) return;
             if (!GorillaFighter.FactoryBrandOn) { Destroy(gameObject); return; }
-            float hot = Mathf.Clamp01((GorillaClock.time - heatAt) / 1.6f);
+            float hot = Mathf.Clamp01((GorillaClock.time - heatAt) / 3f);
             Color c = Color.Lerp(new Color(1f, 0.97f, 0.8f), new Color(1f, 0.55f, 0.12f), hot);
             float a = 1f;
             if (coolFrom >= 0f)
@@ -79,7 +85,8 @@ namespace Bubba.Gorilla
                 if (r > FadeSeconds) { Destroy(gameObject); return; }
             }
             if (text != null) text.color = new Color(c.r, c.g, c.b, a);
-            if (glow != null) glow.color = new Color(1f, 0.4f, 0.05f, a * Mathf.Lerp(0.55f, 0.25f, hot));
+            if (glow != null) glow.color = new Color(1f, 0.4f, 0.05f, a * Mathf.Lerp(0.7f, 0.35f, hot));
+            if (lamp != null) lamp.intensity = a * Mathf.Lerp(2.5f, 0.9f, hot);
         }
     }
 }

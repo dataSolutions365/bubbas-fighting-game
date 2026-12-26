@@ -10,7 +10,7 @@ namespace Bubba.Gorilla
     /// belt runs along X at z = BeltZ. Nothing in it collides or moves the fighters: the super moves them.
     public class GorillaFactory : MonoBehaviour
     {
-        public const float BeltZ = 2.5f, BeltTop = 0.95f, BeltFrom = -7f, BeltTo = 5f, PressX = 0f, HoleX = 7.4f, HoleZ = 2.5f, HoleSize = 4f;
+        public const float BeltZ = 2.5f, BeltTop = 0.95f, BeltFrom = -7f, BeltTo = 5f, PressX = 0f, HoleX = 8.0f, HoleZ = 2.5f, HoleSize = 5.2f;
         public const float PressUp = 4.1f;
         public static GorillaFactory Current { get; private set; }
         public static readonly Color Sky = new Color(0.05f, 0.05f, 0.06f);
@@ -20,14 +20,18 @@ namespace Bubba.Gorilla
         public float pressY = PressUp, beltSpeed, crack, drop;
 
         private Transform press, rod, belt;
+        private readonly List<Transform> gears = new List<Transform>();
         private readonly List<Transform> slats = new List<Transform>();
         private readonly List<Transform> rollers = new List<Transform>();
         private readonly List<Transform> cracks = new List<Transform>();
-        private readonly List<Transform> tiles = new List<Transform>();
+        private readonly List<Transform> tiles = new List<Transform>();     // broken slabs: the inner ones fall, the outer ones tip in
         private readonly List<Vector3> tileSpin = new List<Vector3>();
         private readonly List<Vector3> tileHome = new List<Vector3>();
+        private readonly List<Vector3> tileTip = new List<Vector3>();      // (outer slabs) the axis they tip about; zero for falling ones
+        private readonly List<float> crackLen = new List<float>();
         private float slide;
         private readonly List<Material> mats = new List<Material>();
+        private readonly List<Mesh> meshes = new List<Mesh>();
 
         private readonly List<Renderer> hidden = new List<Renderer>();
         private readonly List<bool> wasOn = new List<bool>();
@@ -68,12 +72,12 @@ namespace Bubba.Gorilla
         public void Weather()
         {
             foreach (var r in hidden) if (r != null) r.enabled = false;
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = new Color(0.16f, 0.15f, 0.15f);
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = new Color(0.3f, 0.24f, 0.2f);
             RenderSettings.fogStartDistance = 14f; RenderSettings.fogEndDistance = 60f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.42f, 0.42f, 0.46f);
-            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.32f, 0.3f);
-            RenderSettings.ambientGroundColor = new Color(0.2f, 0.19f, 0.18f);
+            RenderSettings.ambientSkyColor = new Color(0.62f, 0.58f, 0.54f);
+            RenderSettings.ambientEquatorColor = new Color(0.55f, 0.46f, 0.38f);
+            RenderSettings.ambientGroundColor = new Color(0.32f, 0.27f, 0.22f);
         }
 
         public void Hide()
@@ -86,6 +90,7 @@ namespace Bubba.Gorilla
             RenderSettings.ambientEquatorColor = amEq; RenderSettings.ambientGroundColor = amGround;
             if (Current == this) Current = null;
             foreach (var m in mats) if (m != null) Destroy(m);
+            foreach (var m in meshes) if (m != null) Destroy(m);
             Destroy(gameObject);
         }
 
@@ -106,6 +111,7 @@ namespace Bubba.Gorilla
                     rod.localScale = new Vector3(0.45f, Mathf.Max(0.05f, (top - bottom) * 0.5f), 0.45f);
                 }
             }
+            for (int g = 0; g < gears.Count; g++) gears[g].Rotate(0f, (g % 2 == 0 ? 25f : -40f) * dt, 0f, Space.Self);
             // The belt: slats slide along and wrap round; the rollers turn.
             slide += beltSpeed * dt;
             float len = BeltTo - BeltFrom, gap = len / Mathf.Max(1, slats.Count);
@@ -121,14 +127,25 @@ namespace Bubba.Gorilla
                 var c = cracks[i];
                 float k = Mathf.Clamp01(crack * 1.6f - i * 0.04f);
                 c.gameObject.SetActive(k > 0.01f);
-                Vector3 s = c.localScale; s.z = Mathf.Max(0.01f, k * 2.4f); c.localScale = s;
+                Vector3 s = c.localScale; s.z = Mathf.Max(0.01f, k * crackLen[i]); c.localScale = s;
             }
-            // The broken floor drops away into the dark, tumbling.
+            // The broken middle drops away into the dark, tumbling; the jagged slabs round it tip in and sag.
             for (int i = 0; i < tiles.Count; i++)
             {
-                float k = Mathf.Clamp01(drop * 1.3f - (i % 5) * 0.05f);
-                tiles[i].localPosition = tileHome[i] + Vector3.down * (k * k * 14f);
-                tiles[i].localRotation = Quaternion.Euler(tileSpin[i] * k);
+                if (tileTip[i] == Vector3.zero)
+                {
+                    float k = Mathf.Clamp01(drop * 1.3f - (i % 5) * 0.05f);
+                    float shake = crack > 0.3f && drop <= 0f ? Mathf.Sin(GorillaClock.time * 60f + i) * 0.012f * crack : 0f;
+                    tiles[i].localPosition = tileHome[i] + Vector3.down * (k * k * 14f - shake);
+                    tiles[i].localRotation = Quaternion.Euler(tileSpin[i] * k);
+                }
+                else
+                {
+                    float k = Mathf.Clamp01(drop * 2.2f - (i % 3) * 0.1f);
+                    float e = 1f - (1f - k) * (1f - k);
+                    tiles[i].localRotation = Quaternion.AngleAxis(e * tileSpin[i].x, tileTip[i]);
+                    tiles[i].localPosition = tileHome[i] + Vector3.down * (e * tileSpin[i].y);
+                }
             }
         }
 
@@ -146,6 +163,52 @@ namespace Bubba.Gorilla
             return m;
         }
 
+        /// Where a line out from the middle at angle a meets a square of half-size h.
+        private static Vector2 ToSquare(float a, float h)
+        {
+            Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            float k = h / Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.y));
+            return d * k;
+        }
+
+        /// A broken concrete slab (0.22 m thick) from a ring of points round `centre` (factory floor, x/z), its pivot at
+        /// its own middle. centroid = that middle, relative to centre.
+        private Transform Shard(Transform parent, List<Vector2> poly, Vector2 centre, Material m, out Vector2 centroid)
+        {
+            centroid = Vector2.zero;
+            foreach (var q in poly) centroid += q;
+            centroid /= poly.Count;
+            int n = poly.Count;
+            var v = new List<Vector3>(); var tri = new List<int>();
+            const float th = 0.22f;
+            // Top and bottom: fans from the middle.
+            v.Add(Vector3.zero); for (int i = 0; i < n; i++) v.Add(new Vector3(poly[i].x - centroid.x, 0f, poly[i].y - centroid.y));
+            for (int i = 0; i < n; i++) { tri.Add(0); tri.Add(1 + (i + 1) % n); tri.Add(1 + i); }
+            int b0 = v.Count;
+            v.Add(Vector3.down * th); for (int i = 0; i < n; i++) v.Add(new Vector3(poly[i].x - centroid.x, -th, poly[i].y - centroid.y));
+            for (int i = 0; i < n; i++) { tri.Add(b0); tri.Add(b0 + 1 + i); tri.Add(b0 + 1 + (i + 1) % n); }
+            // Sides.
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n, s0 = v.Count;
+                v.Add(v[1 + i]); v.Add(v[1 + j]); v.Add(v[b0 + 1 + j]); v.Add(v[b0 + 1 + i]);
+                tri.Add(s0); tri.Add(s0 + 1); tri.Add(s0 + 2); tri.Add(s0); tri.Add(s0 + 2); tri.Add(s0 + 3);
+                tri.Add(s0); tri.Add(s0 + 2); tri.Add(s0 + 1); tri.Add(s0); tri.Add(s0 + 3); tri.Add(s0 + 2); // (both faces: winding varies)
+            }
+            // Top faces drawn both ways too (the ring's winding depends on the wedge).
+            int topCount = tri.Count;
+            for (int i = 0; i < n; i++) { tri.Add(0); tri.Add(1 + i); tri.Add(1 + (i + 1) % n); }
+            var mesh = new Mesh();
+            mesh.SetVertices(v); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var g = new GameObject("Floor slab");
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = new Vector3(centre.x + centroid.x, 0f, centre.y + centroid.y);
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            g.AddComponent<MeshRenderer>().sharedMaterial = m;
+            meshes.Add(mesh);
+            return g.transform;
+        }
+
         private Transform Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 size, Material m, Vector3 euler = default)
         {
             var g = GameObject.CreatePrimitive(type);
@@ -161,8 +224,8 @@ namespace Bubba.Gorilla
         private void Build()
         {
             var t = transform;
-            var concrete = Mat(new Color(0.36f, 0.35f, 0.34f), 0f, 0.1f);
-            var wall = Mat(new Color(0.3f, 0.34f, 0.38f), 0.3f, 0.25f);
+            var concrete = Mat(new Color(0.5f, 0.48f, 0.45f), 0f, 0.12f);
+            var wall = Mat(new Color(0.42f, 0.4f, 0.38f), 0.4f, 0.3f);
             var steel = Mat(new Color(0.42f, 0.44f, 0.47f), 0.7f, 0.5f);
             var dark = Mat(new Color(0.12f, 0.12f, 0.13f), 0.4f, 0.3f);
             var rubber = Mat(new Color(0.07f, 0.07f, 0.075f), 0f, 0.2f);
@@ -177,15 +240,52 @@ namespace Bubba.Gorilla
             float half = 16f, hx0 = HoleX - HoleSize * 0.5f, hx1 = HoleX + HoleSize * 0.5f, hz0 = HoleZ - HoleSize * 0.5f, hz1 = HoleZ + HoleSize * 0.5f;
             void Slab(float x0, float x1, float z0, float z1) { if (x1 - x0 > 0.01f && z1 - z0 > 0.01f) Part(PrimitiveType.Cube, t, new Vector3((x0 + x1) * 0.5f, -0.1f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.2f, z1 - z0), concrete); }
             Slab(-half, hx0, -half, half); Slab(hx1, half, -half, half); Slab(hx0, hx1, -half, hz0); Slab(hx0, hx1, hz1, half);
-            int n = 4; float ts = HoleSize / n;
-            for (int i = 0; i < n; i++)
-                for (int j = 0; j < n; j++)
+            // The patch that breaks: a jagged ring of slabs that only tip in (so the hole isn't a neat square), and
+            // broken pieces inside it that fall. Built as wedges round the middle with a ragged inner edge.
+            {
+                const int n = 11;
+                var ring = new Vector2[n]; var edge = new Vector2[n]; var ang = new float[n];
+                var rnd = new System.Random(7);
+                for (int i = 0; i < n; i++)
                 {
-                    var p = new Vector3(hx0 + ts * (i + 0.5f), -0.1f, hz0 + ts * (j + 0.5f));
-                    tiles.Add(Part(PrimitiveType.Cube, t, p, new Vector3(ts * 0.995f, 0.2f, ts * 0.995f), concrete));
-                    tileHome.Add(p);
-                    tileSpin.Add(new Vector3(((i * 37 + j * 11) % 7 - 3) * 25f, ((i * 13 + j * 29) % 5 - 2) * 30f, ((i * 7 + j * 17) % 9 - 4) * 20f));
+                    ang[i] = (i + (float)rnd.NextDouble() * 0.5f - 0.25f) * Mathf.PI * 2f / n;
+                    float r = 1.55f + (float)rnd.NextDouble() * 0.75f;
+                    ring[i] = new Vector2(Mathf.Cos(ang[i]), Mathf.Sin(ang[i])) * r;
+                    edge[i] = ToSquare(ang[i], HoleSize * 0.5f);
                 }
+                var centre = new Vector2(HoleX, HoleZ);
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (i + 1) % n;
+                    // Outer slab: from the ragged edge out to the square cut in the floor (with the corner if one falls between).
+                    var outer = new List<Vector2> { ring[i], ring[j], edge[j] };
+                    float c0 = ang[i], c1 = ang[j] < ang[i] ? ang[j] + Mathf.PI * 2f : ang[j];
+                    var corners = new List<float>();
+                    for (int q = 0; q < 4; q++)
+                    {
+                        float ca = Mathf.PI * 0.25f + q * Mathf.PI * 0.5f;
+                        while (ca < c0) ca += Mathf.PI * 2f;
+                        if (ca < c1) corners.Add(ca);
+                    }
+                    corners.Sort((x, y) => y.CompareTo(x)); // back from edge[j] toward edge[i]
+                    foreach (var ca in corners) outer.Add(new Vector2(Mathf.Sign(Mathf.Cos(ca)), Mathf.Sign(Mathf.Sin(ca))) * HoleSize * 0.5f);
+                    outer.Add(edge[i]);
+                    var o = Shard(t, outer, centre, concrete, out Vector2 oc);
+                    Vector2 rim = (ring[i] + ring[j]) * 0.5f;
+                    Vector2 tangent = new Vector2(-rim.y, rim.x).normalized;
+                    tiles.Add(o); tileHome.Add(o.localPosition);
+                    tileTip.Add(new Vector3(tangent.x, 0f, tangent.y) * 1f);
+                    tileSpin.Add(new Vector3((12f + (float)rnd.NextDouble() * 16f), 0.15f + (float)rnd.NextDouble() * 0.25f, 0f));
+                    // Inner pieces: each wedge broken in two, near and far.
+                    Vector2 inA = ring[i] * 0.45f, inB = ring[j] * 0.5f;
+                    foreach (var poly in new[] { new List<Vector2> { Vector2.zero, inA, inB }, new List<Vector2> { inA, ring[i], ring[j], inB } })
+                    {
+                        var p = Shard(t, poly, centre, concrete, out _);
+                        tiles.Add(p); tileHome.Add(p.localPosition); tileTip.Add(Vector3.zero);
+                        tileSpin.Add(new Vector3((float)rnd.NextDouble() * 160f - 80f, (float)rnd.NextDouble() * 120f - 60f, (float)rnd.NextDouble() * 160f - 80f));
+                    }
+                }
+            }
             // The dark pit under it (only seen once the floor goes).
             Part(PrimitiveType.Cube, t, new Vector3(HoleX, -9f, HoleZ), new Vector3(HoleSize + 0.2f, 0.2f, HoleSize + 0.2f), black);
             for (int s = 0; s < 4; s++)
@@ -195,12 +295,13 @@ namespace Bubba.Gorilla
                 Part(PrimitiveType.Cube, t, new Vector3(HoleX, 0f, HoleZ) + off, new Vector3(HoleSize + 0.2f, 9f, 0.2f), dark, new Vector3(0f, a, 0f));
             }
             // Cracks: dark lines from the middle of the hole outward.
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < 14; i++)
             {
-                float a = i * 36f + (i % 3) * 11f;
-                var c = Part(PrimitiveType.Cube, t, new Vector3(HoleX, 0.012f, HoleZ), new Vector3(0.08f, 0.01f, 0.01f), crackMat, new Vector3(0f, a, 0f));
+                float a = i * 25.7f + (i % 3) * 9f;
+                var c = Part(PrimitiveType.Cube, t, new Vector3(HoleX, 0.012f, HoleZ), new Vector3(0.06f + (i % 3) * 0.03f, 0.01f, 0.01f), crackMat, new Vector3(0f, a, 0f));
                 c.gameObject.SetActive(false);
                 cracks.Add(c);
+                crackLen.Add(4.5f + (i * 37 % 11) * 0.45f); // out past the hole into the floor round it
             }
             // Hazard stripes round the hole and down the walkway.
             for (int i = 0; i < 12; i++)
@@ -226,6 +327,58 @@ namespace Bubba.Gorilla
             var window = Mat(new Color(0.7f, 0.78f, 0.85f), 0f, 0.8f, new Color(0.9f, 1.0f, 1.1f));
             for (int i = -3; i <= 3; i++)
                 Part(PrimitiveType.Cube, t, new Vector3(i * 4.5f + 2.25f, 8.3f, half - 0.25f), new Vector3(3.2f, 1.6f, 0.1f), window);
+            // Megaton's works: two furnaces glowing in the back wall with stacks of hot steel by them, a big gear wall,
+            // an overhead crane with its hook and chain, yellow railings along the walkway, and his name over it all.
+            var molten = Mat(new Color(1f, 0.55f, 0.15f), 0f, 0.6f, new Color(3.2f, 1.4f, 0.3f));
+            var hotSteel = Mat(new Color(0.9f, 0.4f, 0.1f), 0.5f, 0.5f, new Color(1.6f, 0.55f, 0.1f));
+            foreach (float fx in new[] { -11f, 11.5f })
+            {
+                Part(PrimitiveType.Cube, t, new Vector3(fx, 2.6f, half - 1.6f), new Vector3(4f, 5.2f, 2.6f), dark);
+                Part(PrimitiveType.Cube, t, new Vector3(fx, 1.5f, half - 2.92f), new Vector3(2.2f, 1.6f, 0.05f), molten);
+                Part(PrimitiveType.Cylinder, t, new Vector3(fx, 7.6f, half - 1.6f), new Vector3(1.1f, 2.6f, 1.1f), rust);
+                for (int k = 0; k < 6; k++)
+                    Part(PrimitiveType.Cube, t, new Vector3(fx + (fx < 0 ? 3.2f : -3.2f) + (k % 3) * 0.45f, 0.15f + (k / 3) * 0.3f, half - 3.6f), new Vector3(0.4f, 0.28f, 1.4f), hotSteel);
+                var glowL = new GameObject("Furnace glow").AddComponent<Light>();
+                glowL.transform.SetParent(t, false);
+                glowL.transform.localPosition = new Vector3(fx, 1.6f, half - 4f);
+                glowL.type = LightType.Point; glowL.range = 11f; glowL.intensity = 3.5f; glowL.color = new Color(1f, 0.5f, 0.15f);
+            }
+            for (int g = 0; g < 3; g++)
+                gears.Add(Part(PrimitiveType.Cylinder, t, new Vector3(-3f + g * 2.6f, 4.6f + (g % 2) * 1.1f, half - 0.45f), new Vector3(2.4f - g * 0.5f, 0.12f, 2.4f - g * 0.5f), g == 1 ? yellow : steel, new Vector3(90f, 0f, 0f)));
+            foreach (var g in gears)
+                for (int k = 0; k < 8; k++)
+                    Part(PrimitiveType.Cube, g, Quaternion.Euler(0f, k * 45f, 0f) * new Vector3(0f, 0f, 0.53f), new Vector3(0.12f, 1.2f, 0.12f), g == gears[1] ? yellow : steel);
+            // Crane rails, bridge, trolley, chain and hook over the start of the belt.
+            for (int side = 0; side < 2; side++)
+                Part(PrimitiveType.Cube, t, new Vector3(0f, 8.6f, side == 0 ? -1.5f : 6.5f), new Vector3(half * 2f, 0.5f, 0.4f), yellow);
+            Part(PrimitiveType.Cube, t, new Vector3(-5.5f, 8.9f, 2.5f), new Vector3(0.6f, 0.6f, 8.6f), yellow);
+            Part(PrimitiveType.Cube, t, new Vector3(-5.5f, 8.4f, 2.5f), new Vector3(1.0f, 0.6f, 1.0f), dark);
+            Part(PrimitiveType.Cylinder, t, new Vector3(-5.5f, 6.3f, 2.5f), new Vector3(0.06f, 2.0f, 0.06f), steel);
+            Part(PrimitiveType.Cube, t, new Vector3(-5.5f, 4.15f, 2.5f), new Vector3(0.5f, 0.35f, 0.25f), yellow);
+            Part(PrimitiveType.Capsule, t, new Vector3(-5.5f, 3.75f, 2.5f), new Vector3(0.12f, 0.3f, 0.12f), steel, new Vector3(0f, 0f, 30f));
+            // Walkway railings.
+            for (int k = 0; k < 9; k++)
+                Part(PrimitiveType.Cylinder, t, new Vector3(-7f + k * 1.6f, 0.55f, -2.2f), new Vector3(0.07f, 0.55f, 0.07f), yellow);
+            Part(PrimitiveType.Cube, t, new Vector3(-0.6f, 1.08f, -2.2f), new Vector3(12.8f, 0.07f, 0.07f), yellow);
+            Part(PrimitiveType.Cube, t, new Vector3(-0.6f, 0.6f, -2.2f), new Vector3(12.8f, 0.05f, 0.05f), yellow);
+            // His name across the back wall, lit gold.
+            var sign = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (sign != null)
+            {
+                Part(PrimitiveType.Cube, t, new Vector3(0f, 7.7f, half - 0.35f), new Vector3(9.5f, 1.9f, 0.1f), black);
+                var tm = new GameObject("MEGATON INDUSTRIES").AddComponent<TextMesh>();
+                tm.transform.SetParent(t, false);
+                tm.transform.localPosition = new Vector3(0f, 7.7f, half - 0.42f);
+                tm.text = "MEGATON WORKS"; tm.font = sign; tm.fontSize = 96; tm.characterSize = 0.1f;
+                tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.fontStyle = FontStyle.Bold;
+                tm.color = new Color(1f, 0.78f, 0.25f);
+                tm.GetComponent<MeshRenderer>().sharedMaterial = sign.material;
+                var smf = tm.GetComponent<MeshFilter>();
+                float sw = smf != null && smf.sharedMesh != null ? smf.sharedMesh.bounds.size.x : 0f;
+                if (sw < 1e-3f) sw = 7f;
+                tm.transform.localScale = Vector3.one * (8.6f / sw);
+            }
+
             // Crates and drums by the walls.
             for (int i = 0; i < 6; i++)
             {
@@ -293,7 +446,7 @@ namespace Bubba.Gorilla
             var sun = new GameObject("Window light").AddComponent<Light>();
             sun.transform.SetParent(t, false);
             sun.transform.localRotation = Quaternion.Euler(52f, 200f, 0f);
-            sun.type = LightType.Directional; sun.color = new Color(0.8f, 0.86f, 1f); sun.intensity = 0.75f; sun.shadows = LightShadows.Soft;
+            sun.type = LightType.Directional; sun.color = new Color(0.8f, 0.86f, 1f); sun.intensity = 1.1f; sun.shadows = LightShadows.Soft;
             Vector3[] lamps = { new Vector3(-4f, 7.5f, 1f), new Vector3(PressX, 8.5f, BeltZ - 2.5f), new Vector3(HoleX, 7.5f, 0.5f), new Vector3(-9f, 7.5f, 5f) };
             foreach (var p in lamps)
             {
@@ -302,7 +455,7 @@ namespace Bubba.Gorilla
                 var l = new GameObject("Lamp").AddComponent<Light>();
                 l.transform.SetParent(t, false);
                 l.transform.localPosition = p + Vector3.down * 0.3f;
-                l.type = LightType.Point; l.range = 13f; l.intensity = 2.2f; l.color = new Color(1f, 0.82f, 0.6f);
+                l.type = LightType.Point; l.range = 15f; l.intensity = 3.2f; l.color = new Color(1f, 0.82f, 0.6f);
             }
             var warn = new GameObject("Press warning light").AddComponent<Light>();
             warn.transform.SetParent(t, false);
