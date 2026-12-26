@@ -57,7 +57,7 @@ namespace Bubba.Gorilla
 
             BuildTrebuchet();
             PlaceTrebuchet(trebFrom);
-            PoseTrebArm(TrebRestAngle, TrebPouchRestWorld());
+            PoseTrebArm(TrebStowed, TrebPouchAt(0f, TrebStowed));
 
             var lineGo = new GameObject("Trebuchet sling");
             made.Add(lineGo);
@@ -161,7 +161,9 @@ namespace Bubba.Gorilla
             // The sling's pouch: a leather cradle big enough to hold them.
             trebPouch = new GameObject("Pouch").transform;
             trebPouch.SetParent(treb, false);
-            TrebPart(PrimitiveType.Sphere, "Pouch leather", trebPouch, Vector3.zero, new Vector3(1.3f, 0.25f, 1.0f), Quaternion.identity, TrebMat(new Color(0.42f, 0.27f, 0.16f)));
+            // Sized to whoever goes in it (the machine itself is scaled already).
+            float fit = Mathf.Max(1f, victim.height / (1.8f * trebScale));
+            TrebPart(PrimitiveType.Sphere, "Pouch leather", trebPouch, Vector3.zero, new Vector3(1.4f, 0.3f, 2.0f) * fit, Quaternion.identity, TrebMat(new Color(0.42f, 0.27f, 0.16f)));
         }
 
         private void PlaceTrebuchet(Vector3 at)
@@ -185,14 +187,20 @@ namespace Bubba.Gorilla
             trebPouch.position = pouchWorld;
             Vector3 tip = TrebTip(phi);
             Vector3 pull = tip - pouchWorld;
-            trebPouch.rotation = pull.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(trebFwd, pull) : Quaternion.LookRotation(trebFwd);
+            // Flat on the floor while it lies there (so they lie in it), hanging off the rope once it's up.
+            float floor = Mathf.Clamp01(1f - (pouchWorld.y - 0.25f * trebScale) / (1f * trebScale));
+            Vector3 up = pull.sqrMagnitude > 1e-4f ? Vector3.Lerp(pull.normalized, Vector3.up, floor) : Vector3.up;
+            trebPouch.rotation = Quaternion.LookRotation(trebFwd, up);
         }
 
         private Vector3 TrebTip(float phi) => treb.TransformPoint(new Vector3(0f, TrebPivotY, 0f) + TrebDir(phi) * TrebLong);
 
         /// The arm's angle at time t: still while loaded, swung over by the falling weight, then rocking to rest.
+        private const float TrebStowed = 100f; // upright while it rolls in, so the arm never sweeps through them
         private static float TrebArmAngle(float t)
         {
+            if (t < TrebToss - 0.1f)
+                return Mathf.Lerp(TrebStowed, TrebRestAngle, Mathf.SmoothStep(0f, 1f, (t - TrebParked) / (TrebToss - 0.1f - TrebParked)));
             if (t < TrebFire) return TrebRestAngle;
             if (t < TrebRelease)
             {
@@ -201,13 +209,21 @@ namespace Bubba.Gorilla
             }
             float u = t - TrebRelease;
             // Swings on past upright and rocks back and forth, settling straight up (matches the speed at release).
-            return 90f - 30f * Mathf.Exp(-1.8f * u) * (Mathf.Cos(5f * u) + 4.1f * Mathf.Sin(5f * u));
+            return 90f - 30f * Mathf.Exp(-4f * u) * (Mathf.Cos(5f * u) + 4.55f * Mathf.Sin(5f * u)); // one big swing, then still
         }
 
         /// Where the pouch is at time t: on the floor, then whipped round behind the arm, straight out at the release.
         private Vector3 TrebPouchAt(float t, float phi)
         {
             Vector3 rest = TrebPouchRestWorld();
+            if (t < TrebToss - 0.1f)
+            {
+                // Hanging from the raised arm, then laid on the floor as the arm comes down.
+                Vector3 hang = TrebTip(phi) + Vector3.down * TrebSling * trebScale;
+                if (hang.y < 0.25f * trebScale) hang.y = 0.25f * trebScale;
+                float lay = Mathf.SmoothStep(0f, 1f, (t - TrebParked) / (TrebToss - 0.1f - TrebParked));
+                return Vector3.Lerp(hang, rest, lay * lay);
+            }
             if (t < TrebFire) return rest;
             Vector3 tip = TrebTip(phi);
             Vector3 restDir = treb.InverseTransformDirection(rest - TrebTip(TrebRestAngle)).normalized;
@@ -231,6 +247,7 @@ namespace Bubba.Gorilla
         {
             float dt = Mathf.Max(0f, t - lastTrebT); lastTrebT = t;
             if (treb == null) return;
+            if (t > TrebEnd) { if (treb.gameObject.activeSelf) { treb.gameObject.SetActive(false); if (trebRope != null) trebRope.enabled = false; } return; }
 
             // Rolls in and stops with a jolt.
             if (t < TrebParked + 0.05f)
@@ -347,7 +364,7 @@ namespace Bubba.Gorilla
                 var hips = victim.Bone("Hips");
                 Vector3 pivot = hips != null ? hips.position : victim.transform.position + Vector3.up * 0.4f * S;
                 Vector3 want; float tumble;
-                Vector3 pouch = trebPouch.position + Vector3.up * 0.25f * S;
+                Vector3 pouch = trebPouch.position + Vector3.up * 0.12f * S; // down in the leather
                 if (t < TrebInSling)
                 {
                     // Flung in a short arc into the pouch, turning over once.
@@ -434,8 +451,8 @@ namespace Bubba.Gorilla
             {
                 // Square on from the side, wide: the weight drops, the arm whips over and lets fly.
                 ShotFov = 42f;
-                ShotPos = trebBase + trebCamSide * 17f * ts - trebFwd * 1f * ts + Vector3.up * 3.2f * ts;
-                ShotLook = trebBase + Vector3.up * 5f * ts;
+                ShotPos = trebBase + trebCamSide * 13f * ts - trebFwd * 10f * ts + Vector3.up * 3.2f * ts;
+                ShotLook = trebBase + trebFwd * 1.5f * ts + Vector3.up * 5f * ts;
             }
             else if (t < TrebProud)
             {
