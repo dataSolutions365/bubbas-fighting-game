@@ -40,7 +40,7 @@ namespace Bubba.Gorilla
             Application.logMessageReceived += grab;
             LeaveHomeScene();
             AudioListener.volume = 0f;
-            Time.captureFramerate = 30;
+            if (System.Environment.GetEnvironmentVariable("BUBBA_MUSIC_CHECK") != "1") Time.captureFramerate = 30; // the LIGHTS OUT music check runs on the wall clock
             bool film = System.Environment.GetEnvironmentVariable("BUBBA_FILM") == "1";
             bool filmSuper = film && System.Environment.GetEnvironmentVariable("BUBBA_FILM_SUPER") == "1"; // the SUPER! instead of the LIGHTS OUT
             int W = film ? 1920 : 960, H = film ? 1080 : 540;

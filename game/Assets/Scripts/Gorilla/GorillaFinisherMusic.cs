@@ -70,7 +70,8 @@ namespace Bubba.Gorilla
             if (current == null || !current.hasCue || current.impacted) return;
             current.impacted = true;
             var m = current.music;
-            if (m == null || !m.isPlaying || m.clip == null) return;
+            if (m == null || !m.isPlaying || m.clip == null) { if (Application.isEditor) Debug.Log("GorillaFinisherMusic: impact, but no music playing"); return; }
+            if (Application.isEditor) Debug.Log($"GorillaFinisherMusic: impact with the music at {m.time:0.000} s, hit at {current.cue.hitAt:0.000} s (off by {m.time - current.cue.hitAt:+0.000;-0.000} s)");
             if (Mathf.Abs(m.time - current.cue.hitAt) > Snap) m.time = Mathf.Min(current.cue.hitAt, m.clip.length - 0.01f);
         }
 
