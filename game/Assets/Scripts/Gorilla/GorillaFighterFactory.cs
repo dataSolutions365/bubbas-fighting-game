@@ -361,7 +361,7 @@ namespace Bubba.Gorilla
             if (front.sqrMagnitude < 1e-6f || front.y < 0f) front = Vector3.up; else front.Normalize();
             float S = opponent.height / 1.95f;
             Vector3 at = chest.position + front * 0.1f * S;
-            FacShot(4, at + front * 1.25f * S - up * 0.4f * S, at, 30f);
+            FacShot(4, at + front * 1.45f * S - up * 0.12f * S, at, 30f); // (nearly straight down on it: from the feet end a shoulder plate got in front)
         }
 
         private void FacShot(int id, Vector3 pos, Vector3 look, float fov)

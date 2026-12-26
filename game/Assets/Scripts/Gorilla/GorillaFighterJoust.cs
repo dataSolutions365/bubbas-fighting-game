@@ -36,7 +36,7 @@ namespace Bubba.Gorilla
                 KeepDown();
                 // The first moment after the last blow is his: a close shot of him, them out of frame (the last blow
                 // stands them up for a few frames before they go down).
-                if (moveElapsed - wildAt < 0.35f) { Vector3 to = opponent.transform.position - transform.position; to.y = 0f; to = to.sqrMagnitude > 1e-4f ? to.normalized : joustLane; Shot(10, transform.position + to * 1.9f + Vector3.up * height * 0.75f - joustSideDir * 0.5f, transform.position + Vector3.up * height * 0.7f, 36f); }
+                if (moveElapsed - wildAt < 0.3f) JoustHeroShot();
                 else HasSuperShot = false;
                 return;
             }
@@ -171,14 +171,25 @@ namespace Bubba.Gorilla
             JoustVictim(t, lane);
 
             // ----- the shots -----
-            JoustShots(t, under, hp, lane, s, S);
+            if (t < JoustOff) JoustShots(t, under, hp, lane, s, S);
 
             if (t < JoustOff) return;
-            // Back on his feet beside his horse; the horse stands behind him while he shows off.
-            Dismount();
+            // Back on his feet beside his horse; the horse stands behind him while he shows off. The camera cuts to him
+            // first, and the last blow lands a moment later, off screen: it stands them up for a few frames before the
+            // knock-down takes over, and that was showing in the slam shot.
+            if (joustRide != null && joustRide.saddle != null) Dismount();
+            JoustHeroShot();
+            if (t < JoustOff + 0.2f) return;
             Finish(8f);
             KeepDown();
-            { Vector3 to = opponent.transform.position - transform.position; to.y = 0f; to = to.sqrMagnitude > 1e-4f ? to.normalized : joustLane; Shot(10, transform.position + to * 1.9f + Vector3.up * height * 0.75f - joustSideDir * 0.5f, transform.position + Vector3.up * height * 0.7f, 36f); }
+            JoustHeroShot();
+        }
+
+        private void JoustHeroShot()
+        {
+            Vector3 to = opponent.transform.position - transform.position; to.y = 0f;
+            to = to.sqrMagnitude > 1e-4f ? to.normalized : joustLane;
+            Shot(10, transform.position + to * 1.9f + Vector3.up * height * 0.72f - joustSideDir * 0.5f, transform.position + Vector3.up * height * 0.66f, 40f);
         }
 
         /// The lance's angle above level (degrees) once it has them: up high as the horse rears, on past upright for
@@ -517,6 +528,7 @@ namespace Bubba.Gorilla
         {
             Vector3 lane = joustLane;
             opponent.transform.position = ClampToArena(opponent.transform.position); // back inside the ring, on the cut
+            joustTo = opponent.transform.position; joustTo.y = 0f;
             // Standing just off them (inside the arena), his horse behind him.
             Vector3 stand = ClampToArena(opponent.transform.position - lane * (Gap + 1.6f) + joustSideDir * 0.4f);
             joustCarry = false;

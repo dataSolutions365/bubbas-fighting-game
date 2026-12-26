@@ -56,7 +56,7 @@ namespace Bubba.Gorilla
             Vector3 front = Vector3.Cross(right, up);
             if (front.sqrMagnitude < 1e-6f) front = who.body.forward;
             front.Normalize();
-            float depth = 0.26f * who.height / 1.95f;
+            float depth = 0.3f * who.height / 1.95f;
             root.transform.position = chest.position + front * depth + (neck != null ? (neck.position - chest.position) * 0.05f : Vector3.zero);
             root.transform.rotation = Quaternion.LookRotation(-front, up); // a TextMesh is read from its -Z side
             root.transform.SetParent(chest, true);
