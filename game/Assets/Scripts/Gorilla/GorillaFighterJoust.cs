@@ -93,7 +93,7 @@ namespace Bubba.Gorilla
                 joustHits = 2;
                 JoustHit(6f, 1.6f, 0.5f);
                 Said?.Invoke(this, "FOR THE CROWN!");
-                JoustLaunch(opponent.transform.position - lane * 4.5f * S + s * 1.2f * S, 3.5f * S, 1.05f);
+                JoustLaunch(opponent.transform.position - lane * 4.5f * S + s * 1.2f * S, 2.8f * S, 1.05f);
             }
 
             // ----- them -----
@@ -358,7 +358,7 @@ namespace Bubba.Gorilla
                 Shot(4, under + lane * 3f * S - s * 4f * S + up * 2f * S, under + up * 1.1f * S - lane * 0.5f * S + s * 0.5f * S, 44f); // the first hit, from in front of them
             else if (t < JoustTurnEnd)
                 Shot(5, under + lane * 4f * S - s * 9f * S + up * 4f * S, under + lane * 6f * S + up * 0.6f * S, 40f); // high: it wheels round
-            else if (joustHits < 2 || moveElapsed - joustFlyAt < 0.35f)
+            else if (joustHits < 2 || moveElapsed - joustFlyAt < 0.12f)
             {
                 // Over his shoulder for the second charge.
                 Vector3 at = opponent.transform.position + up * opponent.height * 0.55f;
@@ -367,7 +367,7 @@ namespace Bubba.Gorilla
             else if (t < JoustPass2End + 0.35f)
             {
                 Vector3 mid = (joustFrom + joustTo) * 0.5f;
-                Shot(7, mid - s * 6.5f * S + up * 1.0f * S, mid + up * 1.6f * S, 44f); // they fly and crash
+                Shot(7, mid - s * 9f * S + up * 1.6f * S, mid + up * 2.3f * S, 46f); // they fly and crash
             }
             else
             {
