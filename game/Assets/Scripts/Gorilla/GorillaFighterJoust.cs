@@ -30,6 +30,7 @@ namespace Bubba.Gorilla
         /// He raises his sword and calls; his war horse gallops up; he charges, wheels round, and charges again.
         private void RunRoyalJoust()
         {
+            JoustTrace("showoff");
             if (ShowingOff())
             {
                 if (horse != null) PoseHorse(horse.position, horse.forward, 0f, 0f);
@@ -169,6 +170,7 @@ namespace Bubba.Gorilla
 
             // ----- them -----
             JoustVictim(t, lane);
+            JoustTrace("victim");
 
             // ----- the shots -----
             if (t < JoustOff) JoustShots(t, under, hp, lane, s, S);
@@ -183,6 +185,16 @@ namespace Bubba.Gorilla
             Finish(8f);
             KeepDown();
             JoustHeroShot();
+        }
+
+        private static readonly bool joustDebug = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BUBBA_JOUST_DEBUG"));
+
+        /// (Debug, BUBBA_JOUST_DEBUG=1: the victim's state every frame from the slam on.)
+        private void JoustTrace(string where)
+        {
+            if (!joustDebug || opponent == null || joustHits < 2) return;
+            var head = opponent.Bone("Head");
+            Debug.Log($"JOUSTDBG f{GorillaClock.frame} {where} t={moveElapsed - wildAt:F3} ph={wildPhase} clip={opponent.anim.CurrentClip} prog={opponent.anim.Progress:F2} spd={opponent.anim.Speed:F2} paused={opponent.anim.Paused} cur={(opponent.Current != null ? opponent.Current.clip : "-")} held={(opponent.heldBy != null)} ko={opponent.IsKO} headY={(head != null ? head.position.y : -1f):F2} pos={opponent.transform.position} bodyRot={(opponent.body != null ? opponent.body.eulerAngles : Vector3.zero)} bodyLocal={(opponent.body != null ? opponent.body.localPosition : Vector3.zero)} shot={joustShot} me={transform.position}");
         }
 
         private void JoustHeroShot()
