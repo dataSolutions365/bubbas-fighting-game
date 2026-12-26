@@ -210,12 +210,15 @@ namespace Bubba.Gorilla
         private void KeepDown()
         {
             var v = opponent;
-            if (v == null || v.IsKO || moveElapsed - wildAt > 0.6f) return;
-            if (v.Current == v.moves.knockdown && v.anim.CurrentClip == "KnockDown" && v.anim.Progress < 0.58f)
+            if (v == null || v.IsKO) return;
+            float since = moveElapsed - wildAt;
+            if (since > 0.6f) return;
+            if (v.anim.CurrentClip == "KnockDown")
             {
-                v.anim.Skip(0.6f);
-                v.moveElapsed = Mathf.Max(v.moveElapsed, v.moveDuration * 0.6f);
+                if (v.anim.Progress < 0.58f) v.anim.Skip(0.6f);
+                if (v.Current == v.moves.knockdown) v.moveElapsed = Mathf.Max(v.moveElapsed, v.moveDuration * 0.6f);
             }
+            else if (since < 0.3f) LieFlat(v); // whatever the last blow started (it stood them up for 3 frames): still lying
         }
 
         /// How far he leans forward over the horse's neck (degrees; back is negative).

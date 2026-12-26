@@ -125,9 +125,10 @@ namespace Bubba.Gorilla
             for (int i = 0; i < cracks.Count; i++)
             {
                 var c = cracks[i];
-                float k = Mathf.Clamp01(crack * 1.6f - i * 0.04f);
+                int run = i % 4; // (4 runs a crack, in order out from the middle)
+                float k = Mathf.Clamp01(crack * 4.4f - run - (i / 4) * 0.05f);
                 c.gameObject.SetActive(k > 0.01f);
-                Vector3 s = c.localScale; s.z = Mathf.Max(0.01f, k * crackLen[i]); c.localScale = s;
+                c.localScale = new Vector3(1f, 1f, Mathf.Max(0.01f, k * crackLen[i]));
             }
             // The broken middle drops away into the dark, tumbling; the jagged slabs round it tip in and sag.
             for (int i = 0; i < tiles.Count; i++)
@@ -237,7 +238,7 @@ namespace Bubba.Gorilla
             var rust = Mat(new Color(0.5f, 0.26f, 0.12f), 0.3f, 0.2f);
             var lamp = Mat(new Color(1f, 0.85f, 0.6f), 0f, 0.5f, new Color(2.2f, 1.7f, 1.1f));
             var redGlow = Mat(new Color(1f, 0.25f, 0.1f), 0f, 0.5f, new Color(2f, 0.4f, 0.1f));
-            var crackMat = Mat(new Color(0.02f, 0.02f, 0.02f), 0f, 0f);
+            var crackMat = Mat(new Color(0.2f, 0.17f, 0.14f), 0f, 0.05f);
 
             // Floor: concrete all round, with a square left open where the broken tiles sit (past the end of the belt).
             float half = 16f, hx0 = HoleX - HoleSize * 0.5f, hx1 = HoleX + HoleSize * 0.5f, hz0 = HoleZ - HoleSize * 0.5f, hz1 = HoleZ + HoleSize * 0.5f;
@@ -296,17 +297,32 @@ namespace Bubba.Gorilla
             for (int s = 0; s < 4; s++)
             {
                 float a = s * 90f;
-                Vector3 off = Quaternion.Euler(0f, a, 0f) * new Vector3(0f, -4.5f, HoleSize * 0.5f + 0.1f);
+                // (tops kept under the floor: flush with it they showed as a dark square round the patch)
+                Vector3 off = Quaternion.Euler(0f, a, 0f) * new Vector3(0f, -4.8f, HoleSize * 0.5f + 0.1f);
                 Part(PrimitiveType.Cube, t, new Vector3(HoleX, 0f, HoleZ) + off, new Vector3(HoleSize + 0.2f, 9f, 0.2f), dark, new Vector3(0f, a, 0f));
             }
             // Cracks: dark lines from the middle of the hole outward.
-            for (int i = 0; i < 14; i++)
+            // Each crack zigzags out from the middle in a few short runs, each one growing from where the last ended.
+            var crnd = new System.Random(3);
+            for (int i = 0; i < 12; i++)
             {
-                float a = i * 25.7f + (i % 3) * 9f;
-                var c = Part(PrimitiveType.Cube, t, new Vector3(HoleX, 0.012f, HoleZ), new Vector3(0.06f + (i % 3) * 0.03f, 0.01f, 0.01f), crackMat, new Vector3(0f, a, 0f));
-                c.gameObject.SetActive(false);
-                cracks.Add(c);
-                crackLen.Add(4.5f + (i * 37 % 11) * 0.45f); // out past the hole into the floor round it
+                float heading = i * 30f + (float)crnd.NextDouble() * 14f;
+                Vector3 at = new Vector3(HoleX, 0.012f, HoleZ);
+                float width = 0.025f + (float)crnd.NextDouble() * 0.03f;
+                int runs = 4;
+                for (int r = 0; r < runs; r++)
+                {
+                    float run = 0.6f + (float)crnd.NextDouble() * 0.9f;
+                    float yaw = heading + ((float)crnd.NextDouble() * 50f - 25f);
+                    var pivot = new GameObject("Crack").transform;
+                    pivot.SetParent(t, false);
+                    pivot.localPosition = at; pivot.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                    Part(PrimitiveType.Cube, pivot, new Vector3(0f, 0f, 0.5f), new Vector3(width * (1f - r * 0.18f), 0.01f, 1f), crackMat);
+                    pivot.localScale = new Vector3(1f, 1f, 0.01f);
+                    pivot.gameObject.SetActive(false);
+                    cracks.Add(pivot); crackLen.Add(run);
+                    at += Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * run;
+                }
             }
             // Hazard stripes round the hole and down the walkway.
             for (int i = 0; i < 12; i++)

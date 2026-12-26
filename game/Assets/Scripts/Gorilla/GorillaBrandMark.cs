@@ -7,8 +7,9 @@ namespace Bubba.Gorilla
     /// Rides on their chest bone. Switch: GorillaFighter.FactoryBrandOn.
     public class GorillaBrandMark : MonoBehaviour
     {
-        private TextMesh text, glow;
+        private TextMesh text;
         private Light lamp;
+        private Material plateMat;
         private GorillaFighter who;
         private Transform chest;
         private float depth;
@@ -60,8 +61,19 @@ namespace Bubba.Gorilla
             root.transform.rotation = Quaternion.LookRotation(-front, up); // a TextMesh is read from its -Z side
             root.transform.SetParent(chest, true);
             mark.who = who; mark.chest = chest; mark.depth = depth;
-            mark.glow = Make(root.transform, font, "Glow", 1.18f);
             mark.text = Make(root.transform, font, "Letters", 1f);
+            // A dark steel plate behind the letters, so the hot letters stand out on any armour or shirt.
+            var mf0 = mark.text.GetComponent<MeshFilter>();
+            Vector3 size = mf0 != null && mf0.sharedMesh != null && mf0.sharedMesh.bounds.size.x > 1e-3f ? mf0.sharedMesh.bounds.size : new Vector3(0.47f, 0.1f, 0f);
+            var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(plate.GetComponent<Collider>());
+            plate.name = "Stamp plate";
+            plate.transform.SetParent(root.transform, false);
+            plate.transform.localPosition = new Vector3(0f, 0f, 0.012f);
+            plate.transform.localScale = new Vector3(size.x * 1.12f, Mathf.Max(size.y, 0.08f) * 1.35f, 0.01f);
+            var pr = plate.GetComponent<Renderer>();
+            var sh = Shader.Find("Unlit/Color");
+            if (sh != null) { mark.plateMat = new Material(sh) { color = new Color(0.1f, 0.08f, 0.07f) }; pr.sharedMaterial = mark.plateMat; }
             // Fit across the chest.
             var mf = mark.text.GetComponent<MeshFilter>();
             float want = 0.55f * who.height / 1.95f;
@@ -89,6 +101,8 @@ namespace Bubba.Gorilla
             return t;
         }
 
+        private void OnDestroy() { if (plateMat != null) Destroy(plateMat); }
+
         /// A fresh stamp: white-hot again.
         public void Heat() { heatAt = GorillaClock.time; coolFrom = -1f; }
 
@@ -100,7 +114,7 @@ namespace Bubba.Gorilla
             if (GorillaClock.Frozen) return;
             if (!GorillaFighter.FactoryBrandOn) { Destroy(gameObject); return; }
             float hot = Mathf.Clamp01((GorillaClock.time - heatAt) / 3f);
-            Color c = Color.Lerp(new Color(1f, 0.97f, 0.8f), new Color(1f, 0.55f, 0.12f), hot);
+            Color c = Color.Lerp(new Color(1f, 0.82f, 0.3f), new Color(1f, 0.45f, 0.08f), hot);
             float a = 1f;
             if (coolFrom >= 0f)
             {
@@ -109,7 +123,8 @@ namespace Bubba.Gorilla
                 if (r > FadeSeconds) { Destroy(gameObject); return; }
             }
             if (text != null) text.color = new Color(c.r, c.g, c.b, a);
-            if (glow != null) glow.color = new Color(1f, 0.4f, 0.05f, a * Mathf.Lerp(0.7f, 0.35f, hot));
+            if (plateMat != null) plateMat.color = new Color(0.1f, 0.08f, 0.07f, a);
+            foreach (Transform ch in transform) if (ch.name == "Stamp plate") ch.gameObject.SetActive(a > 0.35f);
             if (lamp != null) lamp.intensity = a * Mathf.Lerp(2.5f, 0.9f, hot);
         }
     }
