@@ -33,10 +33,11 @@ namespace Bubba.Gorilla
                 joustLane = wildDir; joustLane.y = 0f;
                 if (joustLane.sqrMagnitude < 1e-4f) joustLane = Forward;
                 joustLane.Normalize();
-                // The first pass runs on the camera's side of them, so the horse is never hidden behind them.
+                // The first pass runs on the far side of them from the fight camera, and the shots mostly look that
+                // way too: that's where each arena builds its backdrop (the castle), not empty ground and its edge.
                 Vector3 side = Vector3.Cross(Vector3.up, joustLane);
                 var c = Camera.main;
-                if (c != null && Vector3.Dot(c.transform.position - under, side) < 0f) side = -side;
+                if (c != null && Vector3.Dot(c.transform.forward, side) < 0f) side = -side;
                 joustSideDir = side;
                 joustMe = transform.position;
                 joustHits = 0; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
@@ -267,9 +268,6 @@ namespace Bubba.Gorilla
             joustSaddle = new GameObject("Saddle").transform;
             joustSaddle.SetParent(horse, false);
             joustSaddle.localPosition = top + Vector3.up * 0.06f;
-            // A royal blanket under him: red, gold edged.
-            var cloth = GorillaThrownProp.MakePart(horse, PrimitiveType.Cube, new Color(0.62f, 0.07f, 0.09f), top + Vector3.down * 0.04f, new Vector3(0.62f, 0.05f, 0.62f), Vector3.zero, 0.1f);
-            GorillaThrownProp.MakePart(cloth, PrimitiveType.Cube, Gold, new Vector3(0f, -0.2f, 0f), new Vector3(1.06f, 0.6f, 1.06f), Vector3.zero, 0.6f);
         }
 
         /// The horse at p facing f; gallop 0 (standing) to 1 (flat out); rear in degrees (front up, on its hind legs).
@@ -351,11 +349,11 @@ namespace Bubba.Gorilla
             Vector3 up = Vector3.up, me = joustMe;
             float h = height;
             if (t < JoustHorseIn)
-                Shot(1, me + lane * 1.7f * S + s * 1.5f * S + up * h * 0.82f, me + up * h * 0.78f, 30f); // him, calling
+                Shot(1, me + lane * 1.7f * S - s * 1.5f * S + up * h * 0.82f, me + up * h * 0.78f, 30f); // him, calling
             else if (t < JoustMount)
                 Shot(2, me + lane * 3.0f * S - s * 3.5f * S + up * 1.1f * S, me - lane * 2f * S + s * 1.2f * S + up * 1.2f * S, 40f); // the horse coming up behind him
             else if (t < JoustMount + 0.55f)
-                Shot(3, under - lane * 2.5f * S + s * 2.7f * S + up * 0.45f * S, hp + up * 1.6f * S, 42f); // low, the charge coming at us
+                Shot(3, under - lane * 2.5f * S - s * 1.2f * S + up * 0.45f * S, hp + up * 1.6f * S, 42f); // low, the charge coming at us
             else if (t < JoustPass1End)
                 Shot(4, under + lane * 3f * S - s * 4f * S + up * 2f * S, under + up * 1.1f * S - lane * 0.5f * S + s * 0.5f * S, 44f); // the first hit, from in front of them
             else if (t < JoustTurnEnd)
@@ -369,12 +367,12 @@ namespace Bubba.Gorilla
             else if (t < JoustPass2End + 0.35f)
             {
                 Vector3 mid = (joustFrom + joustTo) * 0.5f;
-                Shot(7, mid + s * 6.5f * S + up * 1.0f * S, mid + up * 1.6f * S, 44f); // they fly and crash
+                Shot(7, mid - s * 6.5f * S + up * 1.0f * S, mid + up * 1.6f * S, 44f); // they fly and crash
             }
             else
             {
                 Vector3 p3 = hp;
-                Shot(8, p3 - lane * 4.4f * S + s * 1.6f * S + up * 0.5f * S, p3 + up * 2.2f * S, 40f); // low: the horse rears
+                Shot(8, p3 - lane * 4.4f * S - s * 1.6f * S + up * 0.5f * S, p3 + up * 2.2f * S, 40f); // low: the horse rears
             }
         }
 
