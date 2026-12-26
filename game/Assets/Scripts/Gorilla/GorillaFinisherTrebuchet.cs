@@ -13,7 +13,7 @@ namespace Bubba.Gorilla
         private const float TrebRollIn = 0.25f, TrebParked = 1.4f, TrebSlamStart = 1.55f, TrebSlamHit = 1.9f;
         private const float TrebTurn = 2.2f, TrebTurned = 2.8f, TrebGuardsIn = 2.3f, TrebGuardsAt = 3.2f;
         private const float TrebRoll = 3.3f, TrebRolled = 3.95f, TrebOrder = 4.2f, TrebChop = 4.6f;
-        private const float TrebFire = 4.95f, TrebRelease = 5.5f, TrebSky = 6.1f, TrebTwinkle = 7.8f, TrebProud = 8.0f, TrebEnd = 9.6f;
+        private const float TrebFire = 4.95f, TrebRelease = 5.5f, TrebSky = 6.1f, TrebTwinkle = 7.8f, TrebProud = 8.0f, TrebEnd = 9.1f;
 
         // The machine, in its own space (metres before scaling): it throws towards +Z.
         private const float TrebPivotY = 4.2f, TrebLong = 6.5f, TrebShort = 1.6f;
@@ -40,7 +40,7 @@ namespace Bubba.Gorilla
         private static readonly Color TrebWood = new Color(0.52f, 0.36f, 0.22f);
         private static readonly Color TrebDark = new Color(0.32f, 0.22f, 0.14f);
         private static readonly Color TrebIron = new Color(0.25f, 0.25f, 0.27f);
-        private static readonly Color TrebSteel = new Color(0.62f, 0.63f, 0.66f);
+        private static readonly Color TrebSteel = new Color(0.78f, 0.79f, 0.83f);
 
         private void BeginTrebuchet()
         {
@@ -70,7 +70,7 @@ namespace Bubba.Gorilla
             PoseTreb(0f);
             MakeTrebGuards();
 
-            winner?.FinisherMove(1f, "SwordPowerUp", "Taunt", "Flex");
+            winner?.FinisherMove(1f, "SwordGuard", "Idle");
             winner?.Announce("BRING FORTH THE TREBUCHET!");
         }
 
@@ -200,14 +200,27 @@ namespace Bubba.Gorilla
             TrebPart(PrimitiveType.Cube, "Cuff rim", hand, new Vector3(0f, 0.05f, -0.42f), new Vector3(1.05f, 0.7f, 0.1f), Quaternion.identity, iron);
             TrebPart(PrimitiveType.Cube, "Palm", hand, new Vector3(0f, -0.05f, TrebHand * 0.85f), new Vector3(1.6f, 0.32f, 1.5f), Quaternion.identity, steel);
             TrebPart(PrimitiveType.Cube, "Knuckle plate", hand, new Vector3(0f, -0.2f, TrebHand * 0.85f + 0.55f), new Vector3(1.65f, 0.12f, 0.35f), Quaternion.identity, iron);
+            float root = TrebHand * 0.85f + 0.75f;
             for (int i = 0; i < 4; i++)
             {
-                float x = -0.6f + i * 0.4f;
-                // Each finger: two plates, the tip curled up like a cupped hand.
-                TrebPart(PrimitiveType.Cube, "Finger", hand, new Vector3(x, 0.0f, TrebHand * 0.85f + 1.05f), new Vector3(0.3f, 0.26f, 0.62f), Quaternion.identity, steel);
-                TrebPart(PrimitiveType.Cube, "Finger tip", hand, new Vector3(x, 0.22f, TrebHand * 0.85f + 1.42f), new Vector3(0.28f, 0.24f, 0.45f), Quaternion.Euler(-50f, 0f, 0f), steel);
+                float x = -0.57f + i * 0.38f;
+                float len = i == 0 || i == 3 ? 0.85f : 1f; // the little and first fingers a bit shorter
+                // Each finger: a round knuckle and three plates, bending up more at each joint like a cupped hand.
+                TrebPart(PrimitiveType.Sphere, "Knuckle", hand, new Vector3(x, -0.02f, root), new Vector3(0.36f, 0.36f, 0.36f), Quaternion.identity, iron);
+                Vector3 at = new Vector3(x, -0.02f, root);
+                float bend = 0f;
+                for (int j = 0; j < 3; j++)
+                {
+                    bend += j == 0 ? 10f : 32f;
+                    float seg = (j == 0 ? 0.42f : j == 1 ? 0.34f : 0.28f) * len;
+                    Vector3 dir = Quaternion.Euler(-bend, 0f, 0f) * Vector3.forward;
+                    TrebPart(PrimitiveType.Cube, "Finger", hand, at + dir * seg * 0.5f, new Vector3(0.3f, 0.26f, seg), Quaternion.LookRotation(dir, Quaternion.Euler(-bend, 0f, 0f) * Vector3.up), steel);
+                    at += dir * seg;
+                    if (j < 2) TrebPart(PrimitiveType.Sphere, "Joint", hand, at, new Vector3(0.26f, 0.26f, 0.26f), Quaternion.identity, iron);
+                }
             }
-            TrebPart(PrimitiveType.Cube, "Thumb", hand, new Vector3(0.95f, 0.15f, TrebHand * 0.6f), new Vector3(0.32f, 0.3f, 0.75f), Quaternion.Euler(-30f, -35f, 0f), steel);
+            TrebPart(PrimitiveType.Sphere, "Thumb knuckle", hand, new Vector3(0.9f, 0.0f, TrebHand * 0.45f), new Vector3(0.42f, 0.42f, 0.42f), Quaternion.identity, iron);
+            TrebPart(PrimitiveType.Cube, "Thumb", hand, new Vector3(1.05f, 0.2f, TrebHand * 0.8f), new Vector3(0.34f, 0.3f, 0.8f), Quaternion.Euler(-35f, -30f, 0f), steel);
         }
 
         private void PlaceTrebuchet(Vector3 at)
@@ -297,6 +310,8 @@ namespace Bubba.Gorilla
                 foreach (var c in copy.GetComponentsInChildren<Collider>()) Destroy(c);
                 var an = copy.GetComponent<Animator>();
                 if (an != null) an.enabled = false;
+                // Only the look comes along: the knight's own scripts (his sword trail) would run on the copy too.
+                foreach (var mb in copy.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(mb);
                 copy.transform.SetParent(holder, true);
                 copy.transform.localScale = model.lossyScale * 0.92f;
                 foreach (var r in copy.GetComponentsInChildren<Renderer>())
@@ -305,9 +320,15 @@ namespace Bubba.Gorilla
                     foreach (var m in ms)
                     {
                         mats.Add(m);
-                        Color c = new Color(0.68f, 0.72f, 0.82f);
+                        // Plain polished steel: his gold and purple painting left off, the dents and rivets kept.
+                        Color c = new Color(0.72f, 0.74f, 0.78f);
+                        m.mainTexture = null;
+                        if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
                         if (m.HasProperty("_Color")) m.color = c;
                         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+                        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.7f);
+                        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.5f);
+                        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.5f);
                     }
                     r.materials = ms;
                     if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true;
@@ -329,7 +350,7 @@ namespace Bubba.Gorilla
             var g = trebGuards[i];
             var copy = trebGuardModels[i];
             if (g == null || copy == null || winner == null || winner.anim == null) return;
-            bool on = t > TrebGuardsIn && t < TrebEnd;
+            bool on = t > TrebGuardsIn && t < TrebFire; // marched off before the throw
             if (g.gameObject.activeSelf != on) g.gameObject.SetActive(on);
             if (!on) return;
             Vector3 push = TrebGuardPush(i);
@@ -437,7 +458,7 @@ namespace Bubba.Gorilla
             if (trebStep == 3 && t > TrebGuardsIn)
             {
                 trebStep = 4;
-                winner?.FinisherMove(1f, "Taunt", "Flex");
+                winner?.FinisherMove(1f, "SwordGuard", "Idle");
                 winner?.Announce("GUARDS!");
             }
             if (trebStep == 4 && t > TrebRolled)
@@ -448,7 +469,7 @@ namespace Bubba.Gorilla
             if (trebStep == 5 && t > TrebOrder)
             {
                 trebStep = 6;
-                winner?.FinisherMove(1f, "SwordPowerUp", "Flex");
+                winner?.FinisherMove(1f, "SwordGuard", "Idle");
                 winner?.Announce("READY... AIM...");
             }
             if (trebStep == 6 && t > TrebChop)
@@ -484,8 +505,10 @@ namespace Bubba.Gorilla
             if (trebStep == 10 && t > TrebProud)
             {
                 trebStep = 11;
-                winner?.FinisherMove(0.9f, "SwordPowerUp", "Flex");
+                winner?.FinisherMove(0.8f, "SwordGuard", "Idle");
                 winner?.Announce("SPECIAL DELIVERY!");
+                // Facing us straight away: the cut hides the turn.
+                if (winner != null && winner.body != null) trebKnightRot = Quaternion.LookRotation(-trebFwd);
             }
         }
 
@@ -573,8 +596,8 @@ namespace Bubba.Gorilla
                 // From the side: the guards run in and roll them into the palm.
                 Vector3 mid = Vector3.Lerp(trebKnocked, TrebPalm, 0.5f); mid.y = 0f;
                 ShotFov = 40f;
-                ShotPos = mid + trebCamSide * 7.5f * S - trebFwd * 2.5f * S + Vector3.up * 1.8f * S;
-                ShotLook = mid + Vector3.up * 0.8f * S;
+                ShotPos = mid + trebCamSide * 5f * S - trebFwd * 2.2f * S + Vector3.up * 1.5f * S;
+                ShotLook = mid + Vector3.up * 0.7f * S;
             }
             else if (t < TrebFire)
             {
