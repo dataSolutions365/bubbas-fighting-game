@@ -64,7 +64,8 @@ Intaragias isn't shaped like a person: `DINO_FIT=intaragias_fit.json DINO_TALL={
    down or across. This gives the steel near each shoulder to the arm bone whole and smooths the weights round the joint.
 4. Last, on the game FBX: `9_fists.py <Name>.fbx <Name>.fbx` (Fire King, Megaton, Phantom Warrior; Ice Queen needs `thumbmin=15` for her right thumb).
    Ice Queen then: `8_head_weights.py IceQueen.fbx IceQueen.fbx z0=1.40 z1=1.525 width=0.12 back=0 front=0.2` (her face was split
-   between Head and Neck, so it twisted when she turned her head). Rodin hands have no finger
+   between Head and Neck, so it twisted when she turned her head). Sir Aurelius (helmet down to z 1.44):
+   `z0=1.41 z1=1.47 width=0.14 back=0.16 front=0.17`. Rodin hands have no finger
    bones, so punches were open palms. This adds two finger bones and a thumb per hand, splits the hand weights onto them and
    keys a fist into the punch, strike and guard clips, a grip into the sword clips and a relaxed curl elsewhere (grabs,
    throws and falls stay nearly open). Options: `fist=78 thumb=40`. Chrome Sea is left open: her Rodin fingers came out as
