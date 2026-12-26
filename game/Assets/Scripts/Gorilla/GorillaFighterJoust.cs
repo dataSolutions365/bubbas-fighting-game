@@ -151,7 +151,7 @@ namespace Bubba.Gorilla
                 joustCarry = true;
                 joustCarryAt = moveElapsed;
                 if (joustRide != null) joustRide.carry = CarryOnLance;
-                opponent.anim.Play(opponent.anim.Has("Thrown") ? "Thrown" : "HitHead", true, 0.6f);
+                opponent.anim.Play(opponent.anim.Has("Thrown") ? "Thrown" : "HitHead", false, 0.6f); // not looping: it ends lying, and a loop wrapped to its standing first frame
             }
             if (joustCarry && t >= JoustSlamHit)
             {
@@ -188,7 +188,7 @@ namespace Bubba.Gorilla
         {
             if (!joustDebug || opponent == null || joustHits < 2) return;
             var head = opponent.Bone("Head");
-            Debug.Log($"JOUSTDBG f{GorillaClock.frame} {where} t={moveElapsed - wildAt:F3} ph={wildPhase} clip={opponent.anim.CurrentClip} prog={opponent.anim.Progress:F2} spd={opponent.anim.Speed:F2} paused={opponent.anim.Paused} cur={(opponent.Current != null ? opponent.Current.clip : "-")} held={(opponent.heldBy != null)} ko={opponent.IsKO} headY={(head != null ? head.position.y : -1f):F2} pos={opponent.transform.position} bodyRot={(opponent.body != null ? opponent.body.eulerAngles : Vector3.zero)} bodyLocal={(opponent.body != null ? opponent.body.localPosition : Vector3.zero)} shot={joustShot} me={transform.position}");
+            Debug.Log($"JOUSTDBG f{GorillaClock.frame} {where} t={moveElapsed - wildAt:F3} ph={wildPhase} clip={opponent.anim.CurrentClip} prog={opponent.anim.Progress:F2} spd={opponent.anim.Speed:F2} paused={opponent.anim.Paused} cur={(opponent.Current != null ? opponent.Current.clip : "-")} held={(opponent.heldBy != null)} ko={opponent.IsKO} carry={joustCarry} landed={joustLanded} flyAt={joustFlyAt:F2} hasKD={opponent.anim.Has("KnockDown")} headY={(head != null ? head.position.y : -1f):F2} pos={opponent.transform.position} bodyRot={(opponent.body != null ? opponent.body.eulerAngles : Vector3.zero)} bodyLocal={(opponent.body != null ? opponent.body.localPosition : Vector3.zero)} shot={joustShot} me={transform.position}");
         }
 
         private void JoustHeroShot()
