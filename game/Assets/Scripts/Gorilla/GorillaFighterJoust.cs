@@ -37,8 +37,7 @@ namespace Bubba.Gorilla
                 KeepDown();
                 // The first moment after the last blow is his: a close shot of him, them out of frame (the last blow
                 // stands them up for a few frames before they go down).
-                if (moveElapsed - wildAt < 0.3f) JoustHeroShot();
-                else HasSuperShot = false;
+                HasSuperShot = false;
                 return;
             }
             float t = moveElapsed - wildAt;
@@ -173,18 +172,13 @@ namespace Bubba.Gorilla
             JoustTrace("victim");
 
             // ----- the shots -----
-            if (t < JoustOff) JoustShots(t, under, hp, lane, s, S);
+            JoustShots(t, under, hp, lane, s, S);
 
             if (t < JoustOff) return;
-            // Back on his feet beside his horse; the horse stands behind him while he shows off. The camera cuts to him
-            // first, and the last blow lands a moment later, off screen: it stands them up for a few frames before the
-            // knock-down takes over, and that was showing in the slam shot.
-            if (joustRide != null && joustRide.saddle != null) Dismount();
-            JoustHeroShot();
-            if (t < JoustOff + 0.2f) return;
+            // Back on his feet beside his horse; the horse stands behind him while he shows off.
+            Dismount();
             Finish(8f);
             KeepDown();
-            JoustHeroShot();
         }
 
         private static readonly bool joustDebug = !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BUBBA_JOUST_DEBUG"));
@@ -234,7 +228,7 @@ namespace Bubba.Gorilla
         /// Flat on their back (the knock-down clip's lying frame, the part before it gets up), held there.
         private static void LieFlat(GorillaFighter who)
         {
-            if (who == null || !who.anim.Has("KnockDown")) return;
+            if (who == null) return; // (no Has() check: some rigs get KnockDown under another name, and Has() said no)
             who.anim.Play("KnockDown", false, 0.02f, true, 0.06f);
             who.anim.Skip(0.6f);
         }

@@ -9,7 +9,7 @@ namespace Bubba.Gorilla
     {
         private TextMesh text;
         private Light lamp;
-        private Material plateMat;
+        private Material plateMat, letterMat;
         private GorillaFighter who;
         private Transform chest;
         private float depth;
@@ -75,7 +75,20 @@ namespace Bubba.Gorilla
             plate.transform.localScale = new Vector3(size.x * 1.75f, Mathf.Max(size.y, 0.08f) * 1.35f, 0.01f);
             var pr = plate.GetComponent<Renderer>();
             var sh = Shader.Find("Unlit/Color");
-            if (sh != null) { mark.plateMat = new Material(sh) { color = new Color(0.1f, 0.08f, 0.07f) }; pr.sharedMaterial = mark.plateMat; }
+            // Drawn over whatever armour sits in front of the chest (a shoulder plate kept covering half the word).
+            var over = Shader.Find("Hidden/Internal-Colored");
+            if (over != null)
+            {
+                mark.plateMat = new Material(over) { color = new Color(0.1f, 0.08f, 0.07f), renderQueue = 3100 };
+                mark.plateMat.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+                mark.plateMat.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
+                mark.plateMat.SetInt("_ZWrite", 0);
+                pr.sharedMaterial = mark.plateMat;
+            }
+            else if (sh != null) { mark.plateMat = new Material(sh) { color = new Color(0.1f, 0.08f, 0.07f) }; pr.sharedMaterial = mark.plateMat; }
+            mark.letterMat = new Material(font.material) { renderQueue = 3101 };
+            mark.letterMat.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always);
+            mark.text.GetComponent<MeshRenderer>().sharedMaterial = mark.letterMat;
             // Fit across the chest.
             var mf = mark.text.GetComponent<MeshFilter>();
             float want = 0.55f * who.height / 1.95f;
@@ -103,7 +116,7 @@ namespace Bubba.Gorilla
             return t;
         }
 
-        private void OnDestroy() { if (plateMat != null) Destroy(plateMat); }
+        private void OnDestroy() { if (plateMat != null) Destroy(plateMat); if (letterMat != null) Destroy(letterMat); }
 
         /// A fresh stamp: white-hot again.
         public void Heat() { heatAt = GorillaClock.time; coolFrom = -1f; }
