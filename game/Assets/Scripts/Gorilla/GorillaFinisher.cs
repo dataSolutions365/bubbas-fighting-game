@@ -365,14 +365,14 @@ namespace Bubba.Gorilla
                 faceLamp.type = LightType.Point;
                 faceLamp.color = new Color(1f, 0.97f, 0.94f); // near-white, so her skin keeps its own colour
                 faceLamp.range = 2.5f * Mathf.Max(1f, winner != null ? winner.scale : 1f);
-                faceLamp.intensity = 0.3f; // her skin should read like its texture, not white
+                faceLamp.intensity = 0.6f; // her skin should read like its texture, not white
                 faceLamp.renderMode = LightRenderMode.ForcePixel;
                 made.Add(lg);
             }
             if (faceLamp != null)
             {
                 if (t > StatueFace) { faceLamp.intensity = Mathf.Max(0f, faceLamp.intensity - Time.deltaTime * 6f); }
-                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.6f) + Vector3.up * 0.3f * S; // a soft key from just above the lens, like a portrait light (from below it shadowed her jaw and flattened her cheeks)
+                else if (Camera.main != null) faceLamp.transform.position = Vector3.Lerp(queenFace, Camera.main.transform.position, 0.6f); // a fill from the lens: the scene light from above is the key, this lifts her shadow side
             }
             if (t > StatueBack && t < StatueFace && GorillaClock.time > kissPuff)
             {
@@ -471,7 +471,7 @@ namespace Bubba.Gorilla
         {
             var grade = Camera.main != null ? Camera.main.GetComponent<Bubba.Intro.IntroPost>() : null;
             if (grade == null) return;
-            if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; contrastWas = grade.contrast; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.7f; grade.contrast = 1f; } // her skin measured ~22% over its texture at 0.85; flat contrast keeps her eye make-up soft
+            if (close && !crownDimmed) { crownDimmed = true; bloomWas = grade.bloomIntensity; threshWas = grade.bloomThreshold; exposureWas = grade.exposure; contrastWas = grade.contrast; grade.bloomIntensity = bloomWas * 0.3f; grade.bloomThreshold = 1.4f; grade.exposure = exposureWas * 0.6f; grade.contrast = 1f; } // her skin measured ~18% over its texture at 0.7 (v12); flat contrast keeps her eye make-up soft
             else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; grade.contrast = contrastWas; }
         }
 
