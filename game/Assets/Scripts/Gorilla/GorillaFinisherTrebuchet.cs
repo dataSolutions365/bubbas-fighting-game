@@ -500,6 +500,7 @@ namespace Bubba.Gorilla
             if (trebStep == 8 && t > TrebRelease)
             {
                 trebStep = 9;
+                GorillaFinisherMusic.Impact(); // the music's slam lands now
                 trebFlyFrom = TrebPalm + Vector3.up * 0.3f * S;
                 Burst(trebFlyFrom, 25, Color.white, Dust, 3f, 0.3f, 0f, true, 0.5f);
             }

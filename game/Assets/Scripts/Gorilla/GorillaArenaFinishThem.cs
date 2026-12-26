@@ -69,12 +69,28 @@ namespace Bubba.Gorilla
         {
             slowMoDone = true;
             lightsOutAt = GorillaClock.unscaledTime;
+            GorillaFinisherMusic.Begin(gameObject, kind, BlackIn + BlackHold + FinisherRealSeconds(kind));
             yield return GorillaClock.WaitReal(BlackIn);
             // In the dark: the house lights drop and one hard spotlight comes on over the two of them.
             Dim(winner, victim);
             yield return GorillaClock.WaitReal(BlackHold);
             yield return FinisherSlowMotion(victim, winner, kind);
             Undim();
+        }
+
+        /// About how long (wall clock) the finisher takes to reach its music's impact, given FinisherSlowMotion's
+        /// slow start: knockoutSlowMotion for 60% of knockoutSlowSeconds, a 0.3 s ease up, then 0.85 speed.
+        /// Only a first guess: GorillaFinisherMusic corrects it against the game clock as the finisher plays.
+        private float FinisherRealSeconds(GorillaFinisher.Kind kind)
+        {
+            var cue = GorillaFinisher.MusicFor(kind);
+            if (cue == null) return 0f;
+            float slow = Mathf.Clamp(knockoutSlowMotion, 0.05f, 1f), slowReal = knockoutSlowSeconds * 0.6f;
+            float game = cue.Value.impactGame, real = 0f;
+            float g = Mathf.Min(game, slowReal * slow); real += g / slow; game -= g;
+            float easeGame = 0.3f * (slow + 0.85f) * 0.5f;
+            g = Mathf.Min(game, easeGame); real += g / easeGame * 0.3f; game -= g;
+            return real + game / 0.85f;
         }
 
         private void Dim(GorillaFighter winner, GorillaFighter victim)
@@ -179,6 +195,7 @@ namespace Bubba.Gorilla
             finishState = 0;
             GorillaFinisherFilm.Stop();
             Undim();
+            GorillaFinisherMusic.Stop();
             lightsOutAt = -1f;
             if (rival != null) rival.spareAtZero = false;
         }

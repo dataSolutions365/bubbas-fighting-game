@@ -8,3 +8,8 @@ used in a paid game as long as this credit stays.
 
 Swap any file for a recording with the same name (for example Preston's own voice) and the
 game uses it.
+
+`lights_out` (not here yet): the "Lights out!" call at the start of every LIGHTS OUT, played by
+GorillaFinisherMusic.cs as the lights go down. It is waiting for a real person's recording; until a file named
+lights_out (.wav, .mp3 or .ogg) is added here, nothing is said. Keep it short (about a second) so "OUT!" lands
+as the lights drop.

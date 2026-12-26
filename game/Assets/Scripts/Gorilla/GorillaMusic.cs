@@ -59,7 +59,9 @@ namespace Bubba.Gorilla
 
             level = Mathf.MoveTowards(level, muted || !started ? 0f : 1f, Time.unscaledDeltaTime / 1.5f);
             float target = (arena != null && !arena.InMenus ? FightVolume : MenuVolume) * level;
-            source.volume = Mathf.MoveTowards(source.volume, target, Ease * Time.unscaledDeltaTime);
+            if (GorillaFinisherMusic.Playing) target = 0f; // a LIGHTS OUT has its own music
+            float ease = GorillaFinisherMusic.Playing ? 2f : Ease; // gets out of the way quickly
+            source.volume = Mathf.MoveTowards(source.volume, target, ease * Time.unscaledDeltaTime);
             if (muted && source.isPlaying && source.volume <= 0.001f) source.Pause();
         }
 

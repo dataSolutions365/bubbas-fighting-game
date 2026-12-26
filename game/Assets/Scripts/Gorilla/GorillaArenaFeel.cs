@@ -56,6 +56,7 @@ namespace Bubba.Gorilla
             if (normalFixedStep < 0f) normalFixedStep = Time.fixedDeltaTime;
             SetTimeScale(knockoutSlowMotion);
             var f = GorillaFinisher.Play(victim, winner, kind);
+            GorillaFinisherMusic.Track(f);
             yield return GorillaClock.WaitReal(knockoutSlowSeconds * 0.6f);
             for (float t = 0f; t < 0.3f; t += GorillaClock.unscaledDeltaTime)
             {
@@ -79,6 +80,7 @@ namespace Bubba.Gorilla
                 yield return null;
             }
             SetTimeScale(1f);
+            GorillaFinisherMusic.End();
             slowMo = null;
         }
 
