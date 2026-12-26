@@ -365,7 +365,7 @@ namespace Bubba.Gorilla
                 faceLamp.type = LightType.Point;
                 faceLamp.color = new Color(1f, 0.97f, 0.94f); // near-white, so her skin keeps its own colour
                 faceLamp.range = 2.5f * Mathf.Max(1f, winner != null ? winner.scale : 1f);
-                faceLamp.intensity = 0.9f;
+                faceLamp.intensity = 0.5f; // her skin should read like its texture, not white
                 faceLamp.renderMode = LightRenderMode.ForcePixel;
                 made.Add(lg);
             }
@@ -475,7 +475,27 @@ namespace Bubba.Gorilla
             else if (!close && crownDimmed) { crownDimmed = false; grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; }
         }
 
+        /// The way a fighter's face points right now: the body's forward at the bind pose, carried round by the Head bone
+        /// (the skinned mesh's bind pose says how the bone sat when the model faced forward). Falls back to the body.
+        private static Vector3 FaceForward(GorillaFighter f, Transform head, Vector3 fallback)
+        {
+            if (head == null || f.body == null) return fallback;
+            foreach (var smr in f.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var bones = smr.bones; var mesh = smr.sharedMesh;
+                if (bones == null || mesh == null) continue;
+                int i = System.Array.IndexOf(bones, head);
+                if (i < 0 || i >= mesh.bindposes.Length) continue;
+                Vector3 meshFwd = smr.transform.InverseTransformDirection(f.body.forward);
+                Vector3 local = mesh.bindposes[i].MultiplyVector(meshFwd);
+                Vector3 dir = head.TransformDirection(local);
+                return dir.sqrMagnitude > 1e-6f ? dir.normalized : fallback;
+            }
+            return fallback;
+        }
+
         private bool closeLast;
+        private Vector3 closeFront; // the close-up's direction, set on its first frame
         private int shotSide; // +1 or -1, set on the first frame of the shots (each finisher is a new GorillaFinisher)
         private void ShatterShot(float t)
         {
@@ -510,8 +530,14 @@ namespace Bubba.Gorilla
                 // In front of her face, the way she's really looking (not just toward them), never inside her head.
                 var head = winner.Bone("Head");
                 Vector3 face = (head != null ? head.position : queenFace) + Vector3.up * 0.08f * winner.scale;
-                Vector3 front = winner.body != null ? winner.body.forward : away; front.y = 0f;
-                front = front.sqrMagnitude > 1e-4f ? front.normalized : away;
+                // Where her face points (her head turns while she casts): from the Head bone's rest pose, not her body.
+                // Decided on the shot's first frame, so the camera holds still while her head moves.
+                if (closeFront == Vector3.zero)
+                {
+                    closeFront = FaceForward(winner, head, winner.body != null ? winner.body.forward : away); closeFront.y *= 0.3f;
+                    closeFront = closeFront.sqrMagnitude > 1e-4f ? closeFront.normalized : away;
+                }
+                Vector3 front = closeFront;
                 Vector3 across = Vector3.Cross(Vector3.up, front);
                 if (Vector3.Dot(across, side) > 0f) across = -across; // (the far side: her casting arm came across the lens on the near side)
                 // A portrait: almost straight on, level with her eyes, on a long lens from further back (up close on the

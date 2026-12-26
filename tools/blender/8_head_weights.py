@@ -4,17 +4,18 @@
 # face twists: narrow, nose pushed over, mouth lopsided. This ramps every vertex near the middle of the body from
 # its own weights to all Head between z0 and z1 (metres, rest pose, world height), so the face moves in one piece and
 # the bend happens in the neck below the chin. At most 4 bones per vertex.
-#   blender -b --python 8_head_weights.py -- in.fbx out.fbx z0=<under the chin> z1=<at the chin> [width=0.14] [back=0.14] [pose=FightIdle]
+#   blender -b --python 8_head_weights.py -- in.fbx out.fbx z0=<under the chin> z1=<at the chin> [width=0.14] [back=0.14] [front=<width>] [pose=FightIdle]
 #   width: half-width (metres, left-right and front-back from the Head bone) of the column that is changed (fading out
 #   over another half width), so the
 #   shoulders, collar and arms keep their weights. back: below z1, how far behind the Head bone (Blender +Y = behind)
-#   the ramp reaches; 0 leaves the back of the neck and a high collar on the neck. Above z1 the whole column is Head. Print-out: the Head/Neck share of the changed vertices before and after.
+#   the ramp reaches; 0 leaves the back of the neck and a high collar on the neck. Above z1 the whole column is Head.
+#   front: how far in front of the Head bone (-Y) the column reaches, for a face that sits well forward of the bone. Print-out: the Head/Neck share of the changed vertices before and after.
 import bpy, sys
 import numpy as np
 args = sys.argv[sys.argv.index('--') + 1:]
 src, dst = args[:2]
 opt = dict(a.split('=') for a in args[2:])
-z0 = float(opt['z0']); z1 = float(opt['z1']); width = float(opt.get('width', 0.14)); back = float(opt.get('back', width))
+z0 = float(opt['z0']); z1 = float(opt['z1']); width = float(opt.get('width', 0.14)); back = float(opt.get('back', width)); front = float(opt.get('front', width))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=src)
 G = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
@@ -33,7 +34,8 @@ W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
 t = np.clip((co[:, 2] - z0) / (z1 - z0), 0, 1)
 t = t * t * (3 - 2 * t)
 # fade out over another half width round the column, so a collar or hair that crosses its edge bends instead of tearing
-r = np.maximum(np.abs(co[:, 0] - head[0]), np.abs(co[:, 1] - head[1]))
+dy = co[:, 1] - head[1]; dy = np.where(dy < 0, dy * width / front, dy)  # in front (-Y) the column reaches 'front' (a nose sits well forward)
+r = np.maximum(np.abs(co[:, 0] - head[0]), np.abs(dy))
 f = np.clip((1.5 * width - r) / (0.5 * width), 0, 1); f = f * f * (3 - 2 * f)
 t *= f * ((co[:, 2] >= z1) | (co[:, 1] - head[1] < back))
 sel = t > 0
