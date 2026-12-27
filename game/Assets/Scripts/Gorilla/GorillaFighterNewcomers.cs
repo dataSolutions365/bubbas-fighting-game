@@ -734,7 +734,8 @@ namespace Bubba.Gorilla
                 case Signature.WintersThrone: RunWintersThrone(); break;
                 case Signature.RoyalJoust: RunRoyalJoust(); break;
                 case Signature.OverclockBarrage: RunFactorySuper(); break; // (RunOverclockBarrage kept, unused)
-                default: RunSteelStorm(); break; // Steel Storm, and Metal Zinc's Saw Storm
+                case Signature.SawStorm: RunNightTrainSuper(); break; // Metal Zinc (Saw Storm itself kept, unused)
+                default: RunSteelStorm(); break; // Steel Storm
             }
         }
 

@@ -22,7 +22,7 @@ namespace Bubba.Gorilla
         {
             Signature.SawDash => "Saw Dash",
             Signature.BuzzSaw => "Buzz Saw",
-            Signature.SawStorm => "Saw Storm",
+            Signature.SawStorm => "Night Train",
             Signature.JavelinThrow => "Javelin Throw",
             Signature.GoldenLance => "Golden Lance",
             Signature.RoyalJoust => "Royal Joust",
@@ -84,6 +84,7 @@ namespace Bubba.Gorilla
             RooftopCleanup();
             LavaRiverCleanup();
             SunkenThroneCleanup();
+            NightTrainCleanup();
             ZincCleanup();
         }
 

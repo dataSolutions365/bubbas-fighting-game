@@ -23,6 +23,7 @@ namespace Bubba.Gorilla
             { "Pinball Wizard", "The floor flips and they land in a giant pinball machine, with him as the ball." },
             { "Lava River", "The floor melts: they ride a rock down a lava river while he hits them, then a geyser blasts them home." },
             { "Sunken Throne", "A whirlpool pulls them down to her sunken throne room; tentacles toss them, lightning blasts them home." },
+            { "Night Train", "He saws a hole in the floor: they drop onto a speeding freight train and get knocked car to car." },
             { "Canopy Crash", "Roars, then comes crashing down on them from above with everything he has." },
             { "Roar", "A huge roar up close that staggers them." },
             { "Arena Smash", "Smashes them so hard they fly through the wall into another arena." },
