@@ -739,7 +739,7 @@ namespace Bubba.Gorilla
             else if (t < JoustMount)
                 Shot(2, me - s * 4.9f * S + lane * 1.3f * S + up * 1.4f * S, me + s * 1.0f * S + up * 1.25f * S, 42f); // climbing on, side on
             else if (t < JoustCharge)
-                Shot(11, me + s * 2.0f * S + lane * 3.6f * S - s * 3.4f * S + up * 0.5f * S, me + s * 2.0f * S + up * 1.9f * S, 48f); // low and in front: the horse rears up over us
+                Shot(11, me + s * 2.0f * S + lane * 4.0f * S + s * 0.8f * S + up * 0.5f * S, me + s * 2.0f * S + up * 1.9f * S, 48f); // low, side on and a little ahead: the horse rears up over us (from behind the foe, v13, their legs filled a third of the frame)
             else if (t < JoustCharge + 0.55f)
                 Shot(3, under - lane * 2.5f * S - s * 1.2f * S + up * 0.45f * S, hp + up * 1.6f * S, 42f); // low, the charge coming at us
             else if (t < JoustPass1End)
