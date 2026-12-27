@@ -18,7 +18,7 @@ namespace Bubba.Gorilla
         private Transform joustLance, joustSaddle;
         private Vector3 joustLane, joustSideDir, joustMe;   // charge line, its side (where the first pass runs), where he stood
         private Vector3 joustFrom, joustTo;                 // the opponent's flight
-        private float joustFlyAt = -1f, joustFlyFor, joustPeak, joustGallop, joustSpin;
+        private float joustFlyAt = -1f, joustFlyFor, joustPeak, joustGallop;
         private int joustHits, joustShot = -1;
         private Vector3 joustCam6, joustLook6;
         private bool joustLanded, joustRisen, joustSword, joustCarry;
@@ -303,7 +303,6 @@ namespace Bubba.Gorilla
             joustFlyFor = seconds;
             joustFlyAt = moveElapsed;
             joustLanded = false;
-            joustSpin = 0f;
             opponent.anim.Play(opponent.anim.Has("Thrown") ? "Thrown" : opponent.anim.Has("KnockDown") ? "KnockDown" : "HitHead", false, 1f);
         }
 
