@@ -337,7 +337,7 @@ namespace Bubba.Gorilla
             else if (t < SwUnder + 0.1f)
             {
                 // Close: the ship snaps; wrapped up and dragged under.
-                ShotPos = SwAt(-4f, 5f, -10f); ShotLook = SwAt(SwDeckSpot.x + 1.5f, 2f, SwDeckSpot.z + 3f);
+                ShotPos = SwAt(-7f, 8f, -19f); ShotLook = SwAt(SwDeckSpot.x + 1.5f, 2f, SwDeckSpot.z + 3f); // back off: the sinking halves tip toward this side
                 ShotFov = 55f;
             }
             else if (t < SwHome)
