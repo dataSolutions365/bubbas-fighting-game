@@ -42,6 +42,7 @@ namespace Bubba.Gorilla
             if (ShowingOff())
             {
                 if (horse != null) PoseHorse(horse.position, horse.forward, 0f, 0f);
+                JoustHoldLying();
                 KeepDown();
                 // The first moment after the last blow is his: a close shot of him, them out of frame (the last blow
                 // stands them up for a few frames before they go down).
@@ -210,6 +211,7 @@ namespace Bubba.Gorilla
             // Back on his feet beside his horse; the horse stands behind him while he shows off.
             Dismount();
             Finish(8f);
+            JoustHoldLying();
             KeepDown();
         }
 
@@ -638,28 +640,61 @@ namespace Bubba.Gorilla
             joustRide.lanceAim = Vector3.up;
         }
 
+        private Vector3 joustLiePos;       // where they lie after the slam (held through his show-off)
+        private Quaternion joustLieRot;
+
+        /// On the raised ring, a spot the horse (or he) can stand on without hanging off the edge.
+        private Vector3 OnRingFloor(Vector3 p, float margin)
+        {
+            if (!RaisedRing) return ClampToArena(p);
+            float m = Mathf.Max(0.5f, arenaHalfWidth - margin);
+            return new Vector3(Mathf.Clamp(p.x, -m, m), 0f, Mathf.Clamp(p.z, -m, m));
+        }
+
         private void Dismount()
         {
             Vector3 lane = joustLane;
             opponent.transform.position = ClampToArena(opponent.transform.position); // back inside the ring, on the cut
             joustTo = opponent.transform.position; joustTo.y = 0f;
-            // Standing just off them (inside the arena), his horse behind him.
-            // (From their middle, and a full body-length clear: his feet stopped on them as he walked up to the camera.)
+            joustLiePos = opponent.transform.position;
+            joustLieRot = opponent.body != null ? opponent.body.rotation : opponent.transform.rotation;
+            // Standing beside them, level with their middle, clear of the whole lying body (he used to stand past their
+            // head and walk through their shoulder), his horse behind him.
             var mid = opponent.Bone("Hips");
+            var top = opponent.Bone("Head");
             Vector3 centre = mid != null ? new Vector3(mid.position.x, 0f, mid.position.z) : opponent.transform.position;
-            Vector3 stand = ClampToArena(centre - lane * (Gap + 1.6f + opponent.height * 0.55f) + joustSideDir * 0.4f);
+            Vector3 axis = top != null && mid != null ? top.position - mid.position : lane; axis.y = 0f;
+            axis = axis.sqrMagnitude > 1e-4f ? axis.normalized : lane;
+            Vector3 perp = Vector3.Cross(Vector3.up, axis);
+            if (Vector3.Dot(perp, -lane) < 0f) perp = -perp; // his side of them (where he rode in from)
+            float clear = Gap + 0.8f + opponent.height * 0.3f;
+            float horseRoom = 1.2f + 0.9f * JoustLen;
+            Vector3 Want(Vector3 d) => centre + d * clear;
+            float Squeeze(Vector3 d) { Vector3 w = Want(d) + d * horseRoom; return (OnRingFloor(w, 0.9f * JoustLen) - w).magnitude; }
+            if (Squeeze(-perp) + 0.05f < Squeeze(perp)) perp = -perp; // the side with room for him and his horse
+            Vector3 stand = OnRingFloor(Want(perp), 0.6f);
             joustCarry = false;
             if (joustRide != null) { joustRide.saddle = null; joustRide.lance = null; joustRide.carry = null; joustRide.stop = null; }
             if (joustLance != null) { Destroy(joustLance.gameObject); joustLance = null; }
             transform.position = new Vector3(stand.x, transform.position.y, stand.z);
-            if (body != null) { Vector3 to = opponent.transform.position - stand; to.y = 0f; if (to.sqrMagnitude > 1e-4f) body.rotation = Quaternion.LookRotation(to.normalized); }
+            if (body != null) { Vector3 to = centre - stand; to.y = 0f; if (to.sqrMagnitude > 1e-4f) body.rotation = Quaternion.LookRotation(to.normalized); }
             HasSuperShot = false;
             if (horse != null)
             {
-                Vector3 to = opponent.transform.position - stand; to.y = 0f;
+                Vector3 to = centre - stand; to.y = 0f;
                 Vector3 side = Vector3.Cross(Vector3.up, to.sqrMagnitude > 1e-4f ? to.normalized : lane);
-                PoseHorse(stand - lane * 1.2f + side * 1.6f * JoustLen, to.sqrMagnitude > 1e-4f ? to : lane, 0f, 0f);
+                PoseHorse(OnRingFloor(stand + perp * 1.2f + side * 0.6f * JoustLen, 0.9f * JoustLen), to.sqrMagnitude > 1e-4f ? to : lane, 0f, 0f);
             }
+        }
+
+        /// After the slam they stay exactly where and how they lie: the finishing blow's turn toward him and its
+        /// knockback swung and slid the lying body into him.
+        private void JoustHoldLying()
+        {
+            if (opponent == null) return;
+            opponent.knockVel = Vector3.zero;
+            opponent.transform.position = joustLiePos;
+            if (opponent.body != null) opponent.body.rotation = joustLieRot;
         }
 
         /// A tournament lance: gold point and hand guard, white and gold shaft, gripped at its origin, pointing +Z.
