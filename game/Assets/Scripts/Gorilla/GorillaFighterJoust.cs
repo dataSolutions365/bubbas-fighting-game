@@ -33,7 +33,7 @@ namespace Bubba.Gorilla
 
         private float JoustLen => horse != null ? horse.localScale.y : 1f;
         /// How much of the full gallop fits (1 on open ground; the raised boxing ring is small, and the horse rode off its edge).
-        private float JoustRoom => RaisedRing ? Mathf.Clamp((arenaHalfWidth - 0.6f) / 11f, 0.3f, 1f) : 1f;
+        private float JoustRoom => RaisedRing ? Mathf.Clamp((arenaHalfWidth - 0.6f) / 11f, 0.15f, 1f) : 1f;
 
         /// He raises his sword and calls; his war horse gallops up; he charges, wheels round, and charges again.
         private void RunRoyalJoust()
@@ -484,6 +484,17 @@ namespace Bubba.Gorilla
         /// Where the horse is at t, which way it faces, how fast it goes, and how far it rears (degrees).
         private void JoustHorsePath(float t, Vector3 under, out Vector3 p, out Vector3 f, out float speed, out float rear)
         {
+            JoustHorsePathOpen(t, under, out p, out f, out speed, out rear);
+            if (RaisedRing)
+            {
+                // On the raised ring the horse keeps to the ring floor (it galloped off the edge into the dark).
+                float m = Mathf.Max(0.5f, arenaHalfWidth - 0.9f * JoustLen);
+                p.x = Mathf.Clamp(p.x, -m, m); p.z = Mathf.Clamp(p.z, -m, m);
+            }
+        }
+
+        private void JoustHorsePathOpen(float t, Vector3 under, out Vector3 p, out Vector3 f, out float speed, out float rear)
+        {
             Vector3 lane = joustLane, s = joustSideDir;
             float S = Mathf.Max(0.8f, height / 1.95f);
             rear = 0f;
@@ -633,7 +644,10 @@ namespace Bubba.Gorilla
             opponent.transform.position = ClampToArena(opponent.transform.position); // back inside the ring, on the cut
             joustTo = opponent.transform.position; joustTo.y = 0f;
             // Standing just off them (inside the arena), his horse behind him.
-            Vector3 stand = ClampToArena(opponent.transform.position - lane * (Gap + 1.6f) + joustSideDir * 0.4f);
+            // (From their middle, and a full body-length clear: his feet stopped on them as he walked up to the camera.)
+            var mid = opponent.Bone("Hips");
+            Vector3 centre = mid != null ? new Vector3(mid.position.x, 0f, mid.position.z) : opponent.transform.position;
+            Vector3 stand = ClampToArena(centre - lane * (Gap + 1.6f + opponent.height * 0.55f) + joustSideDir * 0.4f);
             joustCarry = false;
             if (joustRide != null) { joustRide.saddle = null; joustRide.lance = null; joustRide.carry = null; joustRide.stop = null; }
             if (joustLance != null) { Destroy(joustLance.gameObject); joustLance = null; }
