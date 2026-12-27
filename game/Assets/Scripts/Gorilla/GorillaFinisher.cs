@@ -17,10 +17,10 @@ namespace Bubba.Gorilla
     [DefaultExecutionOrder(200)] // after GorillaBody has put the body on the floor
     public partial class GorillaFinisher : MonoBehaviour
     {
-        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush, BigDaddy, F5, MindTide, TommyGun, GiantZinc, RoyalDecree, MeteorDrop, DragonForm, HydraulicSlam, CriticalMass, RoyalDrag, Trebuchet, WorldLap }
+        public enum Kind { Underworld, Shatter, HammerHome, Cyclone, TailLaunch, ShadowCut, ChromeTide, SteelCrush, BigDaddy, F5, MindTide, TommyGun, GiantZinc, RoyalDecree, MeteorDrop, DragonForm, HydraulicSlam, CriticalMass, RoyalDrag, Trebuchet, WorldLap, StreetToss }
 
         /// How long the finisher runs (game seconds). The arena waits this long before the K.O. banner.
-        public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? StatueEnd : k == Kind.RoyalDrag ? DragEnd : k == Kind.Trebuchet ? TrebEnd : k == Kind.WorldLap ? LapEnd : MoreLength(k);
+        public static float Length(Kind k) => k == Kind.Underworld ? 3f : k == Kind.Shatter ? StatueEnd : k == Kind.RoyalDrag ? DragEnd : k == Kind.Trebuchet ? TrebEnd : k == Kind.WorldLap ? LapEnd : k == Kind.StreetToss ? TossEnd : MoreLength(k);
 
         private static readonly Color Lava = new Color(1f, 0.4f, 0.05f);
         private static readonly Color Ice = new Color(0.6f, 0.9f, 1f);
@@ -137,6 +137,7 @@ namespace Bubba.Gorilla
             if (kind == Kind.RoyalDrag) { BeginRoyalDrag(); return; }
             if (kind == Kind.Trebuchet) { BeginTrebuchet(); return; }
             if (kind == Kind.WorldLap) { BeginWorldLap(); return; }
+            if (kind == Kind.StreetToss) { BeginStreetToss(); return; }
             if (kind != Kind.Underworld && kind != Kind.Shatter) { BeginMore(); return; }
             if (kind == Kind.Underworld)
             {
@@ -187,7 +188,7 @@ namespace Bubba.Gorilla
             if (victim == null) { Destroy(this); return; }
             if (!victim.IsKO) { GorillaFinisherFilm.Stop(); Restore(); Destroy(this); return; }
             float t = GorillaClock.time - start;
-            if (kind == Kind.Underworld) Underworld(t); else if (kind == Kind.Shatter) Shatter(t); else if (kind == Kind.RoyalDrag) RoyalDrag(t); else if (kind == Kind.Trebuchet) Trebuchet(t); else if (kind == Kind.WorldLap) WorldLap(t); else RunMore(t);
+            if (kind == Kind.Underworld) Underworld(t); else if (kind == Kind.Shatter) Shatter(t); else if (kind == Kind.RoyalDrag) RoyalDrag(t); else if (kind == Kind.Trebuchet) Trebuchet(t); else if (kind == Kind.WorldLap) WorldLap(t); else if (kind == Kind.StreetToss) StreetToss(t); else RunMore(t);
         }
 
         private void LateUpdate()
@@ -206,6 +207,7 @@ namespace Bubba.Gorilla
             else if (kind == Kind.RoyalDrag) RoyalDragLate(t);
             else if (kind == Kind.Trebuchet) TrebuchetLate(t);
             else if (kind == Kind.WorldLap) WorldLapLate(t);
+            else if (kind == Kind.StreetToss) StreetTossLate(t);
             else
             {
                 // Thrown, lifted or spun: where this frame's finisher wants them, from where they really are.
@@ -224,6 +226,7 @@ namespace Bubba.Gorilla
             UnturnVictim();
             UnmoveTrebVictim();
             UnmoveLapVictim();
+            UnmoveTossVictim();
             if (victim != null)
             {
                 if (sink != 0f) victim.transform.position += Vector3.up * sink;
@@ -616,6 +619,7 @@ namespace Bubba.Gorilla
             Unsink();
             ReleaseTrebSword();
             ReleaseWorldLap();
+            ReleaseStreetToss();
             if (victim != null) victim.HoldPose(false);
             Thaw();
             ReleaseShow();

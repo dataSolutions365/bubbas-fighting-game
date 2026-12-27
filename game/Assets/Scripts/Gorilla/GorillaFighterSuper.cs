@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         public bool SuperReady => superMove != Signature.None && Bars >= MaxBars;
 
         public static bool IsSuper(Signature s) => s == Signature.CanopyCrash || s == Signature.MeteorStomp || s == Signature.TwisterRide || s == Signature.HundredShadows || IsNewcomerSuper(s);
-        public static string SuperName(Signature s) => s == Signature.CanopyCrash ? "Canopy Crash" : s == Signature.MeteorStomp ? "Meteor Stomp"
+        public static string SuperName(Signature s) => s == Signature.CanopyCrash ? "Street Justice" : s == Signature.MeteorStomp ? "Meteor Stomp"
             : s == Signature.TwisterRide ? "Twister Ride" : s == Signature.HundredShadows ? "Hundred Shadows" : NewcomerName(s);
 
         /// Pulling off a super right now (the arena films it).
@@ -197,7 +197,7 @@ namespace Bubba.Gorilla
             }
             switch (activeSig)
             {
-                case Signature.CanopyCrash: RunCanopyCrash(); break;
+                case Signature.CanopyCrash: RunStreetSuper(); break; // (RunCanopyCrash kept, unused)
                 case Signature.MeteorStomp: RunMeteorStomp(); break;
                 case Signature.TwisterRide: RunTwisterRide(); break;
                 case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero: case Signature.WintersThrone:

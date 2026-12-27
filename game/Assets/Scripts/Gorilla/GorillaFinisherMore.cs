@@ -41,12 +41,13 @@ namespace Bubba.Gorilla
             Kind.RoyalDrag => DragYank,
             Kind.Trebuchet => TrebSlamHit,
             Kind.WorldLap => LapBoom,
+            Kind.StreetToss => TossPunch,
             _ => 0.6f,
         };
 
         private static Kind? MoreFor(string fighterId) => fighterId switch
         {
-            "gorilla" => Kind.TommyGun,
+            "gorilla" => Kind.StreetToss, // first version of Take a Ride (Tommy Gun kept, not used)
             "megaton" => Kind.CriticalMass,
             "hedgehog" => Kind.WorldLap, // first version of Lap of the World (F5 kept, not used)
             "dino" => Kind.BigDaddy,

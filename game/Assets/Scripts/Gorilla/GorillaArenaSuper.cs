@@ -183,9 +183,30 @@ namespace Bubba.Gorilla
                 factory.Weather();
                 if (cam != null) cam.backgroundColor = GorillaFactory.Sky;
             }
+            // Jacke's 1920s street (his SUPER!, and his LIGHTS OUT): the same again.
+            var mob = selecting || player == null || rival == null ? null : player.InStreet ? player : rival.InStreet ? rival : null;
+            bool finisherStreet = !selecting && GorillaFinisher.StreetWanted;
+            if ((mob != null || finisherStreet) && street == null)
+            {
+                street = mob != null ? GorillaStreet.Show(mob.StreetCentre, mob.StreetForward, stage != null ? stage.transform : null)
+                                     : GorillaStreet.Show(GorillaFinisher.StreetCentre, GorillaFinisher.StreetForward, stage != null ? stage.transform : null);
+                cutFlashAt = GorillaClock.unscaledTime;
+            }
+            else if (mob == null && !finisherStreet && street != null)
+            {
+                street.Hide();
+                street = null;
+                cutFlashAt = GorillaClock.unscaledTime;
+            }
+            if (street != null)
+            {
+                street.Weather();
+                if (cam != null) cam.backgroundColor = GorillaStreet.Sky;
+            }
         }
 
         private GorillaFactory factory;
+        private GorillaStreet street;
 
         private GorillaTripMap tripMap;
 

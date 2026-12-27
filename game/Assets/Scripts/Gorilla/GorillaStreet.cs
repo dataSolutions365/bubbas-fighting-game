@@ -20,6 +20,9 @@ namespace Bubba.Gorilla
         public readonly List<Transform> CarWheels = new List<Transform>();
         public const float LampX = -2.2f, LampZ = 4.6f, LampHeight = 4.6f;
         public const float CarX = 6.5f, CarZ = 3.0f, CarLength = 4.8f, CarHeight = 1.8f;
+        /// Where the hole gets smashed through the far row of shops (the way in from the arena, and back out).
+        public const float HoleX = 0.8f, HoleY = 1.7f, HoleZ = 7.45f;
+        private Transform hole;
 
         private readonly List<Material> mats = new List<Material>();
         private readonly List<Texture2D> texs = new List<Texture2D>();
@@ -298,9 +301,40 @@ namespace Bubba.Gorilla
             moonLight.type = LightType.Directional; moonLight.color = new Color(0.55f, 0.62f, 0.9f); moonLight.intensity = 0.45f;
             moonLight.shadows = LightShadows.Soft;
 
+            // The hole (hidden until something comes through it): a jagged dark opening with broken brick round it.
+            hole = new GameObject("Hole in the wall").transform;
+            hole.SetParent(t, false);
+            hole.localPosition = new Vector3(HoleX, HoleY, HoleZ - 0.06f);
+            var dark = Mat(new Color(0.01f, 0.01f, 0.012f), 0f);
+            var broken = Mat(new Color(0.42f, 0.2f, 0.13f), 0.1f);
+            var hr = new System.Random(4);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 40f;
+                Part(PrimitiveType.Cube, hole, Quaternion.Euler(0f, 0f, a) * new Vector3(0.45f, 0f, 0f), new Vector3(1.4f + (float)hr.NextDouble() * 0.6f, 0.9f + (float)hr.NextDouble() * 0.5f, 0.05f), dark, new Vector3(0f, 0f, a + 20f));
+                Part(PrimitiveType.Cube, hole, Quaternion.Euler(0f, 0f, a + 20f) * new Vector3(1.25f + (float)hr.NextDouble() * 0.25f, 0f, -0.06f), new Vector3(0.35f, 0.18f, 0.22f), broken, new Vector3(0f, 0f, a + (float)hr.NextDouble() * 40f));
+            }
+            for (int i = 0; i < 7; i++)
+                Part(PrimitiveType.Cube, t, new Vector3(HoleX - 1.2f + (float)hr.NextDouble() * 2.4f, 0.22f, HoleZ - 0.7f - (float)hr.NextDouble() * 0.9f), new Vector3(0.36f, 0.18f, 0.24f), broken, new Vector3((float)hr.NextDouble() * 40f, (float)hr.NextDouble() * 90f, 0f)).gameObject.SetActive(false);
+            hole.gameObject.SetActive(false);
+
             Car = MakeCar(t);
             Car.localPosition = new Vector3(CarX, 0f, CarZ);
             Car.localRotation = Quaternion.identity; // nose toward +X, along the kerb
+        }
+
+        /// Smashes the hole open (bricks and dust flying out into the street); pile = the rubble on the pavement.
+        public void BlowHole()
+        {
+            if (hole == null || hole.gameObject.activeSelf) return;
+            hole.gameObject.SetActive(true);
+            foreach (Transform c in transform) if (c.name == "Cube" && !c.gameObject.activeSelf && c.localPosition.z > HoleZ - 2f && Mathf.Abs(c.localPosition.x - HoleX) < 1.5f) c.gameObject.SetActive(true);
+            Vector3 at = transform.TransformPoint(new Vector3(HoleX, HoleY, HoleZ - 0.2f));
+            Vector3 outw = -transform.forward;
+            for (int i = 0; i < 16; i++)
+                GorillaSuperRubble.Throw(at, 0.9f, outw * Random.Range(3f, 7f) + Vector3.up * Random.Range(1f, 4f) + transform.right * Random.Range(-2.5f, 2.5f));
+            GorillaSuperFx.Puff(at, new Color(0.5f, 0.42f, 0.36f, 0.6f), 2.2f, 1.2f);
+            GorillaSuperFx.Puff(at + outw * 0.8f, new Color(0.45f, 0.4f, 0.36f, 0.5f), 1.6f, 1.4f);
         }
 
         private Material Brick(Color c, int seed)

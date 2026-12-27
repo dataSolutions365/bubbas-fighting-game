@@ -79,6 +79,7 @@ namespace Bubba.Gorilla
             horse = null;
             JoustCleanup();
             FactoryCleanup();
+            StreetCleanup();
             ZincCleanup();
         }
 
