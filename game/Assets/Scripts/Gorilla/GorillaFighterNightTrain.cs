@@ -94,7 +94,7 @@ namespace Bubba.Gorilla
             var s = ntSet;
             ntSetHome = s.transform.position;
             s.Sky = new Color(0.02f, 0.03f, 0.07f); s.FogColor = new Color(0.04f, 0.05f, 0.1f); s.FogStart = 25f; s.FogEnd = 120f;
-            s.Ambient = new Color(0.3f, 0.32f, 0.45f);
+            s.Ambient = new Color(0.42f, 0.44f, 0.6f);
             // The world that streams past (moved backwards each frame): ground, the track, poles, trees, hills, a moon.
             const float L = 220f;
             s.Part(PrimitiveType.Cube, "Ground", new Color(0.1f, 0.12f, 0.08f), new Vector3(0f, -0.1f, L * 0.5f - 30f), new Vector3(120f, 0.2f, L));
@@ -126,15 +126,24 @@ namespace Bubba.Gorilla
             {
                 float z = -6.5f + c * 4.8f;
                 s.Part(PrimitiveType.Cube, "Boxcar", cars[c], new Vector3(0f, 2f, z), new Vector3(2.8f, 2.6f, 4.4f), default, ntTrain);
+                // Plank ribs, a sliding door each side, and the frame and couplings underneath.
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    for (int r = 0; r < 6; r++) s.Part(PrimitiveType.Cube, "Rib", Color.Lerp(Color.black, cars[c], 0.6f), new Vector3(side * 1.42f, 2f, z - 2f + r * 0.8f), new Vector3(0.05f, 2.6f, 0.1f), default, ntTrain);
+                    s.Part(PrimitiveType.Cube, "Door", Color.Lerp(Color.black, cars[c], 0.75f), new Vector3(side * 1.43f, 1.9f, z), new Vector3(0.05f, 2.1f, 1.6f), default, ntTrain);
+                    s.Part(PrimitiveType.Cube, "Door rail", new Color(0.2f, 0.2f, 0.2f), new Vector3(side * 1.45f, 3.0f, z), new Vector3(0.06f, 0.08f, 3.2f), default, ntTrain, metal: 0.8f);
+                }
+                s.Part(PrimitiveType.Cube, "Underframe", new Color(0.08f, 0.08f, 0.08f), new Vector3(0f, 0.65f, z), new Vector3(2.6f, 0.2f, 4.6f), default, ntTrain);
                 s.Part(PrimitiveType.Cube, "Roof walk", new Color(0.3f, 0.25f, 0.2f), new Vector3(0f, NtRoof - 0.08f, z), new Vector3(0.7f, 0.08f, 4.4f), default, ntTrain);
-                for (int w = 0; w < 4; w++) s.Part(PrimitiveType.Cylinder, "Wheel", new Color(0.08f, 0.08f, 0.08f), new Vector3(w < 2 ? -1.2f : 1.2f, 0.5f, z + (w % 2 == 0 ? -1.4f : 1.4f)), new Vector3(0.9f, 0.1f, 0.9f), new Vector3(0f, 0f, 90f), ntTrain);
+                for (int w = 0; w < 4; w++) s.Part(PrimitiveType.Cylinder, "Wheel", new Color(0.08f, 0.08f, 0.08f), new Vector3(w < 2 ? -1.45f : 1.45f, 0.45f, z + (w % 2 == 0 ? -1.4f : 1.4f)), new Vector3(0.9f, 0.1f, 0.9f), new Vector3(0f, 0f, 90f), ntTrain);
             }
             s.Part(PrimitiveType.Cube, "Engine", new Color(0.08f, 0.08f, 0.09f), new Vector3(0f, 1.9f, 8.6f), new Vector3(2.6f, 2.4f, 5.2f), default, ntTrain, metal: 0.6f);
             s.Part(PrimitiveType.Cylinder, "Boiler", new Color(0.1f, 0.1f, 0.11f), new Vector3(0f, 2.2f, 10.5f), new Vector3(2f, 1.6f, 2f), new Vector3(90f, 0f, 0f), ntTrain, metal: 0.6f);
             s.Part(PrimitiveType.Cylinder, "Chimney", new Color(0.08f, 0.08f, 0.08f), new Vector3(0f, 3.6f, 11.2f), new Vector3(0.6f, 0.6f, 0.6f), default, ntTrain);
             s.Part(PrimitiveType.Sphere, "Headlamp", new Color(1f, 0.95f, 0.7f), new Vector3(0f, 2.4f, 12.1f), Vector3.one * 0.6f, default, ntTrain, glow: true);
-            s.Lamp(new Vector3(0f, 3f, 14f), new Color(1f, 0.9f, 0.6f), 30f, 2.5f, ntTrain);
-            s.Lamp(new Vector3(-10f, 14f, 4f), new Color(0.6f, 0.7f, 1f), 50f, 1.8f, ntTrain);
+            s.Lamp(new Vector3(0f, 3f, 14f), new Color(1f, 0.9f, 0.6f), 30f, 3f, ntTrain);
+            s.Lamp(new Vector3(-10f, 14f, 4f), new Color(0.6f, 0.7f, 1f), 50f, 2.8f, ntTrain);
+            s.Lamp(new Vector3(8f, 6f, -2f), new Color(0.7f, 0.75f, 1f), 26f, 1.6f, ntTrain); // moonlight fill on the far side
             s.Part(PrimitiveType.Sphere, "Moon", new Color(1f, 0.96f, 0.85f), new Vector3(-30f, 30f, 90f), Vector3.one * 12f, default, ntTrain, glow: true);
         }
 
