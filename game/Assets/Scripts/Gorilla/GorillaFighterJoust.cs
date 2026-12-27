@@ -23,6 +23,8 @@ namespace Bubba.Gorilla
         private Vector3 joustCam6, joustLook6;
         private bool joustLanded, joustRisen, joustSword, joustCarry;
         private float joustCarryAt;
+        private bool joustCarryFirst;      // the first carried frame: where they stood against where the tip wants them
+        private Vector3 joustCarryOff;     // that gap, eased away while riding with the tip (so the tip never runs ahead through them)
         private Vector3 joustSlamAt;
         private bool joustDust;
 
@@ -66,7 +68,10 @@ namespace Bubba.Gorilla
             }
             Vector3 lane = joustLane, s = joustSideDir;
             float S = Mathf.Max(0.8f, height / 1.95f);
-            Vector3 chest = opponent.transform.position + Vector3.up * opponent.height * 0.6f;
+            // The lance goes for the belly (by the belt), never the face. From the spine bone, so it fits small fighters
+            // and ones that float above the floor (Chrome Sea), not a share of their height above their feet.
+            var spineBone = opponent.Bone("Spine");
+            Vector3 chest = spineBone != null ? spineBone.position : opponent.transform.position + Vector3.up * opponent.height * 0.5f;
 
             // ----- the horse -----
             if (t >= JoustHorseIn && horse == null) MakeJoustHorse();
@@ -137,13 +142,17 @@ namespace Bubba.Gorilla
             }
 
             // ----- the hits -----
-            if (joustHits == 0 && riding && Vector3.Dot(opponent.transform.position - LanceTip(), lane) <= 0.3f * S)
+            // A hit lands the moment the point reaches the front of their belly (before it could go through), or, if the
+            // point is off to one side, before the horse's nose gets to them (it used to run into them first).
+            float reach = 0.4f * S;
+            Vector3 nose = horse != null ? horse.position + hf * 0.95f * JoustLen : transform.position;
+            if (joustHits == 0 && riding && (Vector3.Distance(LanceTip(), chest) <= reach || Vector3.Dot(opponent.transform.position - LanceTip(), lane) <= 0.3f * S || Vector3.Dot(opponent.transform.position - nose, hf) <= 0.9f * S))
             {
                 joustHits = 1;
                 JoustHit(5f, 1.1f, 0.4f);
                 JoustLaunch(opponent.transform.position + lane * 3.2f * S - s * 0.7f * S, 2.0f * S, 0.85f);
             }
-            else if (joustHits == 1 && t > JoustTurnEnd - 0.2f && Vector3.Dot(LanceTip() - opponent.transform.position, lane) <= 0.3f * S)
+            else if (joustHits == 1 && t > JoustTurnEnd - 0.2f && (Vector3.Distance(LanceTip(), chest) <= reach || Vector3.Dot(LanceTip() - opponent.transform.position, lane) <= 0.3f * S))
             {
                 joustHits = 2;
                 JoustHit(6f, 1.6f, 0.5f);
@@ -151,6 +160,7 @@ namespace Bubba.Gorilla
                 // Hooked on the tip of the lance (by the belt: no harm done) and lifted off their feet.
                 joustCarry = true;
                 joustCarryAt = moveElapsed;
+                joustCarryFirst = true;
                 if (joustRide != null) joustRide.carry = CarryOnLance;
                 opponent.anim.Play(opponent.anim.Has("Thrown") ? "Thrown" : "HitHead", false, 0.6f); // not looping: it ends lying, and a loop wrapped to its standing first frame
             }
@@ -386,10 +396,8 @@ namespace Bubba.Gorilla
             if (flat.sqrMagnitude < 1e-4f) flat = joustLane;
             Vector3 across = Vector3.Cross(Vector3.up, flat.normalized);
             // Lifted gently over the first moment, so they don't jump onto the tip.
-            float k = Mathf.Clamp01((moveElapsed - joustCarryAt) / 0.2f);
-            Vector3 hang = tip - across * opponent.height * 0.48f + Vector3.up * opponent.height * 0.21f + flat.normalized * opponent.height * 0.06f; // belly resting ON the tip, not run through by it
+            float k = Mathf.Clamp01((moveElapsed - joustCarryAt) / 0.25f);
             Vector3 from = opponent.transform.position;
-            opponent.transform.position = Vector3.Lerp(from, hang, k < 1f ? 0.35f : 1f);
             // Tipped over onto the point (folded at the belt), not snapped flat in one frame.
             if (opponent.body != null)
             {
@@ -399,6 +407,20 @@ namespace Bubba.Gorilla
                 lying = Quaternion.AngleAxis(sway, flat.normalized) * lying;
                 opponent.body.rotation = k < 1f ? Quaternion.Slerp(opponent.body.rotation, lying, 0.3f) : lying;
             }
+            // Belly resting ON the point, not run through by it: put them where their spine bone sits just above the
+            // tip, measured on this frame's pose, so it fits every size of fighter (and ones that float, like Chrome Sea).
+            Vector3 hang = tip - across * opponent.height * 0.48f + Vector3.up * opponent.height * 0.21f + flat.normalized * opponent.height * 0.06f;
+            var spine = opponent.Bone("Spine");
+            if (spine != null)
+            {
+                opponent.transform.position = hang;
+                hang += tip + Vector3.up * opponent.height * 0.08f - spine.position;
+            }
+            // Ride along with the tip from the first frame and ease the gap shut (a lerp toward a moving tip lagged
+            // behind it, so the point came out of their back and they slid back along the shaft).
+            if (joustCarryFirst) { joustCarryOff = from - hang; joustCarryFirst = false; }
+            float e = k * k * (3f - 2f * k);
+            opponent.transform.position = hang + joustCarryOff * (1f - e);
             joustSlamAt = new Vector3(tip.x, 0f, tip.z);
         }
 
