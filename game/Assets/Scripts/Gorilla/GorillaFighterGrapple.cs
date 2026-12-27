@@ -161,7 +161,7 @@ namespace Bubba.Gorilla
             if (v.IsKO) return;
             v.Begin(v.moves.getUp, aim: false);
             // (still their get-up move, so it counts as down; only the clip differs)
-            if (sitUp && v.anim.Has("GroundRise")) v.anim.Play("GroundRise", false, 1.3f);
+            if (sitUp && v.anim.Has("GroundRise")) v.anim.Play("GroundRise", false, 1.1f, true, 0.4f); // eased in from lying (a quick blend snapped them half up in 2 frames)
         }
 
         /// Runs grabbing and being flung. Returns true when that's all the fighter does this frame.
@@ -517,13 +517,14 @@ namespace Bubba.Gorilla
                 Mathf.SmoothStep(0f, 1f, (frame - 18f) / 40f));
             // Once a big fighter is down, the small one crawls up onto their chest to hit the face (kneeling at the
             // hips, the punches landed between their legs).
-            float crawl = tipOver ? (apart + v.height * 0.58f) * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 24f) : 0f;
+            // (Their hips on the chest, minus a bit for a small body: the smallest sat past the head.)
+            float crawl = tipOver ? (apart + v.height * 0.58f - height * 0.12f) * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 24f) : 0f;
             PlacePair(PoundEase(me + grabDir * crawl, frame), me + grabDir * apart);
             if (body != null)
             {
                 body.rotation = Quaternion.LookRotation(grabDir);
                 // A small fighter sits on top of a big one, not inside it.
-                if (!besideDino) body.localPosition = Vector3.up * Mathf.Max(0f, v.Radius - Radius) * 1.2f * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 25f);
+                if (!besideDino) body.localPosition = Vector3.up * Mathf.Max(0f, v.Radius - Radius) * (tipOver ? 0.85f : 1.2f) * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 25f); // (on a lying big one: sitting on, not above)
             }
             if (v.body != null) v.body.rotation = Quaternion.LookRotation(-grabDir);
             if (tipOver)
