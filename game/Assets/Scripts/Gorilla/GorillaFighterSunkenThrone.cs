@@ -26,7 +26,7 @@ namespace Bubba.Gorilla
             new Vector3(0f, 1.2f, 1.8f),  // held up, for the lightning
         };
         private static readonly bool[] SnBlow = { false, false, true, false, true, false, true, false };
-        private const int SnTentacles = 4, SnSegs = 12;
+        private const int SnTentacles = 4, SnSegs = 22;
 
         private GorillaCutSet snSet;
         private Transform snPool, snBolt;
@@ -150,7 +150,7 @@ namespace Bubba.Gorilla
                 for (int i = 0; i < SnSegs; i++)
                 {
                     float th = Mathf.Lerp(0.9f, 0.22f, i / (float)(SnSegs - 1));
-                    segs[i] = s.Part(PrimitiveType.Sphere, "Tentacle", i % 3 == 2 ? new Color(0.55f, 0.6f, 0.7f) : new Color(0.8f, 0.84f, 0.9f), new Vector3(0f, -5f, 0f), Vector3.one * th, metal: 0.85f);
+                    segs[i] = s.Part(PrimitiveType.Sphere, "Tentacle", i % 4 == 3 ? new Color(0.86f, 0.7f, 0.78f) : new Color(0.36f, 0.22f, 0.46f), new Vector3(0f, -5f, 0f), i % 4 == 3 ? Vector3.one * th * 0.8f : Vector3.one * th, metal: 0.2f); // her sea-witch purple, pale suckers
                 }
                 snTent.Add(segs);
             }
@@ -220,7 +220,7 @@ namespace Bubba.Gorilla
             {
                 var segs = snTent[k];
                 float ang = (k / (float)SnTentacles) * Mathf.PI * 2f;
-                Vector3 b = Sn(new Vector3(Mathf.Cos(ang) * 3.2f, -0.5f, 2f + Mathf.Sin(ang) * 2.2f));
+                Vector3 b = Sn(new Vector3(Mathf.Cos(ang) * 3.2f, -0.5f, 2.5f + Mathf.Abs(Mathf.Sin(ang)) * 2.2f)); // all to the sides and behind: none between them and the camera
                 float rise = Mathf.Clamp01((t - SnFloor + 0.2f) / 0.5f) * (1f - Mathf.Clamp01((t - SnBolt) / 0.4f));
                 bool holds = k < 2 && t < SnBolt;
                 Vector3 tip = holds ? v + Vector3.up * o.height * (k == 0 ? 0.3f : 0.7f) : b + Vector3.up * 5f + new Vector3(Mathf.Sin(t * 2f + k), 0f, Mathf.Cos(t * 1.7f + k)) * 1.5f;
