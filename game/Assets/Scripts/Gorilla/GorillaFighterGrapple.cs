@@ -510,7 +510,10 @@ namespace Bubba.Gorilla
             bool besideDino = v.fighterId == "dino";
             float apart = Mathf.Lerp(grabApart, tipOver ? grabApart * 0.6f : besideDino ? Mathf.Max(grabApart * 0.85f, Gap * 0.9f) : 0.12f * size,
                 Mathf.SmoothStep(0f, 1f, (frame - 18f) / 40f));
-            PlacePair(PoundEase(me, frame), me + grabDir * apart);
+            // Once a big fighter is down, the small one crawls up onto their chest to hit the face (kneeling at the
+            // hips, the punches landed between their legs).
+            float crawl = tipOver ? (apart + v.height * 0.58f) * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 24f) : 0f;
+            PlacePair(PoundEase(me + grabDir * crawl, frame), me + grabDir * apart);
             if (body != null)
             {
                 body.rotation = Quaternion.LookRotation(grabDir);
@@ -556,7 +559,7 @@ namespace Bubba.Gorilla
                 pose.swap = Mathf.Clamp01(frame / 7f);
                 pose.holdLeft = pose.holdRight = Mathf.Clamp01(1f - (frame - 22f) / 8f);
                 if (v.pose != null) v.pose.holdLeft = v.pose.holdRight = 0.9f * Mathf.Clamp01(1f - (frame - 6f) / 8f);
-                var head = tipOver || besideDino ? v.Bone("Spine1") : v.Bone("Head");
+                var head = besideDino ? v.Bone("Spine1") : v.Bone("Head");
                 for (int n = 0; n < PunchFrames.Length && head != null; n++)
                 {
                     float near = 1f - Mathf.Abs(frame - PunchFrames[n]) / 3.5f;
