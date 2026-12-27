@@ -198,6 +198,7 @@ namespace Bubba.Gorilla
             JoustVictim(t, lane);
             JoustTrace("victim");
 
+            if (joustDebug) Debug.Log($"JOUSTGEO t={t:F3} hits={joustHits} carry={joustCarry} under={under} lane={lane} side={s} horse={(horse != null ? horse.position : Vector3.zero)} hf={hf} me={transform.position} opp={opponent.transform.position} chest={chest} tip={LanceTip()} back={joustLanceBack:F2} aim={(joustRide != null ? joustRide.lanceAim : Vector3.zero)} len={JoustLen:F2} S={S:F2} oh={opponent.height:F2}");
             // ----- the shots -----
             JoustShots(t, under, hp, lane, s, S);
 
