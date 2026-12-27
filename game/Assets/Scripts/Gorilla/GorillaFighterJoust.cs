@@ -193,6 +193,7 @@ namespace Bubba.Gorilla
                 Vector3 at = joustSlamAt; // (not pulled into the ring yet: he dismounts on a cut, and Finish does that then)
                 joustTo = at; joustFrom = at - (horse != null ? horse.position - at : lane); joustFrom.y = 0f;
                 joustFlyAt = moveElapsed - 10f; joustFlyFor = 1f; joustLanded = false; // lying where they hit
+                LieFlat(opponent); // flat out now: the carry's Thrown clip kept playing on the ground for a second (a cape stuck up)
                 GorillaSlash.At(at + Vector3.up * 0.4f, 2.4f * scale, 5, Gold);
                 JoustDust(at, 1.6f * S);
                 if (horse != null) JoustDust(horse.position + hf * 0.95f * JoustLen, 0.7f * S); // the horse's front hooves stamp down too
@@ -350,6 +351,8 @@ namespace Bubba.Gorilla
                 Vector3 look = horse != null && t >= JoustMount ? horse.position - opponent.transform.position : transform.position - opponent.transform.position;
                 look.y = 0f;
                 HoldAt(opponent.transform.position, 0f, Quaternion.LookRotation(look.sqrMagnitude > 1e-4f ? look.normalized : -lane));
+                // After the slam they stay lying until he's off his horse (nothing else plays them the lying frame here).
+                if (joustHits >= 2 && opponent.anim.CurrentClip != "KnockDown") LieFlat(opponent);
                 return;
             }
             float k = (moveElapsed - joustFlyAt) / joustFlyFor;
