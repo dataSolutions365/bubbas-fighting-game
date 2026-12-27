@@ -249,9 +249,9 @@ namespace Bubba.Gorilla
             if (t >= RtThrough && t < RtThrough + 0.05f) GorillaSuperFx.Puff(centre, new Color(0.2f, 0.2f, 0.28f, 0.8f), 1.6f, 0.6f);
             // Shots.
             if (t < RtCrew) RtShot(2, Rt(-3.5f, 2f, -4f), Rt(0f, 1f, 1f), 50f); // the smoke clears: the moon, the rooftop
-            else if (t < RtStrikes) RtShot(3, Rt(0f, 1.6f, -5.5f), Rt(0f, 1.3f, 5f), 58f); // the crew rises all round
-            else if (t < RtStrikes + RtStrikeGap * 3) RtShot(4, Rt(4.5f, 1.4f, -2.5f), Rt(-0.5f, 1f, 1.5f), 52f);
-            else if (t < RtLeap) RtShot(5, Rt(-4.5f, 0.6f, -1.5f), Rt(0.5f, 1.2f, 2f), 52f);
+            else if (t < RtStrikes) RtShot(3, Rt(0f, 3.2f, -7.5f), Rt(0f, 1.2f, 2f), 56f); // high and back: over the heads of the crew // the crew rises all round
+            else if (t < RtStrikes + RtStrikeGap * 3) RtShot(4, Rt(6.5f, 3f, -4.5f), Rt(-0.5f, 1f, 1.5f), 50f);
+            else if (t < RtLeap) RtShot(5, Rt(-6.5f, 2.6f, -3.5f), Rt(0.5f, 1.2f, 2f), 50f);
             else if (t < RtThrough) RtShot(6, Rt(0f, 0.4f, -4.5f), Rt(0f, 3f, 1.5f), 58f); // low: all of them leap
             else RtShot(7, Rt(2f, 6f, -3f), Rt(0f, -1f, 1f), 55f); // from above: down through the roof
         }
