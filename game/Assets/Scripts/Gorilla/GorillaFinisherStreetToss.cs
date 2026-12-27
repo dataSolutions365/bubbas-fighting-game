@@ -237,7 +237,7 @@ namespace Bubba.Gorilla
             {
                 // Low from across the street, looking up over the rooftops: the car sails off to the moon and twinkles out.
                 Vector3 me = winner != null ? winner.transform.position : TossAt(3f, 0f, 3f);
-                ShotPos = TossAt(-1.5f, 0.5f, -5.2f);
+                ShotPos = TossAt(-1.5f, 9f, -7f); // up high on the far side: over the rooftops to the moon (from the street the buildings hid it)
                 Vector3 moon = TossAt(TossMoonX, TossMoonY, TossMoonZ);
                 Vector3 carAt = car != null && car.gameObject.activeSelf ? car.position : moon;
                 float u = Mathf.Clamp01((t - TossLet) / 0.6f);
