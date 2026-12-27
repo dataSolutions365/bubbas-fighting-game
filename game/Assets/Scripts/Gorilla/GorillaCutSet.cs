@@ -82,7 +82,7 @@ namespace Bubba.Gorilla
             return tm;
         }
 
-        private Material Lit(Color c, float metal)
+        public Material Lit(Color c, float metal = 0f)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) shader = Shader.Find("Standard");
@@ -95,7 +95,7 @@ namespace Bubba.Gorilla
             return m;
         }
 
-        private Material Glow(Color c)
+        public Material Glow(Color c)
         {
             var m = new Material(Shader.Find("Sprites/Default")) { color = c };
             mats.Add(m);

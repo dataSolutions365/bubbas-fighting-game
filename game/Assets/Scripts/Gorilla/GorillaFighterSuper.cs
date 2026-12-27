@@ -202,7 +202,7 @@ namespace Bubba.Gorilla
                 case Signature.TwisterRide: RunPinballSuper(); break; // (RunTwisterRide kept, unused)
                 case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero: case Signature.WintersThrone:
                 case Signature.SawStorm: case Signature.RoyalJoust: case Signature.OverclockBarrage: RunNewcomerSuper(); break;
-                default: RunHundredShadows(); break;
+                default: RunRooftopSuper(); break; // Hundred Shadows as a rooftop movie (RunHundredShadows kept, unused)
             }
             if (sigActive && wildPhase >= 4 && wildPhase < 50) FrameBoth();
         }
