@@ -113,10 +113,10 @@ namespace Bubba.Gorilla
             lance.position = hand.position;
             if (stop != null)
             {
-                float back = stop(hand.position, lance.forward, 3.05f * lance.lossyScale.z);
+                float back = stop(hand.position, lance.forward, 3.2f * lance.lossyScale.z);
                 if (back > 0f) lance.position -= lance.forward * back;
             }
-            carry?.Invoke(lance.position + lance.forward * 3.05f * lance.lossyScale.z, lance.forward);
+            carry?.Invoke(lance.position + lance.forward * 3.2f * lance.lossyScale.z, lance.forward);
         }
 
         private static float Smooth(float k) => k * k * (3f - 2f * k);

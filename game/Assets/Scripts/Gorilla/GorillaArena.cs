@@ -1025,6 +1025,12 @@ namespace Bubba.Gorilla
         private void HideNearRopes()
         {
             if (stage == null) return;
+            if (player != null && player.HorseOut || rival != null && rival.HorseOut)
+            {
+                // A horse gallops right across the arena in the joust: no ropes or posts at all until it's gone.
+                foreach (var e in stage.edges) if (e != null) e.enabled = false;
+                return;
+            }
             Vector3 c = cam.transform.position;
             foreach (var r in stage.edges)
             {

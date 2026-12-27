@@ -167,6 +167,8 @@ namespace Bubba.Gorilla
         // ----- Royal Joust -----
 
         private Transform horse;
+        /// True while his war horse is out (the Royal Joust and its show-off): the arena keeps the ring's ropes away.
+        public bool HorseOut => horse != null;
         private readonly Transform[] horseLegs = new Transform[4];
         private readonly Quaternion[] horseLegRest = new Quaternion[4];
         private Vector3 horseFrom, horseTo;
