@@ -192,6 +192,9 @@ namespace Bubba.Gorilla
                     car.position = p;
                     car.rotation = Quaternion.AngleAxis(-500f * u, Vector3.Cross(Vector3.up, (to - tossFlyFrom).normalized)) * Quaternion.AngleAxis(tossCarYaw, Vector3.up) * tossCarRotFrom;
                     car.localScale = Vector3.one * Mathf.Lerp(1f, 0.45f, u);
+                    // A bright streak behind it so you can follow it across the night sky to the moon.
+                    if (GorillaClock.frame % 2 == 0 && t < TossTwinkle) GorillaSuperFx.Puff(car.position, new Color(1f, 0.92f, 0.7f, 0.8f), 1.1f, 0.6f);
+                    if (GorillaClock.frame % 3 == 0 && t < TossTwinkle) GorillaSuperFx.Flash(car.position, new Color(1f, 0.85f, 0.5f), 1.4f, 0.12f);
                     if (t > TossTwinkle) car.gameObject.SetActive(false);
                 }
             }
