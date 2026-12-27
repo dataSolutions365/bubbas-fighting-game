@@ -71,6 +71,26 @@ namespace Bubba.Gorilla
             return l;
         }
 
+        private static readonly System.Collections.Generic.Dictionary<Font, Material> depthFonts = new System.Collections.Generic.Dictionary<Font, Material>();
+
+        /// 3D words that hide behind things in front of them (the plain font material draws over everything, so shop
+        /// signs showed through the fighters).
+        public static void DepthTested(TextMesh tm)
+        {
+            if (tm == null) return;
+            var font = tm.font != null ? tm.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null || font.material == null) return;
+            tm.font = font;
+            if (!depthFonts.TryGetValue(font, out var m) || m == null)
+            {
+                m = new Material(font.material);
+                m.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+                depthFonts[font] = m;
+            }
+            var r = tm.GetComponent<MeshRenderer>();
+            if (r != null) r.sharedMaterial = m;
+        }
+
         public TextMesh Words(string text, Vector3 at, Vector3 euler, float size, Color c, Transform parent = null)
         {
             var g = new GameObject("Set words");
@@ -79,6 +99,7 @@ namespace Bubba.Gorilla
             var tm = g.AddComponent<TextMesh>();
             tm.text = text; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
             tm.characterSize = size; tm.fontSize = 64; tm.color = c;
+            DepthTested(tm);
             return tm;
         }
 

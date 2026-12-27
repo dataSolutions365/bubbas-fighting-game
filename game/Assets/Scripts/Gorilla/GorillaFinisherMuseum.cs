@@ -130,6 +130,7 @@ namespace Bubba.Gorilla
             musSign.text = "TYRANNOSAURUS REX\nLate Cretaceous";
             musSign.anchor = TextAnchor.MiddleCenter; musSign.alignment = TextAlignment.Center;
             musSign.characterSize = 0.035f; musSign.fontSize = 64; musSign.color = new Color(0.95f, 0.85f, 0.55f);
+            GorillaCutSet.DepthTested(musSign);
             // Light: cold moonlight from above, warm lamps by the stand, a dim fill. Its eyes light up when it wakes.
             void Lamp(Vector3 at, Color c, float range, float inten)
             {

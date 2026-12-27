@@ -255,7 +255,7 @@ namespace Bubba.Gorilla
                         tm.transform.localRotation = Quaternion.Euler(0f, side > 0f ? 0f : 180f, 0f);
                         tm.text = signs[n % signs.Length]; tm.font = font; tm.fontSize = 80; tm.characterSize = 0.07f;
                         tm.anchor = TextAnchor.MiddleCenter; tm.fontStyle = FontStyle.Bold; tm.color = nc;
-                        tm.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+                        GorillaCutSet.DepthTested(tm);
                         var l = PointLight(t, new Vector3(cx - w * 0.12f, 4.4f, face - side * 1.2f), nc, 6f, 2.2f);
                         if (n % 4 == 1) flicker.Add(l);
                     }
