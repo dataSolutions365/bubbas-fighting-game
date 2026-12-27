@@ -80,6 +80,7 @@ namespace Bubba.Gorilla
             JoustCleanup();
             FactoryCleanup();
             StreetCleanup();
+            PinballCleanup();
             ZincCleanup();
         }
 

@@ -31,7 +31,7 @@ namespace Bubba.Gorilla
 
         public static bool IsSuper(Signature s) => s == Signature.CanopyCrash || s == Signature.MeteorStomp || s == Signature.TwisterRide || s == Signature.HundredShadows || IsNewcomerSuper(s);
         public static string SuperName(Signature s) => s == Signature.CanopyCrash ? "Street Justice" : s == Signature.MeteorStomp ? "Meteor Stomp"
-            : s == Signature.TwisterRide ? "Twister Ride" : s == Signature.HundredShadows ? "Hundred Shadows" : NewcomerName(s);
+            : s == Signature.TwisterRide ? "Pinball Wizard" : s == Signature.HundredShadows ? "Hundred Shadows" : NewcomerName(s);
 
         /// Pulling off a super right now (the arena films it).
         public bool InSuper => sigActive && IsSuper(activeSig);
@@ -199,7 +199,7 @@ namespace Bubba.Gorilla
             {
                 case Signature.CanopyCrash: RunStreetSuper(); break; // (RunCanopyCrash kept, unused)
                 case Signature.MeteorStomp: RunMeteorStomp(); break;
-                case Signature.TwisterRide: RunTwisterRide(); break;
+                case Signature.TwisterRide: RunPinballSuper(); break; // (RunTwisterRide kept, unused)
                 case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero: case Signature.WintersThrone:
                 case Signature.SawStorm: case Signature.RoyalJoust: case Signature.OverclockBarrage: RunNewcomerSuper(); break;
                 default: RunHundredShadows(); break;

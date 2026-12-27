@@ -203,10 +203,19 @@ namespace Bubba.Gorilla
                 street.Weather();
                 if (cam != null) cam.backgroundColor = GorillaStreet.Sky;
             }
+            // Any other SUPER! movie set (GorillaCutSet: the pinball machine, the rooftop, ...): a flash as it comes and goes.
+            var set = GorillaCutSet.Current;
+            if (set != lastCutSet) { lastCutSet = set; cutFlashAt = GorillaClock.unscaledTime; }
+            if (set != null)
+            {
+                set.Weather();
+                if (cam != null) cam.backgroundColor = set.Sky;
+            }
         }
 
         private GorillaFactory factory;
         private GorillaStreet street;
+        private GorillaCutSet lastCutSet;
 
         private GorillaTripMap tripMap;
 
