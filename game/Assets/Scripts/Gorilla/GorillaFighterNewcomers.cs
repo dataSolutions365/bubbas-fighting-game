@@ -45,7 +45,7 @@ namespace Bubba.Gorilla
             Signature.Fireball => "Fireball",
             Signature.Eruption => "Eruption",
             Signature.FireTornado => "Fire Tornado",
-            Signature.VolcanoCrown => "Volcano Crown",
+            Signature.VolcanoCrown => "Lava River",
             Signature.TideDash => "Tide Dash",
             Signature.Riptide => "Riptide",
             Signature.ChromeTsunami => "Chrome Tsunami",
@@ -728,7 +728,7 @@ namespace Bubba.Gorilla
         {
             switch (activeSig)
             {
-                case Signature.VolcanoCrown: RunVolcanoCrown(); break;
+                case Signature.VolcanoCrown: RunLavaRiverSuper(); break; // (RunVolcanoCrown kept, unused)
                 case Signature.ChromeTsunami: RunChromeTsunami(); break;
                 case Signature.AbsoluteZero: RunAbsoluteZero(); break;
                 case Signature.WintersThrone: RunWintersThrone(); break;

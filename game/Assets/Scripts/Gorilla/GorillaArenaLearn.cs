@@ -19,6 +19,9 @@ namespace Bubba.Gorilla
             // Jacke Nelson
             { "Sky Pound", "Leaps up and pounds the floor. The shockwave knocks them off their feet." },
             { "Rag Doll Slam", "Snatches them by the ankle and slams them down on both sides like a rag doll." },
+            { "Street Justice", "Punches them through a wall onto a 1920s street, bats them with a lamp post and drops a car on them." },
+            { "Pinball Wizard", "The floor flips and they land in a giant pinball machine, with him as the ball." },
+            { "Lava River", "The floor melts: they ride a rock down a lava river while he hits them, then a geyser blasts them home." },
             { "Canopy Crash", "Roars, then comes crashing down on them from above with everything he has." },
             { "Roar", "A huge roar up close that staggers them." },
             { "Arena Smash", "Smashes them so hard they fly through the wall into another arena." },
@@ -37,7 +40,7 @@ namespace Bubba.Gorilla
             // Phantom Warrior
             { "Shadow Step", "Vanishes in smoke and comes out behind them with a cut. Hits from behind hurt more." },
             { "Blade Storm", "A storm of sword cuts, one after another." },
-            { "Hundred Shadows", "His shadows attack from every side at once." },
+            { "Hundred Shadows", "A smoke bomb, a moonlit rooftop, and his shadow crew strikes from every side." },
             { "Shuriken", "Throws a ninja star across the ring." },
             { "Hurricane Kick", "A spinning hurricane of kicks." },
             // Fire King
