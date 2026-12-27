@@ -286,7 +286,8 @@ namespace Bubba.Gorilla
             {
                 // He waves as the truck drives off into the night behind him.
                 Vector3 me = JkAt(4f, 0f, -6.5f);
-                ShotPos = me + new Vector3(-1.4f, h * 0.75f, h * 2.4f); // from the open yard side: nothing between us and him ShotLook = Vector3.Lerp(me + Vector3.up * h * 0.6f, jkTruck != null ? jkTruck.position : me, 0.35f);
+                ShotPos = me + new Vector3(-1.4f, h * 0.75f, h * 2.4f); // from the open yard side: nothing between us and him
+                ShotLook = Vector3.Lerp(me + Vector3.up * h * 0.6f, jkTruck != null ? jkTruck.position : me, 0.35f);
                 ShotFov = 52f;
             }
             HasShot = true;
