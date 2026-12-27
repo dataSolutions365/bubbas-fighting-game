@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         private static bool IsNewcomerSig(Signature s) =>
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.TideDash
             || s == Signature.Riptide || s == Signature.PistonPunch || s == Signature.MegatonDrop
-            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.SnowmanSlam || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s) || IsOwnSig(s);
+            || s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.SnowmanSlam || s == Signature.ChandelierDrop || s == Signature.Fireball || s == Signature.FireTornado || IsRound2Sig(s) || IsZincSig(s) || IsMegatonSig(s) || IsOwnSig(s);
 
         private static bool IsNewcomerSuper(Signature s) =>
             s == Signature.VolcanoCrown || s == Signature.ChromeTsunami || s == Signature.SteelStorm || s == Signature.AbsoluteZero || s == Signature.WintersThrone || IsRound2Super(s) || s == Signature.OverclockBarrage;
@@ -55,6 +55,7 @@ namespace Bubba.Gorilla
             Signature.FrostBolt => "Frost Spear",
             Signature.SnowmanSlam => "Polar Bear",
             Signature.WintersThrone => "Winter's Throne",
+            Signature.ChandelierDrop => "Chandelier Drop",
             Signature.GlacierSpikes => "Glacier Spikes",
             Signature.AbsoluteZero => "Absolute Zero",
             Signature.SparkPlug => "Spark Plug",
@@ -69,7 +70,7 @@ namespace Bubba.Gorilla
             s == Signature.SparkPlug ? GorillaMegatonArms.Static : s == Signature.RocketFist ? GorillaMegatonArms.Vent : s == Signature.OverclockBarrage ? GorillaMegatonArms.Molten :
             s == Signature.MagmaLunge || s == Signature.Eruption || s == Signature.VolcanoCrown || s == Signature.Fireball || s == Signature.FireTornado ? Lava
             : s == Signature.TideDash || s == Signature.Riptide || s == Signature.ChromeTsunami ? Chrome
-            : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero || s == Signature.SnowmanSlam || s == Signature.WintersThrone ? Ice
+            : s == Signature.FrostBolt || s == Signature.GlacierSpikes || s == Signature.AbsoluteZero || s == Signature.SnowmanSlam || s == Signature.WintersThrone || s == Signature.ChandelierDrop ? Ice
             : Steel;
 
         private Vector3 geyserAt;
@@ -118,6 +119,9 @@ namespace Bubba.Gorilla
                 case Signature.SnowmanSlam:
                     StartSnowman();
                     break;
+                case Signature.ChandelierDrop:
+                    StartChandelier();
+                    break;
                 case Signature.Fireball:
                     Begin(new GorillaMove(Clip("SpellCast", "Cross", "Jab", "PowerPunch"), 0.8f));
                     break;
@@ -164,6 +168,7 @@ namespace Bubba.Gorilla
                 case Signature.PistonPunch: RunPistonPunch(); break;
                 case Signature.FrostBolt: RunFrostBolt(); break;
                 case Signature.SnowmanSlam: RunSnowman(); break;
+                case Signature.ChandelierDrop: RunChandelier(); break;
                 case Signature.Fireball: RunFireball(); break;
                 case Signature.GlacierSpikes: RunEruption(); break; // the same line of bursts, in ice
                 case Signature.SawDash: case Signature.BuzzSaw: case Signature.JavelinThrow: case Signature.GoldenLance: RunRound2(); break;
@@ -953,7 +958,7 @@ namespace Bubba.Gorilla
         // ----- Fire and ice in every hit -----
 
         private bool IceSig => activeSig == Signature.GlacierSpikes || activeSig == Signature.FrostBolt || activeSig == Signature.AbsoluteZero
-            || activeSig == Signature.SnowmanSlam || activeSig == Signature.WintersThrone;
+            || activeSig == Signature.SnowmanSlam || activeSig == Signature.WintersThrone || activeSig == Signature.ChandelierDrop;
 
         /// Called on the hit frame of every normal strike. Fire King's cuts and kicks burn,
         /// the Ice Queen's chill (the other fighter slows down for a moment).

@@ -20,7 +20,7 @@ namespace Bubba.Gorilla
         private float BarSize => moves.specialMax / MaxBars;
         /// How many bars a special costs.
         public static int BarsFor(Signature s) => IsSuper(s) ? 3 : s == Signature.FootSlam || s == Signature.WorldRun || s == Signature.HornBeam || s == Signature.BladeStorm
-            || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes || s == Signature.SnowmanSlam
+            || s == Signature.Eruption || s == Signature.Riptide || s == Signature.MegatonDrop || s == Signature.GlacierSpikes || s == Signature.SnowmanSlam || s == Signature.ChandelierDrop
             || s == Signature.BuzzSaw || s == Signature.GoldenLance || s == Signature.FireTornado
             || s == Signature.FrisbeeSaws || s == Signature.GatlingArms || s == Signature.RocketFist
             || s == Signature.MercuryGeyser || s == Signature.Blizzard || s == Signature.JavelinRain ? 2 : 1;

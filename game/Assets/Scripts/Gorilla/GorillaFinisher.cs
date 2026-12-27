@@ -408,6 +408,47 @@ namespace Bubba.Gorilla
             ? block.position + Vector3.Scale(new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.4f, 0.4f), Random.Range(-0.35f, 0.35f)), block.localScale)
             : spot + Vector3.up * victim.height * 0.5f;
 
+        // Her LIGHTS OUT has her throne in it (Preston, 12-27): as she finishes gliding back it rises behind her,
+        // she steps up and sits, and watches them freeze and shatter from it.
+        private const float ShatThroneAt = 0.95f, ShatLiftAt = 0.8f, ShatSitAt = 1.1f, ShatDais = 0.22f;
+        private bool shatThrone;
+        private GorillaQueenSit shatSit;
+
+        private void ShatterThrone(float t)
+        {
+            if (winner == null || winner.fighterId != "icequeen") return;
+            float ws = Mathf.Max(1f, winner.scale);
+            Vector3 d = spot - queenFrom; d.y = 0f;
+            d = d.sqrMagnitude > 1e-4f ? d.normalized : Vector3.forward;
+            if (!shatThrone && t > ShatThroneAt)
+            {
+                shatThrone = true;
+                // (Placed as in her old SUPER!: the throne's front a little behind her, the seat where she stands.)
+                var th = GorillaIceProps.Throne(queenFrom + d * 0.4f * ws, d, ws, StatueEnd - t + 1.5f,
+                    ShatDais * ws + GorillaQueenSit.SeatHeight(winner) - 0.08f * ws);
+                if (th != null) made.Add(th.gameObject);
+                shatSit = GorillaQueenSit.On(winner);
+                shatSit.speed = 1f / 0.35f;
+            }
+            if (shatSit == null) return;
+            // Up onto the dais once the throne has grown under her, then down onto the seat.
+            float lift = Mathf.SmoothStep(0f, ShatDais * ws, Mathf.Clamp01((t - ShatThroneAt - ShatLiftAt) / 0.4f));
+            if (winner.body != null) winner.body.localPosition = Vector3.up * lift;
+            if (t > ShatThroneAt + ShatSitAt && shatSit.target < 1f)
+            {
+                shatSit.target = 1f;
+                winner.FinisherMove(0.6f, "Idle", "FightIdle");
+            }
+        }
+
+        private void ReleaseShatterThrone()
+        {
+            if (shatSit != null) Destroy(shatSit);
+            shatSit = null;
+            if (shatThrone && winner != null && winner.body != null) winner.body.localPosition = Vector3.zero;
+            shatThrone = false;
+        }
+
         private bool crownDimmed;
         private float bloomWas, threshWas, exposureWas, contrastWas;
         private void Shatter(float t)
@@ -427,6 +468,7 @@ namespace Bubba.Gorilla
                 var head = winner.Bone("Head");
                 queenFace = head != null ? head.position : winner.transform.position + Vector3.up * winner.height * 0.9f;
             }
+            ShatterThrone(t);
             if (step == 0 && winner == null && t > StatueBack) step = 1;
             if (step == 1 && t > StatueBack)
             {
@@ -521,8 +563,8 @@ namespace Bubba.Gorilla
                 frostDisc.localScale = new Vector3(2.6f * S, 2.6f * S, 1f);
                 winner?.Announce("SHATTERED!");
             }
-            // She turns her back on what's left.
-            if (burst && winner != null && winner.body != null)
+            // She turns her back on what's left (seated on her throne, she just stays and watches).
+            if (burst && winner != null && winner.body != null && shatSit == null)
             {
                 Vector3 d = winner.transform.position - spot; d.y = 0f;
                 if (d.sqrMagnitude > 1e-4f) winner.body.rotation = Quaternion.Slerp(winner.body.rotation, Quaternion.LookRotation(d), 1f - Mathf.Exp(-3f * Time.deltaTime));
@@ -678,6 +720,7 @@ namespace Bubba.Gorilla
                 if (grade != null) { grade.bloomIntensity = bloomWas; grade.bloomThreshold = threshWas; grade.exposure = exposureWas; grade.contrast = contrastWas; }
             }
             Unsink();
+            ReleaseShatterThrone();
             ReleaseTrebSword();
             ReleaseWorldLap();
             ReleaseStreetToss();

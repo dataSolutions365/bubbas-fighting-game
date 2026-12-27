@@ -370,7 +370,7 @@ namespace Bubba.Gorilla
             SawFrenzy, FrisbeeSaws, GatlingArms, MagnetPull, RocketStomp,
             SparkPlug, RocketFist, OverclockBarrage,
             FlameWave, ChromeWhip, MercuryGeyser, FrostNova, Blizzard, KnightsRiposte, JavelinRain,
-            SnowmanSlam, WintersThrone }
+            SnowmanSlam, WintersThrone, ChandelierDrop }
         [Tooltip("This fighter's own special on Q: SkyPound (gorilla) or DizzyDash (hedgehog).")]
         public Signature signature = Signature.None;
         public static string SignatureName(Signature s) => s == Signature.SkyPound ? "Sky Pound" : s == Signature.DizzyDash ? "Dizzy Dash"

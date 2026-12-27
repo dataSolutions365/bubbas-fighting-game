@@ -104,6 +104,10 @@ namespace Bubba.Gorilla
             Begin(new GorillaMove(Clip("SpellCast2", "SpellCast", "Taunt"), 0.7f) { passThrough = true, airFrom = -1f, airTo = 2f });
             moveDuration = 30f; // ends when the snowman's done
             Said?.Invoke(this, "SNOWSTORM!");
+            // As her SUPER! (a full meter) it can't be blocked or dodged: they stand frozen in the storm until she
+            // blasts them off to bear country.
+            bearSuper = superMove == Signature.SnowmanSlam && spentBars >= MaxBars;
+            if (bearSuper && opponent != null) opponent.CaughtBySuper(SnowStorm + 0.15f);
             if (IsQueen) GorillaBearCountry.Prepare(); // the Ice Lake for the trip, built now rather than at the cut
         }
 
@@ -139,7 +143,7 @@ namespace Bubba.Gorilla
                 bearHits = 0; bearSaid = 0;
                 // Open (not blocking, on their feet): she blasts them clean out of the arena, off to bear country,
                 // where the bear is waiting. Blocked, the bear just comes up out of the snow here.
-                bool open = !opponent.IsBlocking && !opponent.IsKO && !opponent.IsDown && !OpponentHigh && !opponent.Helpless && opponent.heldBy == null;
+                bool open = bearSuper ? !opponent.IsKO : !opponent.IsBlocking && !opponent.IsKO && !opponent.IsDown && !OpponentHigh && !opponent.Helpless && opponent.heldBy == null;
                 tripFace = -away; tripHeight = bh; bearBorn = SnowStorm;
                 if (open && Resources.Load<GameObject>("PolarBear/PolarBear") != null)
                 {
@@ -282,6 +286,56 @@ namespace Bubba.Gorilla
             }
         }
         private int bearSaid;
+        private bool bearSuper; // the Polar Bear as her SUPER!: unblockable, always lands
+
+        // ----- G: Chandelier Drop -----
+        // She points up; a chandelier of icicles drops from high above onto where they stand. Step away or block it.
+
+        private const float ChandPoint = 0.45f, ChandFall = 0.75f, ChandEnd = 1.9f;
+        private Vector3 chandAt;
+
+        private void StartChandelier()
+        {
+            Begin(new GorillaMove(Clip("Cross", "Jab", "SpellCast"), 0.6f) { passThrough = true, airFrom = -1f, airTo = 2f });
+            moveDuration = 30f; // ends when the chandelier has landed
+            Said?.Invoke(this, "CHANDELIER!");
+        }
+
+        private void RunChandelier()
+        {
+            float t = moveElapsed;
+            float s = Mathf.Max(1f, opponent.scale);
+            TurnToward(ToOpponent);
+            if (wildPhase == 0 && t >= ChandPoint)
+            {
+                wildPhase = 1;
+                chandAt = ClampToArena(opponent.transform.position);
+                // A frost mark on the floor shows where it will come down (time to get out of the way).
+                GorillaSuperFx.Patch(chandAt, new Color(0.85f, 0.95f, 1f, 0.55f), 1.1f * s, ChandFall + 0.4f);
+                GorillaIceProps.Chandelier(chandAt, s, ChandFall);
+            }
+            if (wildPhase == 1 && t >= ChandPoint + ChandFall)
+            {
+                wildPhase = 2;
+                Vector3 d = opponent.transform.position - chandAt; d.y = 0f;
+                if (d.magnitude <= opponent.Radius + 1.1f * s && !opponent.IsKO && !OpponentHigh)
+                {
+                    sigHit = true;
+                    // Blockable: a block takes most of it, no knockdown.
+                    bool blocking = opponent.IsBlocking;
+                    float dealt = opponent.TakeHit((blocking ? 3f : 13f) * Strength * power, !blocking, 0.3f, chandAt + Vector3.up * 2f, special: true, force: 10f);
+                    GainForHit(opponent, dealt, 0.5f);
+                    Hitstop(0.1f); opponent.Hitstop(0.1f);
+                    SuperImpact?.Invoke(this, chandAt, 1.2f, Ice);
+                    WildHit?.Invoke(ChestOf(opponent), 1);
+                }
+            }
+            if (wildPhase == 2 && t >= ChandEnd)
+            {
+                if (!sigHit) { Missed(); return; }
+                EndWild();
+            }
+        }
         private Vector3 bearCamSide;
         private bool BearShot => (bear != null || trip != Trip.None) && sigActive && activeSig == Signature.SnowmanSlam;
 
