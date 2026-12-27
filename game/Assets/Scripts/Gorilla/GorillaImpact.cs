@@ -189,6 +189,24 @@ namespace Bubba.Gorilla
             return true;
         }
 
+        private readonly System.Collections.Generic.Dictionary<string, AudioClip[]> movieSfx = new System.Collections.Generic.Dictionary<string, AudioClip[]>();
+
+        /// A sound of the SUPER! and LIGHTS OUT movies (Resources/Sfx/Movie/<name>, or <name>_00, _01... for takes).
+        /// Silent if the sound isn't there yet.
+        public void PlayMovie(string name, float volume, float pitch = 1f)
+        {
+            if (!movieSfx.TryGetValue(name, out var takes))
+            {
+                var one = Resources.Load<AudioClip>("Sfx/Movie/" + name);
+                var list = new System.Collections.Generic.List<AudioClip>();
+                if (one != null) list.Add(one);
+                for (int i = 0; i < 8; i++) { var c = Resources.Load<AudioClip>($"Sfx/Movie/{name}_{i:00}"); if (c != null) list.Add(c); }
+                Ready(list);
+                movieSfx[name] = takes = list.ToArray();
+            }
+            Play(takes, volume, pitch, 0.03f);
+        }
+
         /// The swish of an arm or leg cutting the air when an attack starts.
         /// weight: about 1 for a jab, 2 or more for a big swing. blade: a sword swing.
         /// kick: a leg, which sweeps more air than an arm, so it swishes lower.

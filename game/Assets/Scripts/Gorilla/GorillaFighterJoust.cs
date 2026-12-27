@@ -10,14 +10,18 @@ namespace Bubba.Gorilla
         // The movie's beats, in game seconds from the moment the super gets hold of them.
         // The horse gallops up from behind (he turns to watch it come), he climbs into the saddle, charges, wheels
         // round, charges back and hooks them, rears with them held high (the wind-up), and whips them down.
-        private const float JoustHorseIn = 0f, JoustArrive = 1.25f, JoustClimbEnd = 2.25f, JoustMount = 2.35f, JoustPass1End = 3.85f,
-            JoustTurnEnd = 4.75f, JoustPass2End = 6.1f, JoustRearEnd = 6.95f, JoustSlamHit = 7.2f, JoustOff = 8.35f, JoustRise = 4.25f;
+        private const float JoustHorseIn = 0f, JoustArrive = 1.25f, JoustClimbEnd = 2.25f, JoustMount = 2.35f,
+            // In the saddle his horse rears up with a neigh, then charges (Preston, 12-27): everything after is 0.75 s later.
+            JoustRearUp = 0.75f, JoustCharge = JoustMount + JoustRearUp, JoustPass1End = 3.85f + JoustRearUp,
+            JoustTurnEnd = 4.75f + JoustRearUp, JoustPass2End = 6.1f + JoustRearUp, JoustRearEnd = 6.95f + JoustRearUp, JoustSlamHit = 7.2f + JoustRearUp,
+            JoustOff = 8.35f + JoustRearUp, JoustRise = 4.25f + JoustRearUp;
         private const float JoustSide = 1.9f, JoustTurnRadius = 2.5f, JoustStart = 13f, JoustFar = 10f, JoustBack = 6f;
 
         private GorillaRide joustRide;
         private Transform joustLance, joustSaddle;
         private Vector3 joustLane, joustSideDir, joustMe;   // charge line, its side (where the first pass runs), where he stood
         private Vector3 joustFrom, joustTo;                 // the opponent's flight
+        private bool joustNeighed, joustCharged;
         private float joustFlyAt = -1f, joustFlyFor, joustPeak, joustGallop;
         private int joustHits, joustShot = -1;
         private Vector3 joustCam6, joustLook6;
@@ -63,7 +67,7 @@ namespace Bubba.Gorilla
                 if (c != null && Vector3.Dot(c.transform.forward, side) < 0f) side = -side;
                 joustSideDir = side;
                 joustMe = transform.position;
-                joustHits = 0; joustLanceBack = 0f; joustCarry = false; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
+                joustHits = 0; joustNeighed = joustCharged = false; joustLanceBack = 0f; joustCarry = false; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
                 anim.Play(Clip("FightIdle", "Idle"), true, 1f, true, 0.2f); // his fight stance (his Idle read as a low kneel while he turned to the horse)
                 Said?.Invoke(this, "ROYAL JOUST!");
                 joustDust = false;
@@ -141,9 +145,9 @@ namespace Bubba.Gorilla
                 }
                 else aim = (hf + Vector3.up * 0.35f).normalized; // through them and up
                 // Just in the saddle: the lance comes down from upright into the charge.
-                if (t < JoustMount + 0.45f && joustHits == 0)
+                if (t < JoustCharge + 0.45f && joustHits == 0)
                 {
-                    float k = Mathf.Clamp01((t - JoustMount) / 0.45f);
+                    float k = Mathf.Clamp01((t - JoustCharge) / 0.45f);
                     aim = Vector3.Slerp((Vector3.up + hf * 0.2f).normalized, aim, k * k * (3f - 2f * k));
                 }
                 joustRide.lanceAim = aim;
@@ -516,11 +520,21 @@ namespace Bubba.Gorilla
                 return;
             }
             Vector3 p0 = under - lane * JoustStart * S * JoustRoom + s * JoustSide * S, p1 = under + lane * JoustFar * S * JoustRoom + s * JoustSide * S;
+            if (t < JoustCharge)
+            {
+                // Where he climbed on: up on its hind legs, front hooves pawing the air, and down again.
+                p = joustMe + s * 2.0f * S; f = lane; speed = 0f;
+                float rk = Mathf.Clamp01((t - JoustMount) / JoustRearUp);
+                rear = Mathf.Sin(Mathf.PI * Mathf.Min(1f, rk * 1.15f)) * 48f;
+                if (!joustNeighed) { joustNeighed = true; GorillaImpact.Current?.PlayMovie("horse_neigh", 0.9f); }
+                return;
+            }
             if (t < JoustPass1End)
             {
-                float k = (t - JoustMount) / (JoustPass1End - JoustMount);
+                float k = (t - JoustCharge) / (JoustPass1End - JoustCharge);
                 p = Vector3.Lerp(p0, p1, k); f = lane;
-                speed = (p1 - p0).magnitude / (JoustPass1End - JoustMount);
+                speed = (p1 - p0).magnitude / (JoustPass1End - JoustCharge);
+                if (!joustCharged) { joustCharged = true; GorillaImpact.Current?.PlayMovie("horse_gallop", 0.75f); }
                 return;
             }
             float r = JoustTurnRadius * S;
@@ -724,7 +738,9 @@ namespace Bubba.Gorilla
                 Shot(1, me + lane * 3.4f * S - s * 2.4f * S + up * 1.25f * S, me + s * 0.9f * S - lane * 1.6f * S + up * 1.1f * S, 44f); // he turns to watch his horse gallop up
             else if (t < JoustMount)
                 Shot(2, me - s * 4.9f * S + lane * 1.3f * S + up * 1.4f * S, me + s * 1.0f * S + up * 1.25f * S, 42f); // climbing on, side on
-            else if (t < JoustMount + 0.55f)
+            else if (t < JoustCharge)
+                Shot(11, me + s * 2.0f * S + lane * 3.6f * S - s * 3.4f * S + up * 0.5f * S, me + s * 2.0f * S + up * 1.9f * S, 48f); // low and in front: the horse rears up over us
+            else if (t < JoustCharge + 0.55f)
                 Shot(3, under - lane * 2.5f * S - s * 1.2f * S + up * 0.45f * S, hp + up * 1.6f * S, 42f); // low, the charge coming at us
             else if (t < JoustPass1End)
                 Shot(4, under + lane * 3f * S - s * 4f * S + up * 2f * S, under + up * 1.1f * S - lane * 0.5f * S + s * 0.5f * S, 44f); // the first hit, from in front of them
