@@ -132,8 +132,10 @@ namespace Bubba.Gorilla
                 }
             lvGeyserCol = s.Part(PrimitiveType.Cylinder, "Big geyser", new Color(1f, 0.75f, 0.3f), Vector3.zero, Vector3.zero, glow: true);
             lvGeyserCol.SetParent(null, true);
-            s.Lamp(new Vector3(0f, 3f, 4f), new Color(1f, 0.5f, 0.15f), 30f, 3f);
-            s.Lamp(new Vector3(0f, 12f, -8f), new Color(1f, 0.6f, 0.4f), 40f, 1.2f);
+            // The lamps ride along with the slab (the set slides away behind them: lamps left in it took the light away).
+            s.Lamp(new Vector3(0f, 3f, 4f), new Color(1f, 0.5f, 0.15f), 30f, 3.4f).transform.SetParent(lvSlab, true);
+            s.Lamp(new Vector3(0f, 12f, -8f), new Color(1f, 0.6f, 0.4f), 40f, 1.8f).transform.SetParent(lvSlab, true);
+            s.Lamp(new Vector3(4f, 4f, -5f), new Color(1f, 0.7f, 0.5f), 18f, 1.6f).transform.SetParent(lvSlab, true); // a warm fill on their faces
         }
 
         private void LvPlay(float t, GorillaFighter o, Vector3 themAt)
