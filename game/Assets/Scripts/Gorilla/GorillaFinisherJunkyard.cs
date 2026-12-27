@@ -60,6 +60,15 @@ namespace Bubba.Gorilla
             var rnd = new System.Random(21);
             Color Rusty() { float k = (float)rnd.NextDouble(); return Color.Lerp(new Color(0.35f, 0.18f, 0.1f, 1f), new Color(0.25f, 0.3f, 0.36f, 1f), k); }
             P(PrimitiveType.Sphere, "Night sky", new Color(0.04f, 0.05f, 0.08f, 1f), Vector3.zero, Vector3.one * 240f);
+            P(PrimitiveType.Sphere, "Moon", new Color(1f, 0.97f, 0.88f, 1f), new Vector3(-40f, 48f, 70f), Vector3.one * 14f);
+            for (int i = 0; i < 70; i++)
+            {
+                float sa = (float)rnd.NextDouble() * Mathf.PI * 2f, el = 0.25f + (float)rnd.NextDouble() * 1.2f;
+                P(PrimitiveType.Sphere, "Star", Color.white, new Vector3(Mathf.Cos(sa) * 110f * Mathf.Cos(el), 110f * Mathf.Sin(el), Mathf.Sin(sa) * 110f * Mathf.Cos(el)), Vector3.one * 0.5f);
+            }
+            var mlg = new GameObject("Moonlight wide"); mlg.transform.SetParent(jkSet, false);
+            mlg.transform.localRotation = Quaternion.LookRotation(new Vector3(40f, -48f, -70f).normalized);
+            var mll = mlg.AddComponent<Light>(); mll.type = LightType.Directional; mll.color = new Color(0.65f, 0.72f, 1f); mll.intensity = 0.8f; mll.shadows = LightShadows.None;
             P(PrimitiveType.Cube, "Dirt", new Color(0.2f, 0.17f, 0.13f, 1f), new Vector3(0f, -0.05f, 0f), new Vector3(120f, 0.1f, 120f));
             for (int i = 0; i < 25; i++)
                 P(PrimitiveType.Cylinder, "Puddle", new Color(0.1f, 0.12f, 0.16f, 1f), new Vector3((float)rnd.NextDouble() * 40f - 20f, 0.01f, (float)rnd.NextDouble() * 40f - 20f), new Vector3(1f + (float)rnd.NextDouble() * 2f, 0.01f, 1f + (float)rnd.NextDouble() * 2f));
@@ -115,8 +124,13 @@ namespace Bubba.Gorilla
             // The crane magnet on its chain (not part of the set: it flies in the arena first).
             jkMagnet = Shape(PrimitiveType.Cylinder, "Crane magnet", new Color(0.25f, 0.25f, 0.28f, 1f));
             jkMagnet.localScale = new Vector3(3.2f, 0.4f, 3.2f);
+            jkMagnet.GetComponent<Renderer>().sharedMaterial = LitMat(new Color(0.22f, 0.22f, 0.25f, 1f), 0.6f); // heavy dark iron
             var stripe = Shape(PrimitiveType.Cylinder, "Magnet stripe", yellow);
-            stripe.SetParent(jkMagnet, false); stripe.localScale = new Vector3(1.02f, 0.4f, 1.02f);
+            stripe.SetParent(jkMagnet, false); stripe.localScale = new Vector3(1.03f, 0.18f, 1.03f); // a thin hazard band round the rim
+            stripe.GetComponent<Renderer>().sharedMaterial = LitMat(yellow, 0.3f);
+            var boss = Shape(PrimitiveType.Cylinder, "Magnet boss", new Color(0.3f, 0.3f, 0.33f, 1f));
+            boss.SetParent(jkMagnet, false); boss.localPosition = Vector3.up * 1.2f; boss.localScale = new Vector3(0.3f, 0.9f, 0.3f);
+            boss.GetComponent<Renderer>().sharedMaterial = LitMat(new Color(0.3f, 0.3f, 0.33f, 1f), 0.5f);
             jkChain = Shape(PrimitiveType.Cylinder, "Crane chain", new Color(0.35f, 0.35f, 0.38f, 1f));
             jkChain.localScale = new Vector3(0.15f, 30f, 0.15f);
             jkCube = Shape(PrimitiveType.Cube, "Scrap cube", new Color(0.4f, 0.3f, 0.25f, 1f));
@@ -228,7 +242,7 @@ namespace Bubba.Gorilla
                 jkWinnerPos = winner.transform.position; jkWinnerRot = winner.transform.rotation; jkWinnerMoved = true;
                 Vector3 p = t < JkSaw ? Vector3.Lerp(JkAt(-12f, 0f, -6f), JkAt(-1.8f, 0f, 0.2f), Ease(JkZinc, JkSaw, t)) : t < JkLift ? JkAt(-1.8f, 0f, 0.2f) : JkAt(4f, 0f, -6.5f);
                 winner.transform.position = p;
-                Vector3 look = t < JkSaw ? Vector3.right : t < JkLift ? new Vector3(-1f, 0f, 0.6f) : (t < JkWave ? new Vector3(1f, 0f, 0.6f) : Vector3.back);
+                Vector3 look = t < JkSaw ? Vector3.right : t < JkLift ? new Vector3(-1f, 0f, 0.6f) : (t < JkWave ? new Vector3(1f, 0f, 0.6f) : Vector3.forward); // turns to us to wave
                 if (winner.body != null) winner.body.rotation = Quaternion.LookRotation(look.normalized) * (t > JkZinc && t < JkSaw ? Quaternion.Euler(0f, (t - JkZinc) * 1440f, 0f) : Quaternion.identity);
             }
             JunkyardShot(t, m);
@@ -243,7 +257,7 @@ namespace Bubba.Gorilla
             {
                 Vector3 me = winner != null ? winner.transform.position : spot - jkSide * 2f;
                 Vector3 mid = Vector3.Lerp(me, spot, 0.6f);
-                ShotPos = mid - jkFwd * 6.5f * S + Vector3.up * 1.3f * S; ShotLook = Vector3.Lerp(mid + Vector3.up * 1.5f * S, m, 0.4f);
+                ShotPos = mid - jkFwd * 8f * S + Vector3.up * 1.6f * S; ShotLook = Vector3.Lerp(mid + Vector3.up * 1.4f * S, m, 0.15f); // keeps them in frame as it swings in
             }
             else if (t < JkZinc)
             {
@@ -272,7 +286,7 @@ namespace Bubba.Gorilla
             {
                 // He waves as the truck drives off into the night behind him.
                 Vector3 me = JkAt(4f, 0f, -6.5f);
-                ShotPos = me + new Vector3(-1.2f, h * 0.6f, -h * 2.2f); ShotLook = Vector3.Lerp(me + Vector3.up * h * 0.6f, jkTruck != null ? jkTruck.position : me, 0.35f);
+                ShotPos = me + new Vector3(-1.4f, h * 0.75f, h * 2.4f); // from the open yard side: nothing between us and him ShotLook = Vector3.Lerp(me + Vector3.up * h * 0.6f, jkTruck != null ? jkTruck.position : me, 0.35f);
                 ShotFov = 52f;
             }
             HasShot = true;
