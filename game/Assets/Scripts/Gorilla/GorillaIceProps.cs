@@ -354,6 +354,26 @@ namespace Bubba.Gorilla
             Vector3 top = to + Vector3.up * 7f * s;
             var p = Root("Ice chandelier", top, fall + 0.3f, 0.3f, 0.25f);
             p.falling = true; p.fallFrom = top; p.fallTo = to + Vector3.up * 0.3f * s; p.fall = fall;
+            // The real chandelier from her hall (the same model that hangs over the Palace arena), on a short chain.
+            // Only if it's missing does it fall back to the crystal cluster below (which read as a clump of icicles).
+            var model = GorillaGlb.Place(p.transform, "ice-chandelier", Vector3.zero, 2.6f * s);
+            if (model != null)
+            {
+                var chain = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Object.Destroy(chain.GetComponent<Collider>());
+                chain.name = "Chandelier chain";
+                chain.transform.SetParent(p.transform, false);
+                chain.transform.localScale = new Vector3(0.06f * s, 1.5f * s, 0.06f * s);
+                chain.transform.localPosition = new Vector3(0f, 2.6f * s + 1.5f * s, 0f);
+                chain.GetComponent<MeshRenderer>().sharedMaterial = GorillaIce.Ice();
+                p.landed = () =>
+                {
+                    for (int i = 0; i < 4; i++) GorillaIce.Shatter(to + Vector3.up * (0.3f + i * 0.3f) * s, 2f * s, 14);
+                    GorillaSuperFx.Flash(to + Vector3.up * 0.8f * s, Color.white, 1.8f * s, 0.35f);
+                    landed?.Invoke();
+                };
+                return p;
+            }
             Crystal(p.transform, Vector3.zero, Quaternion.Euler(180f, 0f, 0f), new Vector3(0.35f, 1.8f, 0.35f) * s);
             for (int ring = 0; ring < 2; ring++)
             {

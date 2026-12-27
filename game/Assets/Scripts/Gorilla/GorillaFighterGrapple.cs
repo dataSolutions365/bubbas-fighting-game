@@ -519,6 +519,13 @@ namespace Bubba.Gorilla
             // hips, the punches landed between their legs).
             // (Their hips on the chest, minus a bit for a small body: the smallest sat past the head.)
             float crawl = tipOver ? (apart + v.height * 0.58f - height * 0.12f) * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 24f) : 0f;
+            // Never further than their chest: measured from where their head really lies (takedown v3 still sat the
+            // small one on top of the head, punching past it), so the face is just in front of the fists.
+            if (tipOver && frame >= 30f)
+            {
+                var lyingHead = v.Bone("Head");
+                if (lyingHead != null) crawl = Mathf.Min(crawl, Vector3.Dot(lyingHead.position - me, grabDir) - v.height * 0.24f);
+            }
             PlacePair(PoundEase(me + grabDir * crawl, frame), me + grabDir * apart);
             if (body != null)
             {

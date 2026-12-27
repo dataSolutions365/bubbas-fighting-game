@@ -413,6 +413,7 @@ namespace Bubba.Gorilla
         private const float ShatThroneAt = 0.95f, ShatLiftAt = 0.8f, ShatSitAt = 1.1f, ShatDais = 0.22f;
         private bool shatThrone;
         private GorillaQueenSit shatSit;
+        private readonly List<Renderer> hallThroneOff = new List<Renderer>();
 
         private void ShatterThrone(float t)
         {
@@ -427,6 +428,11 @@ namespace Bubba.Gorilla
                 var th = GorillaIceProps.Throne(queenFrom + d * 0.4f * ws, d, ws, StatueEnd - t + 1.5f,
                     ShatDais * ws + GorillaQueenSit.SeatHeight(winner) - 0.08f * ws);
                 if (th != null) made.Add(th.gameObject);
+                // Her hall's own throne stays empty at the far end otherwise: two thrones on screen. Hidden until Restore.
+                var hall = GameObject.Find("ice-throne");
+                if (hall != null)
+                    foreach (var r in hall.GetComponentsInChildren<Renderer>())
+                        if (r.enabled) { r.enabled = false; hallThroneOff.Add(r); }
                 shatSit = GorillaQueenSit.On(winner);
                 shatSit.speed = 1f / 0.35f;
             }
@@ -443,6 +449,8 @@ namespace Bubba.Gorilla
 
         private void ReleaseShatterThrone()
         {
+            foreach (var r in hallThroneOff) if (r != null) r.enabled = true;
+            hallThroneOff.Clear();
             if (shatSit != null) Destroy(shatSit);
             shatSit = null;
             if (shatThrone && winner != null && winner.body != null) winner.body.localPosition = Vector3.zero;
@@ -685,8 +693,18 @@ namespace Bubba.Gorilla
                 // Behind her, over her shoulder: her reaching hand, the statue far off.
                 Vector3 me = winner.transform.position;
                 float k = Mathf.SmoothStep(0f, 1f, (t - StatueOrbit) / (StatueBurst - StatueOrbit));
-                ShotPos = me - away * Mathf.Lerp(1.6f, 1.2f, k) * winner.scale + side * 0.6f * winner.scale + Vector3.up * winner.height * 0.95f;
-                ShotLook = Vector3.Lerp(me, statue, 0.75f) + Vector3.up * winner.height * 0.2f;
+                if (shatThrone)
+                {
+                    // Seated, the throne's crystal back is right behind her and filled the lens: from beside the throne
+                    // instead, past its arm, with her reaching hand and the statue beyond.
+                    ShotPos = me + side * Mathf.Lerp(1.9f, 1.6f, k) * winner.scale + away * 0.35f * winner.scale + Vector3.up * winner.height * 0.75f;
+                    ShotLook = Vector3.Lerp(me, statue, 0.6f) + Vector3.up * winner.height * 0.2f;
+                }
+                else
+                {
+                    ShotPos = me - away * Mathf.Lerp(1.6f, 1.2f, k) * winner.scale + side * 0.6f * winner.scale + Vector3.up * winner.height * 0.95f;
+                    ShotLook = Vector3.Lerp(me, statue, 0.75f) + Vector3.up * winner.height * 0.2f;
+                }
             }
             else
             {
