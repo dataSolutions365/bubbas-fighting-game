@@ -359,6 +359,10 @@ namespace Bubba.Gorilla
             var model = GorillaGlb.Place(p.transform, "ice-chandelier", Vector3.zero, 2.6f * s);
             if (model != null)
             {
+                // Clear ice, not the model's flat grey (it read as plain plastic in the v15 take). The broken chandelier
+                // then lies there and melts away slowly instead of vanishing just after it lands.
+                foreach (var r in model.GetComponentsInChildren<Renderer>()) r.sharedMaterial = GorillaIce.Ice();
+                p.life = fall + 2.2f; p.melt = 0.8f;
                 var chain = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 Object.Destroy(chain.GetComponent<Collider>());
                 chain.name = "Chandelier chain";
@@ -368,6 +372,7 @@ namespace Bubba.Gorilla
                 chain.GetComponent<MeshRenderer>().sharedMaterial = GorillaIce.Ice();
                 p.landed = () =>
                 {
+                    if (chain != null) chain.SetActive(false); // the snapped chain (a stray thin line standing over the wreck)
                     for (int i = 0; i < 4; i++) GorillaIce.Shatter(to + Vector3.up * (0.3f + i * 0.3f) * s, 2f * s, 14);
                     GorillaSuperFx.Flash(to + Vector3.up * 0.8f * s, Color.white, 1.8f * s, 0.35f);
                     landed?.Invoke();

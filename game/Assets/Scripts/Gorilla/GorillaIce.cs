@@ -150,6 +150,7 @@ namespace Bubba.Gorilla
 
         private Vector3 from, to, vel, spinAxis;
         private bool chip;
+        private Vector3 chipScale;
         private float flight;
         private bool flying, shattered;
 
@@ -185,7 +186,7 @@ namespace Bubba.Gorilla
                 float s = Random.Range(0.05f, 0.12f) * size;
                 var chip = Shard(null, at + Random.insideUnitSphere * 0.15f * size, Random.rotation, new Vector3(s, s * 2.2f, s));
                 var fly = chip.gameObject.AddComponent<GorillaIce>();
-                fly.root = chip; fly.born = GorillaClock.time; fly.chip = true;
+                fly.root = chip; fly.born = GorillaClock.time; fly.chip = true; fly.chipScale = chip.localScale;
                 fly.vel = Random.onUnitSphere * Random.Range(2f, 4.5f) + Vector3.up * 2f;
                 fly.spinAxis = Random.onUnitSphere;
                 Destroy(chip.gameObject, 0.9f);
@@ -206,6 +207,7 @@ namespace Bubba.Gorilla
                 if (p.y < 0.03f) { p.y = 0.03f; vel *= 0.35f; vel.y = Mathf.Abs(vel.y); }
                 root.position = p;
                 root.Rotate(spinAxis, 720f * Time.deltaTime, Space.World);
+                root.localScale = chipScale * Mathf.Clamp01((0.85f - t) / 0.35f); // shrink away instead of all vanishing on one frame
                 return;
             }
             if (encase)
