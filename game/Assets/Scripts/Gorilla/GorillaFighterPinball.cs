@@ -89,7 +89,7 @@ namespace Bubba.Gorilla
             }
             Vector3 land = ClampToArena(superBase + pbFwd * 1.5f);
             Vector3 me = ClampToArena(superBase - pbFwd * 1.5f);
-            transform.position = new Vector3(me.x, transform.position.y, me.z);
+            transform.position = new Vector3(me.x, superBase.y, me.z); // on his feet on the floor (he was still at table height)
             if (body != null) body.rotation = Quaternion.LookRotation((land - me).sqrMagnitude > 1e-4f ? (land - me).normalized : pbFwd);
             if (t < PbLanded)
             {
@@ -101,7 +101,7 @@ namespace Bubba.Gorilla
                 if (!pbLanded) { pbLanded = true; Impact(land, 2.2f); LieFlat(o); Said?.Invoke(this, "GAME OVER!"); }
                 StPlace(land, Quaternion.LookRotation(pbFwd));
             }
-            PbShot(9, land - Vector3.Cross(Vector3.up, pbFwd) * 7f - pbFwd * 1.5f + Vector3.up * 1.6f, land + Vector3.up * 1.4f, 52f);
+            PbShot(9, land - Vector3.Cross(Vector3.up, pbFwd) * 8.5f - pbFwd * 1.5f + Vector3.up * 1.8f, Vector3.Lerp(land, me, 0.5f) + Vector3.up * 1.2f, 52f); // both of them, heads in
             if (t < PbEnd) return;
             HasSuperShot = false;
             Finish(10f);
@@ -150,12 +150,12 @@ namespace Bubba.Gorilla
                 pbBumpLights[i] = s.Lamp(b + new Vector3(0f, 2f, 0f), bc[i], 8f, 1.5f);
             }
             s.Part(PrimitiveType.Cube, "Jackpot target", new Color(1f, 0.85f, 0.2f), new Vector3(0f, 0.8f, 16.6f), new Vector3(3f, 1.6f, 0.3f), glow: true);
-            s.Words("JACKPOT", new Vector3(0f, 0.85f, 16.4f), new Vector3(0f, 180f, 0f), 0.09f, new Color(0.6f, 0.05f, 0.2f));
+            s.Words("JACKPOT", new Vector3(0f, 0.85f, 16.4f), Vector3.zero, 0.09f, new Color(0.6f, 0.05f, 0.2f));
             // The backglass: a tall lit board at the top of the table with the score.
             s.Part(PrimitiveType.Cube, "Backglass", new Color(0.12f, 0.05f, 0.2f), new Vector3(0f, 5f, 18f), new Vector3(12.5f, 9f, 0.6f));
             s.Part(PrimitiveType.Cube, "Backglass art", new Color(0.25f, 0.5f, 1f), new Vector3(0f, 6.5f, 17.65f), new Vector3(10f, 3.5f, 0.05f), glow: true);
-            s.Words("SPEED ZINC", new Vector3(0f, 6.5f, 17.6f), new Vector3(0f, 180f, 0f), 0.22f, new Color(1f, 0.9f, 0.2f));
-            pbScore = s.Words("000000", new Vector3(0f, 3.2f, 17.6f), new Vector3(0f, 180f, 0f), 0.18f, new Color(1f, 0.4f, 0.1f));
+            s.Words("SPEED ZINC", new Vector3(0f, 6.5f, 17.6f), Vector3.zero, 0.22f, new Color(1f, 0.9f, 0.2f));
+            pbScore = s.Words("000000", new Vector3(0f, 3.2f, 17.6f), Vector3.zero, 0.18f, new Color(1f, 0.4f, 0.1f));
             s.Part(PrimitiveType.Cube, "Score panel", new Color(0.02f, 0.02f, 0.02f), new Vector3(0f, 3.2f, 17.68f), new Vector3(7f, 1.3f, 0.05f));
             // The trapdoor floor that flips over (looks like the arena floor), hinged at its far edge.
             var hinge = new GameObject("Trapdoor hinge").transform; hinge.SetParent(s.transform, false); hinge.localPosition = new Vector3(0f, 0.02f, 10f);
@@ -225,7 +225,7 @@ namespace Bubba.Gorilla
             else if (t < PbTimes[5]) PbShot(3, Pb(new Vector3(-5f, 3.5f, 2f)), Pb(new Vector3(0.5f, 0.5f, 9.5f)), 55f);
             else if (t < PbTimes[7]) PbShot(4, Pb(new Vector3(3f, 1.2f, -12f)), Pb(new Vector3(-1f, 0.5f, -5f)), 55f);
             else if (t < PbTimes[9] + 0.15f) PbShot(5, Pb(new Vector3(0f, 6f, -13f)), Pb(new Vector3(0f, 0f, 3f)), 60f);
-            else PbShot(6, Pb(new Vector3(0f, 2.5f, 3f)), Pb(new Vector3(0f, 2.5f, 16f)) + Vector3.up * Mathf.Min(6f, Mathf.Max(0f, t - PbJackpot) * 8f), 55f);
+            else PbShot(6, Pb(new Vector3(0f, 2.5f, 3f)), Pb(new Vector3(0f, 2.5f, 16f)) + Vector3.up * Mathf.Min(2.5f, Mathf.Max(0f, t - PbJackpot) * 6f), 55f);
         }
 
         private void PbShot(int id, Vector3 pos, Vector3 look, float fov)
