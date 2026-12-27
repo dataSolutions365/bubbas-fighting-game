@@ -45,6 +45,7 @@ namespace Bubba.Gorilla
             Kind.Museum => MusWhip,
             Kind.Tower => TwKick,
             Kind.Volcano => VoPunch,
+            Kind.SeaWitch => SwSnap,
             _ => 0.6f,
         };
 
@@ -55,7 +56,7 @@ namespace Bubba.Gorilla
             "hedgehog" => Kind.WorldLap, // first version of Lap of the World (F5 kept, not used)
             "dino" => Kind.Museum, // first version of Night at the Museum (Big Daddy kept, not used)
             "warrior" => Kind.Tower, // first version of Tower of the Moon (Shadow Cut kept, not used)
-            "chromesea" => Kind.MindTide,
+            "chromesea" => Kind.SeaWitch, // first version of Sea Witch (Mind Tide kept, not used)
             "metalzinc" => Kind.GiantZinc,
             "siraurelius" => Kind.RoyalDecree,
             _ => (Kind?)null,
