@@ -198,7 +198,7 @@ namespace Bubba.Gorilla
             switch (activeSig)
             {
                 case Signature.CanopyCrash: RunStreetSuper(); break; // (RunCanopyCrash kept, unused)
-                case Signature.MeteorStomp: RunMeteorStomp(); break;
+                case Signature.MeteorStomp: if (fighterId == "dino") RunJawsSuper(); else RunMeteorStomp(); break; // Intaragias: King of the Jaws (other fighters that borrow Meteor Stomp keep it)
                 case Signature.TwisterRide: RunPinballSuper(); break; // (RunTwisterRide kept, unused)
                 case Signature.VolcanoCrown: case Signature.ChromeTsunami: case Signature.SteelStorm: case Signature.AbsoluteZero: case Signature.WintersThrone:
                 case Signature.SawStorm: case Signature.RoyalJoust: case Signature.OverclockBarrage: RunNewcomerSuper(); break;
