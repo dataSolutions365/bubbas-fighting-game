@@ -351,7 +351,7 @@ namespace Bubba.Gorilla
         public static GorillaIceProp Chandelier(Vector3 to, float scale, float fall, System.Action landed = null)
         {
             float s = Mathf.Max(1f, scale);
-            Vector3 top = to + Vector3.up * 7f * s;
+            Vector3 top = to + Vector3.up * 4.5f * s; // (from 7: it fell from above the shot and showed for only 3 frames)
             var p = Root("Ice chandelier", top, fall + 0.3f, 0.3f, 0.25f);
             p.falling = true; p.fallFrom = top; p.fallTo = to + Vector3.up * 0.3f * s; p.fall = fall;
             // The real chandelier from her hall (the same model that hangs over the Palace arena), on a short chain.
