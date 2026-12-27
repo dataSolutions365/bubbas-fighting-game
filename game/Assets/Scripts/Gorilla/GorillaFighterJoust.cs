@@ -61,7 +61,7 @@ namespace Bubba.Gorilla
                 joustSideDir = side;
                 joustMe = transform.position;
                 joustHits = 0; joustLanceBack = 0f; joustCarry = false; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
-                anim.Play(Clip("Idle", "FightIdle"), true, 1f, true, 0.2f);
+                anim.Play(Clip("FightIdle", "Idle"), true, 1f, true, 0.2f); // his fight stance (his Idle read as a low kneel while he turned to the horse)
                 Said?.Invoke(this, "ROYAL JOUST!");
                 joustDust = false;
                 // Sword away on his back from the start: held out, it swept through the horse as he turned to it.
@@ -133,7 +133,7 @@ namespace Bubba.Gorilla
                 else if (ahead > 0f)
                 {
                     Vector3 at = (chest - hand).normalized;
-                    if (at.y < -0.34f) { at.y = 0f; at = (at.normalized * 0.94f + Vector3.down * 0.34f).normalized; } // never stabbing steeply down
+                    if (joustHits == 0 && at.y < -0.34f) { at.y = 0f; at = (at.normalized * 0.94f + Vector3.down * 0.34f).normalized; } // never stabbing steeply down
                     aim = Vector3.Slerp(level, at, Mathf.Clamp01((8f * S - ahead) / (3.5f * S)));
                 }
                 else aim = (hf + Vector3.up * 0.35f).normalized; // through them and up
@@ -466,7 +466,7 @@ namespace Bubba.Gorilla
             if (spine != null)
             {
                 opponent.transform.position = hang;
-                hang += tip + Vector3.up * opponent.height * 0.08f - spine.position;
+                hang += tip + Vector3.up * opponent.height * 0.11f - spine.position;
             }
             // Ride along with the tip from the first frame and ease the gap shut (a lerp toward a moving tip lagged
             // behind it, so the point came out of their back and they slid back along the shaft).
@@ -606,7 +606,7 @@ namespace Bubba.Gorilla
                 horseLegs[i].localRotation = horseLegRest[i] * Quaternion.Euler(swing, 0f, 0f);
             }
             if (gallop > 0.5f && GorillaClock.frame % 4 == 0)
-                GorillaSuperFx.Streak(new Vector3(p.x, 0.05f, p.z), new Vector3(p.x, 0.05f, p.z) - f.normalized * 1.2f, new Color(0.6f, 0.52f, 0.42f, 0.5f), 0.3f, 0.35f);
+                GorillaSuperFx.Puff(new Vector3(p.x, 0.15f, p.z) - f.normalized * 0.8f * JoustLen, new Color(0.72f, 0.63f, 0.5f, 0.55f), 0.45f * JoustLen, 0.7f); // kicked-up dust (a flat streak read as a grey plank under the horse)
         }
 
         private void Mount()
