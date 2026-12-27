@@ -3,17 +3,17 @@ using UnityEngine;
 
 namespace Bubba.Gorilla
 {
-    /// Lap of the World (Speed Zinc's LIGHTS OUT, first version, from the idea list): he goes so fast he's only a
-    /// blue streak. The streak whips round them, wraps them up in a spiral and lifts them off their feet, then BOOM:
-    /// streak and opponent blast off over the horizon. Cut to the Earth from space: the streak races once round the
-    /// globe. Back in the arena the streak comes screaming in from the other side and skids to a stop: it's Zinc,
-    /// alone. Somewhere far off, a twinkle. Kid-safe: nobody gets hurt, they're just dropped off somewhere else.
+    /// Lap of the World (Speed Zinc's LIGHTS OUT; Preston 12-27: "around the world and punches them into space"):
+    /// he goes so fast he's only a blue streak. The streak whips round them in a spiral until they're spinning and
+    /// dizzy, then BOOM: it shoots off over the horizon. Cut to the Earth from space: the streak races once round the
+    /// globe. Back in the arena it comes screaming in from behind them with a whole world's run-up: one punch, and
+    /// they rocket straight up into space until they twinkle out. Kid-safe: nobody gets hurt, they just fly away.
     /// Filmed like a movie: its own shots, hard cuts.
     public partial class GorillaFinisher
     {
         // Beats (game seconds into the finisher).
         private const float LapBlur = 0.35f, LapWrap = 1.35f, LapBoom = 2.25f, LapGlobe = 2.95f, LapBack = 5.15f;
-        private const float LapSkid = 5.65f, LapTwinkle = 6.2f, LapProud = 6.7f, LapEnd = 8.4f;
+        private const float LapSkid = 5.65f, LapTwinkle = 7.05f, LapProud = 7.35f, LapEnd = 8.9f;
 
         private Transform lapStreak, lapGlobe, lapSpace;
         private TrailRenderer lapTrail;
@@ -24,6 +24,9 @@ namespace Bubba.Gorilla
         private Vector3 lapMovedPos;
         private Quaternion lapMovedRot;
         private float lapSpin;
+        private bool lapWinnerMoved;
+        private Vector3 lapWinnerPos, lapPunchAt, lapUpFrom;
+        private Quaternion lapWinnerRot;
 
         private static readonly Color LapBlue = new Color(0.25f, 0.65f, 1f);
         private static readonly Vector3 LapSpaceAt = new Vector3(0f, -900f, 0f); // far from everything: nothing else in view
@@ -39,7 +42,10 @@ namespace Bubba.Gorilla
             lapHome = winner != null ? winner.transform.position : spot - lapSide * 2.5f * S;
             lapHome.y = 0f;
             lapFar = spot + lapFwd * 140f + Vector3.up * 8f;          // over the horizon, away from us
-            lapBackFrom = lapHome - lapFwd * 90f + Vector3.up * 1.2f;  // and back in from behind us
+            Vector3 toThem = spot - lapHome; toThem.y = 0f;
+            toThem = toThem.sqrMagnitude > 1e-4f ? toThem.normalized : lapSide;
+            lapPunchAt = spot - toThem * 1.05f * Mathf.Max(1f, winner != null ? winner.scale : 1f); // where he lands the punch
+            lapBackFrom = lapPunchAt - toThem * 90f + Vector3.up * 1.2f;  // with a whole world's run-up
 
             // The streak: a glowing head with a long blue trail.
             lapStreak = Shape(PrimitiveType.Sphere, "Zinc streak", new Color(0.85f, 0.95f, 1f, 1f));
@@ -139,9 +145,9 @@ namespace Bubba.Gorilla
                 // Screaming back in from behind us and down to where he started.
                 float k = (t - LapBack) / (LapSkid - LapBack);
                 float e = 1f - (1f - k) * (1f - k);
-                return Vector3.Lerp(lapBackFrom, lapHome + Vector3.up * 0.9f * S, e);
+                return Vector3.Lerp(lapBackFrom, lapPunchAt + Vector3.up * 0.9f * S, e);
             }
-            return lapHome + Vector3.up * 0.9f * S;
+            return lapPunchAt + Vector3.up * 0.9f * S;
         }
 
         /// The globe shot: the streak once round the world (tilted orbit), from u = 0 to 1.
@@ -226,14 +232,12 @@ namespace Bubba.Gorilla
             if (lapStep == 2 && t > LapBoom)
             {
                 lapStep = 3;
-                // BOOM: a ring of light, a white flash, and they're gone with him.
+                // BOOM: a ring of light and he's off over the horizon, leaving them spinning on the spot.
                 Vector3 at = spot + Vector3.up * 1.4f * S;
-                GorillaSuperFx.Flash(at, Color.white, 3f * S, 0.4f);
+                GorillaSuperFx.Flash(at, Color.white, 2f * S, 0.35f);
                 GorillaSuperFx.Ring(spot + Vector3.up * 0.1f, LapBlue, 2.2f * S, 0.6f);
-                GorillaSuperFx.Ring(at, Color.white, 1.6f * S, 0.4f, lapFwd);
                 Burst(spot + Vector3.up * 0.2f, 60, Dust, new Color(0.45f, 0.4f, 0.33f), 5f, 0.6f, 0.4f, false, 1.1f);
-                Hide();
-                winner?.Announce("LAP OF THE WORLD!");
+                winner?.Announce("BE RIGHT BACK!");
             }
             if (lapStep == 3 && t > LapBack)
             {
@@ -243,55 +247,86 @@ namespace Bubba.Gorilla
             if (lapStep == 4 && t > LapSkid)
             {
                 lapStep = 5;
-                // He skids to a stop, alone, in a cloud of dust.
+                // Out of the streak, a whole world's run-up into one punch: they rocket straight up.
                 SetWinnerSeen(true);
                 lapStreak.gameObject.SetActive(false);
-                Burst(lapHome + Vector3.up * 0.2f, 50, Dust, new Color(0.45f, 0.4f, 0.33f), 4f, 0.5f, 0.4f, false, 1f);
-                GorillaSuperFx.Flash(lapHome + Vector3.up * 0.9f * S, LapBlue, 1f * S, 0.2f);
-                winner?.FinisherMove(1f, "Taunt", "Victory", "Idle");
+                winner?.FinisherMove(1.6f, "Uppercut", "PowerPunch", "Hook", "Cross");
+                Vector3 hit = spot + Vector3.up * 1.1f * S;
+                GorillaSuperFx.Flash(hit, Color.white, 3f * S, 0.35f);
+                GorillaSuperFx.Ring(hit, LapBlue, 2f * S, 0.5f);
+                GorillaSuperFx.Ring(spot + Vector3.up * 0.1f, Color.white, 2.6f * S, 0.6f);
+                Burst(spot + Vector3.up * 0.2f, 70, Dust, new Color(0.45f, 0.4f, 0.33f), 6f, 0.6f, 0.4f, false, 1.2f);
+                lapUpFrom = victim.transform.position;
+                if (victim.anim.Has("Thrown")) victim.anim.Play("Thrown", false, 1f);
+                winner?.Announce("LAP OF THE WORLD!");
             }
+            if (lapStep == 5 && GorillaClock.frame % 2 == 0)
+                GorillaSuperFx.Puff(LapUp(t - LapSkid), new Color(0.85f, 0.95f, 1f, 0.7f), (0.6f + 0.6f * (t - LapSkid)) * S, 0.9f);
             if (lapStep == 5 && t > LapTwinkle)
             {
                 lapStep = 6;
-                TrebSparkle(lapHome + lapFwd * 70f + lapSide * 18f + Vector3.up * 32f); // far off, wherever he left them
+                Hide();
+                TrebSparkle(LapUp(LapTwinkle - LapSkid)); // gone into space
             }
             if (lapStep == 6 && t > LapProud)
             {
                 lapStep = 7;
-                winner?.Announce("SPECIAL DELIVERY... THE LONG WAY ROUND!");
+                winner?.FinisherMove(1f, "Taunt", "Idle");
+                winner?.Announce("TOO SLOW!");
             }
         }
 
         /// After the pose: lifts and spins them inside the spiral, keeps the winner facing us at the end, films it.
         private void WorldLapLate(float t)
         {
-            if (t > LapWrap && t < LapBoom && !hidden)
+            if (t > LapWrap && t < LapSkid && !hidden)
             {
-                float k = (t - LapWrap) / (LapBoom - LapWrap);
-                lapSpin += Mathf.Lerp(200f, 1100f, k) * Time.deltaTime;
+                // Spun round and round by the spiral (still turning, slower, while he's away).
+                float k = Mathf.Clamp01((t - LapWrap) / (LapBoom - LapWrap));
+                lapSpin += (t < LapBoom ? Mathf.Lerp(200f, 1100f, k) : Mathf.Lerp(900f, 120f, Mathf.Clamp01((t - LapBoom) / 1.5f))) * Time.deltaTime;
                 lapMovedPos = victim.transform.position; lapMovedRot = victim.transform.rotation; lapMoved = true;
                 victim.transform.rotation = Quaternion.AngleAxis(lapSpin, Vector3.up) * victim.transform.rotation;
-                victim.transform.position = new Vector3(spot.x, victim.transform.position.y + k * k * 1.1f * S, spot.z);
             }
-            if (t > LapSkid && winner != null && winner.body != null)
+            if (t >= LapSkid && !hidden)
             {
-                Vector3 to = LapProudCam() - winner.body.position; to.y = 0f;
-                if (to.sqrMagnitude > 1e-4f) winner.body.rotation = Quaternion.LookRotation(to.normalized);
+                // Straight up into space, tumbling.
+                float u = t - LapSkid;
+                lapMovedPos = victim.transform.position; lapMovedRot = victim.transform.rotation; lapMoved = true;
+                Vector3 pivot = victim.transform.position + Vector3.up * victim.height * 0.5f;
+                Quaternion q = Quaternion.AngleAxis(-400f * u, lapSide);
+                victim.transform.rotation = q * victim.transform.rotation;
+                victim.transform.position = pivot + q * (victim.transform.position - pivot);
+                victim.transform.position += LapUp(u) - lapUpFrom;
+            }
+            if (t >= LapSkid && winner != null)
+            {
+                lapWinnerPos = winner.transform.position; lapWinnerRot = winner.transform.rotation; lapWinnerMoved = true;
+                winner.transform.position = new Vector3(lapPunchAt.x, winner.transform.position.y, lapPunchAt.z);
+                if (winner.body != null)
+                {
+                    Vector3 to = t < LapProud ? spot - lapPunchAt : LapProudCam() - lapPunchAt; to.y = 0f;
+                    if (to.sqrMagnitude > 1e-4f) winner.body.rotation = Quaternion.LookRotation(to.normalized);
+                }
             }
             WorldLapShot(t);
         }
 
         private void UnmoveLapVictim()
         {
+            if (lapWinnerMoved && winner != null) winner.transform.SetPositionAndRotation(lapWinnerPos, lapWinnerRot);
+            lapWinnerMoved = false;
             if (!lapMoved || victim == null) return;
             lapMoved = false;
             victim.transform.SetPositionAndRotation(lapMovedPos, lapMovedRot);
         }
 
+        /// Their flight after the punch: up and a little away, fast, into the night.
+        private Vector3 LapUp(float u) => lapUpFrom + Vector3.up * (55f * u + 8f * u * u) + lapFwd * 6f * u;
+
         private Vector3 LapProudCam()
         {
             float h = winner != null ? winner.height : 1.85f;
-            return lapHome - lapFwd * h * 1.7f + lapSide * h * 0.5f + Vector3.up * h * 0.62f;
+            return lapPunchAt - lapFwd * h * 1.7f + lapSide * h * 0.5f + Vector3.up * h * 0.62f;
         }
 
         private void WorldLapShot(float t)
@@ -327,19 +362,27 @@ namespace Bubba.Gorilla
                 ShotPos = LapSpaceAt + new Vector3(0f, 6f, -34f);
                 ShotLook = LapSpaceAt;
             }
+            else if (t < LapSkid + 0.35f)
+            {
+                // Back home, side on and low: still spinning, and in screams the streak... the punch.
+                ShotFov = 44f;
+                Vector3 m = Vector3.Lerp(lapPunchAt, spot, 0.5f);
+                ShotPos = m - lapFwd * 6.5f * S + Vector3.up * 0.9f * S;
+                ShotLook = m + Vector3.up * 1.2f * S;
+            }
             else if (t < LapProud)
             {
-                // Back home, low and wide: in it screams from behind us and skids to a stop. Just him.
-                ShotFov = 44f;
-                ShotPos = lapHome + lapFwd * 7.5f * S - lapSide * 2.5f * S + Vector3.up * 1.2f * S;
-                ShotLook = lapHome + Vector3.up * 1.1f * S - lapFwd * 1.5f * S;
+                // From the floor beside him, looking straight up: away they go into space.
+                ShotFov = 50f;
+                ShotPos = spot - lapFwd * 3.5f * S + lapSide * 1.5f * S + Vector3.up * 0.4f * S;
+                ShotLook = Vector3.Lerp(spot + Vector3.up * 3f * S, LapUp(Mathf.Min(t, LapTwinkle) - LapSkid), 0.85f);
             }
             else
             {
                 // Close on him, pleased with himself, the empty arena behind.
                 ShotFov = 34f;
                 ShotPos = LapProudCam();
-                ShotLook = lapHome + Vector3.up * (winner != null ? winner.height * 0.6f : 1.1f);
+                ShotLook = lapPunchAt + Vector3.up * (winner != null ? winner.height * 0.6f : 1.1f);
             }
             HasShot = true;
         }
