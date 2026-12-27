@@ -11,7 +11,7 @@ namespace Bubba.Gorilla
     public partial class GorillaFighter
     {
         /// The glowing MEGATON stamp the press leaves on their chest (it fades a few seconds into the fight). Off: no stamp.
-        public static bool FactoryBrandOn = true;
+        public static bool FactoryBrandOn = false; // Preston (12-27): the MEGATON brand doesn't look great, leave it out
 
         // The movie's beats, in game seconds from the moment he gets hold of them.
         private const float FacThrow = 0.15f, FacLand = 0.6f, FacButton = 0.85f, FacBeltOn = 1.05f, FacUnder = 2.2f,
@@ -329,7 +329,7 @@ namespace Bubba.Gorilla
                 float x = Mathf.Lerp(-5.2f, 0.85f * S, Smooth01((t - FacBeltOn) / (FacUnder - FacBeltOn), 1f));
                 FacShot(2, Fac(x - 3.2f, 2.0f, bz - 2.9f), Fac(x + 0.6f, by + 0.5f, bz), 46f);
             }
-            else if (t < FacBrandShot)
+            else if (t < (FactoryBrandOn ? FacBrandShot : FacBeltOn2))
                 FacShot(3, Fac(-2.2f, 2.4f, bz - 4.8f), Fac(0f, 1.7f, bz), 44f); // the press, clear of its columns: stamp, stamp, stamp
             else if (t < FacBeltOn2)
                 BrandShot(); // close on the chest: MEGATON

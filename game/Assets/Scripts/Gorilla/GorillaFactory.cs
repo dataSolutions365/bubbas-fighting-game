@@ -30,6 +30,12 @@ namespace Bubba.Gorilla
         private readonly List<Vector3> tileTip = new List<Vector3>();      // (outer slabs) the axis they tip about; zero for falling ones
         private readonly List<float> crackLen = new List<float>();
         private float slide;
+        // The old line at the back: crates riding a long belt past three robot arms.
+        private readonly List<Transform> lineCrates = new List<Transform>();
+        private readonly List<Transform> armShoulders = new List<Transform>(), armElbows = new List<Transform>();
+        private float lineSlide;
+        private readonly List<Texture2D> texs = new List<Texture2D>();
+        private const float LineZ = 10.2f, LineFrom = -10f, LineTo = 10f, LineTop = 0.85f;
         private readonly List<Material> mats = new List<Material>();
         private readonly List<Mesh> meshes = new List<Mesh>();
 
@@ -93,6 +99,7 @@ namespace Bubba.Gorilla
             foreach (var r in FindObjectsOfType<GorillaSuperRubble>()) if (r != null) Destroy(r.gameObject);
             foreach (var m in mats) if (m != null) Destroy(m);
             foreach (var m in meshes) if (m != null) Destroy(m);
+            foreach (var x in texs) if (x != null) Destroy(x);
             Destroy(gameObject);
         }
 
@@ -114,6 +121,21 @@ namespace Bubba.Gorilla
                 }
             }
             for (int g = 0; g < gears.Count; g++) gears[g].Rotate(0f, (g % 2 == 0 ? 25f : -40f) * dt, 0f, Space.Self);
+            // The back line keeps working the whole time: crates ride along, the arms dip and swing over them.
+            lineSlide += 1.3f * dt;
+            float llen = LineTo - LineFrom;
+            for (int i = 0; i < lineCrates.Count; i++)
+            {
+                float x = Mathf.Repeat(i * llen / lineCrates.Count + lineSlide, llen) + LineFrom;
+                lineCrates[i].localPosition = new Vector3(x, LineTop + lineCrates[i].localScale.y * 0.5f, LineZ);
+            }
+            float tm = GorillaClock.time;
+            for (int i = 0; i < armShoulders.Count; i++)
+            {
+                float ph = tm * 1.7f + i * 2.1f;
+                armShoulders[i].localRotation = Quaternion.Euler(0f, Mathf.Sin(ph * 0.5f) * 50f, 0f) * Quaternion.Euler(-35f + Mathf.Sin(ph) * 22f, 0f, 0f);
+                armElbows[i].localRotation = Quaternion.Euler(70f + Mathf.Sin(ph + 1.2f) * 25f, 0f, 0f);
+            }
             // The belt: slats slide along and wrap round; the rollers turn.
             slide += beltSpeed * dt;
             float len = BeltTo - BeltFrom, gap = len / Mathf.Max(1, slats.Count);
@@ -215,6 +237,36 @@ namespace Bubba.Gorilla
             return g.transform;
         }
 
+        /// A worn red-brown brick pattern (staggered rows, dark mortar, a little soot toward the top of each tile).
+        private Texture2D Bricks()
+        {
+            const int N = 256;
+            var tex = new Texture2D(N, N, TextureFormat.RGB24, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var px = new Color32[N * N];
+            var rnd = new System.Random(7);
+            int rowH = N / 8, brickW = N / 4;
+            var shade = new float[8 * 5];
+            for (int i = 0; i < shade.Length; i++) shade[i] = 0.75f + (float)rnd.NextDouble() * 0.4f;
+            for (int y = 0; y < N; y++)
+            {
+                int row = y / rowH, off = row % 2 == 0 ? 0 : brickW / 2;
+                for (int x = 0; x < N; x++)
+                {
+                    int bx = (x + off) % N, col = bx / brickW;
+                    bool mortar = y % rowH < 3 || bx % brickW < 3;
+                    float n = 0.9f + 0.1f * Mathf.PerlinNoise(x * 0.11f, y * 0.11f);
+                    float soot = 1f - 0.25f * (y / (float)N);
+                    Color c = mortar ? new Color(0.28f, 0.25f, 0.22f) : new Color(0.55f, 0.27f, 0.18f) * shade[row * 5 + col] * n;
+                    c *= soot;
+                    px[y * N + x] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true);
+            texs.Add(tex);
+            return tex;
+        }
+
         private Transform Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 size, Material m, Vector3 euler = default)
         {
             var g = GameObject.CreatePrimitive(type);
@@ -231,7 +283,11 @@ namespace Bubba.Gorilla
         {
             var t = transform;
             var concrete = Mat(new Color(0.5f, 0.48f, 0.45f), 0f, 0.12f);
-            var wall = Mat(new Color(0.42f, 0.4f, 0.38f), 0.4f, 0.3f);
+            // Old brick, sooty: the walls of a works that's been running for a hundred years.
+            var wall = Mat(new Color(0.78f, 0.62f, 0.52f), 0f, 0.08f);
+            var brick = Bricks();
+            wall.mainTexture = brick; wall.mainTextureScale = new Vector2(14f, 5f);
+            if (wall.HasProperty("_BaseMap")) { wall.SetTexture("_BaseMap", brick); wall.SetTextureScale("_BaseMap", new Vector2(14f, 5f)); }
             var steel = Mat(new Color(0.42f, 0.44f, 0.47f), 0.7f, 0.5f);
             var dark = Mat(new Color(0.12f, 0.12f, 0.13f), 0.4f, 0.3f);
             var rubber = Mat(new Color(0.07f, 0.07f, 0.075f), 0f, 0.2f);
@@ -400,6 +456,48 @@ namespace Bubba.Gorilla
                 float sw = smf != null && smf.sharedMesh != null ? smf.sharedMesh.bounds.size.x : 0f;
                 if (sw < 1e-3f) sw = 7f;
                 tm.transform.localScale = Vector3.one * (8.6f / sw);
+            }
+
+            // Roof trusses (an old saw-tooth roof): a diagonal brace each side of every rafter, and chains hanging down.
+            for (int i = -3; i <= 3; i++)
+            {
+                Part(PrimitiveType.Cube, t, new Vector3(i * 4.5f, wallH - 1.6f, -6f), new Vector3(0.22f, 0.22f, 9f), rust, new Vector3(-14f, 0f, 0f));
+                Part(PrimitiveType.Cube, t, new Vector3(i * 4.5f, wallH - 1.6f, 6f), new Vector3(0.22f, 0.22f, 9f), rust, new Vector3(14f, 0f, 0f));
+                if (i % 2 != 0) Part(PrimitiveType.Cylinder, t, new Vector3(i * 4.5f + 1.2f, wallH - 2.6f, 9f + (i % 3)), new Vector3(0.04f, 1.8f, 0.04f), steel);
+            }
+            // The old assembly line at the back: a long belt on legs, crates riding it past three robot arms, and a
+            // hanging lamp over each arm.
+            Part(PrimitiveType.Cube, t, new Vector3(0f, LineTop - 0.08f, LineZ), new Vector3(LineTo - LineFrom + 0.6f, 0.16f, 1.3f), rubber);
+            Part(PrimitiveType.Cube, t, new Vector3(0f, LineTop - 0.22f, LineZ - 0.7f), new Vector3(LineTo - LineFrom + 0.6f, 0.2f, 0.1f), yellow);
+            Part(PrimitiveType.Cube, t, new Vector3(0f, LineTop - 0.22f, LineZ + 0.7f), new Vector3(LineTo - LineFrom + 0.6f, 0.2f, 0.1f), yellow);
+            for (float lx = LineFrom; lx <= LineTo + 0.01f; lx += 2.5f)
+            {
+                Part(PrimitiveType.Cube, t, new Vector3(lx, (LineTop - 0.3f) * 0.5f, LineZ - 0.55f), new Vector3(0.12f, LineTop - 0.3f, 0.12f), steel);
+                Part(PrimitiveType.Cube, t, new Vector3(lx, (LineTop - 0.3f) * 0.5f, LineZ + 0.55f), new Vector3(0.12f, LineTop - 0.3f, 0.12f), steel);
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                float sz = 0.55f + (i % 3) * 0.12f;
+                lineCrates.Add(Part(PrimitiveType.Cube, t, new Vector3(LineFrom + i * 2.2f, LineTop + sz * 0.5f, LineZ), new Vector3(sz * 1.2f, sz, sz), i % 3 == 1 ? steel : rust));
+            }
+            foreach (float ax in new[] { -5.5f, 0.5f, 6f })
+            {
+                Part(PrimitiveType.Cylinder, t, new Vector3(ax, 0.35f, LineZ + 1.5f), new Vector3(0.8f, 0.35f, 0.8f), dark);
+                var sh = new GameObject("Arm").transform; sh.SetParent(t, false); sh.localPosition = new Vector3(ax, 0.9f, LineZ + 1.5f);
+                Part(PrimitiveType.Sphere, sh, Vector3.zero, Vector3.one * 0.42f, yellow);
+                Part(PrimitiveType.Cube, sh, new Vector3(0f, 0f, -0.75f), new Vector3(0.24f, 0.24f, 1.5f), yellow);
+                var el = new GameObject("Elbow").transform; el.SetParent(sh, false); el.localPosition = new Vector3(0f, 0f, -1.5f);
+                Part(PrimitiveType.Sphere, el, Vector3.zero, Vector3.one * 0.3f, dark);
+                Part(PrimitiveType.Cube, el, new Vector3(0f, 0f, -0.6f), new Vector3(0.18f, 0.18f, 1.2f), yellow);
+                Part(PrimitiveType.Cube, el, new Vector3(0.1f, 0f, -1.28f), new Vector3(0.05f, 0.08f, 0.25f), steel);
+                Part(PrimitiveType.Cube, el, new Vector3(-0.1f, 0f, -1.28f), new Vector3(0.05f, 0.08f, 0.25f), steel);
+                armShoulders.Add(sh); armElbows.Add(el);
+                Part(PrimitiveType.Cylinder, t, new Vector3(ax, 6.2f, LineZ + 0.4f), new Vector3(0.03f, 1.6f, 0.03f), dark);
+                Part(PrimitiveType.Cylinder, t, new Vector3(ax, 4.5f, LineZ + 0.4f), new Vector3(0.7f, 0.12f, 0.7f), dark);
+                Part(PrimitiveType.Sphere, t, new Vector3(ax, 4.38f, LineZ + 0.4f), Vector3.one * 0.28f, lamp);
+                var ll = new GameObject("Line lamp").AddComponent<Light>();
+                ll.transform.SetParent(t, false); ll.transform.localPosition = new Vector3(ax, 4.1f, LineZ + 0.4f);
+                ll.type = LightType.Point; ll.range = 7f; ll.intensity = 1.6f; ll.color = new Color(1f, 0.85f, 0.6f);
             }
 
             // Crates and drums by the walls.
