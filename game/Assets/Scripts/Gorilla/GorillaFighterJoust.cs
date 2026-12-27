@@ -12,7 +12,7 @@ namespace Bubba.Gorilla
         // round, charges back and hooks them, rears with them held high (the wind-up), and whips them down.
         private const float JoustHorseIn = 0f, JoustArrive = 1.25f, JoustClimbEnd = 2.25f, JoustMount = 2.35f, JoustPass1End = 3.85f,
             JoustTurnEnd = 4.75f, JoustPass2End = 6.1f, JoustRearEnd = 6.95f, JoustSlamHit = 7.2f, JoustOff = 8.35f, JoustRise = 4.25f;
-        private const float JoustSide = 1.9f, JoustTurnRadius = 1.95f, JoustStart = 13f, JoustFar = 10f, JoustBack = 6f;
+        private const float JoustSide = 1.9f, JoustTurnRadius = 2.5f, JoustStart = 13f, JoustFar = 10f, JoustBack = 6f;
 
         private GorillaRide joustRide;
         private Transform joustLance, joustSaddle;
@@ -24,7 +24,8 @@ namespace Bubba.Gorilla
         private bool joustLanded, joustRisen, joustSword, joustCarry;
         private float joustCarryAt;
         private float joustLanceBack;
-        private float joustHit1At;      // how far the lance has slid back in his fist (its point stopped at them)
+        private float joustHit1At;
+        private float joustCarryPitch = 8f; // the lance's angle above level as it hooked them      // how far the lance has slid back in his fist (its point stopped at them)
         private bool joustCarryFirst;      // the first carried frame: where they stood against where the tip wants them
         private Vector3 joustCarryOff;     // that gap, eased away while riding with the tip (so the tip never runs ahead through them)
         private Vector3 joustSlamAt;
@@ -165,8 +166,8 @@ namespace Bubba.Gorilla
                 joustHits = 1;
                 JoustHit(5f, 1.1f, 0.4f);
                 joustHit1At = moveElapsed;
-                // Thrown on ahead and a little away from the horse's side; the way back runs 1.7 beside where they land.
-                JoustLaunch(opponent.transform.position + lane * 3.2f * S - s * 0.3f * S, 2.0f * S, 0.8f);
+                // The way back runs about 1.7 beside where they land (turn radius 2.5).
+                JoustLaunch(opponent.transform.position + lane * 1.8f * S - s * 1.4f * S, 1.5f * S, 0.75f); // knocked off sideways, away from the horse (not carried along beside it)
             }
             else if (joustHits == 1 && t > JoustTurnEnd - 0.2f && (pressing || Vector3.Distance(LanceTip(), chest) <= reach || Vector3.Dot(LanceTip() - opponent.transform.position, lane) <= 0.3f * S))
             {
@@ -177,6 +178,7 @@ namespace Bubba.Gorilla
                 joustCarry = true;
                 joustCarryAt = moveElapsed;
                 joustCarryFirst = true;
+                joustCarryPitch = joustRide != null && joustRide.lanceAim.sqrMagnitude > 1e-6f ? Mathf.Asin(Mathf.Clamp(joustRide.lanceAim.normalized.y, -1f, 1f)) * Mathf.Rad2Deg : 8f;
                 if (joustRide != null) joustRide.carry = CarryOnLance;
                 opponent.anim.Play(opponent.anim.Has("Thrown") ? "Thrown" : "HitHead", false, 0.6f); // not looping: it ends lying, and a loop wrapped to its standing first frame
             }
@@ -233,7 +235,7 @@ namespace Bubba.Gorilla
             if (t < JoustPass2End)
             {
                 float up = Mathf.Clamp01((moveElapsed - joustCarryAt) / Mathf.Max(0.3f, JoustPass2End - joustCarryAt));
-                return Mathf.Lerp(8f, 62f, up * up * (3f - 2f * up));
+                return Mathf.Lerp(joustCarryPitch, 62f, up * up * (3f - 2f * up)); // from wherever the lance was when it met them (it used to jump up, and they rose through the shaft after it)
             }
             if (t < JoustRearEnd)
             {
