@@ -119,6 +119,9 @@ namespace Bubba.Gorilla
                 cam.transform.position = superCamPos + Shake(cam.transform.right, Vector3.up) * 0.6f;
                 cam.transform.rotation = Quaternion.LookRotation(superLook - superCamPos);
                 if (who.SuperShotFov > 0f) { cam.fieldOfView = who.SuperShotFov; superLens = true; }
+                // A movie super plays out over the whole arena (the joust's horse gallops right across it): the boxing
+                // ring's ropes and posts go while it runs (the normal camera puts back the ones it wants next frame).
+                if (stage != null) foreach (var r in stage.edges) if (r != null) r.enabled = false;
                 return;
             }
             if (superLens) { cam.fieldOfView = 38f; superLens = false; }

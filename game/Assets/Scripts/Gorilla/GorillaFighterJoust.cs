@@ -66,7 +66,7 @@ namespace Bubba.Gorilla
                 joustDust = false;
                 // Sword away on his back from the start: held out, it swept through the horse as he turned to it.
                 var sheathed = GetComponentInChildren<GorillaHeldSword>();
-                if (sheathed != null) { sheathed.force = 0; sheathed.SnapAway(); joustSword = true; }
+                if (sheathed != null) { sheathed.force = 0; sheathed.SnapAway(); sheathed.thrown = true; joustSword = true; } // hidden for the joust: even on his back it poked down through the horse's legs as he turned
                 if (opponent.anim.Has("Dizzy")) opponent.anim.Play("Dizzy", true, 1f);
             }
             Vector3 lane = joustLane, s = joustSideDir;
@@ -260,7 +260,7 @@ namespace Bubba.Gorilla
         {
             if (who == null) return; // (no Has() check: some rigs get KnockDown under another name, and Has() said no)
             who.anim.Play("KnockDown", false, 0.02f, true, 0.06f);
-            who.anim.Skip(0.6f);
+            who.anim.Skip(0.9f); // the end of the fall, flat out (at 0.6 the legs were still up in the air)
         }
 
         /// After the last blow they stay lying (the knock-down from its lying part on), never standing up first.
@@ -272,8 +272,8 @@ namespace Bubba.Gorilla
             if (since > 0.6f) return;
             if (v.anim.CurrentClip == "KnockDown")
             {
-                if (v.anim.Progress < 0.58f) v.anim.Skip(0.6f);
-                if (v.Current == v.moves.knockdown) v.moveElapsed = Mathf.Max(v.moveElapsed, v.moveDuration * 0.6f);
+                if (v.anim.Progress < 0.88f) v.anim.Skip(0.9f);
+                if (v.Current == v.moves.knockdown) v.moveElapsed = Mathf.Max(v.moveElapsed, v.moveDuration * 0.9f);
             }
             else if (since < 0.3f) LieFlat(v); // whatever the last blow started (it stood them up for 3 frames): still lying
         }
@@ -308,10 +308,12 @@ namespace Bubba.Gorilla
             for (int i = 0; i < 9; i++)
                 GorillaSuperFx.Puff(at + Random.insideUnitSphere * 0.5f * size + Vector3.up * (0.6f + i * 0.45f) * size, i % 2 == 0 ? mid : light, Random.Range(1.3f, 1.9f) * size, Random.Range(1.6f, 2.3f));
             GorillaSuperFx.Ring(at + Vector3.up * 0.05f, new Color(0.55f, 0.46f, 0.35f), size * 1.5f, 0.9f);
-            // Clods of dirt flung out.
-            for (int i = 0; i < 14; i++)
-                GorillaSuperRubble.Throw(at + Random.insideUnitSphere * 0.4f * size + Vector3.up * 0.1f, Random.Range(0.03f, 0.07f) * Mathf.Sqrt(size),
-                    new Vector3(Random.Range(-2.5f, 2.5f), Random.Range(3f, 6f), Random.Range(-2.5f, 2.5f)) * Mathf.Sqrt(size));
+            // Low dust rolling out along the ground (soft puffs: the flung cube clods looked like blocks).
+            for (int i = 0; i < 10; i++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, i * 36f + Random.Range(-10f, 10f), 0f) * Vector3.forward;
+                GorillaSuperFx.Puff(at + dir * Random.Range(1.4f, 2.2f) * size + Vector3.up * 0.15f * size, i % 2 == 0 ? light : mid, Random.Range(0.7f, 1.1f) * size, Random.Range(1.0f, 1.6f));
+            }
         }
 
         private void JoustHit(float damage, float flash, float slow)
@@ -392,7 +394,7 @@ namespace Bubba.Gorilla
                     opponent.body.localPosition = Vector3.up * b;
                     // Hold the lying frame: something in their own update restarted the knock-down a second later and
                     // stood them up for three frames before the cut.
-                    if (opponent.anim.CurrentClip != "KnockDown" || opponent.anim.Progress < 0.55f || opponent.anim.Progress > 0.75f) LieFlat(opponent);
+                    if (opponent.anim.CurrentClip != "KnockDown" || opponent.anim.Progress < 0.85f || opponent.anim.Progress > 0.98f) LieFlat(opponent);
                     if (r >= 0.3f && !joustDust) { joustDust = true; JoustDust(joustTo, 0.9f); SuperImpact?.Invoke(this, joustTo, 0.7f, Gold); }
                 }
             }
@@ -616,7 +618,7 @@ namespace Bubba.Gorilla
             Lift(0f);
             anim.Play(Clip("FightIdle", "BoxIdle", "Idle"), true, 1f, true, 0.15f);
             var carried = GetComponentInChildren<GorillaHeldSword>();
-            if (carried != null) { carried.force = 0; joustSword = true; } // sword on his back: the lance is his weapon now
+            if (carried != null) { carried.force = 0; carried.thrown = true; joustSword = true; } // sword on his back: the lance is his weapon now
             joustRide.lanceAim = Vector3.up;
         }
 
@@ -726,7 +728,7 @@ namespace Bubba.Gorilla
             if (joustLance != null) Destroy(joustLance.gameObject);
             joustLance = null;
             joustSaddle = null;
-            if (joustSword) { var carried = GetComponentInChildren<GorillaHeldSword>(); if (carried != null) carried.force = -1; joustSword = false; }
+            if (joustSword) { var carried = GetComponentInChildren<GorillaHeldSword>(); if (carried != null) { carried.force = -1; carried.thrown = false; } joustSword = false; }
         }
     }
 }
