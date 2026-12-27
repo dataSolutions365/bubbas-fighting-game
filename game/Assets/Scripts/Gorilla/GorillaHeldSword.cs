@@ -141,6 +141,9 @@ namespace Bubba.Gorilla
             embers = GorillaStage.Flames(lightGo.transform, Vector3.zero, new Vector3(0.08f, 0.6f, 0.08f), 18f, 0.25f);
         }
 
+        /// Straight onto his back this frame (no swing across through whatever is beside him).
+        public void SnapAway() { drawn = 0f; }
+
         private void LateUpdate()
         {
             if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves

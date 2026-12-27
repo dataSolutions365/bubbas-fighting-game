@@ -7,6 +7,7 @@ namespace Bubba.Gorilla
     {
         private GorillaFighter fighter;
         private TrailRenderer trail;
+        private GorillaHeldSword held;
 
         /// Hangs a trail on the sword's point. tip: the "SwordTip" bone.
         public static void Add(GorillaFighter fighter, Transform tip, float scale, Color? tail = null)
@@ -32,7 +33,9 @@ namespace Bubba.Gorilla
         private void LateUpdate()
         {
             if (GorillaClock.Frozen) return; // online, waiting for the other player: nothing moves
-            bool on = fighter != null && fighter.SwordOut;
+            if (held == null && fighter != null) held = fighter.GetComponentInChildren<GorillaHeldSword>();
+            // No streak while the sword is made to stay on his back (the tip bone still swings with his arm).
+            bool on = fighter != null && fighter.SwordOut && (held == null || held.force != 0);
             if (on && !trail.emitting) trail.Clear();
             trail.emitting = on;
         }
