@@ -75,6 +75,7 @@ namespace Bubba.Gorilla
             lapSpace.position = LapSpaceAt;
             made.Add(lapSpace.gameObject);
             var sky = Shape(PrimitiveType.Sphere, "Space", new Color(0.01f, 0.01f, 0.03f, 1f));
+            SkyFirst(sky);
             sky.SetParent(lapSpace, false); sky.localScale = Vector3.one * 160f;
             var rnd = new System.Random(5);
             for (int i = 0; i < 90; i++)

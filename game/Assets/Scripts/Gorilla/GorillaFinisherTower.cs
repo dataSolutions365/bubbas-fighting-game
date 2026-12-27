@@ -124,6 +124,10 @@ namespace Bubba.Gorilla
             // Moonlight.
             var mg = new GameObject("Moonlight"); mg.transform.SetParent(twSet, false); mg.transform.localPosition = new Vector3(-12f, ry + 14f, 18f);
             var ml = mg.AddComponent<Light>(); ml.type = LightType.Point; ml.color = new Color(0.65f, 0.75f, 1f); ml.range = 60f; ml.intensity = 2.4f; ml.shadows = LightShadows.None;
+            // And the moon itself lighting the whole rooftop from the side, so he's never only a silhouette up there.
+            var dl = new GameObject("Moonlight wide"); dl.transform.SetParent(twSet, false);
+            dl.transform.localRotation = Quaternion.LookRotation(new Vector3(25f, -22f, -70f).normalized);
+            var dml = dl.AddComponent<Light>(); dml.type = LightType.Directional; dml.color = new Color(0.7f, 0.78f, 1f); dml.intensity = 1.1f; dml.shadows = LightShadows.None;
             // The sword flash: a long thin white streak, shown for a moment.
             twFlashFx = Shape(PrimitiveType.Cube, "Sword flash", new Color(1f, 1f, 1f, 1f));
             twFlashFx.gameObject.SetActive(false);

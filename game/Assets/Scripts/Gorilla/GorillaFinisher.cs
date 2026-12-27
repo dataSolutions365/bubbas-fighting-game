@@ -95,10 +95,20 @@ namespace Bubba.Gorilla
         /// unlit colour, with a little of its own colour glowing so nothing goes pitch black.
         private static void LitSolid(Transform s, Color c)
         {
-            if (s == null || c.a < 0.999f) return;
+            if (s == null) return;
+            // The sky dome is drawn first, behind everything: the see-through shader writes no depth, so drawn in
+            // the usual far-to-near order the dome (its centre close by) covered the moon, the stars and the clouds.
+            if (s.name.Contains("sky") || s.name.Contains("Sky") || s.name == "Space") { SkyFirst(s); return; }
+            if (c.a < 0.999f) return;
             foreach (var k in SelfLit) if (s.name.Contains(k)) return;
             var r = s.GetComponent<Renderer>();
             if (r != null) r.sharedMaterial = LitMat(c, 0.2f);
+        }
+
+        private static void SkyFirst(Transform s)
+        {
+            var r = s.GetComponent<Renderer>();
+            if (r != null && r.sharedMaterial != null) r.sharedMaterial.renderQueue = 1000;
         }
 
         private static Material LitMat(Color c, float smooth)
