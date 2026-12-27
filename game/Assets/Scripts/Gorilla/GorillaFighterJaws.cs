@@ -31,13 +31,14 @@ namespace Bubba.Gorilla
                 Said?.Invoke(this, "ROOOAR!");
             }
             Vector3 home = superBase;
+            float gap = 1.6f * scale + o.height * 0.45f; // snout to them, not inside them (big opponents too)
             Vector3 mouth() { var head = Bone("Head"); return head != null ? head.position + jwFwd * 0.5f * scale : transform.position + jwFwd * 1.4f * scale + Vector3.up * height * 0.85f; }
             if (t < JwBite)
             {
                 // The lunge.
                 float k = Mathf.Clamp01((t - JwLunge) / (JwBite - JwLunge));
-                Vector3 me = Vector3.Lerp(home, jwThem - jwFwd * 1.6f * scale, k * k);
-                transform.position = new Vector3(me.x, transform.position.y, me.z);
+                Vector3 me = Vector3.Lerp(home, jwThem - jwFwd * gap, k * k);
+                transform.position = new Vector3(me.x, home.y, me.z);
                 if (body != null) body.rotation = Quaternion.LookRotation(jwFwd);
                 if (t > JwLunge && anim.CurrentClip != Clip("Bite", "Headbutt", "PowerPunch")) anim.Play(Clip("Bite", "Headbutt", "PowerPunch"), false, 1.3f);
                 StPlace(jwThem, Quaternion.LookRotation(-jwFwd));
@@ -55,11 +56,11 @@ namespace Bubba.Gorilla
                 o.anim.Play(o.anim.Has("Thrown") ? "Thrown" : "HitHead", false, 0.8f);
                 Said?.Invoke(this, "CHOMP!");
             }
-            Vector3 stand = jwThem - jwFwd * 1.6f * scale;
+            Vector3 stand = jwThem - jwFwd * gap;
             if (t < JwToss)
             {
                 // Shaken side to side, held in his jaws.
-                transform.position = new Vector3(stand.x, transform.position.y, stand.z);
+                transform.position = new Vector3(stand.x, home.y, stand.z);
                 float shake = Mathf.Sin((t - JwBite) * 18f);
                 if (body != null) body.rotation = Quaternion.LookRotation(jwFwd) * Quaternion.Euler(0f, shake * 25f, shake * 6f);
                 if (anim.CurrentClip != Clip("Roar", "Taunt", "Idle")) anim.Play(Clip("Roar", "Taunt", "Idle"), true, 1.6f);
@@ -87,8 +88,14 @@ namespace Bubba.Gorilla
                 lift = Mathf.Sin(k * Mathf.PI) * 9f + Mathf.Max(0f, v.y - 9f) * k * 0.5f;
                 if (anim.CurrentClip != Clip("Jump", "JumpAttack", "HammerSmash")) anim.Play(Clip("Jump", "JumpAttack", "HammerSmash"), false, 1f);
             }
-            else if (t >= JwStomp) me2 = jwThem - jwFwd * 0.3f;
-            transform.position = new Vector3(me2.x, transform.position.y, me2.z);
+            else if (t >= JwStomp)
+            {
+                // Feet on them for the impact, then a hop back off to stand over them and roar.
+                float k = Mathf.SmoothStep(0f, 1f, (t - JwStomp - 0.2f) / 0.35f);
+                me2 = Vector3.Lerp(jwThem - jwFwd * 0.3f, jwThem - jwFwd * gap, k);
+                lift = Mathf.Sin(k * Mathf.PI) * 0.8f + (1f - k) * o.height * 0.12f;
+            }
+            transform.position = new Vector3(me2.x, home.y, me2.z);
             Lift(lift);
             if (body != null) body.rotation = Quaternion.LookRotation(jwFwd);
             if (t >= JwStomp && !jwStomped)
