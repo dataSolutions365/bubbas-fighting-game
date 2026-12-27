@@ -148,7 +148,9 @@ namespace Bubba.Gorilla
         }
 
         /// Lets go of a fighter that is lying on its back.
-        private void LeaveLying(GorillaFighter v)
+        private Vector3 riseDir; // which way the takedown's attacker steps off them (zero = straight back)
+
+        private void LeaveLying(GorillaFighter v, bool sitUp = false)
         {
             v.heldBy = null;
             v.ClearHands();
@@ -156,7 +158,10 @@ namespace Bubba.Gorilla
             v.anim.blendTime = v.anim.DefaultBlend;
             if (v.pose != null) { v.pose.free = v.pose.airborne = false; }
             if (v.body != null) v.body.localPosition = Vector3.zero;
-            if (!v.IsKO) v.Begin(v.moves.getUp, aim: false);
+            if (v.IsKO) return;
+            v.Begin(v.moves.getUp, aim: false);
+            // (still their get-up move, so it counts as down; only the clip differs)
+            if (sitUp && v.anim.Has("GroundRise")) v.anim.Play("GroundRise", false, 1.3f);
         }
 
         /// Runs grabbing and being flung. Returns true when that's all the fighter does this frame.
@@ -191,7 +196,7 @@ namespace Bubba.Gorilla
                 case Grab.Paired: PairedTick(t); break;
                 case Grab.Rise:
                     if (body != null) body.localPosition = Vector3.MoveTowards(body.localPosition, Vector3.zero, 1.2f * Dt);
-                    transform.position = ClampToArena(transform.position - grabDir * 1.7f * Dt);
+                    transform.position = ClampToArena(transform.position + (riseDir.sqrMagnitude > 1e-4f ? riseDir : -grabDir) * 1.7f * Dt);
                     if (t < 0.85f) break;
                     EndGrab();
                     break;
@@ -582,8 +587,11 @@ namespace Bubba.Gorilla
             if (frame < 110f) return;
             if (pose != null) pose.weight = 0f;
             throwGrip = false;
-            // Step back off them before they get up.
-            LeaveLying(v);
+            // Step back off them before they get up. Off a big one's chest it's a hop to the side (stepping back
+            // walked over their legs), and they sit up and stand (their backward roll swung the legs up over them).
+            bool onChest = v.height > height * 1.2f && v.fighterId != "dino";
+            riseDir = onChest ? Vector3.Cross(Vector3.up, grabDir).normalized : Vector3.zero;
+            LeaveLying(v, sitUp: onChest);
             pounding = false;
             NextGrab(Grab.Rise, "GroundRise", 1.6f);
         }
