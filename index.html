@@ -110,14 +110,14 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js?v=20261226s";
+      var loaderUrl = buildUrl + "/Web.loader.js?v=0cbbec64ef30";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb?v=20261226s",
-        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=20261226s",
-        codeUrl: buildUrl + "/Web.wasm.unityweb?v=20261226s",
-        cacheControl: function (url) { return "no-cache"; }, // always check for a newer game
+        dataUrl: buildUrl + "/Web.data.unityweb?v=420130b09885",
+        frameworkUrl: buildUrl + "/Web.framework.js.unityweb?v=39b80d139d41",
+        codeUrl: buildUrl + "/Web.wasm.unityweb?v=b5958ee12c94",
         streamingAssetsUrl: "StreamingAssets",
+        cacheControl: function (url) { return /\?v=/.test(url) ? "immutable" : "no-store"; },
 
         // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
         // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
