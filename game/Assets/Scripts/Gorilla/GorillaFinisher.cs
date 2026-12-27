@@ -88,7 +88,7 @@ namespace Bubba.Gorilla
 
         /// Names of set pieces that glow by themselves (they stay unlit and bright); every other solid piece is lit.
         private static readonly string[] SelfLit = { "Moon", "moon", "Sky", "sky", "Lava", "lava", "Glow", "glow", "Fire", "fire",
-            "Flame", "flame", "Window", "Spark", "Star", "Beam", "beam", "Lamp", "lamp", "Eye", "Light", "light", "Ember", "ember", "Space" };
+            "Flame", "flame", "Window", "Spark", "Star", "Beam", "beam", "Lamp", "lamp", "Eye", "Light", "light", "Ember", "ember", "Space", "Cloud", "cloud" };
         private static readonly System.Collections.Generic.Dictionary<Color, Material> litMats = new System.Collections.Generic.Dictionary<Color, Material>();
 
         /// Gives a solid set piece real light and shade (the set's lamps and the moon light it) instead of the flat

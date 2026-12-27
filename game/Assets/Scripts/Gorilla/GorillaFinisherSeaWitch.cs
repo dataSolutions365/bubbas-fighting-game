@@ -16,7 +16,7 @@ namespace Bubba.Gorilla
             SwHome = 7.5f, SwEnd = 9.3f;
 
         private static readonly Vector3 SeaAt = new Vector3(0f, -600f, 400f);
-        private const int SwTentacles = 6, SwSegs = 14;
+        private const int SwTentacles = 6, SwSegs = 28;
         private const float SwGiant = 8f; // how many times her own height
 
         private Transform swSet, swShipL, swShipR, swWave, swGiantT;
@@ -105,14 +105,15 @@ namespace Bubba.Gorilla
             swWave = Shape(PrimitiveType.Sphere, "Flood wave", new Color(0.2f, 0.55f, 0.7f, 0.85f));
             swWave.localScale = Vector3.zero;
             // Silver tentacles: chains of balls, thick at the root, thin at the tip.
-            var silver = new Color(0.78f, 0.82f, 0.88f, 1f);
+            var silver = new Color(0.36f, 0.22f, 0.46f, 1f);   // deep sea-witch purple
+            var sucker = new Color(0.86f, 0.7f, 0.78f, 1f);
             for (int k = 0; k < SwTentacles; k++)
             {
                 var segs = new Transform[SwSegs];
                 for (int i = 0; i < SwSegs; i++)
                 {
-                    float th = Mathf.Lerp(1.5f, 0.35f, i / (float)(SwSegs - 1));
-                    segs[i] = P(PrimitiveType.Sphere, "Tentacle", i % 3 == 2 ? new Color(0.6f, 0.65f, 0.75f, 1f) : silver, new Vector3(0f, -30f, 0f), Vector3.one * th);
+                    float th = Mathf.Lerp(1.6f, 0.3f, i / (float)(SwSegs - 1));
+                    segs[i] = P(PrimitiveType.Sphere, "Tentacle", i % 4 == 3 ? sucker : silver, new Vector3(0f, -30f, 0f), i % 4 == 3 ? Vector3.one * th * 0.8f : Vector3.one * th);
                 }
                 swTent.Add(segs);
             }
@@ -342,12 +343,12 @@ namespace Bubba.Gorilla
             else if (t < SwHome)
             {
                 // Just above the water: bubbles, the last one pops.
-                ShotPos = SwAt(SwDeckSpot.x + 1f, 1.2f, SwDeckSpot.z + 1f); ShotLook = SwAt(SwDeckSpot.x + 3f, 0.2f, SwDeckSpot.z + 6f);
+                ShotPos = SwAt(SwDeckSpot.x + 8f, 1.6f, SwDeckSpot.z + 12f); ShotLook = SwAt(SwDeckSpot.x + 3f, 0.2f, SwDeckSpot.z + 6f); // well clear of the hull
                 ShotFov = 45f;
             }
             else
             {
-                ShotPos = me - swFwd * h * 1.8f + swSide * h * 0.5f + Vector3.up * h * 0.6f; ShotLook = me + Vector3.up * h * 0.6f;
+                ShotPos = me - swFwd * h * 2.6f + swSide * h * 0.6f + Vector3.up * h * 0.75f; ShotLook = me + Vector3.up * h * 0.8f; // her whole head in
             }
             HasShot = true;
         }
