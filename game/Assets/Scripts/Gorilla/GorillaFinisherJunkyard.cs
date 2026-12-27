@@ -144,10 +144,10 @@ namespace Bubba.Gorilla
                 jkStep = 1;
                 Burst(jkFrom + Vector3.up * victim.height, 24, Color.white, new Color(0.6f, 0.8f, 1f), 5f, 0.18f * S, 0f, true, 0.4f);
                 GorillaSuperFx.Flash(jkFrom + Vector3.up * victim.height, new Color(0.7f, 0.85f, 1f), 1.8f, 0.2f);
-                victim.FinisherMove(1.2f, "Thrown", "HitHead");
+                victim.VictimMove(1.2f, "Thrown", "HitHead");
                 winner?.Announce("CLANG!");
             }
-            if (jkStep == 1 && t > JkDrop) { jkStep = 2; victim.FinisherMove(1f, "Dizzy", "HitHead"); Burst(JkAt(JkSpot.x, 0.1f, JkSpot.z), 20, new Color(0.3f, 0.25f, 0.2f), new Color(0.2f, 0.17f, 0.13f), 3f, 0.3f, 2f, false, 0.8f); }
+            if (jkStep == 1 && t > JkDrop) { jkStep = 2; victim.VictimMove(1f, "Dizzy", "HitHead"); Burst(JkAt(JkSpot.x, 0.1f, JkSpot.z), 20, new Color(0.3f, 0.25f, 0.2f), new Color(0.2f, 0.17f, 0.13f), 3f, 0.3f, 2f, false, 0.8f); }
             if (jkStep == 2 && t > JkZinc) { jkStep = 3; winner?.FinisherMove(1.3f, "SpinKick", "Uppercut", "Taunt"); }
             if (jkStep == 3 && t > JkSaw)
             {

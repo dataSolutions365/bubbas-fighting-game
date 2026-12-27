@@ -327,6 +327,17 @@ namespace Bubba.Gorilla
             Begin(new GorillaMove(c, speed), aim: false);
         }
 
+        /// For the knocked-out opponent in a LIGHTS OUT movie: FinisherMove skips anyone at zero health, so this plays
+        /// the clip straight on the animator (loops the standing ones: dizzy, walk, run, idle).
+        public void VictimMove(float speed, params string[] clips)
+        {
+            if (anim == null) return;
+            string c = Clip(clips);
+            if (string.IsNullOrEmpty(c) || !anim.Has(c)) return;
+            bool loop = c == "Dizzy" || c == "Walk" || c == "Run" || c == "Idle" || c == moves.idleClip;
+            anim.Play(c, loop, speed, true, 0.12f);
+        }
+
         /// For the knockout finishers (GorillaFinisher).
         public void Announce(string words) => Said?.Invoke(this, words);
         /// Holds the pose exactly as it is (frozen solid), or lets it move again.

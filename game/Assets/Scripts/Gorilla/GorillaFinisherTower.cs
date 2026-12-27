@@ -186,7 +186,7 @@ namespace Bubba.Gorilla
                 Vector3 at = spot + Vector3.up * victim.height * 0.55f;
                 Burst(at, 24, Color.white, new Color(0.9f, 0.2f, 0.2f), 7f, 0.22f * S, 0f, true, 0.5f);
                 GorillaSuperFx.Flash(at, Color.white, 2f, 0.25f);
-                victim.FinisherMove(1.2f, "Thrown", "HitHead");
+                victim.VictimMove(1.2f, "Thrown", "HitHead");
             }
             if (twStep == 1 && t > TwBurst)
             {
@@ -195,14 +195,14 @@ namespace Bubba.Gorilla
                 Burst(wall, 50, new Color(0.95f, 0.86f, 0.62f), Color.white, 5f, 0.25f, 1.5f, false, 1.2f);
                 Burst(wall, 16, new Color(0.32f, 0.17f, 0.1f), new Color(0.2f, 0.1f, 0.06f), 4f, 0.15f, 4f, false, 1f);
             }
-            if (twStep == 2 && t > TwLand) { twStep = 3; victim.FinisherMove(1f, "Dizzy", "HitHead"); winner?.FinisherMove(1f, "Walk", "Idle"); }
+            if (twStep == 2 && t > TwLand) { twStep = 3; victim.VictimMove(1f, "Dizzy", "HitHead"); winner?.FinisherMove(1f, "Walk", "Idle"); }
             float[] ups = { TwUp1, TwUp2, TwUp3 };
             for (int i = 0; i < 3; i++)
                 if (twStep == 3 + i && t > ups[i])
                 {
                     twStep = 4 + i;
                     winner?.FinisherMove(1.5f, i == 1 ? "Uppercut" : "Kick", "SpinKick", "Uppercut");
-                    victim.FinisherMove(1.2f, "Thrown", "HitHead");
+                    victim.VictimMove(1.2f, "Thrown", "HitHead");
                     Vector3 c = TwAt(0f, (i + 1) * TwFloor, 0.6f);
                     Burst(c, 30, new Color(0.35f, 0.2f, 0.12f), new Color(0.6f, 0.4f, 0.25f), 6f, 0.25f, 5f, false, 1f);
                     if (i < twCeilings.Count && twCeilings[i] != null) BreakCeiling(twCeilings[i]);

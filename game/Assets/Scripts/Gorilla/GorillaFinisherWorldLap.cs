@@ -49,13 +49,13 @@ namespace Bubba.Gorilla
 
             // The streak: a glowing head with a long blue trail.
             lapStreak = Shape(PrimitiveType.Sphere, "Zinc streak", new Color(0.85f, 0.95f, 1f, 1f));
-            lapStreak.localScale = Vector3.one * 0.45f * S;
+            lapStreak.localScale = Vector3.one * 0.2f * S;
             lapStreak.position = lapHome + Vector3.up * 0.9f * S;
             lapTrail = lapStreak.gameObject.AddComponent<TrailRenderer>();
             lapTrail.time = 0.35f;
             lapTrail.minVertexDistance = 0.05f;
-            lapTrail.widthMultiplier = 0.55f * S;
-            lapTrail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0f));
+            lapTrail.widthMultiplier = 0.2f * S;
+            lapTrail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.15f, 0.7f), new Keyframe(1f, 0f));
             lapTrail.material = Mat(Color.white);
             lapTrail.startColor = new Color(0.85f, 0.95f, 1f, 0.95f);
             lapTrail.endColor = new Color(LapBlue.r, LapBlue.g, LapBlue.b, 0f);
@@ -88,6 +88,10 @@ namespace Bubba.Gorilla
             }
             lapGlobe = new GameObject("Globe").transform;
             lapGlobe.SetParent(lapSpace, false);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.transform.SetParent(lapSpace, false);
+            sun.transform.localRotation = Quaternion.Euler(18f, -55f, 0f);
+            sun.type = LightType.Directional; sun.intensity = 1.6f; sun.color = new Color(1f, 0.97f, 0.9f);
             var sea = Shape(PrimitiveType.Sphere, "Sea", new Color(0.12f, 0.35f, 0.75f, 1f));
             sea.SetParent(lapGlobe, false); sea.localScale = Vector3.one * 20f;
             var glow = Shape(PrimitiveType.Sphere, "Air", new Color(0.45f, 0.75f, 1f, 0.18f));
@@ -109,7 +113,39 @@ namespace Bubba.Gorilla
                 var p = Shape(PrimitiveType.Sphere, "Ice cap", new Color(0.95f, 0.97f, 1f, 1f));
                 p.SetParent(lapGlobe, false); p.localPosition = Vector3.up * 9.6f * pole; p.localScale = new Vector3(7f, 1.4f, 7f);
             }
+            // Swirls of cloud over it all.
+            var crnd = new System.Random(9);
+            for (int i = 0; i < 22; i++)
+            {
+                var c = Shape(PrimitiveType.Sphere, "Cloud", Color.white);
+                c.SetParent(lapGlobe, false);
+                Vector3 n = Quaternion.Euler((float)crnd.NextDouble() * 140f - 70f, (float)crnd.NextDouble() * 360f, 0f) * Vector3.forward;
+                c.localPosition = n * 10.05f;
+                c.localRotation = Quaternion.LookRotation(n) * Quaternion.Euler(0f, 0f, (float)crnd.NextDouble() * 180f);
+                float w = 1.5f + (float)crnd.NextDouble() * 3.5f;
+                c.localScale = new Vector3(w, w * 0.3f, 0.25f);
+            }
+            // Real light and shade on the planet: sea, land, ice and clouds lit by the sun (the stars and the air stay glowing).
+            foreach (Transform part in lapGlobe)
+            {
+                if (part.name == "Air") continue;
+                var r = part.GetComponent<Renderer>();
+                if (r == null) continue;
+                Color c = r.sharedMaterial.color;
+                r.sharedMaterial = LapLit(c, part.name == "Sea" ? 0.75f : 0.15f);
+            }
             lapSpace.gameObject.SetActive(false);
+        }
+
+        private static Material LapLit(Color c, float smooth)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) shader = Shader.Find("Standard");
+            var m = new Material(shader) { color = c };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth);
+            return m;
         }
 
         /// Where the streak is at t (it is Zinc, too fast to see).
@@ -205,9 +241,9 @@ namespace Bubba.Gorilla
             {
                 Vector3 was = lapStreak.position;
                 lapStreak.position = LapStreakAt(t);
-                lapStreak.localScale = Vector3.one * 0.45f * S;
-                lapTrail.widthMultiplier = 0.55f * S;
-                lapTrail.time = 0.35f;
+                lapStreak.localScale = Vector3.one * 0.2f * S;
+                lapTrail.widthMultiplier = 0.2f * S;
+                lapTrail.time = 0.45f;
                 if (lapStep >= 1 && t < LapSkid && GorillaClock.frame % 2 == 0 && (lapStreak.position - was).sqrMagnitude > 0.0004f)
                     GorillaSuperFx.Puff(was, new Color(LapBlue.r, LapBlue.g, LapBlue.b, 0.35f), 0.5f * S, 0.4f);
             }
@@ -321,7 +357,7 @@ namespace Bubba.Gorilla
         }
 
         /// Their flight after the punch: up and a little away, fast, into the night.
-        private Vector3 LapUp(float u) => lapUpFrom + Vector3.up * (55f * u + 8f * u * u) + lapFwd * 6f * u;
+        private Vector3 LapUp(float u) => lapUpFrom + Vector3.up * (7f * u + 40f * u * u) + lapFwd * 6f * u; // eases off the floor, then rockets
 
         private Vector3 LapProudCam()
         {
@@ -362,7 +398,7 @@ namespace Bubba.Gorilla
                 ShotPos = LapSpaceAt + new Vector3(0f, 6f, -34f);
                 ShotLook = LapSpaceAt;
             }
-            else if (t < LapSkid + 0.35f)
+            else if (t < LapSkid + 0.15f)
             {
                 // Back home, side on and low: still spinning, and in screams the streak... the punch.
                 ShotFov = 44f;

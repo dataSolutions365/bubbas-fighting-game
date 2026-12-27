@@ -331,8 +331,8 @@ namespace Bubba.Gorilla
             foreach (Transform c in transform) if (c.name == "Cube" && !c.gameObject.activeSelf && c.localPosition.z > HoleZ - 2f && Mathf.Abs(c.localPosition.x - HoleX) < 1.5f) c.gameObject.SetActive(true);
             Vector3 at = transform.TransformPoint(new Vector3(HoleX, HoleY, HoleZ - 0.2f));
             Vector3 outw = -transform.forward;
-            for (int i = 0; i < 16; i++)
-                GorillaSuperRubble.Throw(at, 0.9f, outw * Random.Range(3f, 7f) + Vector3.up * Random.Range(1f, 4f) + transform.right * Random.Range(-2.5f, 2.5f));
+            for (int i = 0; i < 30; i++)
+                GorillaSuperRubble.Throw(at + transform.right * Random.Range(-0.8f, 0.8f) + Vector3.up * Random.Range(-0.6f, 0.6f), Random.Range(0.18f, 0.32f), outw * Random.Range(3f, 7f) + Vector3.up * Random.Range(1f, 4f) + transform.right * Random.Range(-2.5f, 2.5f));
             GorillaSuperFx.Puff(at, new Color(0.5f, 0.42f, 0.36f, 0.6f), 2.2f, 1.2f);
             GorillaSuperFx.Puff(at + outw * 0.8f, new Color(0.45f, 0.4f, 0.36f, 0.5f), 1.6f, 1.4f);
         }

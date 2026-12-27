@@ -214,9 +214,9 @@ namespace Bubba.Gorilla
                 Burst(spot + Vector3.up * 0.3f, 30, new Color(1f, 0.6f, 0.1f), new Color(0.3f, 0.2f, 0.15f), 6f, 0.3f * S, 2f, true, 0.8f);
                 GorillaSuperFx.Crater(spot, 2.4f);
                 GorillaSuperFx.Flash(spot + Vector3.up * 0.5f, new Color(1f, 0.6f, 0.2f), 2.5f, 0.3f);
-                victim.FinisherMove(1.2f, "Thrown", "HitHead");
+                victim.VictimMove(1.2f, "Thrown", "HitHead");
             }
-            if (voStep == 1 && t > VoLand) { voStep = 2; Burst(VoAt(VoVictimRock.x, VoVictimRock.y, VoVictimRock.z), 20, new Color(1f, 0.5f, 0.1f), new Color(0.3f, 0.2f, 0.15f), 3f, 0.3f, 2f, false, 0.8f); victim.FinisherMove(1f, "Dizzy", "HitHead"); }
+            if (voStep == 1 && t > VoLand) { voStep = 2; Burst(VoAt(VoVictimRock.x, VoVictimRock.y, VoVictimRock.z), 20, new Color(1f, 0.5f, 0.1f), new Color(0.3f, 0.2f, 0.15f), 3f, 0.3f, 2f, false, 0.8f); victim.VictimMove(1f, "Dizzy", "HitHead"); }
             if (voStep == 2 && t > VoKingDown) { voStep = 3; Burst(VoAt(VoKingRock.x, VoKingRock.y, VoKingRock.z), 20, new Color(1f, 0.5f, 0.1f), new Color(0.3f, 0.2f, 0.15f), 3f, 0.3f, 2f, false, 0.8f); }
             if (voStep == 3 && t > VoRaise) { voStep = 4; winner?.FinisherMove(1f, "SwordPowerUp", "Flex", "Taunt"); winner?.Announce("RISE, DRAGON!"); }
             if (voStep == 4 && t > VoBurst)
@@ -227,7 +227,7 @@ namespace Bubba.Gorilla
                 GorillaSuperFx.Flash(at + Vector3.up * 2f, new Color(1f, 0.6f, 0.2f), 6f, 0.4f);
                 winner?.Announce("ROOOAAARRR!");
             }
-            if (voStep == 5 && t > VoSnatch) { voStep = 6; victim.FinisherMove(1f, "Thrown", "HitHead"); }
+            if (voStep == 5 && t > VoSnatch) { voStep = 6; victim.VictimMove(1f, "Thrown", "HitHead"); }
             if (voStep == 6 && t > VoDrop) { voStep = 7; voDropFrom = victim.transform.position; }
             if (voStep == 7 && t > VoFire)
             {

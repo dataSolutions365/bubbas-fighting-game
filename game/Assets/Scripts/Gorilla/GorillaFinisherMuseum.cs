@@ -205,7 +205,7 @@ namespace Bubba.Gorilla
                 Vector3 at = spot + Vector3.up * victim.height * 0.5f;
                 Burst(at, 24, Color.white, new Color(0.6f, 1f, 0.5f), 7f, 0.25f * S, 0f, true, 0.5f);
                 GorillaSuperFx.Flash(at, Color.white, 2f, 0.25f);
-                victim.FinisherMove(1.2f, "Thrown", "HitHead");
+                victim.VictimMove(1.2f, "Thrown", "HitHead");
             }
             if (musStep == 1 && t > MusCrash)
             {
@@ -218,11 +218,11 @@ namespace Bubba.Gorilla
             {
                 musStep = 3;
                 Burst(MusAt(MusLandSpot.x, 0.1f, MusLandSpot.z), 22, new Color(0.6f, 0.58f, 0.55f), new Color(0.4f, 0.38f, 0.36f), 3f, 0.35f, 2f, false, 0.9f);
-                victim.FinisherMove(1f, "Dizzy", "HitHead");
+                victim.VictimMove(1f, "Dizzy", "HitHead");
             }
             if (musStep == 3 && t > MusWake) { musStep = 4; }
-            if (musStep == 4 && t > MusRoar) { musStep = 5; winner?.Announce("ROOOAAARRR!"); victim.FinisherMove(1.1f, "HitHead", "Dizzy"); }
-            if (musStep == 5 && t > MusRun) { musStep = 6; victim.FinisherMove(1.6f, "Run", "Walk"); }
+            if (musStep == 4 && t > MusRoar) { musStep = 5; winner?.Announce("ROOOAAARRR!"); victim.VictimMove(1.1f, "HitHead", "Dizzy"); }
+            if (musStep == 5 && t > MusRun) { musStep = 6; victim.VictimMove(1.6f, "Run", "Walk"); }
             if (musStep == 6 && t > MusBite) { musStep = 7; Hide(); Burst(MusAt(MusCaught.x, 1f, MusCaught.z), 16, Color.white, new Color(1f, 0.95f, 0.6f), 3f, 0.2f, 0f, true, 0.5f); }
             if (musStep == 7 && t > MusBurp)
             {

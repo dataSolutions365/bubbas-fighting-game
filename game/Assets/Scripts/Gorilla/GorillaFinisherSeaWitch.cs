@@ -160,13 +160,13 @@ namespace Bubba.Gorilla
             {
                 swStep = 1;
                 Burst(spot, 50, new Color(0.4f, 0.75f, 0.95f), Color.white, 7f, 0.35f * S, 3f, false, 1f);
-                victim.FinisherMove(1.2f, "Thrown", "HitHead");
+                victim.VictimMove(1.2f, "Thrown", "HitHead");
             }
             if (swStep == 1 && t > SwDeck)
             {
                 swStep = 2;
                 Burst(SwAt(SwDeckSpot.x, SwDeckSpot.y, SwDeckSpot.z), 30, new Color(0.4f, 0.7f, 0.9f), Color.white, 4f, 0.3f, 4f, false, 0.9f);
-                victim.FinisherMove(1f, "Dizzy", "HitHead");
+                victim.VictimMove(1f, "Dizzy", "HitHead");
             }
             if (swStep == 2 && t > SwRise) { swStep = 3; if (swGiantT != null) swGiantT.gameObject.SetActive(true); winner?.Announce("COME TO ME..."); }
             if (swStep == 3 && t > SwSnap)
@@ -175,7 +175,7 @@ namespace Bubba.Gorilla
                 Burst(SwAt(0f, 2f, 0f), 60, new Color(0.45f, 0.3f, 0.17f), new Color(0.28f, 0.15f, 0.08f), 8f, 0.3f, 6f, false, 1.4f);
                 Burst(SwAt(0f, 0.5f, 0f), 40, new Color(0.4f, 0.7f, 0.9f), Color.white, 6f, 0.4f, 5f, false, 1.2f);
             }
-            if (swStep == 4 && t > SwGrab) { swStep = 5; victim.FinisherMove(1f, "Thrown", "HitHead"); }
+            if (swStep == 4 && t > SwGrab) { swStep = 5; victim.VictimMove(1f, "Thrown", "HitHead"); }
             if (swStep == 5 && t > SwUnder)
             {
                 swStep = 6;
