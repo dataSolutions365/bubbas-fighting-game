@@ -83,8 +83,9 @@ namespace Bubba.Gorilla
             tm.font = font;
             if (!depthFonts.TryGetValue(font, out var m) || m == null)
             {
-                m = new Material(font.material);
-                m.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.LessEqual);
+                var sh = Shader.Find("Bubba/StageText");
+                if (sh != null) m = new Material(sh) { mainTexture = font.material.mainTexture };
+                else { m = new Material(font.material); m.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.LessEqual); }
                 depthFonts[font] = m;
             }
             var r = tm.GetComponent<MeshRenderer>();
