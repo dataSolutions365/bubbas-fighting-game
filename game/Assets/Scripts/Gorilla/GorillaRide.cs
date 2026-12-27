@@ -15,6 +15,7 @@ namespace Bubba.Gorilla
         public Vector3 lanceAim;      // the way the lance points (world)
         public float lean;            // degrees forward over the horse's neck
         public System.Action<Vector3, Vector3> carry; // told where the lance's tip is and which way it points, once it's in his fist
+        public System.Func<Vector3, Vector3, float, float> stop; // (grip, way, length) -> how far the lance slides back in his fist so its point stops at someone instead of going through
         /// Getting on: 0 = standing beside the horse as the animation has him, 1 = in the saddle. In between he springs
         /// up, the far leg swings over the horse's back and the near one follows. climbFrom = where he stood.
         public float climb = 1f;
@@ -42,7 +43,7 @@ namespace Bubba.Gorilla
             if (GorillaClock.Frozen) return;
             if (body != null && moved != Vector3.zero && (body.localPosition - leftAt).sqrMagnitude < 1e-10f) body.position -= moved;
             moved = Vector3.zero;
-            if (fighter != null && !fighter.InSuper) { saddle = null; lance = null; carry = null; }
+            if (fighter != null && !fighter.InSuper) { saddle = null; lance = null; carry = null; stop = null; }
             if (saddle == null || body == null || hips == null || legs == null) { Hold(); return; }
             foreach (var b in legs) if (b == null) { Hold(); return; }
             Vector3 f = saddle.forward; f.y = 0f;
@@ -110,6 +111,11 @@ namespace Bubba.Gorilla
             if (lanceAim.sqrMagnitude < 1e-6f) return;
             lance.rotation = Quaternion.LookRotation(lanceAim.normalized);
             lance.position = hand.position;
+            if (stop != null)
+            {
+                float back = stop(hand.position, lance.forward, 3.05f * lance.lossyScale.z);
+                if (back > 0f) lance.position -= lance.forward * back;
+            }
             carry?.Invoke(lance.position + lance.forward * 3.05f * lance.lossyScale.z, lance.forward);
         }
 

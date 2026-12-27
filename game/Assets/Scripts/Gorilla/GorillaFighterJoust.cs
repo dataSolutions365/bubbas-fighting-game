@@ -23,6 +23,7 @@ namespace Bubba.Gorilla
         private Vector3 joustCam6, joustLook6;
         private bool joustLanded, joustRisen, joustSword, joustCarry;
         private float joustCarryAt;
+        private float joustLanceBack;      // how far the lance has slid back in his fist (its point stopped at them)
         private bool joustCarryFirst;      // the first carried frame: where they stood against where the tip wants them
         private Vector3 joustCarryOff;     // that gap, eased away while riding with the tip (so the tip never runs ahead through them)
         private Vector3 joustSlamAt;
@@ -57,7 +58,7 @@ namespace Bubba.Gorilla
                 if (c != null && Vector3.Dot(c.transform.forward, side) < 0f) side = -side;
                 joustSideDir = side;
                 joustMe = transform.position;
-                joustHits = 0; joustCarry = false; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
+                joustHits = 0; joustLanceBack = 0f; joustCarry = false; joustFlyAt = -1f; joustLanded = joustRisen = false; joustShot = -1; joustGallop = 0f;
                 anim.Play(Clip("Idle", "FightIdle"), true, 1f, true, 0.2f);
                 Said?.Invoke(this, "ROYAL JOUST!");
                 joustDust = false;
@@ -100,14 +101,14 @@ namespace Bubba.Gorilla
                 {
                     // In the saddle: his lance, held upright.
                     joustLance = MakeLance(Mathf.Max(0.8f, height / 1.95f));
-                    joustRide.lance = joustLance;
+                    joustRide.lance = joustLance; joustRide.stop = LanceStop;
                 }
                 joustRide.lanceAim = (Vector3.up + hf * 0.2f).normalized;
             }
             if (riding)
             {
                 if (joustRide != null && joustRide.climb < 1f) { joustRide.climb = 1f; Said?.Invoke(this, "CHARGE!"); }
-                if (joustLance == null && joustRide != null) { joustLance = MakeLance(Mathf.Max(0.8f, height / 1.95f)); joustRide.lance = joustLance; }
+                if (joustLance == null && joustRide != null) { joustLance = MakeLance(Mathf.Max(0.8f, height / 1.95f)); joustRide.lance = joustLance; joustRide.stop = LanceStop; }
                 transform.position = new Vector3(horse.position.x, transform.position.y, horse.position.z);
                 if (body != null) body.rotation = Quaternion.LookRotation(hf);
                 Vector3 hand = joustRide != null && Bone("RightHand") != null ? Bone("RightHand").position : transform.position + Vector3.up * height;
@@ -121,7 +122,12 @@ namespace Bubba.Gorilla
                     a = JoustLanceAngle(t);
                     aim = (hf * Mathf.Cos(a * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(a * Mathf.Deg2Rad)).normalized;
                 }
-                else if (ahead > 0f) aim = Vector3.Slerp(level, (chest - hand).normalized, Mathf.Clamp01((8f * S - ahead) / (3.5f * S)));
+                else if (ahead > 0f)
+                {
+                    Vector3 at = (chest - hand).normalized;
+                    if (at.y < -0.34f) { at.y = 0f; at = (at.normalized * 0.94f + Vector3.down * 0.34f).normalized; } // never stabbing steeply down
+                    aim = Vector3.Slerp(level, at, Mathf.Clamp01((8f * S - ahead) / (3.5f * S)));
+                }
                 else aim = (hf + Vector3.up * 0.35f).normalized; // through them and up
                 // Just in the saddle: the lance comes down from upright into the charge.
                 if (t < JoustMount + 0.45f && joustHits == 0)
@@ -150,7 +156,7 @@ namespace Bubba.Gorilla
             {
                 joustHits = 1;
                 JoustHit(5f, 1.1f, 0.4f);
-                JoustLaunch(opponent.transform.position + lane * 3.2f * S - s * 0.7f * S, 2.0f * S, 0.85f);
+                JoustLaunch(opponent.transform.position + lane * 2.6f * S - s * 2.6f * S, 2.0f * S, 0.8f); // off to the side, out of the horse's way
             }
             else if (joustHits == 1 && t > JoustTurnEnd - 0.2f && (Vector3.Distance(LanceTip(), chest) <= reach || Vector3.Dot(LanceTip() - opponent.transform.position, lane) <= 0.3f * S))
             {
@@ -385,8 +391,38 @@ namespace Bubba.Gorilla
         /// never passes through them first). Before the lance exists: the horse's chest.
         private Vector3 LanceTip()
         {
-            if (joustLance != null) return joustLance.position + joustLance.forward * 3.05f * joustLance.lossyScale.z;
+            if (joustLance != null) return joustLance.position + joustLance.forward * (3.05f * joustLance.lossyScale.z - joustLanceBack);
             return horse != null ? horse.position + horse.forward * JoustLen : transform.position;
+        }
+
+        /// How far the lance slides back in his fist so its point stops at the front of their body (hips to neck, as
+        /// a fat line) instead of coming out of their back. While they ride on the tip it eases back out to full length.
+        private float LanceStop(Vector3 grip, Vector3 dir, float length)
+        {
+            if (opponent == null) return joustLanceBack = 0f;
+            if (joustHits >= 2)
+            {
+                joustLanceBack = Mathf.MoveTowards(joustLanceBack, 0f, 2.5f * Dt);
+                return joustLanceBack;
+            }
+            var hips = opponent.Bone("Hips"); var neck = opponent.Bone("Neck");
+            Vector3 a = hips != null ? hips.position : opponent.transform.position + Vector3.up * opponent.height * 0.45f;
+            Vector3 b = neck != null ? neck.position : opponent.transform.position + Vector3.up * opponent.height * 0.85f;
+            float r = opponent.height * 0.14f;
+            float enter = float.MaxValue;
+            for (int i = 0; i <= 6; i++)
+            {
+                Vector3 p = Vector3.Lerp(a, b, i / 6f);
+                float along = Vector3.Dot(p - grip, dir);
+                if (along <= 0f) continue;
+                float perp = (p - grip - dir * along).magnitude;
+                if (perp >= r) continue;
+                enter = Mathf.Min(enter, along - Mathf.Sqrt(r * r - perp * perp));
+            }
+            float want = enter < length ? Mathf.Min(length - Mathf.Max(0f, enter), length * 0.85f) : 0f;
+            // Slides back at once, out again gently.
+            joustLanceBack = want > joustLanceBack ? want : Mathf.MoveTowards(joustLanceBack, want, 2.5f * Dt);
+            return joustLanceBack;
         }
 
         private void CarryOnLance(Vector3 tip, Vector3 dir)
@@ -396,7 +432,7 @@ namespace Bubba.Gorilla
             if (flat.sqrMagnitude < 1e-4f) flat = joustLane;
             Vector3 across = Vector3.Cross(Vector3.up, flat.normalized);
             // Lifted gently over the first moment, so they don't jump onto the tip.
-            float k = Mathf.Clamp01((moveElapsed - joustCarryAt) / 0.25f);
+            float k = Mathf.Clamp01((moveElapsed - joustCarryAt) / 0.15f);
             Vector3 from = opponent.transform.position;
             // Tipped over onto the point (folded at the belt), not snapped flat in one frame.
             if (opponent.body != null)
@@ -578,7 +614,7 @@ namespace Bubba.Gorilla
             // Standing just off them (inside the arena), his horse behind him.
             Vector3 stand = ClampToArena(opponent.transform.position - lane * (Gap + 1.6f) + joustSideDir * 0.4f);
             joustCarry = false;
-            if (joustRide != null) { joustRide.saddle = null; joustRide.lance = null; joustRide.carry = null; }
+            if (joustRide != null) { joustRide.saddle = null; joustRide.lance = null; joustRide.carry = null; joustRide.stop = null; }
             if (joustLance != null) { Destroy(joustLance.gameObject); joustLance = null; }
             transform.position = new Vector3(stand.x, transform.position.y, stand.z);
             if (body != null) { Vector3 to = opponent.transform.position - stand; to.y = 0f; if (to.sqrMagnitude > 1e-4f) body.rotation = Quaternion.LookRotation(to.normalized); }
