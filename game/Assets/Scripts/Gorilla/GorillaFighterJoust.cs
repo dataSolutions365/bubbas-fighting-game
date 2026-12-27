@@ -323,9 +323,11 @@ namespace Bubba.Gorilla
             Vector3 face = away.sqrMagnitude > 1e-4f ? -away.normalized : -lane; // flying backwards, facing the lance
             if (k < 1f)
             {
-                joustSpin += Dt * 520f;
+                // Knocked back off their feet: they tip over backwards as they fly (onto their back by the landing),
+                // not cartwheeling end over end (it looked wrong).
                 Vector3 p = Vector3.Lerp(joustFrom, joustTo, k);
-                HoldAt(p, joustPeak * 4f * k * (1f - k), Quaternion.LookRotation(face) * Quaternion.Euler(-joustSpin, 0f, 0f));
+                float tip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 1.25f)) * 80f;
+                HoldAt(p, joustPeak * 4f * k * (1f - k), Quaternion.LookRotation(face) * Quaternion.Euler(-tip, 0f, 0f));
                 return;
             }
             if (!joustLanded)
@@ -393,6 +395,9 @@ namespace Bubba.Gorilla
             if (opponent.body != null)
             {
                 Quaternion lying = Quaternion.LookRotation(Vector3.down, across);
+                // Up there they dangle: arms and legs swing a little with the horse's stride.
+                float sway = Mathf.Sin((moveElapsed - joustCarryAt) * 7f) * 9f;
+                lying = Quaternion.AngleAxis(sway, flat.normalized) * lying;
                 opponent.body.rotation = k < 1f ? Quaternion.Slerp(opponent.body.rotation, lying, 0.3f) : lying;
             }
             joustSlamAt = new Vector3(tip.x, 0f, tip.z);
