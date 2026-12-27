@@ -42,6 +42,7 @@ namespace Bubba.Gorilla
             Kind.Trebuchet => TrebSlamHit,
             Kind.WorldLap => LapBoom,
             Kind.StreetToss => TossPunch,
+            Kind.Museum => MusWhip,
             _ => 0.6f,
         };
 
@@ -50,7 +51,7 @@ namespace Bubba.Gorilla
             "gorilla" => Kind.StreetToss, // first version of Take a Ride (Tommy Gun kept, not used)
             "megaton" => Kind.CriticalMass,
             "hedgehog" => Kind.WorldLap, // first version of Lap of the World (F5 kept, not used)
-            "dino" => Kind.BigDaddy,
+            "dino" => Kind.Museum, // first version of Night at the Museum (Big Daddy kept, not used)
             "warrior" => Kind.ShadowCut,
             "chromesea" => Kind.MindTide,
             "metalzinc" => Kind.GiantZinc,
