@@ -48,3 +48,10 @@ All from Pixabay (https://pixabay.com/sound-effects/), under the Pixabay Content
 | freesound_community-evil-laugh-6125.mp3 | win_laugh_evil | Speed Zinc's win laugh |
 
 smack_*, block_knock_* and hammer_bonk_* are short, low-passed cuts of punch_classic, punch_06, punch_04, punch_power, punch_hard and impact_hard_heavy above.
+
+## Movie sounds (SUPER! and LIGHTS OUT), in Movie/
+
+| Source (Wikimedia Commons) | License | Game file | Used for |
+| --- | --- | --- | --- |
+| [Wiehern.ogg](https://commons.wikimedia.org/wiki/File:Wiehern.ogg) by Hü | Public domain | horse_neigh (slightly lower, with an echo) | Sir Aurelius's horse rearing up |
+| [WWS Clatter of horseshoes on the pavement](https://commons.wikimedia.org/wiki/File:WWS_Clatterofhorseshoesonthepavement.ogg) by Work With Sounds / Museum of Municipal Engineering | CC BY 4.0 | horse_gallop (single hoof hits cut out and set to a gallop rhythm, with a low thump under each) | the horse charging |
