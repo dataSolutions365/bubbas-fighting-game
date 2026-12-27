@@ -44,6 +44,7 @@ namespace Bubba.Gorilla
             Kind.StreetToss => TossPunch,
             Kind.Museum => MusWhip,
             Kind.Tower => TwKick,
+            Kind.Volcano => VoPunch,
             _ => 0.6f,
         };
 
