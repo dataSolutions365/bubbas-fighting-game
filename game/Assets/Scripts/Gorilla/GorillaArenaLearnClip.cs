@@ -94,11 +94,11 @@ namespace Bubba.Gorilla
                 string foesEnv = System.Environment.GetEnvironmentVariable("BUBBA_LEARN_FOES");
                 var foes = string.IsNullOrEmpty(foesEnv) ? new[] { (me + 1) % roster.Length }
                     : foesEnv.Split(',').Select(id => System.Array.FindIndex(roster, d => d.fighterId == id)).Where(i => i >= 0 && i != me).ToArray();
-                foreach (int foe in foes)
                 // BUBBA_LEARN_KEYS=G films only those keys; BUBBA_LEARN_TAIL=45 holds that many frames after each move (default 20).
                 string keysEnv = System.Environment.GetEnvironmentVariable("BUBBA_LEARN_KEYS");
                 var onlyKeys = string.IsNullOrEmpty(keysEnv) ? null : keysEnv.Split(',');
                 int tail = int.TryParse(System.Environment.GetEnvironmentVariable("BUBBA_LEARN_TAIL"), out int tl) && tl > 0 ? tl : 20;
+                foreach (int foe in foes)
                 foreach (var m in LearnMoves(roster[me]).Where(x => x.watch && (onlyKeys == null || onlyKeys.Contains(x.key)) && (!film || (filmSuper ? x.key == "V" : x.finisher))))
                 {
                     OpenLearn();
