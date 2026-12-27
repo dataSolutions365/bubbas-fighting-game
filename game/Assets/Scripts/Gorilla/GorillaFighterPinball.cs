@@ -85,11 +85,12 @@ namespace Bubba.Gorilla
                 pbBack = true; pbIn = false;
                 if (pbSet != null) { pbSet.Close(); pbSet = null; }
                 Lift(0f);
-                anim.Play(Clip("Taunt", "Victory", "Idle"), false, 1f);
+                anim.Play(Clip("FightIdle", "Idle"), true, 1f); // standing ready (his taunt clip ends in the air and held that pose)
             }
             Vector3 land = ClampToArena(superBase + pbFwd * 1.5f);
             Vector3 me = ClampToArena(superBase - pbFwd * 1.5f);
-            transform.position = new Vector3(me.x, superBase.y, me.z); // on his feet on the floor (he was still at table height)
+            transform.position = new Vector3(me.x, 0f, me.z); // on his feet on the arena floor (he was left at table height)
+            Lift(0f);
             if (body != null) body.rotation = Quaternion.LookRotation((land - me).sqrMagnitude > 1e-4f ? (land - me).normalized : pbFwd);
             if (t < PbLanded)
             {
