@@ -65,13 +65,12 @@ namespace Bubba.Gorilla
             // Night sky all round, a giant moon, clouds far below the top.
             P(PrimitiveType.Sphere, "Night sky", new Color(0.02f, 0.03f, 0.08f, 1f), new Vector3(0f, 10f, 0f), Vector3.one * 240f);
             P(PrimitiveType.Sphere, "Moon", new Color(1f, 0.96f, 0.82f, 1f), new Vector3(-25f, TwRoofY + 22f, 70f), Vector3.one * 34f);
-            P(PrimitiveType.Sphere, "Moon glow", new Color(1f, 0.9f, 0.7f, 0.12f), new Vector3(-25f, TwRoofY + 22f, 69f), Vector3.one * 48f);
             var rnd = new System.Random(8);
             for (int i = 0; i < 70; i++)
             {
                 float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 12f + (float)rnd.NextDouble() * 70f;
                 float s = 6f + (float)rnd.NextDouble() * 12f;
-                P(PrimitiveType.Sphere, "Cloud", new Color(0.55f, 0.58f, 0.7f, 0.9f), new Vector3(Mathf.Cos(a) * d, 4f + (float)rnd.NextDouble() * 4f, Mathf.Sin(a) * d), new Vector3(s, s * 0.3f, s * 0.8f));
+                P(PrimitiveType.Sphere, "Cloud", new Color(0.6f, 0.63f, 0.75f, 0.4f), new Vector3(Mathf.Cos(a) * d, 4f + (float)rnd.NextDouble() * 4f, Mathf.Sin(a) * d), new Vector3(s, s * 0.3f, s * 0.8f));
             }
             for (int i = 0; i < 60; i++)
             {

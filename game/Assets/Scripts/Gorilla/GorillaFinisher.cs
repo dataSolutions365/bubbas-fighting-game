@@ -247,6 +247,13 @@ namespace Bubba.Gorilla
                 sink = Mathf.SmoothStep(0f, 1f, k) * 1.1f * S;
                 if (sink > 0f) victim.transform.position -= Vector3.up * sink;
             }
+            else if (t > Length(kind) && (kind == Kind.WorldLap || kind == Kind.StreetToss || kind == Kind.Museum || kind == Kind.Tower
+                || kind == Kind.Volcano || kind == Kind.SeaWitch || kind == Kind.Junkyard))
+            {
+                // The movie is over: leave them where they really are (in the arena), or the camera comes home to an
+                // empty arena with only their shadows while they're still parked at the far-off set.
+                HasShot = false;
+            }
             else if (kind == Kind.Shatter) ShatterShot(t);
             else if (kind == Kind.RoyalDrag) RoyalDragLate(t);
             else if (kind == Kind.Trebuchet) TrebuchetLate(t);
