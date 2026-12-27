@@ -387,7 +387,7 @@ namespace Bubba.Gorilla
             Vector3 across = Vector3.Cross(Vector3.up, flat.normalized);
             // Lifted gently over the first moment, so they don't jump onto the tip.
             float k = Mathf.Clamp01((moveElapsed - joustCarryAt) / 0.2f);
-            Vector3 hang = tip - across * opponent.height * 0.48f + Vector3.up * opponent.height * 0.1f;
+            Vector3 hang = tip - across * opponent.height * 0.48f + Vector3.up * opponent.height * 0.21f + flat.normalized * opponent.height * 0.06f; // belly resting ON the tip, not run through by it
             Vector3 from = opponent.transform.position;
             opponent.transform.position = Vector3.Lerp(from, hang, k < 1f ? 0.35f : 1f);
             // Tipped over onto the point (folded at the belt), not snapped flat in one frame.
