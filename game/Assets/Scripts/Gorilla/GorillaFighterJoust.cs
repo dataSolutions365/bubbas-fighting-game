@@ -32,6 +32,8 @@ namespace Bubba.Gorilla
         private bool joustDust;
 
         private float JoustLen => horse != null ? horse.localScale.y : 1f;
+        /// How much of the full gallop fits (1 on open ground; the raised boxing ring is small, and the horse rode off its edge).
+        private float JoustRoom => RaisedRing ? Mathf.Clamp((arenaHalfWidth - 0.6f) / 11f, 0.3f, 1f) : 1f;
 
         /// He raises his sword and calls; his war horse gallops up; he charges, wheels round, and charges again.
         private void RunRoyalJoust()
@@ -389,6 +391,9 @@ namespace Bubba.Gorilla
                 if (opponent.body != null)
                 {
                     opponent.body.rotation = Quaternion.LookRotation(face);
+                    // Lying where they were slammed: their middle on the spot, not their feet (they ended up off to one side).
+                    var hipsBone = opponent.Bone("Hips");
+                    if (hipsBone != null) { Vector3 d = joustTo - hipsBone.position; d.y = 0f; opponent.transform.position = joustTo + d; }
                     float r = t - JoustSlamHit - 0.05f;
                     float b = r > 0f && r < 0.3f ? Mathf.Sin(Mathf.PI * r / 0.3f) * 0.18f * opponent.height / 1.9f : 0f; // a small jolt off the ground
                     opponent.body.localPosition = Vector3.up * b;
@@ -485,7 +490,7 @@ namespace Bubba.Gorilla
             if (t < JoustMount)
             {
                 // Up to him from behind, slowing to a stop at his side; it stands while he climbs on.
-                Vector3 a = joustMe - lane * 11f * S + s * 4f * S, b = joustMe + s * 1.75f * S; // room to climb on without his knee in among its front legs
+                Vector3 a = joustMe - lane * 11f * S * JoustRoom + s * 4f * S * JoustRoom, b = joustMe + s * 2.0f * S; // room to climb on without his knee in among its front legs
                 float k = Mathf.Clamp01((t - JoustHorseIn) / (JoustArrive - JoustHorseIn));
                 float e = 1f - (1f - k) * (1f - k);
                 p = Vector3.Lerp(a, b, e);
@@ -494,7 +499,7 @@ namespace Bubba.Gorilla
                 if (k >= 1f) { f = lane; speed = 0f; }
                 return;
             }
-            Vector3 p0 = under - lane * JoustStart * S + s * JoustSide * S, p1 = under + lane * JoustFar * S + s * JoustSide * S;
+            Vector3 p0 = under - lane * JoustStart * S * JoustRoom + s * JoustSide * S, p1 = under + lane * JoustFar * S * JoustRoom + s * JoustSide * S;
             if (t < JoustPass1End)
             {
                 float k = (t - JoustMount) / (JoustPass1End - JoustMount);
@@ -513,7 +518,7 @@ namespace Bubba.Gorilla
                 speed = Mathf.PI * r / (JoustTurnEnd - JoustPass1End);
                 return;
             }
-            Vector3 p2 = c - s * r, p3 = under - lane * JoustBack * S + s * (JoustSide * S - 2f * r);
+            Vector3 p2 = c - s * r, p3 = under - lane * JoustBack * S * JoustRoom + s * (JoustSide * S - 2f * r);
             if (t < JoustPass2End)
             {
                 float k = (t - JoustTurnEnd) / (JoustPass2End - JoustTurnEnd);
@@ -666,7 +671,7 @@ namespace Bubba.Gorilla
             if (t < JoustArrive)
                 Shot(1, me + lane * 3.4f * S - s * 2.4f * S + up * 1.25f * S, me + s * 0.9f * S - lane * 1.6f * S + up * 1.1f * S, 44f); // he turns to watch his horse gallop up
             else if (t < JoustMount)
-                Shot(2, me - s * 4.9f * S + lane * 1.3f * S + up * 1.4f * S, me + s * 0.85f * S + up * 1.25f * S, 42f); // climbing on, side on
+                Shot(2, me - s * 4.9f * S + lane * 1.3f * S + up * 1.4f * S, me + s * 1.0f * S + up * 1.25f * S, 42f); // climbing on, side on
             else if (t < JoustMount + 0.55f)
                 Shot(3, under - lane * 2.5f * S - s * 1.2f * S + up * 0.45f * S, hp + up * 1.6f * S, 42f); // low, the charge coming at us
             else if (t < JoustPass1End)
@@ -692,20 +697,20 @@ namespace Bubba.Gorilla
             else if (t < JoustPass2End + 0.45f)
             {
                 // From the side: carried up high on the lance, the horse rearing under them.
-                Vector3 p3 = under - lane * JoustBack * S + s * (JoustSide * S - 2f * JoustTurnRadius * S);
+                Vector3 p3 = under - lane * JoustBack * S * JoustRoom + s * (JoustSide * S - 2f * JoustTurnRadius * S);
                 Vector3 at = Vector3.Lerp(p3 + up * 2.2f * S, opponent.transform.position, 0.6f);
                 Shot(7, p3 - lane * 1.5f * S - s * 9f * S + up * 1.3f * S, at, 46f);
             }
             else if (t < JoustRearEnd)
             {
                 // Low, looking up: the wind-up, them held high over the rearing horse.
-                Vector3 p3 = under - lane * JoustBack * S + s * (JoustSide * S - 2f * JoustTurnRadius * S);
+                Vector3 p3 = under - lane * JoustBack * S * JoustRoom + s * (JoustSide * S - 2f * JoustTurnRadius * S);
                 Shot(8, p3 - lane * 5.2f * S - s * 3.2f * S + up * 0.35f * S, p3 + up * 2.7f * S - lane * 0.6f * S, 50f);
             }
             else
             {
                 // Down on the ground where they'll land: the whip down, the hit, the dust.
-                Vector3 p3 = under - lane * JoustBack * S + s * (JoustSide * S - 2f * JoustTurnRadius * S);
+                Vector3 p3 = under - lane * JoustBack * S * JoustRoom + s * (JoustSide * S - 2f * JoustTurnRadius * S);
                 Vector3 at = p3 - lane * 3.1f * S; at.y = 0f; // about where the tip comes down
                 Shot(9, at - s * 5.2f * S - lane * 2.4f * S + up * 0.55f * S, Vector3.Lerp(at, p3, 0.3f) + up * 1.2f * S, 52f);
             }
