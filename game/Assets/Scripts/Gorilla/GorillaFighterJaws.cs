@@ -65,7 +65,7 @@ namespace Bubba.Gorilla
                 if (body != null) body.rotation = Quaternion.LookRotation(jwFwd) * Quaternion.Euler(0f, shake * 25f, shake * 6f);
                 if (anim.CurrentClip != Clip("Roar", "Taunt", "Idle")) anim.Play(Clip("Roar", "Taunt", "Idle"), true, 1.6f);
                 Vector3 m = mouth();
-                StPlace(m - Vector3.up * o.height * 0.55f + jwSide * shake * 0.5f, Quaternion.LookRotation(jwSide * Mathf.Sign(shake + 0.001f)) * Quaternion.Euler(0f, 0f, 70f * shake));
+                StPlace(m - Vector3.up * o.height * 0.55f + jwFwd * o.height * 0.28f + jwSide * shake * 0.5f, Quaternion.LookRotation(jwSide * Mathf.Sign(shake + 0.001f)) * Quaternion.Euler(0f, 0f, 70f * shake));
                 if (Mathf.Abs(shake) > 0.98f && Random.value < 0.25f) WildDamage(0.6f, m);
                 JwShot(2, stand + jwFwd * 4.5f * scale + jwSide * 1.2f + Vector3.up * height * 0.75f, m, 55f);
                 return;
@@ -108,6 +108,7 @@ namespace Bubba.Gorilla
                 Said?.Invoke(this, "STOMPED!");
                 anim.Play(Clip("Roar", "Taunt", "Idle"), false, 1f);
             }
+            if (t >= JwStomp + 1.2f && anim.CurrentClip != Clip("FightIdle", "Idle")) anim.Play(Clip("FightIdle", "Idle"), true, 1f); // feet on the floor for the end
             StPlace(v, t >= JwStomp ? Quaternion.LookRotation(-jwFwd) : vr);
             // Shots: low, looking up as they fly; from above as he comes down; wide on the crater and the roar.
             if (t < JwLeap) JwShot(3, jwThem - jwFwd * 7f + jwSide * 2f + Vector3.up * 0.6f, v, 60f);
