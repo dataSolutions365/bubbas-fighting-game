@@ -359,20 +359,21 @@ namespace Bubba.Gorilla
             var model = GorillaGlb.Place(p.transform, "ice-chandelier", Vector3.zero, 2.6f * s);
             if (model != null)
             {
-                // Clear ice, not the model's flat grey (it read as plain plastic in the v15 take). The broken chandelier
-                // then lies there and melts away slowly instead of vanishing just after it lands.
-                foreach (var r in model.GetComponentsInChildren<Renderer>()) r.sharedMaterial = GorillaIce.Ice();
+                // Its own crystal look (the solid ice material turned it plastic blue in v16), lit from inside so it
+                // glints as it falls. After it lands it lies there crushed, a pile on the floor, and melts into a frost
+                // puddle over 2 s instead of vanishing (v15) or standing upright in mid-air (v16).
+                var glowGo = new GameObject("Chandelier glow");
+                glowGo.transform.SetParent(p.transform, false);
+                glowGo.transform.localPosition = Vector3.up * 1.0f * s;
+                var glow = glowGo.AddComponent<Light>();
+                glow.type = LightType.Point; glow.color = new Color(0.75f, 0.92f, 1f); glow.range = 3.5f * s; glow.intensity = 1.6f;
                 p.life = fall + 2.2f; p.melt = 0.8f;
-                var chain = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Object.Destroy(chain.GetComponent<Collider>());
-                chain.name = "Chandelier chain";
-                chain.transform.SetParent(p.transform, false);
-                chain.transform.localScale = new Vector3(0.06f * s, 1.5f * s, 0.06f * s);
-                chain.transform.localPosition = new Vector3(0f, 2.6f * s + 1.5f * s, 0f);
-                chain.GetComponent<MeshRenderer>().sharedMaterial = GorillaIce.Ice();
                 p.landed = () =>
                 {
-                    if (chain != null) chain.SetActive(false); // the snapped chain (a stray thin line standing over the wreck)
+                    p.fallTo = to; p.fromBelow = true; // the pile sits on the floor and melts down into it
+                    if (model != null) model.localScale = Vector3.Scale(model.localScale, new Vector3(1.25f, 0.35f, 1.25f));
+                    if (glow != null) glow.intensity = 0.8f;
+                    GorillaSuperFx.Patch(to, new Color(0.8f, 0.94f, 1f, 0.7f), 1.6f * s, 2.6f);
                     for (int i = 0; i < 4; i++) GorillaIce.Shatter(to + Vector3.up * (0.3f + i * 0.3f) * s, 2f * s, 14);
                     GorillaSuperFx.Flash(to + Vector3.up * 0.8f * s, Color.white, 1.8f * s, 0.35f);
                     landed?.Invoke();
