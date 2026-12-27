@@ -107,7 +107,9 @@ namespace Bubba.Gorilla
             }
 
             var c = GorillaFinisher.MusicFor(kind);
-            if (c == null || PlayerPrefs.GetInt("bubba_music_off", 0) == 1) return; // the player turned music off (N)
+            // The music check (BUBBA_MUSIC_CHECK=1, editor only) runs the music at volume 0 even when music is off, to log its timing.
+            bool check = Application.isEditor && System.Environment.GetEnvironmentVariable("BUBBA_MUSIC_CHECK") == "1";
+            if (c == null || (!check && PlayerPrefs.GetInt("bubba_music_off", 0) == 1)) return; // the player turned music off (N)
             var clip = Resources.Load<AudioClip>(c.Value.clip);
             if (clip == null) { Debug.LogWarning("GorillaFinisherMusic: no " + c.Value.clip + " in Resources"); return; }
             cue = c.Value;
@@ -116,7 +118,7 @@ namespace Bubba.Gorilla
             music.playOnAwake = false;
             music.spatialBlend = 0f;
             music.clip = clip;
-            music.volume = Volume;
+            music.volume = check ? 0f : Volume;
             float from = cue.hitAt - secondsToImpact;
             if (from >= 0f)
             {
