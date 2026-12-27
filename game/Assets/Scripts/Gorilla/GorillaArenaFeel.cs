@@ -74,6 +74,7 @@ namespace Bubba.Gorilla
                 if (!shook && GorillaClock.time - (f.StartedAt) > shakeAt)
                 {
                     shook = true;
+                    if (!GorillaFinisher.OwnImpact(kind)) GorillaFinisherMusic.Impact(); // the LIGHTS OUT music's slam
                     hitFlashUntil = GorillaClock.time + 0.45f;
                     shakeSize = 0.12f;
                 }

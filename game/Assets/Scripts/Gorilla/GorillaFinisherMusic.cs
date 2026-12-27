@@ -5,7 +5,8 @@ namespace Bubba.Gorilla
     public partial class GorillaFinisher
     {
         /// The LIGHTS OUT music for a finisher: the clip in Resources and the second in it where the big hit is.
-        /// Only finishers listed here get music (the others keep playing over the fight theme as before).
+        /// Every LIGHTS OUT gets it (Preston, 12-27). The slam lands on the finisher's big moment: ShakeAt (where the
+        /// arena already shakes the camera), unless the finisher calls Impact itself at a better moment (OwnImpact).
         public struct MusicCue
         {
             public string clip;      // Resources path
@@ -13,15 +14,20 @@ namespace Bubba.Gorilla
             public float impactGame; // game seconds from the finisher's start to the moment the slam should land on
         }
 
-        public static MusicCue? MusicFor(Kind kind)
+        private const string BoomClip = "Music/LightsOut/lightsout_boom";
+        private const float BoomHit = 9.38f;
+
+        public static MusicCue? MusicFor(Kind kind) => new MusicCue
         {
-            switch (kind)
-            {
-                // Castle Trebuchet: the slam lands as the arm lets go and they fly (Preston picked this cut 12-26).
-                case Kind.Trebuchet: return new MusicCue { clip = "Music/LightsOut/lightsout_boom", hitAt = 9.38f, impactGame = TrebRelease };
-                default: return null;
-            }
-        }
+            clip = BoomClip,
+            hitAt = BoomHit,
+            // Castle Trebuchet: the slam lands as the arm lets go and they fly (Preston picked this cut 12-26),
+            // not on the earlier gauntlet slam where the arena shakes.
+            impactGame = kind == Kind.Trebuchet ? TrebRelease : ShakeAt(kind),
+        };
+
+        /// True when the finisher calls GorillaFinisherMusic.Impact itself; otherwise the arena calls it at ShakeAt.
+        public static bool OwnImpact(Kind kind) => kind == Kind.Trebuchet;
     }
 
     /// LIGHTS OUT sound: the announcer's "Lights out!" as the lights go down (Resources/Sfx/Announcer/lights_out,
