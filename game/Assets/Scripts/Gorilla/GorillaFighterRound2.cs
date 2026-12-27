@@ -83,6 +83,7 @@ namespace Bubba.Gorilla
             PinballCleanup();
             RooftopCleanup();
             LavaRiverCleanup();
+            SunkenThroneCleanup();
             ZincCleanup();
         }
 

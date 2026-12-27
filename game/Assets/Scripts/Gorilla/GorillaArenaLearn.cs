@@ -22,6 +22,7 @@ namespace Bubba.Gorilla
             { "Street Justice", "Punches them through a wall onto a 1920s street, bats them with a lamp post and drops a car on them." },
             { "Pinball Wizard", "The floor flips and they land in a giant pinball machine, with him as the ball." },
             { "Lava River", "The floor melts: they ride a rock down a lava river while he hits them, then a geyser blasts them home." },
+            { "Sunken Throne", "A whirlpool pulls them down to her sunken throne room; tentacles toss them, lightning blasts them home." },
             { "Canopy Crash", "Roars, then comes crashing down on them from above with everything he has." },
             { "Roar", "A huge roar up close that staggers them." },
             { "Arena Smash", "Smashes them so hard they fly through the wall into another arena." },
