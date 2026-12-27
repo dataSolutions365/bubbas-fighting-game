@@ -40,6 +40,7 @@ namespace Bubba.Gorilla
             Kind.ShadowCut => 1.1f,
             Kind.RoyalDrag => DragYank,
             Kind.Trebuchet => TrebSlamHit,
+            Kind.WorldLap => LapBoom,
             _ => 0.6f,
         };
 
@@ -47,7 +48,7 @@ namespace Bubba.Gorilla
         {
             "gorilla" => Kind.TommyGun,
             "megaton" => Kind.CriticalMass,
-            "hedgehog" => Kind.F5,
+            "hedgehog" => Kind.WorldLap, // first version of Lap of the World (F5 kept, not used)
             "dino" => Kind.BigDaddy,
             "warrior" => Kind.ShadowCut,
             "chromesea" => Kind.MindTide,
