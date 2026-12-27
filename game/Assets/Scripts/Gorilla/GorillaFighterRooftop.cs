@@ -70,7 +70,7 @@ namespace Bubba.Gorilla
             }
             Vector3 land = ClampToArena(superBase + rtFwd * 1.2f);
             Vector3 me = ClampToArena(superBase - rtFwd * 1.4f);
-            transform.position = new Vector3(me.x, transform.position.y, me.z);
+            transform.position = new Vector3(me.x, superBase.y, me.z);
             if (body != null) body.rotation = Quaternion.LookRotation((land - me).sqrMagnitude > 1e-4f ? (land - me).normalized : rtFwd);
             if (t < RtLanded)
             {
@@ -94,7 +94,7 @@ namespace Bubba.Gorilla
             rtSet = GorillaCutSet.Open("Moonlit rooftops", superBase, rtFwd);
             var s = rtSet;
             s.Sky = new Color(0.03f, 0.04f, 0.1f); s.FogColor = new Color(0.05f, 0.07f, 0.14f); s.FogStart = 18f; s.FogEnd = 110f;
-            s.Ambient = new Color(0.32f, 0.36f, 0.55f);
+            s.Ambient = new Color(0.5f, 0.54f, 0.78f);
             var tile = new Color(0.14f, 0.16f, 0.22f); var wood = new Color(0.3f, 0.16f, 0.1f); var red = new Color(0.55f, 0.08f, 0.06f);
             // The roof they fight on: a broad flat-topped tiled roof with ridges, the slopes falling away all round.
             s.Part(PrimitiveType.Cube, "Roof top", tile, new Vector3(0f, -0.1f, 1f), new Vector3(12f, 0.2f, 9f));
@@ -121,13 +121,13 @@ namespace Bubba.Gorilla
             for (int k = 0; k < 5; k++)
                 s.Part(PrimitiveType.Cube, "Far pagoda", new Color(0.08f, 0.08f, 0.12f), new Vector3(22f, 2f + k * 4f, 55f), new Vector3(9f - k * 1.4f, 0.6f, 9f - k * 1.4f));
             s.Part(PrimitiveType.Sphere, "Moon", new Color(1f, 0.96f, 0.84f), new Vector3(-14f, 22f, 70f), Vector3.one * 26f, glow: true);
-            s.Part(PrimitiveType.Sphere, "Moon haze", new Color(0.8f, 0.85f, 1f, 0.08f), new Vector3(-14f, 22f, 69f), Vector3.one * 40f, glow: true);
             for (int i = 0; i < 60; i++)
             {
                 float a = (float)rnd.NextDouble() * Mathf.PI * 2f, el = 0.2f + (float)rnd.NextDouble() * 1.1f;
                 s.Part(PrimitiveType.Sphere, "Star", Color.white, new Vector3(Mathf.Cos(a) * 100f * Mathf.Cos(el), 100f * Mathf.Sin(el), Mathf.Sin(a) * 100f * Mathf.Cos(el)), Vector3.one * 0.4f, glow: true);
             }
-            s.Lamp(new Vector3(-8f, 14f, 20f), new Color(0.65f, 0.75f, 1f), 50f, 2.2f);
+            s.Lamp(new Vector3(-8f, 14f, 20f), new Color(0.65f, 0.75f, 1f), 50f, 3.2f);
+            s.Lamp(new Vector3(6f, 5f, -8f), new Color(0.6f, 0.65f, 1f), 22f, 1.8f); // moonlight fill from the camera side
             s.Lamp(new Vector3(4f, 3f, -6f), new Color(0.9f, 0.6f, 0.4f), 14f, 0.8f);
             // The shadow crew: copies of him, dark as the night, posed like him every frame.
             rtCrew.Clear(); rtCrewTo.Clear();
@@ -135,7 +135,8 @@ namespace Bubba.Gorilla
             if (src != null)
             {
                 rtFrom = src.GetComponentsInChildren<Transform>(true);
-                var dark = s.Lit(new Color(0.06f, 0.05f, 0.09f));
+                var dark = s.Lit(new Color(0.2f, 0.14f, 0.32f)); // deep shadow-purple, still readable against the night
+                if (dark.HasProperty("_EmissionColor")) { dark.EnableKeyword("_EMISSION"); dark.SetColor("_EmissionColor", new Color(0.12f, 0.06f, 0.22f)); }
                 for (int i = 0; i < RtCrewCount; i++)
                 {
                     var go = Instantiate(src.gameObject, s.transform);
@@ -245,10 +246,10 @@ namespace Bubba.Gorilla
                 Said?.Invoke(this, "ALL AS ONE!");
                 o.anim.Play(o.anim.Has("Thrown") ? "Thrown" : "HitHead", false, 1.2f);
             }
-            if (t >= RtThrough && t < RtThrough + 0.05f) GorillaSuperFx.Puff(centre, new Color(0.2f, 0.2f, 0.28f, 0.8f), 3f, 0.8f);
+            if (t >= RtThrough && t < RtThrough + 0.05f) GorillaSuperFx.Puff(centre, new Color(0.2f, 0.2f, 0.28f, 0.8f), 1.6f, 0.6f);
             // Shots.
             if (t < RtCrew) RtShot(2, Rt(-3.5f, 2f, -4f), Rt(0f, 1f, 1f), 50f); // the smoke clears: the moon, the rooftop
-            else if (t < RtStrikes) RtShot(3, Rt(0f, 1.2f, -2.8f), Rt(0f, 1.3f, 5f), 62f); // the crew rises all round
+            else if (t < RtStrikes) RtShot(3, Rt(0f, 1.6f, -5.5f), Rt(0f, 1.3f, 5f), 58f); // the crew rises all round
             else if (t < RtStrikes + RtStrikeGap * 3) RtShot(4, Rt(4.5f, 1.4f, -2.5f), Rt(-0.5f, 1f, 1.5f), 52f);
             else if (t < RtLeap) RtShot(5, Rt(-4.5f, 0.6f, -1.5f), Rt(0.5f, 1.2f, 2f), 52f);
             else if (t < RtThrough) RtShot(6, Rt(0f, 0.4f, -4.5f), Rt(0f, 3f, 1.5f), 58f); // low: all of them leap
