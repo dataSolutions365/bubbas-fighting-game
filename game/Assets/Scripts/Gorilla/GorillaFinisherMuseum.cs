@@ -62,6 +62,7 @@ namespace Bubba.Gorilla
             Transform P(PrimitiveType t, string n, Color c, Vector3 at, Vector3 size, Vector3 euler = default)
             {
                 var s = Shape(t, n, c);
+                LitSolid(s, c);
                 s.SetParent(musHall, false);
                 s.localPosition = at; s.localScale = size; s.localRotation = Quaternion.Euler(euler);
                 return s;
@@ -119,11 +120,11 @@ namespace Bubba.Gorilla
                 P(PrimitiveType.Cylinder, "Rope post", new Color(0.75f, 0.62f, 0.25f, 1f), new Vector3(x, 0.5f, MusStand.z - 5.4f), new Vector3(0.12f, 0.5f, 0.12f));
                 if (i < 5) P(PrimitiveType.Cube, "Rope", new Color(0.55f, 0.08f, 0.1f, 1f), new Vector3(x + 0.9f, 0.82f, MusStand.z - 5.4f), new Vector3(1.8f, 0.07f, 0.07f));
             }
-            P(PrimitiveType.Cube, "Sign post", new Color(0.2f, 0.15f, 0.1f, 1f), new Vector3(2.6f, 0.6f, MusStand.z - 4.9f), new Vector3(0.12f, 1.2f, 0.12f));
-            P(PrimitiveType.Cube, "Sign", new Color(0.12f, 0.1f, 0.08f, 1f), new Vector3(2.6f, 1.25f, MusStand.z - 4.95f), new Vector3(1.6f, 0.75f, 0.05f), new Vector3(-15f, 0f, 0f));
+            P(PrimitiveType.Cube, "Sign post", new Color(0.2f, 0.15f, 0.1f, 1f), new Vector3(-3.2f, 0.6f, MusStand.z - 4.9f), new Vector3(0.12f, 1.2f, 0.12f));
+            P(PrimitiveType.Cube, "Sign", new Color(0.12f, 0.1f, 0.08f, 1f), new Vector3(-3.2f, 1.25f, MusStand.z - 4.95f), new Vector3(1.6f, 0.75f, 0.05f), new Vector3(-15f, 0f, 0f));
             var txt = new GameObject("Sign words");
             txt.transform.SetParent(musHall, false);
-            txt.transform.localPosition = new Vector3(2.6f, 1.27f, MusStand.z - 4.99f);
+            txt.transform.localPosition = new Vector3(-3.2f, 1.27f, MusStand.z - 4.99f);
             txt.transform.localRotation = Quaternion.Euler(-15f, 0f, 0f);
             musSign = txt.AddComponent<TextMesh>();
             musSign.text = "TYRANNOSAURUS REX\nLate Cretaceous";
@@ -329,7 +330,7 @@ namespace Bubba.Gorilla
             else if (t < MusLand + 0.25f)
             {
                 // From the floor looking up: the roof bursts and they come down at us.
-                ShotPos = MusAt(MusLandSpot.x - 4f, 1.2f, MusLandSpot.z - 7f); ShotLook = MusAt(MusLandSpot.x, 7f, MusLandSpot.z);
+                ShotPos = MusAt(MusLandSpot.x - 4f, 1.6f, MusLandSpot.z - 10f); ShotLook = MusAt(MusLandSpot.x, 5f, MusLandSpot.z);
                 ShotFov = 60f;
             }
             else if (t < MusWake + 0.35f)
@@ -350,7 +351,7 @@ namespace Bubba.Gorilla
             {
                 // Side on, down the hall: running for it, the T-Rex thundering after.
                 Vector3 c = victim != null && !hidden ? victim.transform.position : MusAt(MusCaught.x, 0f, MusCaught.z);
-                ShotPos = new Vector3(MuseumAt.x + HallWidth * 0.5f - 1.6f, MuseumAt.y + 2f, c.z + 3.5f); ShotLook = c + Vector3.up * 2f + Vector3.forward * 2.5f;
+                ShotPos = new Vector3(MuseumAt.x + HallWidth * 0.5f - 4.2f, MuseumAt.y + 2.2f, c.z + 3.5f); // inside the row of glass cases ShotLook = c + Vector3.up * 2f + Vector3.forward * 2.5f;
                 ShotFov = 62f;
             }
             else if (t < MusFrozen)
@@ -363,7 +364,7 @@ namespace Bubba.Gorilla
             else if (t < MusArena)
             {
                 // The new sign, the T-Rex frozen behind it.
-                ShotPos = MusAt(2f, 1.4f, MusStand.z - 8.2f); ShotLook = MusAt(2.4f, 1.6f, MusStand.z - 4.9f);
+                ShotPos = MusAt(-2.6f, 1.4f, MusStand.z - 8.2f); ShotLook = MusAt(-3.0f, 1.6f, MusStand.z - 4.9f);
                 ShotFov = 40f;
             }
             else

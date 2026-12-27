@@ -52,6 +52,7 @@ namespace Bubba.Gorilla
             Transform P(PrimitiveType t, string n, Color c, Vector3 at, Vector3 size, Vector3 euler = default, Transform parent = null)
             {
                 var s = Shape(t, n, c);
+                LitSolid(s, c);
                 s.SetParent(parent != null ? parent : twSet, false);
                 s.localPosition = at; s.localScale = size; s.localRotation = Quaternion.Euler(euler);
                 return s;

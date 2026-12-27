@@ -86,6 +86,35 @@ namespace Bubba.Gorilla
             return g.transform;
         }
 
+        /// Names of set pieces that glow by themselves (they stay unlit and bright); every other solid piece is lit.
+        private static readonly string[] SelfLit = { "Moon", "moon", "Sky", "sky", "Lava", "lava", "Glow", "glow", "Fire", "fire",
+            "Flame", "flame", "Window", "Spark", "Star", "Beam", "beam", "Lamp", "lamp", "Eye", "Light", "light", "Ember", "ember", "Space" };
+        private static readonly System.Collections.Generic.Dictionary<Color, Material> litMats = new System.Collections.Generic.Dictionary<Color, Material>();
+
+        /// Gives a solid set piece real light and shade (the set's lamps and the moon light it) instead of the flat
+        /// unlit colour, with a little of its own colour glowing so nothing goes pitch black.
+        private static void LitSolid(Transform s, Color c)
+        {
+            if (s == null || c.a < 0.999f) return;
+            foreach (var k in SelfLit) if (s.name.Contains(k)) return;
+            var r = s.GetComponent<Renderer>();
+            if (r != null) r.sharedMaterial = LitMat(c, 0.2f);
+        }
+
+        private static Material LitMat(Color c, float smooth)
+        {
+            if (litMats.TryGetValue(c, out var have) && have != null) return have;
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) shader = Shader.Find("Standard");
+            var m = new Material(shader) { color = c };
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth);
+            if (m.HasProperty("_EmissionColor")) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * 0.28f); }
+            litMats[c] = m;
+            return m;
+        }
+
         /// A flat, soft-edged glow on the floor (a quad with a round, fading texture: no hard edges).
         private Transform SoftDisc(string name, Color c)
         {

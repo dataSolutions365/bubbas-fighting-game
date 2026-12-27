@@ -132,21 +132,11 @@ namespace Bubba.Gorilla
                 var r = part.GetComponent<Renderer>();
                 if (r == null) continue;
                 Color c = r.sharedMaterial.color;
-                r.sharedMaterial = LapLit(c, part.name == "Sea" ? 0.75f : 0.15f);
+                r.sharedMaterial = LitMat(c, part.name == "Sea" ? 0.75f : 0.15f);
             }
             lapSpace.gameObject.SetActive(false);
         }
 
-        private static Material LapLit(Color c, float smooth)
-        {
-            var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null || UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) shader = Shader.Find("Standard");
-            var m = new Material(shader) { color = c };
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
-            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth);
-            return m;
-        }
 
         /// Where the streak is at t (it is Zinc, too fast to see).
         private Vector3 LapStreakAt(float t)
