@@ -377,8 +377,8 @@ namespace Bubba.Gorilla
             else if (t < VoRim)
             {
                 // Above the clouds: it lets go, turns, breathes fire, a spark.
-                ShotPos = VoAt(14f, VoRimY + 16f, -6f); ShotLook = Vector3.Lerp(voDragonHead, hidden ? VoVictimFall(VoSpark) : victim.transform.position, 0.6f);
-                ShotFov = 55f;
+                ShotPos = VoAt(30f, VoRimY + 20f, -24f); // well back: from close up its wings swept across the lens ShotLook = Vector3.Lerp(voDragonHead, hidden ? VoVictimFall(VoSpark) : victim.transform.position, 0.6f);
+                ShotFov = 46f;
             }
             else
             {
