@@ -12,7 +12,7 @@ namespace Bubba.Gorilla
         // round, charges back and hooks them, rears with them held high (the wind-up), and whips them down.
         private const float JoustHorseIn = 0f, JoustArrive = 1.25f, JoustClimbEnd = 2.25f, JoustMount = 2.35f, JoustPass1End = 3.85f,
             JoustTurnEnd = 4.75f, JoustPass2End = 6.1f, JoustRearEnd = 6.95f, JoustSlamHit = 7.2f, JoustOff = 8.35f, JoustRise = 4.25f;
-        private const float JoustSide = 1.1f, JoustTurnRadius = 1.6f, JoustStart = 13f, JoustFar = 10f, JoustBack = 6f;
+        private const float JoustSide = 1.9f, JoustTurnRadius = 1.95f, JoustStart = 13f, JoustFar = 10f, JoustBack = 6f;
 
         private GorillaRide joustRide;
         private Transform joustLance, joustSaddle;
@@ -23,7 +23,8 @@ namespace Bubba.Gorilla
         private Vector3 joustCam6, joustLook6;
         private bool joustLanded, joustRisen, joustSword, joustCarry;
         private float joustCarryAt;
-        private float joustLanceBack;      // how far the lance has slid back in his fist (its point stopped at them)
+        private float joustLanceBack;
+        private float joustHit1At;      // how far the lance has slid back in his fist (its point stopped at them)
         private bool joustCarryFirst;      // the first carried frame: where they stood against where the tip wants them
         private Vector3 joustCarryOff;     // that gap, eased away while riding with the tip (so the tip never runs ahead through them)
         private Vector3 joustSlamAt;
@@ -122,6 +123,12 @@ namespace Bubba.Gorilla
                     a = JoustLanceAngle(t);
                     aim = (hf * Mathf.Cos(a * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(a * Mathf.Deg2Rad)).normalized;
                 }
+                else if (joustHits == 1 && t < JoustTurnEnd)
+                {
+                    // Struck: up comes the lance, clear of them, as he rides on past.
+                    float k = Mathf.Clamp01((moveElapsed - joustHit1At) / 0.25f);
+                    aim = Vector3.Slerp(level, (hf * 0.45f + Vector3.up * 0.9f).normalized, k * k * (3f - 2f * k));
+                }
                 else if (ahead > 0f)
                 {
                     Vector3 at = (chest - hand).normalized;
@@ -150,15 +157,18 @@ namespace Bubba.Gorilla
             // ----- the hits -----
             // A hit lands the moment the point reaches the front of their belly (before it could go through), or, if the
             // point is off to one side, before the horse's nose gets to them (it used to run into them first).
-            float reach = 0.4f * S;
+            float reach = Mathf.Max(0.4f * S, opponent.height * 0.24f);
+            bool pressing = joustLanceBack > 0.04f; // the point has met them and the lance is giving
             Vector3 nose = horse != null ? horse.position + hf * 0.95f * JoustLen : transform.position;
-            if (joustHits == 0 && riding && (Vector3.Distance(LanceTip(), chest) <= reach || Vector3.Dot(opponent.transform.position - LanceTip(), lane) <= 0.3f * S || Vector3.Dot(opponent.transform.position - nose, hf) <= 0.9f * S))
+            if (joustHits == 0 && riding && (pressing || Vector3.Distance(LanceTip(), chest) <= reach || Vector3.Dot(opponent.transform.position - LanceTip(), lane) <= 0.3f * S || Vector3.Dot(opponent.transform.position - nose, hf) <= 0.9f * S))
             {
                 joustHits = 1;
                 JoustHit(5f, 1.1f, 0.4f);
-                JoustLaunch(opponent.transform.position + lane * 2.6f * S - s * 2.6f * S, 2.0f * S, 0.8f); // off to the side, out of the horse's way
+                joustHit1At = moveElapsed;
+                // Thrown on ahead and a little away from the horse's side; the way back runs 1.7 beside where they land.
+                JoustLaunch(opponent.transform.position + lane * 3.2f * S - s * 0.3f * S, 2.0f * S, 0.8f);
             }
-            else if (joustHits == 1 && t > JoustTurnEnd - 0.2f && (Vector3.Distance(LanceTip(), chest) <= reach || Vector3.Dot(LanceTip() - opponent.transform.position, lane) <= 0.3f * S))
+            else if (joustHits == 1 && t > JoustTurnEnd - 0.2f && (pressing || Vector3.Distance(LanceTip(), chest) <= reach || Vector3.Dot(LanceTip() - opponent.transform.position, lane) <= 0.3f * S))
             {
                 joustHits = 2;
                 JoustHit(6f, 1.6f, 0.5f);
@@ -400,7 +410,8 @@ namespace Bubba.Gorilla
         private float LanceStop(Vector3 grip, Vector3 dir, float length)
         {
             if (opponent == null) return joustLanceBack = 0f;
-            if (joustHits >= 2)
+            float tt = moveElapsed - wildAt;
+            if (joustHits >= 2 || joustHits == 1 && tt < JoustTurnEnd - 0.2f)
             {
                 joustLanceBack = Mathf.MoveTowards(joustLanceBack, 0f, 2.5f * Dt);
                 return joustLanceBack;
@@ -419,7 +430,7 @@ namespace Bubba.Gorilla
                 if (perp >= r) continue;
                 enter = Mathf.Min(enter, along - Mathf.Sqrt(r * r - perp * perp));
             }
-            float want = enter < length ? Mathf.Min(length - Mathf.Max(0f, enter), length * 0.85f) : 0f;
+            float want = enter < length ? Mathf.Min(length - Mathf.Max(0f, enter), length * 0.5f) : 0f;
             // Slides back at once, out again gently.
             joustLanceBack = want > joustLanceBack ? want : Mathf.MoveTowards(joustLanceBack, want, 2.5f * Dt);
             return joustLanceBack;
