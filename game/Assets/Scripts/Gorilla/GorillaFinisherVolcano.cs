@@ -82,7 +82,7 @@ namespace Bubba.Gorilla
                 s.localPosition = at; s.localScale = size; s.localRotation = Quaternion.Euler(euler);
                 return s;
             }
-            var rock = new Color(0.12f, 0.08f, 0.07f, 1f);
+            var rock = new Color(0.24f, 0.16f, 0.13f, 1f);
             var hot = new Color(1f, 0.42f, 0.05f, 1f);
             // Night sky and stars over the crater; a sea of cloud round the mountain far below the rim.
             P(PrimitiveType.Sphere, "Night sky", new Color(0.05f, 0.03f, 0.06f, 1f), new Vector3(0f, 30f, 0f), Vector3.one * 260f);
@@ -124,6 +124,14 @@ namespace Bubba.Gorilla
             voLava = lg.AddComponent<Light>(); voLava.type = LightType.Point; voLava.color = new Color(1f, 0.45f, 0.12f); voLava.range = 45f; voLava.intensity = 3f; voLava.shadows = LightShadows.None;
             var mg = new GameObject("Sky light"); mg.transform.SetParent(voSet, false); mg.transform.localPosition = new Vector3(10f, VoRimY + 20f, 10f);
             var ml = mg.AddComponent<Light>(); ml.type = LightType.Point; ml.color = new Color(0.7f, 0.5f, 0.6f); ml.range = 80f; ml.intensity = 1.5f; ml.shadows = LightShadows.None;
+            // A big red moon, and its light over the whole mountain (the dragon and the rim were black on black up there).
+            P(PrimitiveType.Sphere, "Moon", new Color(1f, 0.72f, 0.55f, 1f), new Vector3(-45f, VoRimY + 45f, 95f), Vector3.one * 22f);
+            var dg = new GameObject("Moonlight wide"); dg.transform.SetParent(voSet, false);
+            dg.transform.localRotation = Quaternion.LookRotation(new Vector3(45f, -40f, -95f).normalized);
+            var dml = dg.AddComponent<Light>(); dml.type = LightType.Directional; dml.color = new Color(1f, 0.75f, 0.7f); dml.intensity = 1.0f; dml.shadows = LightShadows.None;
+            // The crater's glow lighting the rim where he lands at the end.
+            var rg = new GameObject("Rim light"); rg.transform.SetParent(voSet, false); rg.transform.localPosition = new Vector3(0f, VoRimY + 2.5f, -VoRadius + 2f);
+            var rl = rg.AddComponent<Light>(); rl.type = LightType.Point; rl.color = new Color(1f, 0.5f, 0.15f); rl.range = 16f; rl.intensity = 3.5f; rl.shadows = LightShadows.None;
             // Smoke rising out of the crater the whole time.
             var smoke = GorillaStage.Flames(null, VoAt(0f, 1f, 0f), new Vector3(10f, 0.5f, 10f), 30f, 1.2f);
             made.Add(smoke.gameObject);
