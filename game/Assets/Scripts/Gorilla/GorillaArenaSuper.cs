@@ -214,7 +214,21 @@ namespace Bubba.Gorilla
                 set.Weather();
                 if (cam != null) cam.backgroundColor = set.Sky;
             }
+            // The arena's loose snowballs, rocks and bricks lie where the movie set now stands: hide them while it's up
+            // (the films showed the Frozen Palace's snowballs lying in the 1920s street and the pinball machine).
+            bool setUp = country != null || factory != null || street != null || set != null;
+            if (setUp != itemsHidden)
+            {
+                itemsHidden = setUp;
+                foreach (var item in FindObjectsByType<GorillaThrowable>(FindObjectsSortMode.None))
+                {
+                    if (setUp && !item.Free) continue; // one in a hand goes along
+                    foreach (var r in item.GetComponentsInChildren<Renderer>()) r.enabled = !setUp;
+                }
+            }
         }
+
+        private bool itemsHidden;
 
         private GorillaFactory factory;
         private GorillaStreet street;

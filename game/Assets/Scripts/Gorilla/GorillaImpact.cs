@@ -512,8 +512,7 @@ namespace Bubba.Gorilla
             r.material = flashMat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.position = at;
-            // Gone for sure even if this coroutine is stopped part way (its object switched off during a movie): the
-            // films showed a white ball left lying in the street and the arena (12-28).
+            // Gone for sure even if this coroutine is stopped part way (its object switched off during a movie).
             Destroy(go, life * 3f + 1f);
             // real time, so it still shows during the hit freeze and slow motion
             for (float t = 0f; t < life; t += GorillaClock.unscaledDeltaTime)
