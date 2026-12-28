@@ -35,7 +35,7 @@ namespace Bubba.Gorilla
         private static readonly Vector3 StVictimSpot = new Vector3(1.4f, 0f, 0.6f);
         private static readonly Vector3 StLampStand = new Vector3(GorillaStreet.LampX + 0.2f, 0f, GorillaStreet.LampZ - 1.05f);
         private static readonly Vector3 StSwingSpot = new Vector3(-0.6f, 0f, 1.05f);
-        private static readonly Vector3 StCarSide = new Vector3(GorillaStreet.CarX - 0.4f, 0f, GorillaStreet.CarZ - 1.15f); // where they hit the car
+        private static readonly Vector3 StCarSide = new Vector3(GorillaStreet.CarX - 0.4f, 0f, GorillaStreet.CarZ - 1.55f); // where they hit the car (1.15 put a big one half inside the real car)
         private static readonly Vector3 StLying = new Vector3(GorillaStreet.CarX - 0.9f, 0f, GorillaStreet.CarZ - 2.15f);  // where they end up lying
         private static readonly Vector3 StLiftSpot = new Vector3(GorillaStreet.CarX + 2.1f, 0f, GorillaStreet.CarZ - 1.3f);
 
