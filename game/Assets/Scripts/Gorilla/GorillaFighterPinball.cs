@@ -85,6 +85,7 @@ namespace Bubba.Gorilla
                 pbBack = true; pbIn = false;
                 if (pbSet != null) { pbSet.Close(); pbSet = null; }
                 Lift(0f);
+                if (pose != null) pose.ResetLift(); // feet on the floor (v19 still hung a body height up: see ResetLift)
                 anim.Play(Clip("FightIdle", "Idle"), true, 1f); // standing ready (his taunt clip ends in the air and held that pose)
             }
             Vector3 land = ClampToArena(superBase + pbFwd * 1.5f);

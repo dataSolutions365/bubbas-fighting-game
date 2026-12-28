@@ -308,6 +308,7 @@ namespace Bubba.Gorilla
             wildPhase = 50;
             wildAt = moveElapsed;
             Lift(0f);
+            if (pose != null) pose.ResetLift(); // on his feet for the show-off (see GorillaBody.ResetLift)
             // Stay where the last blow left him (no jump to a new spot): only step out if he's standing in them.
             Vector3 away = transform.position - spot; away.y = 0f;
             if (away.magnitude < Gap) transform.position = ClampToArena(spot + (away.sqrMagnitude > 1e-4f ? away.normalized : -wildDir) * Gap);

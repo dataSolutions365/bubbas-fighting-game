@@ -254,6 +254,11 @@ namespace Bubba.Gorilla
             Reach(legs[i], legs[i + 1], legs[i + 2], at.At, holdLegs, hint);
         }
 
+        /// Forgets how far the body was raised to keep it off the floor. While a whole SUPER! counts as airborne the
+        /// raise only ever grows (the pinball spin, upside down, pushed it up a body height), and he hung in the air
+        /// back in the arena; the next frame raises it again only as far as the floor needs.
+        public void ResetLift() => lift = 0f;
+
         /// Where the whole body is drawn: on the floor, out of props and the other fighter, crouched, or pinned.
         private void Place()
         {
