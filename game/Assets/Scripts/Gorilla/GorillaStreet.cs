@@ -389,6 +389,10 @@ namespace Bubba.Gorilla
                 }
                 return root;
             }
+            // Preston's Hyper3D car (12-28, ArenaModels/gangster-car: 40k faces, its nose along +Z, so turned 90 to +X),
+            // sized by its length (the model is 0.374 as tall as it is long).
+            var glb = GorillaGlb.Place(root, "gangster-car", Vector3.zero, CarLength * 0.374f, 90f, shadows: true);
+            if (glb != null) return root;
             var paint = Mat(new Color(0.04f, 0.04f, 0.05f), 0.9f, null, 0.4f);
             var chrome = Mat(new Color(0.85f, 0.85f, 0.88f), 0.95f, null, 1f);
             var glass = Mat(new Color(0.08f, 0.1f, 0.14f), 0.95f);
