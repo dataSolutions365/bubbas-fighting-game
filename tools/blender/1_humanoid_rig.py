@@ -25,6 +25,21 @@ P.update({k: float(v) for k, v in opt.items() if k in P})
 bpy.ops.wm.open_mainfile(filepath=src)
 mesh = bpy.data.objects['model']
 for o in [o for o in bpy.data.objects if o is not mesh]: bpy.data.objects.remove(o, do_unlink=True)
+# stray scraps the decimate leaves behind (a few loose triangles) make the heat-weight solve fail for
+# the WHOLE body (every vertex empty, then torn faces in motion), so drop islands under 50 vertices first
+import bmesh
+bm = bmesh.new(); bm.from_mesh(mesh.data); bm.verts.ensure_lookup_table(); seen = set(); scraps = []
+for v in bm.verts:
+    if v in seen: continue
+    stack = [v]; seen.add(v); isl = []
+    while stack:
+        x = stack.pop(); isl.append(x)
+        for e in x.link_edges:
+            o = e.other_vert(x)
+            if o not in seen: seen.add(o); stack.append(o)
+    if len(isl) < 50: scraps += isl
+if scraps: bmesh.ops.delete(bm, geom=scraps, context='VERTS'); bm.to_mesh(mesh.data)
+bm.free(); print('SCRAPS removed verts', len(scraps))
 co = np.array([v.co[:] for v in mesh.data.vertices]); nv = len(co)
 H = co[:, 2].max(); X, Y, Z = co[:, 0], co[:, 1], co[:, 2]
 print('HEIGHT %.3f verts %d' % (H, nv))
