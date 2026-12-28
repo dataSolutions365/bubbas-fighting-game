@@ -31,7 +31,7 @@ namespace Bubba.Gorilla
         private Vector3 MusAt(float x, float y, float z) => MuseumAt + new Vector3(x, y, z);
         private static readonly Vector3 MusStand = new Vector3(0f, 0.9f, 14f);   // the top of the T-Rex's stand
         private static readonly Vector3 MusLandSpot = new Vector3(1.5f, 0f, 7.5f); // where they land
-        private static readonly Vector3 MusCaught = new Vector3(-1f, 0f, -9f);    // where it catches them
+        private static readonly Vector3 MusCaught = new Vector3(-1f, 0f, -5f);    // where it catches them (was -9: 8 m/s, faster than the run clip, feet sliding)
 
         private void BeginMuseum()
         {
@@ -308,9 +308,14 @@ namespace Bubba.Gorilla
                 else
                 {
                     // Running for it, down the hall (it gains on them).
+                    // A quick start, then a steady pace that matches the run clip's stride (the easing-out had their feet
+                    // sliding as they slowed), facing the way they run (it faced the world's -Z, not down the hall).
                     float k = Mathf.Clamp01((t - MusRun) / (MusBite - MusRun));
-                    p = Vector3.Lerp(land, MusAt(MusCaught.x, 0f, MusCaught.z), 1f - (1f - k) * (1f - k * 0.3f));
-                    r = Quaternion.LookRotation(Vector3.back);
+                    float go = k < 0.12f ? k * k / 0.24f : k - 0.06f;
+                    Vector3 runTo = MusAt(MusCaught.x, 0f, MusCaught.z);
+                    p = Vector3.Lerp(land, runTo, go / 0.94f);
+                    Vector3 runDir = runTo - land; runDir.y = 0f;
+                    r = Quaternion.LookRotation(runDir.sqrMagnitude > 1e-4f ? runDir.normalized : Vector3.back);
                 }
                 victim.transform.SetPositionAndRotation(p, Quaternion.identity);
                 if (victim.body != null) victim.body.rotation = r;
