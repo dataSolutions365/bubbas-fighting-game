@@ -305,14 +305,35 @@ namespace Bubba.Gorilla
             hole = new GameObject("Hole in the wall").transform;
             hole.SetParent(t, false);
             hole.localPosition = new Vector3(HoleX, HoleY, HoleZ - 0.06f);
-            var dark = Mat(new Color(0.015f, 0.012f, 0.01f), 0f); // the dark shop inside (v18: lit and glowing, it read as an orange blob, not a hole)
             var broken = Mat(new Color(0.42f, 0.2f, 0.13f), 0.1f);
             var hr = new System.Random(4);
-            for (int i = 0; i < 18; i++)
+            // The opening: one flat, ragged-edged shape in plain unlit black, so it reads as a dark hole into the shop.
+            // (v18: overlapping lit plates read as an orange blob; v19: as a grey spiky star.)
+            var shape = new Mesh { name = "Hole shape" };
+            const int rim = 22;
+            var hv = new Vector3[rim + 1]; var ht = new int[rim * 3];
+            hv[0] = Vector3.zero;
+            for (int i = 0; i < rim; i++)
             {
-                float a = i * 20f;
-                Part(PrimitiveType.Cube, hole, Quaternion.Euler(0f, 0f, a) * new Vector3(0.45f, 0f, 0f), new Vector3(1.4f + (float)hr.NextDouble() * 0.6f, 0.9f + (float)hr.NextDouble() * 0.5f, 0.05f), dark, new Vector3(0f, 0f, a + 20f));
-                Part(PrimitiveType.Cube, hole, Quaternion.Euler(0f, 0f, a + 20f) * new Vector3(1.25f + (float)hr.NextDouble() * 0.25f, 0f, -0.06f), new Vector3(0.35f, 0.18f, 0.22f), broken, new Vector3(0f, 0f, a + (float)hr.NextDouble() * 40f));
+                float a = i * Mathf.PI * 2f / rim, rr = 1f + ((float)hr.NextDouble() - 0.5f) * 0.28f;
+                hv[i + 1] = new Vector3(Mathf.Cos(a) * 1.05f * rr, Mathf.Sin(a) * 1.25f * rr, 0f);
+                ht[i * 3] = 0; ht[i * 3 + 1] = 1 + (i + 1) % rim; ht[i * 3 + 2] = 1 + i;
+            }
+            shape.vertices = hv; shape.triangles = ht; shape.RecalculateBounds();
+            var holeBlack = new Material(Shader.Find("Sprites/Default")) { color = Color.black };
+            mats.Add(holeBlack);
+            var opening = new GameObject("Opening");
+            opening.transform.SetParent(hole, false);
+            opening.transform.localPosition = new Vector3(0f, 0f, -0.02f);
+            opening.AddComponent<MeshFilter>().sharedMesh = shape;
+            opening.AddComponent<MeshRenderer>().sharedMaterial = holeBlack;
+            // Broken bricks sticking out round the edge.
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i * 22.5f + (float)hr.NextDouble() * 10f;
+                Vector3 at = Quaternion.Euler(0f, 0f, a) * new Vector3(1.12f + (float)hr.NextDouble() * 0.12f, 0f, 0f);
+                at.y *= 1.18f;
+                Part(PrimitiveType.Cube, hole, at + new Vector3(0f, 0f, -0.08f), new Vector3(0.32f, 0.16f, 0.2f), broken, new Vector3(0f, 0f, a + (float)hr.NextDouble() * 40f));
             }
             for (int i = 0; i < 7; i++)
                 Part(PrimitiveType.Cube, t, new Vector3(HoleX - 1.2f + (float)hr.NextDouble() * 2.4f, 0.22f, HoleZ - 0.7f - (float)hr.NextDouble() * 0.9f), new Vector3(0.36f, 0.18f, 0.24f), broken, new Vector3((float)hr.NextDouble() * 40f, (float)hr.NextDouble() * 90f, 0f)).gameObject.SetActive(false);

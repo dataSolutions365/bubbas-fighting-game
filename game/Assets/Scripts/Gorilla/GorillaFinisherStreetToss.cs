@@ -274,9 +274,21 @@ namespace Bubba.Gorilla
                 Vector3 way = moon - tossFlyFrom; way = way.sqrMagnitude > 1e-4f ? way.normalized : StreetForward;
                 Vector3 flat = new Vector3(way.x, 0f, way.z).normalized;
                 if (car != null && car.gameObject.activeSelf) tossChase = carAt;
-                ShotPos = tossChase - way * 9f - Vector3.Cross(Vector3.up, flat) * 2.2f + Vector3.up * 2.4f;
-                ShotLook = Vector3.Lerp(tossChase, moon, 0.25f);
-                ShotFov = 50f;
+                Vector3 chase = tossChase - way * 9f - Vector3.Cross(Vector3.up, flat) * 2.2f + Vector3.up * 2.4f;
+                if (chase.y < 16f)
+                {
+                    // Still down among the buildings (a chase camera there was inside a wall): high over the street,
+                    // watching it climb.
+                    ShotPos = TossAt(-1.5f, 9f, -7f);
+                    ShotLook = carAt;
+                    ShotFov = 58f;
+                }
+                else
+                {
+                    ShotPos = chase;
+                    ShotLook = Vector3.Lerp(tossChase, moon, 0.25f);
+                    ShotFov = 50f;
+                }
             }
             else
             {
