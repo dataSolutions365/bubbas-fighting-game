@@ -529,38 +529,41 @@ namespace Bubba.Gorilla
             Part(PrimitiveType.Cube, t, new Vector3(-7.3f, 1.02f, 0.7f), new Vector3(0.64f, 0.06f, 0.64f), black);
             Part(PrimitiveType.Cylinder, t, new Vector3(-7.3f, 1.1f, 0.7f), new Vector3(0.32f, 0.06f, 0.32f), redGlow);
 
-            // The hydraulic press: two yellow columns, a crossbeam, the piston and a heavy head with hazard stripes.
-            for (int side = -1; side <= 1; side += 2)
+            if (GorillaFighter.FactoryPressOn) // Preston (12-28): "take out the stamp": no press
             {
-                Part(PrimitiveType.Cube, t, new Vector3(PressX, 3.3f, BeltZ + side * 1.45f), new Vector3(0.7f, 6.6f, 0.7f), yellow);
+                // The hydraulic press: two yellow columns, a crossbeam, the piston and a heavy head with hazard stripes.
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Part(PrimitiveType.Cube, t, new Vector3(PressX, 3.3f, BeltZ + side * 1.45f), new Vector3(0.7f, 6.6f, 0.7f), yellow);
+                    for (int k = 0; k < 6; k++)
+                        Part(PrimitiveType.Cube, t, new Vector3(PressX - 0.36f, 0.5f + k * 1.0f, BeltZ + side * 1.45f), new Vector3(0.02f, 0.35f, 0.72f), black, new Vector3(0f, 0f, 0f));
+                }
+                Part(PrimitiveType.Cube, t, new Vector3(PressX, 6.8f, BeltZ), new Vector3(1.4f, 0.9f, 3.8f), yellow);
+                Part(PrimitiveType.Cube, t, new Vector3(PressX, 6.8f, BeltZ - 1.95f), new Vector3(1.0f, 0.4f, 0.02f), redGlow);
+                rod = Part(PrimitiveType.Cylinder, t, new Vector3(PressX, 5f, BeltZ), new Vector3(0.45f, 1f, 0.45f), steel);
+                press = new GameObject("Press head").transform; press.SetParent(t, false);
+                Part(PrimitiveType.Cube, press, Vector3.zero, new Vector3(1.8f, 0.9f, 2.4f), steel);
+                Part(PrimitiveType.Cube, press, new Vector3(0f, -0.42f, 0f), new Vector3(1.9f, 0.08f, 2.5f), dark);
                 for (int k = 0; k < 6; k++)
-                    Part(PrimitiveType.Cube, t, new Vector3(PressX - 0.36f, 0.5f + k * 1.0f, BeltZ + side * 1.45f), new Vector3(0.02f, 0.35f, 0.72f), black, new Vector3(0f, 0f, 0f));
-            }
-            Part(PrimitiveType.Cube, t, new Vector3(PressX, 6.8f, BeltZ), new Vector3(1.4f, 0.9f, 3.8f), yellow);
-            Part(PrimitiveType.Cube, t, new Vector3(PressX, 6.8f, BeltZ - 1.95f), new Vector3(1.0f, 0.4f, 0.02f), redGlow);
-            rod = Part(PrimitiveType.Cylinder, t, new Vector3(PressX, 5f, BeltZ), new Vector3(0.45f, 1f, 0.45f), steel);
-            press = new GameObject("Press head").transform; press.SetParent(t, false);
-            Part(PrimitiveType.Cube, press, Vector3.zero, new Vector3(1.8f, 0.9f, 2.4f), steel);
-            Part(PrimitiveType.Cube, press, new Vector3(0f, -0.42f, 0f), new Vector3(1.9f, 0.08f, 2.5f), dark);
-            for (int k = 0; k < 6; k++)
-                Part(PrimitiveType.Cube, press, new Vector3(-0.92f, 0f, -1.0f + k * 0.4f), new Vector3(0.02f, 0.7f, 0.18f), k % 2 == 0 ? yellow : black, new Vector3(30f, 0f, 0f));
-            // The press's maker's mark on its face: MEGATON, in gold.
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (font != null)
-            {
-                var label = new GameObject("MEGATON").AddComponent<TextMesh>();
-                label.transform.SetParent(press, false);
-                label.transform.localPosition = new Vector3(-0.92f, 0.05f, 0f);
-                label.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                label.text = "MEGATON"; label.font = font; label.fontSize = 96; label.characterSize = 0.035f;
-                label.anchor = TextAnchor.MiddleCenter; label.alignment = TextAlignment.Center; label.fontStyle = FontStyle.Bold;
-                label.color = new Color(1f, 0.8f, 0.25f);
-                label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-                var mf = label.GetComponent<MeshFilter>();
-                float have = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.x : 0f;
-                if (have < 1e-3f) have = 1.6f;
-                label.transform.localScale = Vector3.one * (1.9f / have) / 1f; // across the head's 2.4 m face
+                    Part(PrimitiveType.Cube, press, new Vector3(-0.92f, 0f, -1.0f + k * 0.4f), new Vector3(0.02f, 0.7f, 0.18f), k % 2 == 0 ? yellow : black, new Vector3(30f, 0f, 0f));
+                // The press's maker's mark on its face: MEGATON, in gold.
+                var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (font != null)
+                {
+                    var label = new GameObject("MEGATON").AddComponent<TextMesh>();
+                    label.transform.SetParent(press, false);
+                    label.transform.localPosition = new Vector3(-0.92f, 0.05f, 0f);
+                    label.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                    label.text = "MEGATON"; label.font = font; label.fontSize = 96; label.characterSize = 0.035f;
+                    label.anchor = TextAnchor.MiddleCenter; label.alignment = TextAlignment.Center; label.fontStyle = FontStyle.Bold;
+                    label.color = new Color(1f, 0.8f, 0.25f);
+                    label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+                    var mf = label.GetComponent<MeshFilter>();
+                    float have = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size.x : 0f;
+                    if (have < 1e-3f) have = 1.6f;
+                    label.transform.localScale = Vector3.one * (1.9f / have) / 1f; // across the head's 2.4 m face
 
+                }
             }
 
             // Lights: hanging work lamps (warm), a cool fill from the windows, and a red warning lamp on the press.
@@ -578,6 +581,7 @@ namespace Bubba.Gorilla
                 l.transform.localPosition = p + Vector3.down * 0.3f;
                 l.type = LightType.Point; l.range = 15f; l.intensity = 3.2f; l.color = new Color(1f, 0.82f, 0.6f);
             }
+            if (!GorillaFighter.FactoryPressOn) return;
             var warn = new GameObject("Press warning light").AddComponent<Light>();
             warn.transform.SetParent(t, false);
             warn.transform.localPosition = new Vector3(PressX, 6.8f, BeltZ - 2.4f);

@@ -12,6 +12,9 @@ namespace Bubba.Gorilla
     {
         /// The glowing MEGATON stamp the press leaves on their chest (it fades a few seconds into the fight). Off: no stamp.
         public static bool FactoryBrandOn = false; // Preston (12-27): the MEGATON brand doesn't look great, leave it out
+        /// The press and its three stamps. Off (Preston 12-28: "take out the stamp, everything else looks good"): no press
+        /// in the factory, and the belt runs them straight to the end (the movie skips the stamping beat).
+        public static bool FactoryPressOn = false;
 
         // The movie's beats, in game seconds from the moment he gets hold of them.
         private const float FacThrow = 0.15f, FacLand = 0.6f, FacButton = 0.85f, FacBeltOn = 1.05f, FacUnder = 2.2f,
@@ -36,6 +39,7 @@ namespace Bubba.Gorilla
         {
             if (ShowingOff()) { KeepDown(); return; }
             float t = moveElapsed - wildAt;
+            if (!FactoryPressOn && t >= FacUnder) t += FacBeltOn2 - FacUnder; // no press: straight on from the ride to the end of the belt
             float S = Mathf.Max(0.8f, opponent.height / 1.95f); // their size: where they lie on the belt
             if (Fresh2())
             {
