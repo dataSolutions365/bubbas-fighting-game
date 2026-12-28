@@ -30,7 +30,7 @@ namespace Bubba.Gorilla
         private Quaternion tossMovedRot, tossWinnerRot;
 
         /// The car's roof, in its own frame (its pivot is on the ground under its middle, nose along +X).
-        private const float TossRoof = GorillaStreet.CarLength * 0.374f * 0.97f;
+        private const float TossRoof = GorillaStreet.CarLength * 0.374f * 0.9f; // (0.97 left them lying a hand above the roof in v19)
 
         private Vector3 TossAt(float x, float y, float z) => GorillaStreet.At(StreetCentre, StreetForward, new Vector3(x, y, z));
 

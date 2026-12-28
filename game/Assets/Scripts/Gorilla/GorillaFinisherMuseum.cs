@@ -120,11 +120,11 @@ namespace Bubba.Gorilla
                 P(PrimitiveType.Cylinder, "Rope post", new Color(0.75f, 0.62f, 0.25f, 1f), new Vector3(x, 0.5f, MusStand.z - 5.4f), new Vector3(0.12f, 0.5f, 0.12f));
                 if (i < 5) P(PrimitiveType.Cube, "Rope", new Color(0.55f, 0.08f, 0.1f, 1f), new Vector3(x + 0.9f, 0.82f, MusStand.z - 5.4f), new Vector3(1.8f, 0.07f, 0.07f));
             }
-            P(PrimitiveType.Cube, "Sign post", new Color(0.2f, 0.15f, 0.1f, 1f), new Vector3(-5.6f, 0.6f, MusStand.z - 4.9f), new Vector3(0.12f, 1.2f, 0.12f));
-            P(PrimitiveType.Cube, "Sign", new Color(0.12f, 0.1f, 0.08f, 1f), new Vector3(-5.6f, 1.25f, MusStand.z - 4.95f), new Vector3(1.6f, 0.75f, 0.05f), new Vector3(-15f, 0f, 0f));
+            P(PrimitiveType.Cube, "Sign post", new Color(0.2f, 0.15f, 0.1f, 1f), new Vector3(-6.8f, 0.6f, MusStand.z - 4.9f), new Vector3(0.12f, 1.2f, 0.12f));
+            P(PrimitiveType.Cube, "Sign", new Color(0.12f, 0.1f, 0.08f, 1f), new Vector3(-6.8f, 1.25f, MusStand.z - 4.95f), new Vector3(1.6f, 0.75f, 0.05f), new Vector3(-15f, 0f, 0f));
             var txt = new GameObject("Sign words");
             txt.transform.SetParent(musHall, false);
-            txt.transform.localPosition = new Vector3(-5.6f, 1.27f, MusStand.z - 4.99f);
+            txt.transform.localPosition = new Vector3(-6.8f, 1.27f, MusStand.z - 4.99f);
             txt.transform.localRotation = Quaternion.Euler(-15f, 0f, 0f);
             musSign = txt.AddComponent<TextMesh>();
             musSign.text = "TYRANNOSAURUS REX\nLate Cretaceous";
@@ -139,7 +139,7 @@ namespace Bubba.Gorilla
             }
             Lamp(new Vector3(0f, Hh - 1f, 6f), new Color(0.55f, 0.68f, 1f), 30f, 2.2f);
             Lamp(new Vector3(0f, Hh - 1f, -10f), new Color(0.55f, 0.68f, 1f), 30f, 1.8f);
-            Lamp(new Vector3(-3.5f, 1.2f, MusStand.z - 5.6f), new Color(1f, 0.75f, 0.45f), 12f, 2.4f);
+            Lamp(new Vector3(-3.5f, 1.2f, MusStand.z - 5.6f), new Color(1f, 0.75f, 0.45f), 12f, 1.5f); // (2.4 washed out the sign close-up)
             Lamp(new Vector3(3.5f, 1.2f, MusStand.z - 5.6f), new Color(1f, 0.75f, 0.45f), 12f, 2.4f);
             Lamp(new Vector3(0f, 3f, -18f), new Color(0.6f, 0.6f, 0.7f), 20f, 1f);
             var eye = new GameObject("Rex eyes"); made.Add(eye);
@@ -374,7 +374,8 @@ namespace Bubba.Gorilla
             else if (t < MusArena)
             {
                 // The new sign, the T-Rex frozen behind it.
-                ShotPos = MusAt(-5.0f, 1.4f, MusStand.z - 8.0f); ShotLook = MusAt(-5.5f, 1.4f, MusStand.z - 4.9f); // clear of its feet
+                ShotPos = MusAt(-6.3f, 1.4f, MusStand.z - 8.0f); ShotLook = MusAt(-6.7f, 1.35f, MusStand.z - 4.9f); // clear of its feet
+                // (sign moved 1.2 m out past the rope: in v19 the end rope post, lit from a metre away, was a white blob over the words)
                 ShotFov = 40f;
             }
             else
