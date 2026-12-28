@@ -283,7 +283,8 @@ namespace Bubba.Gorilla
                 stCarRock = 1f;
                 WildDamage(3f, carSide);
                 GorillaSuperFx.Flash(carSide, new Color(0.8f, 0.9f, 1f), 1.6f, 0.2f);
-                for (int i = 0; i < 10; i++) GorillaSuperRubble.Throw(carSide + Vector3.up * 0.4f, 0.4f, -across * Random.Range(1f, 3f) + Vector3.up * Random.Range(1f, 3f) + stFwd * Random.Range(-1f, 1f));
+                // Sparks off the steel (the brick-coloured rubble that flew here looked like tan dents in the car).
+                GorillaSlash.At(carSide, 1.4f, 5, new Color(1f, 0.85f, 0.5f));
                 SuperImpact?.Invoke(this, carSide, 1.2f, Color.white);
                 Hitstop(0.08f);
             }
@@ -428,12 +429,15 @@ namespace Bubba.Gorilla
                 car.rotation = slamRot * Quaternion.Euler(0f, 0f, -12f * (1f - k));
                 return;
             }
-            // It bounces off them and rolls over onto its side beside them, wheels still spinning.
+            // It bounces off them and rolls over sideways onto its side beside them, wheels still spinning. (It turned
+            // about its width before, so it stood up on its nose with its end in the street.) It rolls away from the
+            // camera, across its width: the roof ends up pointing that way, a half-width up off the cobbles.
             float b = Mathf.Clamp01((t - StSlammed) / (StFlip - StSlammed));
             Vector3 side = Vector3.Cross(Vector3.up, dirTo); // the car's width
-            Vector3 rest = lying + dirTo * 2.2f + Vector3.up * 0.95f;
+            if (Vector3.Dot(side, stFwd) < 0f) side = -side; // away from the camera (it looks down the street's +Z)
+            Vector3 rest = lying + side * 2.3f + Vector3.up * 0.95f;
             car.position = Vector3.Lerp(atLying, rest, b) + Vector3.up * 1.4f * b * (1f - b);
-            car.rotation = Quaternion.AngleAxis(-95f * b * b, side) * slamRot;
+            car.rotation = Quaternion.AngleAxis(92f * b * b, Vector3.Cross(Vector3.up, side)) * slamRot;
             foreach (var w in street.CarWheels) if (w != null) w.Rotate(0f, 0f, 900f * Time.deltaTime, Space.Self);
         }
 

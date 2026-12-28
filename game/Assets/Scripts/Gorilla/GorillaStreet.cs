@@ -305,21 +305,17 @@ namespace Bubba.Gorilla
             hole = new GameObject("Hole in the wall").transform;
             hole.SetParent(t, false);
             hole.localPosition = new Vector3(HoleX, HoleY, HoleZ - 0.06f);
-            var dark = Mat(new Color(0.12f, 0.07f, 0.05f), 0f, new Color(0.18f, 0.1f, 0.05f)); // the shop inside, dimly lit
+            var dark = Mat(new Color(0.015f, 0.012f, 0.01f), 0f); // the dark shop inside (v18: lit and glowing, it read as an orange blob, not a hole)
             var broken = Mat(new Color(0.42f, 0.2f, 0.13f), 0.1f);
             var hr = new System.Random(4);
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 18; i++)
             {
-                float a = i * 40f;
+                float a = i * 20f;
                 Part(PrimitiveType.Cube, hole, Quaternion.Euler(0f, 0f, a) * new Vector3(0.45f, 0f, 0f), new Vector3(1.4f + (float)hr.NextDouble() * 0.6f, 0.9f + (float)hr.NextDouble() * 0.5f, 0.05f), dark, new Vector3(0f, 0f, a + 20f));
                 Part(PrimitiveType.Cube, hole, Quaternion.Euler(0f, 0f, a + 20f) * new Vector3(1.25f + (float)hr.NextDouble() * 0.25f, 0f, -0.06f), new Vector3(0.35f, 0.18f, 0.22f), broken, new Vector3(0f, 0f, a + (float)hr.NextDouble() * 40f));
             }
             for (int i = 0; i < 7; i++)
                 Part(PrimitiveType.Cube, t, new Vector3(HoleX - 1.2f + (float)hr.NextDouble() * 2.4f, 0.22f, HoleZ - 0.7f - (float)hr.NextDouble() * 0.9f), new Vector3(0.36f, 0.18f, 0.24f), broken, new Vector3((float)hr.NextDouble() * 40f, (float)hr.NextDouble() * 90f, 0f)).gameObject.SetActive(false);
-            // The barber shop's lamp seen through the hole, so it reads as a room and not a dark lump.
-            var inside = new GameObject("Shop light through the hole").AddComponent<Light>();
-            inside.transform.SetParent(hole, false); inside.transform.localPosition = new Vector3(0f, 0.3f, 1.2f);
-            inside.type = LightType.Point; inside.color = new Color(1f, 0.75f, 0.45f); inside.range = 4f; inside.intensity = 2.5f; inside.shadows = LightShadows.None;
             hole.gameObject.SetActive(false);
 
             Car = MakeCar(t);
