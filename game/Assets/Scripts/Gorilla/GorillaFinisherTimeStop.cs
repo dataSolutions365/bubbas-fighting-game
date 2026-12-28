@@ -15,7 +15,7 @@ namespace Bubba.Gorilla
         // Beats (game seconds into the finisher).
         private const float TsSnap = 0.95f, TsStroll = 1.45f, TsFace = 3.55f, TsRing = 4.35f, TsRingEnd = 5.75f;
         private const float TsBack = 5.8f, TsSnap2 = 6.95f, TsHit = 7.15f, TsTwinkle = 8.75f, TsProud = 9.0f, TsEnd = 10.4f;
-        private const int TsCopies = 12;
+        private const int TsCopies = 8; // v1 had 12: they piled up and hid the opponent
 
         private static readonly Color TsBlue = new Color(0.55f, 0.75f, 1f);
 
@@ -25,7 +25,7 @@ namespace Bubba.Gorilla
         private readonly List<Mesh> tsMeshes = new List<Mesh>();
         private readonly List<Transform> tsMotes = new List<Transform>();
         private Vector3 tsFwd, tsSide, tsHome, tsUpFrom;
-        private float tsRadius, tsStartAngle;
+        private float tsReach, tsRadius, tsStartAngle;
         private int tsStep, tsNextGhost, tsNextWalk;
         private bool tsFlinched, tsCold, tsWinnerMoved, tsVictimMoved;
         private Vector3 tsWinnerPos, tsVictimPos;
@@ -47,7 +47,8 @@ namespace Bubba.Gorilla
             tsSide = Vector3.Cross(Vector3.up, tsFwd);
             tsHome = me;
             float wScale = winner != null ? Mathf.Max(0.8f, winner.scale) : 1f;
-            tsRadius = Mathf.Max(1.25f * S, (victim.Radius + 0.7f) * wScale);
+            tsRadius = Mathf.Max(1.7f * S, victim.Radius + 1.25f * wScale); // room between the copies to see them
+            tsReach = victim.Radius + 0.45f * wScale;
             tsStartAngle = Mathf.Atan2(-tsFwd.z, -tsFwd.x); // his side of them
 
             // A warm glow that follows him: in the frozen blue world only he still has colour and life.
@@ -148,7 +149,7 @@ namespace Bubba.Gorilla
                 r.sharedMaterials = skin.sharedMaterials;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            tsGhosts.Add(new TsGhost { go = holder, from = holder.transform.position, toward = toward });
+            tsGhosts.Add(new TsGhost { go = holder, from = winner.transform.position, toward = toward }); // the holder stays at the origin: moving it moves the copy
         }
 
         /// Everything back (Restore calls this too).
@@ -324,6 +325,19 @@ namespace Bubba.Gorilla
                 victim.transform.rotation = q * victim.transform.rotation;
                 victim.transform.position = pivot + q * (victim.transform.position - pivot);
                 victim.transform.position += TsUp(u) - tsUpFrom;
+            }
+            if (t > TsHit - 0.2f && t < TsHit + 0.05f)
+            {
+                // Time's back: every copy lunges in at once.
+                float k = Mathf.Clamp01((t - (TsHit - 0.2f)) / 0.2f);
+                foreach (var gh in tsGhosts)
+                {
+                    if (gh.go == null) continue;
+                    Vector3 d = gh.toward - gh.from; d.y = 0f;
+                    float dist = d.magnitude;
+                    if (dist < 1e-3f) continue;
+                    gh.go.transform.position = d / dist * Mathf.Max(0f, dist - tsReach) * k * k;
+                }
             }
             TimeStopShot(t);
         }
