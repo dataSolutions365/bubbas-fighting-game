@@ -121,7 +121,7 @@ namespace Bubba.Gorilla
                 if (i < 5) P(PrimitiveType.Cube, "Rope", new Color(0.55f, 0.08f, 0.1f, 1f), new Vector3(x + 0.9f, 0.82f, MusStand.z - 5.4f), new Vector3(1.8f, 0.07f, 0.07f));
             }
             P(PrimitiveType.Cube, "Sign post", new Color(0.2f, 0.15f, 0.1f, 1f), new Vector3(-6.8f, 0.6f, MusStand.z - 4.9f), new Vector3(0.12f, 1.2f, 0.12f));
-            P(PrimitiveType.Cube, "Sign", new Color(0.12f, 0.1f, 0.08f, 1f), new Vector3(-6.8f, 1.25f, MusStand.z - 4.95f), new Vector3(1.6f, 0.75f, 0.05f), new Vector3(-15f, 0f, 0f));
+            P(PrimitiveType.Cube, "Sign", new Color(0.12f, 0.1f, 0.08f, 1f), new Vector3(-6.8f, 1.25f, MusStand.z - 4.95f), new Vector3(2.1f, 0.8f, 0.05f), new Vector3(-15f, 0f, 0f));
             var txt = new GameObject("Sign words");
             txt.transform.SetParent(musHall, false);
             txt.transform.localPosition = new Vector3(-6.8f, 1.27f, MusStand.z - 4.99f);
@@ -129,7 +129,7 @@ namespace Bubba.Gorilla
             musSign = txt.AddComponent<TextMesh>();
             musSign.text = "TYRANNOSAURUS REX\nLate Cretaceous";
             musSign.anchor = TextAnchor.MiddleCenter; musSign.alignment = TextAlignment.Center;
-            musSign.characterSize = 0.035f; musSign.fontSize = 64; musSign.color = new Color(0.95f, 0.85f, 0.55f);
+            musSign.characterSize = 0.022f; // (0.035: the words ran past both ends of the board) musSign.fontSize = 64; musSign.color = new Color(0.95f, 0.85f, 0.55f);
             GorillaCutSet.DepthTested(musSign);
             // Light: cold moonlight from above, warm lamps by the stand, a dim fill. Its eyes light up when it wakes.
             void Lamp(Vector3 at, Color c, float range, float inten)
@@ -374,8 +374,8 @@ namespace Bubba.Gorilla
             else if (t < MusArena)
             {
                 // The new sign, the T-Rex frozen behind it.
-                ShotPos = MusAt(-6.2f, 1.45f, MusStand.z - 8.6f); ShotLook = MusAt(-6.6f, 1.3f, MusStand.z - 4.9f); // clear of its feet (v20 cut the first letters off: back a little)
-                ShotFov = 44f;
+                ShotPos = MusAt(-6.8f, 1.4f, MusStand.z - 7.7f); ShotLook = MusAt(-6.8f, 1.3f, MusStand.z - 4.9f); // square on, the whole board in frame
+                ShotFov = 40f;
                 // (sign moved 1.2 m out past the rope: in v19 the end rope post, lit from a metre away, was a white blob over the words)
             }
             else
