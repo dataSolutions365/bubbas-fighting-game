@@ -374,9 +374,9 @@ namespace Bubba.Gorilla
             else if (t < MusArena)
             {
                 // The new sign, the T-Rex frozen behind it.
-                ShotPos = MusAt(-6.3f, 1.4f, MusStand.z - 8.0f); ShotLook = MusAt(-6.7f, 1.35f, MusStand.z - 4.9f); // clear of its feet
+                ShotPos = MusAt(-6.2f, 1.45f, MusStand.z - 8.6f); ShotLook = MusAt(-6.6f, 1.3f, MusStand.z - 4.9f); // clear of its feet (v20 cut the first letters off: back a little)
+                ShotFov = 44f;
                 // (sign moved 1.2 m out past the rope: in v19 the end rope post, lit from a metre away, was a white blob over the words)
-                ShotFov = 40f;
             }
             else
             {
