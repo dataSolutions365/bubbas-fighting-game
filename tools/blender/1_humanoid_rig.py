@@ -200,6 +200,20 @@ if gown:
     W[m] = 0; W[m, names.index('Hips')] = 1 - k[m]
     W[m, names.index('LeftUpLeg')] = k[m] * side[m]; W[m, names.index('RightUpLeg')] = k[m] * (1 - side[m])
     print('GOWN skirt verts', int(m.sum()), 'below', round(float(waist), 3))
+# loose pieces worn on the head (a feather or clip tied into the hair) move with the head as one piece,
+# otherwise the neck and shoulders pull them apart and bits fly off with the arms
+bm = bmesh.new(); bm.from_mesh(mesh.data); bm.verts.ensure_lookup_table(); seen = set(); hi = names.index('Head')
+for v in bm.verts:
+    if v in seen: continue
+    stack = [v]; seen.add(v); isl = []
+    while stack:
+        x = stack.pop(); isl.append(x.index)
+        for e in x.link_edges:
+            o = e.other_vert(x)
+            if o not in seen: seen.add(o); stack.append(o)
+    if len(isl) < 0.1 * nv and co[isl, 2].mean() > J['Neck'][2]:
+        W[isl] = 0; W[isl, hi] = 1; print('HEAD PIECE verts', len(isl), 'at', np.round(co[isl].mean(0), 3))
+bm.free()
 for g in list(mesh.vertex_groups): mesh.vertex_groups.remove(g)
 for i, n in enumerate(names):
     g = mesh.vertex_groups.new(name=n); col = W[:, i]
