@@ -47,6 +47,7 @@ namespace Bubba.Gorilla
             Kind.Volcano => VoPunch,
             Kind.SeaWitch => SwSnap,
             Kind.Junkyard => JkClang,
+            Kind.TimeStop => TsHit,
             _ => 0.6f,
         };
 
@@ -54,7 +55,7 @@ namespace Bubba.Gorilla
         {
             "gorilla" => Kind.StreetToss, // first version of Take a Ride (Tommy Gun kept, not used)
             "megaton" => Kind.CriticalMass,
-            "hedgehog" => Kind.WorldLap, // first version of Lap of the World (F5 kept, not used)
+            "hedgehog" => Kind.TimeStop, // Frozen Second (Preston 12-28: Lap of the World repeated his regular move; kept, not used)
             "dino" => Kind.Museum, // first version of Night at the Museum (Big Daddy kept, not used)
             "warrior" => Kind.Tower, // first version of Tower of the Moon (Shadow Cut kept, not used)
             "chromesea" => Kind.SeaWitch, // first version of Sea Witch (Mind Tide kept, not used)
