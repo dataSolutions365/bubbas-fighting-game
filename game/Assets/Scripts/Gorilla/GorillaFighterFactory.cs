@@ -25,6 +25,7 @@ namespace Bubba.Gorilla
         private Vector3 facBodyScale = Vector3.one;
         private int facShot = -1, facStamps;
         private bool facIn, facThrown, facLandFx, facButtonHit, facButtonFx, facScaled, facSlammed, facDropped, facLandedFx, facBackFx;
+        private float facFloorFix; // how far the slammed body is raised so no bone sits under the floor
         private GorillaBrandMark facBrand;
 
         /// The arena hides and Megaton's factory stands in its place while this is true.
@@ -52,6 +53,7 @@ namespace Bubba.Gorilla
                 var fightCam = Camera.main;
                 if (fightCam != null && Vector3.Dot(fightCam.transform.forward, facSide) < 0f) facSide = -facSide;
                 facThrown = facLandFx = facButtonHit = facButtonFx = facSlammed = facDropped = facLandedFx = facBackFx = false;
+                facFloorFix = 0f;
                 facBodyScale = opponent.body != null ? opponent.body.localScale : Vector3.one;
                 facScaled = true;
                 Said?.Invoke(this, "WELCOME TO MY FACTORY!");
@@ -270,7 +272,19 @@ namespace Bubba.Gorilla
             {
                 // On the floor, face down, where he slammed them.
                 float k = Mathf.Clamp01((t - FacSlam) / 0.25f);
-                pivot = new Vector3(8.15f, Mathf.Lerp(1.15f, 0.2f, k), 0f);
+                // Raised as far as the pose needs (v19: the swing clip's bent body put head and chest under the floor),
+                // from where the bones were last frame, until the floor falls away.
+                if (t < FacDrop)
+                {
+                    float low = float.MaxValue;
+                    foreach (var b in new[] { "Head", "Neck", "Spine2", "Spine1", "Spine", "Hips", "LeftHand", "RightHand" })
+                    {
+                        var bone = o.Bone(b);
+                        if (bone != null) low = Mathf.Min(low, bone.position.y);
+                    }
+                    if (low < 0.1f && low > -2f) facFloorFix = Mathf.Min(0.8f, facFloorFix + (0.1f - low));
+                }
+                pivot = new Vector3(8.15f, Mathf.Lerp(1.15f, 0.2f, k) + facFloorFix, 0f);
                 phi = Mathf.Lerp(-18f, 0f, k);
             }
             if (t >= FacSlam && !facSlammed)
