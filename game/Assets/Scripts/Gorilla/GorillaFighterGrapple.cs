@@ -526,6 +526,17 @@ namespace Bubba.Gorilla
                 var lyingHead = v.Bone("Head");
                 if (lyingHead != null) crawl = Mathf.Min(crawl, Vector3.Dot(lyingHead.position - me, grabDir) - v.height * 0.24f);
             }
+            // Same size or smaller (no tip-over): they lie with their head a body's length past his knees, out of arm's
+            // reach, so the punches landed on the chest (Phantom, takedown v5). Shuffle up until the face is in reach.
+            if (!tipOver && !besideDino && frame >= 30f)
+            {
+                var lyingHead = v.Bone("Head");
+                if (lyingHead != null)
+                {
+                    float need = Vector3.Dot(lyingHead.position - me, grabDir) - height * 0.36f;
+                    crawl = Mathf.Max(0f, need) * Mathf.SmoothStep(0f, 1f, (frame - 30f) / 20f);
+                }
+            }
             PlacePair(PoundEase(me + grabDir * crawl, frame), me + grabDir * apart);
             if (body != null)
             {
