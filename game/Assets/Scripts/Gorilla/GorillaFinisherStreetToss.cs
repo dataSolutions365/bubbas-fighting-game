@@ -3,8 +3,9 @@ using UnityEngine;
 namespace Bubba.Gorilla
 {
     /// Take a Ride (Jacke's LIGHTS OUT; Preston 12-27, first version): one huge punch sends them out of the arena and
-    /// bursting through a brick wall onto a 1920s street at night. Jacke steps out through the hole, stuffs them into a
-    /// parked gangster car and slams the door, grabs the back bumper and spins the whole car round and round like a
+    /// bursting through a brick wall onto a 1920s street at night. Jacke steps out through the hole, hauls them up and
+    /// slams them down flat on the roof of a parked gangster car (v18 stuffed them in through a door the model hasn't
+    /// got: they just vanished; now they ride along on the roof the whole way, in view), grabs the back bumper and spins the whole car round and round like a
     /// hammer thrower, then lets go: it sails over the skyline until it's a twinkle by the moon. He dusts off his suit.
     /// Kid-safe: nobody gets hurt, they just go for a very long ride. Filmed like a movie: its own shots, hard cuts.
     public partial class GorillaFinisher
@@ -20,19 +21,22 @@ namespace Bubba.Gorilla
         public static Vector3 StreetCentre { get; private set; }
         public static Vector3 StreetForward { get; private set; }
 
-        private Vector3 tossFwd, tossSide, tossFrom, tossCarFrom, tossFlyFrom;
+        private Vector3 tossChase, tossFwd, tossSide, tossFrom, tossCarFrom, tossFlyFrom;
         private Quaternion tossCarRotFrom;
         private float tossCarYaw, tossCarSpeed;
         private int tossStep;
-        private bool tossMoved, tossWinnerMoved, tossHid;
+        private bool tossMoved, tossWinnerMoved, tossHid, tossOnRoof;
         private Vector3 tossMovedPos, tossWinnerPos;
         private Quaternion tossMovedRot, tossWinnerRot;
+
+        /// The car's roof, in its own frame (its pivot is on the ground under its middle, nose along +X).
+        private const float TossRoof = GorillaStreet.CarLength * 0.374f * 0.97f;
 
         private Vector3 TossAt(float x, float y, float z) => GorillaStreet.At(StreetCentre, StreetForward, new Vector3(x, y, z));
 
         private void BeginStreetToss()
         {
-            tossStep = 0; tossMoved = tossWinnerMoved = tossHid = false; tossCarSpeed = 0f;
+            tossStep = 0; tossMoved = tossWinnerMoved = tossHid = tossOnRoof = false; tossCarSpeed = 0f;
             var cam = Camera.main;
             Vector3 f = cam != null ? cam.transform.forward : Vector3.forward; f.y = 0f;
             tossFwd = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
@@ -78,8 +82,8 @@ namespace Bubba.Gorilla
             {
                 tossStep = 7;
                 var car = GorillaStreet.Current != null ? GorillaStreet.Current.Car : null;
-                if (car != null) Burst(car.position + Vector3.up * 1.2f, 14, new Color(0.7f, 0.7f, 0.75f), Color.white, 2.5f, 0.12f, 1f, false, 0.4f);
-                winner?.Announce("WATCH YOUR FINGERS.");
+                if (car != null) Burst(car.position + Vector3.up * TossRoof, 18, new Color(0.7f, 0.7f, 0.75f), Color.white, 2.5f, 0.12f, 1f, false, 0.4f);
+                winner?.Announce("HOLD ON TIGHT.");
             }
             if (tossStep == 7 && t > TossSpin) { tossStep = 8; winner?.FinisherMove(1.4f, "SpinKick", "Hook", "Taunt"); winner?.Announce("ROUND AND ROUND SHE GOES..."); }
             if (tossStep == 8 && t > TossLet) { tossStep = 9; winner?.Announce("...AND AWAY SHE GOES!"); winner?.FinisherMove(1.2f, "PowerPunch", "Cross"); }
@@ -120,16 +124,27 @@ namespace Bubba.Gorilla
                 else if (t < TossGrab + 0.1f) { p = land; r = Quaternion.LookRotation(-StreetForward); }
                 else
                 {
-                    // Picked up by the collar, carried to the car in front of him, and shoved in through the door.
-                    Vector3 door = car != null ? car.position + Vector3.up * 0.7f : TossAt(GorillaStreet.CarX, 0.7f, GorillaStreet.CarZ);
+                    // Picked up by the collar, carried to the car, swung up and slammed down flat on its roof; then they
+                    // ride along up there, holding on, through the spin and the flight (hidden at the twinkle).
+                    Vector3 roof = car != null ? car.TransformPoint(new Vector3(-0.25f, TossRoof, 0f)) : TossAt(GorillaStreet.CarX, TossRoof, GorillaStreet.CarZ);
+                    Quaternion onRoof = (car != null ? car.rotation : Quaternion.LookRotation(StreetForward)) * Quaternion.Euler(0f, 90f, 0f); // head toward the nose
                     Vector3 me = winner != null ? winner.transform.position : land;
                     Vector3 fwd = winner != null && winner.body != null ? winner.body.forward : StreetForward; fwd.y = 0f; fwd.Normalize();
                     Vector3 held = me + fwd * 0.9f * S + Vector3.up * 0.35f;
                     float lift = Mathf.SmoothStep(0f, 1f, (t - TossGrab - 0.1f) / 0.3f);
-                    float shove = Mathf.Clamp01((t - (TossStuff - 0.22f)) / 0.22f);
-                    p = Vector3.Lerp(Vector3.Lerp(land, held, lift), door, shove * shove);
-                    r = Quaternion.LookRotation(-fwd) * Quaternion.Euler(-10f - 70f * shove, 0f, 0f);
-                    if (t >= TossStuff) { Hide(); tossHid = true; }
+                    float swing = Mathf.Clamp01((t - (TossStuff - 0.35f)) / 0.35f);
+                    if (swing <= 0f) { p = Vector3.Lerp(land, held, lift); r = Quaternion.LookRotation(-fwd) * Quaternion.Euler(-10f, 0f, 0f); }
+                    else if (t < TossStuff)
+                    {
+                        p = Vector3.Lerp(held, roof, swing * swing) + Vector3.up * 1.6f * swing * (1f - swing);
+                        r = Quaternion.Slerp(Quaternion.LookRotation(-fwd) * Quaternion.Euler(-10f, 0f, 0f), onRoof, swing);
+                    }
+                    else
+                    {
+                        if (!tossOnRoof) { tossOnRoof = true; victim.VictimMove(1f, "KnockDown", "Dizzy"); if (victim.anim != null) victim.anim.Skip(0.7f); }
+                        p = roof; r = onRoof;
+                        if (t >= TossTwinkle) { Hide(); tossHid = true; }
+                    }
                 }
                 victim.transform.SetPositionAndRotation(p, Quaternion.identity);
                 if (victim.body != null) victim.body.rotation = r;
@@ -142,12 +157,19 @@ namespace Bubba.Gorilla
                 Vector3 me;
                 Vector3 look;
                 Vector3 nearThem = new Vector3(2.4f, 0f, 1.6f);
-                Vector3 bumper = new Vector3(GorillaStreet.CarX - GorillaStreet.CarLength * 0.5f - 0.7f, 0f, GorillaStreet.CarZ);
+                // Far enough off the back that the spare wheel clears him (0.7 had him sunk into the boot when he lifted it).
+                Vector3 bumper = new Vector3(GorillaStreet.CarX - GorillaStreet.CarLength * 0.5f - 1.15f, 0f, GorillaStreet.CarZ);
+                Vector3 corner = new Vector3(bumper.x, 0f, GorillaStreet.CarZ - 2.1f); // round the back corner, not through the boot
                 Vector3 byDoor = new Vector3(GorillaStreet.CarX - 0.6f, 0f, GorillaStreet.CarZ - 2.1f);
                 if (t < TossOut) { me = hole + new Vector3(0f, 0f, 3f); look = new Vector3(0f, 0f, -1f); }
                 else if (t < TossGrab) { me = Vector3.Lerp(hole, nearThem, Mathf.SmoothStep(0f, 1f, (t - TossOut) / (TossGrab - TossOut))); look = new Vector3(1.4f, 0f, 0.6f) - me; }
                 else if (t < TossStuff) { me = Vector3.Lerp(nearThem, byDoor, Mathf.SmoothStep(0f, 1f, (t - TossGrab - 0.3f) / (TossStuff - TossGrab - 0.5f))); look = new Vector3(GorillaStreet.CarX - 0.6f, 0f, GorillaStreet.CarZ) - me; }
-                else if (t < TossBumper) { me = Vector3.Lerp(byDoor, bumper, Mathf.SmoothStep(0f, 1f, (t - TossDoor) / (TossBumper - TossDoor))); look = new Vector3(1f, 0f, 0f); }
+                else if (t < TossBumper)
+                {
+                    float k = Mathf.SmoothStep(0f, 1f, (t - TossDoor) / (TossBumper - TossDoor));
+                    me = k < 0.6f ? Vector3.Lerp(byDoor, corner, k / 0.6f) : Vector3.Lerp(corner, bumper, (k - 0.6f) / 0.4f);
+                    look = k < 0.6f ? corner - byDoor : new Vector3(1f, 0f, 0f);
+                }
                 else { me = bumper; look = new Vector3(1f, 0f, 0f); }
                 Vector3 w = TossAt(me.x, 0f, me.z);
                 winner.transform.position = new Vector3(w.x, winner.transform.position.y, w.z);
@@ -191,12 +213,19 @@ namespace Bubba.Gorilla
                     p.y += 18f * u * (1f - u);
                     car.position = p;
                     car.rotation = Quaternion.AngleAxis(-500f * u, Vector3.Cross(Vector3.up, (to - tossFlyFrom).normalized)) * Quaternion.AngleAxis(tossCarYaw, Vector3.up) * tossCarRotFrom;
-                    car.localScale = Vector3.one * Mathf.Lerp(1f, 0.45f, u);
+                    car.localScale = Vector3.one; // (it shrank before: with the chase shot it stays its size, the moon grows)
                     // A bright streak behind it so you can follow it across the night sky to the moon.
                     if (GorillaClock.frame % 2 == 0 && t < TossTwinkle) GorillaSuperFx.Puff(car.position, new Color(1f, 0.92f, 0.7f, 0.8f), 1.1f, 0.6f);
                     if (GorillaClock.frame % 3 == 0 && t < TossTwinkle) GorillaSuperFx.Flash(car.position, new Color(1f, 0.85f, 0.5f), 1.4f, 0.12f);
                     if (t > TossTwinkle) car.gameObject.SetActive(false);
                 }
+            }
+            // Riding on the roof: placed again now the car has moved this frame (it spins 900 degrees a second: a frame
+            // behind, they slid off the side).
+            if (tossOnRoof && !tossHid && car != null && t >= TossStuff)
+            {
+                victim.transform.SetPositionAndRotation(car.TransformPoint(new Vector3(-0.25f, TossRoof, 0f)), Quaternion.identity);
+                if (victim.body != null) victim.body.rotation = car.rotation * Quaternion.Euler(0f, 90f, 0f);
             }
             StreetTossShot(t, car);
         }
@@ -238,14 +267,16 @@ namespace Bubba.Gorilla
             }
             else if (t < TossDust)
             {
-                // Low from across the street, looking up over the rooftops: the car sails off to the moon and twinkles out.
-                Vector3 me = winner != null ? winner.transform.position : TossAt(3f, 0f, 3f);
-                ShotPos = TossAt(-1.5f, 9f, -7f); // up high on the far side: over the rooftops to the moon (from the street the buildings hid it)
+                // Chasing the car (v18 looked up into an empty sky: the dark car was lost against it): behind and a little
+                // above it as it sails over the rooftops toward the moon, which grows ahead; it twinkles out in front of it.
                 Vector3 moon = TossAt(TossMoonX, TossMoonY, TossMoonZ);
                 Vector3 carAt = car != null && car.gameObject.activeSelf ? car.position : moon;
-                float u = Mathf.Clamp01((t - TossLet) / 0.6f);
-                ShotLook = Vector3.Lerp(Vector3.Lerp(me + Vector3.up * 2f, carAt, 0.5f), Vector3.Lerp(carAt, moon, 0.35f), u);
-                ShotFov = 58f;
+                Vector3 way = moon - tossFlyFrom; way = way.sqrMagnitude > 1e-4f ? way.normalized : StreetForward;
+                Vector3 flat = new Vector3(way.x, 0f, way.z).normalized;
+                if (car != null && car.gameObject.activeSelf) tossChase = carAt;
+                ShotPos = tossChase - way * 9f - Vector3.Cross(Vector3.up, flat) * 2.2f + Vector3.up * 2.4f;
+                ShotLook = Vector3.Lerp(tossChase, moon, 0.25f);
+                ShotFov = 50f;
             }
             else
             {
