@@ -16,14 +16,15 @@ namespace Bubba.Gorilla
         private static readonly Vector3[] PbPath =
         {
             new Vector3(0f, 4f, 3f),      // falling in
-            new Vector3(-2.6f, 0f, 7f),   // bumper 1
-            new Vector3(2.8f, 0f, 9f),    // bumper 2
-            new Vector3(0f, 0f, 11.5f),   // bumper 3
-            new Vector3(-3f, 0f, 9.5f),   // bumper 1 again
+            // (v2: each bumper hit sits at the bumper's edge, on the side they come from; v1 had them inside it)
+            new Vector3(-1.9f, 0f, 6.3f), // bumper 1
+            new Vector3(1.6f, 0f, 8.7f),  // bumper 2
+            new Vector3(0.65f, 0f, 10.75f),// bumper 3
+            new Vector3(-1.5f, 0f, 8.65f),// bumper 1 again
             new Vector3(2f, 0f, 4f),      // the slingshot
             new Vector3(-1.2f, 0f, -7.2f),// down to the left flipper
             new Vector3(-4.5f, 0f, 2f),   // the ramp
-            new Vector3(3.2f, 0f, 7.5f),  // bumper 2
+            new Vector3(1.75f, 0f, 8.5f), // bumper 2
             new Vector3(1.1f, 0f, -7.2f), // the right flipper
             new Vector3(0f, 0f, 15.2f),   // the JACKPOT target
         };
@@ -36,6 +37,13 @@ namespace Bubba.Gorilla
         private Vector3 pbFwd, pbFrom;
         private bool pbBack, pbLanded, pbIn;
         private Light[] pbBumpLights;
+        private Transform[] pbBumpers;
+        private float[] pbBumpHit;
+        private Transform pbBall;
+        private Light pbBallLight;
+        private Vector3 pbBodyScale = Vector3.one;
+        private bool pbBodyHidden;
+        private static readonly int[] PbBumperOf = { -1, 0, 1, 2, 0, -1, -1, -1, 1, -1, -1 }; // which bumper each hit is
 
         public bool InPinball => pbIn;
 
@@ -83,6 +91,7 @@ namespace Bubba.Gorilla
             if (!pbBack)
             {
                 pbBack = true; pbIn = false;
+                PbBallForm(false);
                 if (pbSet != null) { pbSet.Close(); pbSet = null; }
                 Lift(0f);
                 if (pose != null) pose.ResetLift(); // feet on the floor (v19 still hung a body height up: see ResetLift)
@@ -108,6 +117,16 @@ namespace Bubba.Gorilla
             HasSuperShot = false;
             Finish(10f);
             KeepDown();
+        }
+
+        /// v2: on the table he IS the ball: his body is hidden and a glowing blue ball with a light trail plays instead
+        /// (v1's spinning fighter read as a blur, not a ball).
+        private void PbBallForm(bool on)
+        {
+            if (body == null || on == pbBodyHidden) return;
+            if (on) { pbBodyScale = body.localScale; body.localScale = pbBodyScale * 0.001f; }
+            else body.localScale = pbBodyScale;
+            pbBodyHidden = on;
         }
 
         private void PbWhirl(Vector3 at, float size) => GorillaSuperFx.Puff(at, new Color(0.4f, 0.6f, 1f, 0.5f), size * 3f, 0.4f);
@@ -143,12 +162,19 @@ namespace Bubba.Gorilla
             s.Part(PrimitiveType.Capsule, "Flipper", Color.white, new Vector3(1.4f, 0f, 0f), new Vector3(0.6f, 1.5f, 0.6f), new Vector3(0f, 0f, 90f), pbFlipL, metal: 0.3f);
             s.Part(PrimitiveType.Capsule, "Flipper", Color.white, new Vector3(-1.4f, 0f, 0f), new Vector3(0.6f, 1.5f, 0.6f), new Vector3(0f, 0f, 90f), pbFlipR, metal: 0.3f);
             pbBumpLights = new Light[PbBumpers.Length];
+            pbBumpers = new Transform[PbBumpers.Length];
+            pbBumpHit = new float[PbBumpers.Length];
+            for (int i = 0; i < pbBumpHit.Length; i++) pbBumpHit[i] = -9f;
             Color[] bc = { new Color(1f, 0.2f, 0.3f), new Color(0.2f, 0.6f, 1f), new Color(0.3f, 1f, 0.4f) };
             for (int i = 0; i < PbBumpers.Length; i++)
             {
                 var b = PbBumpers[i];
-                s.Part(PrimitiveType.Cylinder, "Bumper", bc[i], b + new Vector3(0f, 0.55f, 0f), new Vector3(1.8f, 0.55f, 1.8f), glow: true);
-                s.Part(PrimitiveType.Cylinder, "Bumper cap", Color.white, b + new Vector3(0f, 1.12f, 0f), new Vector3(1.9f, 0.05f, 1.9f), glow: true);
+                // Each bumper on its own root, so a hit can make it jump (scale pop).
+                var root = new GameObject("Bumper root").transform; root.SetParent(s.transform, false); root.localPosition = b;
+                pbBumpers[i] = root;
+                s.Part(PrimitiveType.Cylinder, "Bumper", bc[i], new Vector3(0f, 0.55f, 0f), new Vector3(1.8f, 0.55f, 1.8f), default, root, glow: true);
+                s.Part(PrimitiveType.Cylinder, "Bumper cap", Color.white, new Vector3(0f, 1.12f, 0f), new Vector3(1.9f, 0.05f, 1.9f), default, root, glow: true);
+                s.Part(PrimitiveType.Cylinder, "Bumper skirt", new Color(0.9f, 0.9f, 0.95f), new Vector3(0f, 0.05f, 0f), new Vector3(2.3f, 0.05f, 2.3f), default, root, metal: 0.8f);
                 pbBumpLights[i] = s.Lamp(b + new Vector3(0f, 2f, 0f), bc[i], 8f, 1.5f);
             }
             s.Part(PrimitiveType.Cube, "Jackpot target", new Color(1f, 0.85f, 0.2f), new Vector3(0f, 0.8f, 16.6f), new Vector3(3f, 1.6f, 0.3f), glow: true);
@@ -164,8 +190,19 @@ namespace Bubba.Gorilla
             s.Part(PrimitiveType.Cube, "Trapdoor floor", new Color(0.55f, 0.45f, 0.32f), new Vector3(0f, 0f, -10f), new Vector3(20f, 0.15f, 20f), default, hinge);
             pbCover = hinge;
             // Light: purple over the table, warm on the backglass.
-            s.Lamp(new Vector3(0f, 10f, 2f), new Color(0.75f, 0.6f, 1f), 40f, 1.8f);
-            s.Lamp(new Vector3(0f, 5f, 12f), new Color(1f, 0.8f, 0.6f), 20f, 1.2f);
+            s.Lamp(new Vector3(0f, 10f, 2f), new Color(0.75f, 0.6f, 1f), 40f, 2.2f);
+            s.Lamp(new Vector3(0f, 5f, 12f), new Color(1f, 0.8f, 0.6f), 20f, 1.4f);
+            s.Lamp(new Vector3(0f, 4f, -6f), new Color(0.6f, 0.8f, 1f), 18f, 1.4f); // the flipper end was too dark to read
+            // Him as the ball.
+            pbBall = s.Part(PrimitiveType.Sphere, "Zinc ball", new Color(0.55f, 0.85f, 1f), new Vector3(0f, 6f, -2f), Vector3.one * 1.1f, glow: true);
+            var core = s.Part(PrimitiveType.Sphere, "Zinc ball core", Color.white, Vector3.zero, Vector3.one * 0.7f, default, pbBall, glow: true);
+            var stripe = s.Part(PrimitiveType.Cube, "Zinc ball stripe", new Color(0.1f, 0.35f, 1f), Vector3.zero, new Vector3(1.04f, 0.18f, 1.04f), default, pbBall, glow: true);
+            var trail = pbBall.gameObject.AddComponent<TrailRenderer>();
+            trail.time = 0.35f; trail.minVertexDistance = 0.05f;
+            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0f));
+            trail.material = new Material(Shader.Find("Sprites/Default"));
+            trail.startColor = new Color(0.5f, 0.85f, 1f, 0.8f); trail.endColor = new Color(0.2f, 0.4f, 1f, 0f);
+            pbBallLight = s.Lamp(Vector3.zero, new Color(0.5f, 0.8f, 1f), 6f, 2.5f, pbBall);
         }
 
         private Vector3 PbVictimAt(float t, out int seg)
@@ -196,6 +233,8 @@ namespace Bubba.Gorilla
                 pbHit++;
                 Vector3 at = Pb(PbPath[pbHit]) + Vector3.up * 0.8f;
                 bool jackpot = pbHit == PbTimes.Length - 1;
+                int bi = PbBumperOf[Mathf.Min(pbHit, PbBumperOf.Length - 1)];
+                if (bi >= 0 && pbBumpHit != null) pbBumpHit[bi] = t;
                 WildDamage(jackpot ? 4f : 1.5f, at);
                 GorillaSuperFx.Flash(at, jackpot ? new Color(1f, 0.85f, 0.2f) : new Color(0.4f, 0.8f, 1f), jackpot ? 4f : 1.8f, 0.2f);
                 SuperImpact?.Invoke(this, at, jackpot ? 2f : 0.9f, new Color(0.4f, 0.8f, 1f));
@@ -209,7 +248,13 @@ namespace Bubba.Gorilla
                 else if (pbHit == 6 || pbHit == 9) Said?.Invoke(this, "FLIPPER!");
             }
             // Bumpers pulse; flippers kick when they reach them.
-            if (pbBumpLights != null) for (int i = 0; i < pbBumpLights.Length; i++) if (pbBumpLights[i] != null) pbBumpLights[i].intensity = 1.5f + 1.5f * Mathf.Abs(Mathf.Sin(t * 6f + i));
+            if (pbBumpLights != null)
+                for (int i = 0; i < pbBumpLights.Length; i++)
+                {
+                    float hit = pbBumpHit != null ? Mathf.Clamp01(1f - (t - pbBumpHit[i]) / 0.3f) : 0f;
+                    if (pbBumpLights[i] != null) pbBumpLights[i].intensity = 1.5f + 1.5f * Mathf.Abs(Mathf.Sin(t * 6f + i)) + 6f * hit;
+                    if (pbBumpers != null && pbBumpers[i] != null) pbBumpers[i].localScale = new Vector3(1f + 0.25f * hit, 1f - 0.2f * hit, 1f + 0.25f * hit);
+                }
             float flipL = Mathf.Clamp01(1f - Mathf.Abs(t - PbTimes[6]) * 6f), flipR = Mathf.Clamp01(1f - Mathf.Abs(t - PbTimes[9]) * 6f);
             if (pbFlipL != null) pbFlipL.localRotation = Quaternion.Euler(0f, -25f + 55f * flipL, 0f);
             if (pbFlipR != null) pbFlipR.localRotation = Quaternion.Euler(0f, 25f - 55f * flipR, 0f);
@@ -218,16 +263,32 @@ namespace Bubba.Gorilla
             Vector3 wdir = pbSet != null ? pbSet.transform.TransformDirection(dir.sqrMagnitude > 1e-4f ? dir.normalized : Vector3.forward) : pbFwd;
             StPlace(Pb(v), Quaternion.LookRotation(-wdir) * Quaternion.Euler(-60f - 720f * t, 0f, 0f));
             // Him: the ball, a spinning blue blur, arriving just behind them at every hit.
-            Vector3 me = Pb(PbVictimAt(Mathf.Max(PbTimes[0], t - 0.18f), out _)) - wdir * 0.7f;
+            Vector3 me = Pb(PbVictimAt(Mathf.Max(PbTimes[0], t - 0.18f), out _)) - wdir * 1.1f;
             transform.position = new Vector3(me.x, transform.position.y, me.z);
             Lift(Mathf.Max(0f, me.y - transform.position.y) + 0.3f);
-            if (body != null) body.rotation = Quaternion.LookRotation(wdir) * Quaternion.Euler(t * 2200f, 0f, 0f);
+            PbBallForm(true);
+            if (pbBall != null)
+            {
+                pbBall.position = new Vector3(me.x, Mathf.Max(me.y, Pb(Vector3.zero).y) + 0.55f, me.z);
+                pbBall.rotation = Quaternion.LookRotation(wdir) * Quaternion.Euler(t * 1400f, 0f, 0f);
+            }
             // Shots: the trapdoor from above; down the table; the bumpers close; the flipper low; the jackpot.
+            // v2: close, moving shots that follow them round the table (v1's fixed wides made them tiny on a dark table).
+            Vector3 vw = Pb(v) + Vector3.up * 0.8f;
             if (t < PbDrop + 0.5f) PbShot(2, Pb(new Vector3(0f, 9f, -9f)), Pb(new Vector3(0f, 0f, 4f)), 58f);
-            else if (t < PbTimes[5]) PbShot(3, Pb(new Vector3(-5f, 3.5f, 2f)), Pb(new Vector3(0.5f, 0.5f, 9.5f)), 55f);
-            else if (t < PbTimes[7]) PbShot(4, Pb(new Vector3(3f, 1.2f, -12f)), Pb(new Vector3(-1f, 0.5f, -5f)), 55f);
-            else if (t < PbTimes[9] + 0.15f) PbShot(5, Pb(new Vector3(0f, 6f, -13f)), Pb(new Vector3(0f, 0f, 3f)), 60f);
-            else PbShot(6, Pb(new Vector3(0f, 2.5f, 3f)), Pb(new Vector3(0f, 2.5f, 16f)) + Vector3.up * Mathf.Min(2.5f, Mathf.Max(0f, t - PbJackpot) * 6f), 55f);
+            else if (t < PbTimes[5]) PbFollow(3, vw, Pb(new Vector3(v.x * 0.5f - 2.5f, 3.2f, v.z - 5.5f)), 52f);
+            else if (t < PbTimes[7]) PbShot(4, Pb(new Vector3(2.5f, 1.3f, -12f)), Vector3.Lerp(Pb(new Vector3(-1f, 0.5f, -5f)), vw, 0.5f), 55f); // low behind the flippers
+            else if (t < PbTimes[9] + 0.15f) PbFollow(5, vw, Pb(new Vector3(v.x * 0.5f + 2.5f, 3.2f, v.z - 5.5f)), 52f);
+            else PbShot(6, Pb(new Vector3(0f, 1.5f, 6f)), vw, 58f); // low, looking up the table as they fly at the jackpot
+        }
+
+        /// A moving shot: the camera glides after `want` and keeps them in the middle.
+        private void PbFollow(int id, Vector3 look, Vector3 want, float fov)
+        {
+            bool cut = id != pbShot;
+            Vector3 pos = cut ? want : Vector3.Lerp(SuperShotPos, want, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            Vector3 lk = cut ? look : Vector3.Lerp(SuperShotLook, look, 1f - Mathf.Exp(-10f * Time.deltaTime));
+            PbShot(id, pos, lk, fov);
         }
 
         private void PbShot(int id, Vector3 pos, Vector3 look, float fov)
@@ -241,6 +302,7 @@ namespace Bubba.Gorilla
         private void PinballCleanup()
         {
             pbIn = false;
+            PbBallForm(false);
             if (pbSet != null) { pbSet.Close(); pbSet = null; }
         }
     }
