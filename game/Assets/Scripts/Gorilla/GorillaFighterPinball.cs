@@ -196,10 +196,10 @@ namespace Bubba.Gorilla
             // Him as the ball.
             pbBall = s.Part(PrimitiveType.Sphere, "Zinc ball", new Color(0.55f, 0.85f, 1f), new Vector3(0f, 6f, -2f), Vector3.one * 1.1f, glow: true);
             var core = s.Part(PrimitiveType.Sphere, "Zinc ball core", Color.white, Vector3.zero, Vector3.one * 0.7f, default, pbBall, glow: true);
-            var stripe = s.Part(PrimitiveType.Cube, "Zinc ball stripe", new Color(0.1f, 0.35f, 1f), Vector3.zero, new Vector3(1.04f, 0.18f, 1.04f), default, pbBall, glow: true);
+            // (no stripe: a flat cube band stuck out of the sphere and read as a blue slab in v23)
             var trail = pbBall.gameObject.AddComponent<TrailRenderer>();
-            trail.time = 0.35f; trail.minVertexDistance = 0.05f;
-            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0f));
+            trail.time = 0.22f; trail.minVertexDistance = 0.05f;
+            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(1f, 0f)); // (1 m wide was a big ribbon across the table)
             trail.material = new Material(Shader.Find("Sprites/Default"));
             trail.startColor = new Color(0.5f, 0.85f, 1f, 0.8f); trail.endColor = new Color(0.2f, 0.4f, 1f, 0f);
             pbBallLight = s.Lamp(Vector3.zero, new Color(0.5f, 0.8f, 1f), 6f, 2.5f, pbBall);
@@ -279,7 +279,13 @@ namespace Bubba.Gorilla
             else if (t < PbTimes[5]) PbFollow(3, vw, Pb(new Vector3(v.x * 0.5f - 2.5f, 3.2f, v.z - 5.5f)), 52f);
             else if (t < PbTimes[7]) PbShot(4, Pb(new Vector3(2.5f, 1.3f, -12f)), Vector3.Lerp(Pb(new Vector3(-1f, 0.5f, -5f)), vw, 0.5f), 55f); // low behind the flippers
             else if (t < PbTimes[9] + 0.15f) PbFollow(5, vw, Pb(new Vector3(v.x * 0.5f + 2.5f, 3.2f, v.z - 5.5f)), 52f);
-            else PbShot(6, Pb(new Vector3(0f, 1.5f, 6f)), vw, 58f); // low, looking up the table as they fly at the jackpot
+            else
+            {
+                // Low, looking up the table as they fly at the jackpot; the look stops at the top of the backglass
+                // (v23 followed them up into the black above it).
+                Vector3 top = Pb(new Vector3(0f, 7f, 16f));
+                PbShot(6, Pb(new Vector3(0f, 1.5f, 6f)), vw.y > top.y ? new Vector3(vw.x, top.y, vw.z) : vw, 58f);
+            }
         }
 
         /// A moving shot: the camera glides after `want` and keeps them in the middle.
